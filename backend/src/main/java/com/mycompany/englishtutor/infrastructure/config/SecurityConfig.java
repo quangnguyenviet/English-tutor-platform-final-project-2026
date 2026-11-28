@@ -49,6 +49,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/internal/chat/pii-events")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/payos")
+                .permitAll()
                 .requestMatchers("/api/v1/public", "/api/v1/public/**")
                 .permitAll()
                 .requestMatchers(API_DOCUMENTATION_ENDPOINTS)

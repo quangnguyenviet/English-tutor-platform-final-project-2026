@@ -6,11 +6,12 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  CreditCard,
   FileWarning,
+  History,
   MapPin,
-  Phone,
   Percent,
-  Upload,
+  Phone,
   Users,
   Wallet,
 } from "lucide-react";
@@ -18,54 +19,45 @@ import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import StatCard from "../../components/ui/StatCard";
+import Badge from "../../components/ui/Badge";
 import PaymentStatusBadge from "../../components/payment/PaymentStatusBadge";
-import ModalShell from "../../components/payment/ModalShell";
-import ProofUploader from "../../components/payment/ProofUploader";
-import ProofPreview from "../../components/payment/ProofPreview";
-import { useToast } from "../../hooks/useToast";
-import { apiGetPayment, apiSubmitProof } from "../../lib/paymentApi";
+import PayosQrModal from "../../components/payment/PayosQrModal";
+import { apiGetPayment, apiGetPaymentTransactions } from "../../lib/paymentApi";
 import { TEACHING_MODE_LABELS } from "../../lib/classroomApi";
 import {
-  METHOD_LABEL,
-  PAYMENT_STATUS,
-  STATUS_META,
-  canReplaceProof,
-  canSubmitProof,
+  canPay,
   formatDateTime,
   formatVnd,
+  PAYOS_PAYMENT_STATUS,
+  PAYOS_PAYMENT_STATUS_META,
+  TRANSACTION_STATUS_META,
 } from "../../lib/paymentModel";
 
+const PAGE_SIZE = 10;
+
 function statusIcon(status) {
-  switch (status) {
-    case PAYMENT_STATUS.APPROVED:
-      return CheckCircle2;
-    case PAYMENT_STATUS.SUBMITTED:
-      return Clock;
-    case PAYMENT_STATUS.RESUBMIT_REQUIRED:
-      return FileWarning;
-    default:
-      return Upload;
-  }
+  if (status === PAYOS_PAYMENT_STATUS.PAID) return CheckCircle2;
+  if (status === PAYOS_PAYMENT_STATUS.PENDING) return Clock;
+  if (status === PAYOS_PAYMENT_STATUS.UNPAID) return Banknote;
+  return FileWarning;
 }
 
-function statusTone(status) {
-  return STATUS_META[status]?.tone || "slate";
+function transactionMeta(status) {
+  return TRANSACTION_STATUS_META[status] || { label: status || "—", tone: "slate" };
 }
 
 export default function TutorPaymentDetail() {
   const { id } = useParams();
-  const toast = useToast();
-
   const [payment, setPayment] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [transactions, setTransactions] = useState({ items: [], totalPages: 0, loading: true, error: "" });
+  const [txPage, setTxPage] = useState(0);
 
-  // Khoản phí theo :id (SĐT phụ huynh, proof presigned, trạng thái).
   useEffect(() => {
     let cancelled = false;
     setLoadError("");
+    setPayment(null);
     apiGetPayment(id)
       .then((d) => !cancelled && setPayment(d))
       .catch((err) => !cancelled && setLoadError(err.message || "Không tải được khoản phí."));
@@ -74,18 +66,22 @@ export default function TutorPaymentDetail() {
     };
   }, [id]);
 
-  async function handleUpload(file, onProgress) {
-    const replaced = payment.status === PAYMENT_STATUS.SUBMITTED;
-    await apiSubmitProof(payment.id, file, onProgress);
-    toast.success(
-      replaced
-        ? "Đã thay ảnh minh chứng. Kế toán sẽ đối chiếu trong thời gian sớm nhất."
-        : "Đã nộp biên lai. Kế toán sẽ đối chiếu trong thời gian sớm nhất.",
-    );
-    setUploadOpen(false);
-    const refreshed = await apiGetPayment(payment.id);
-    setPayment(refreshed);
-  }
+  const loadTransactions = (pageNum = 0) => {
+    setTxPage(pageNum);
+    setTransactions((t) => ({ ...t, loading: true, error: "" }));
+    apiGetPaymentTransactions(id, { page: pageNum, size: PAGE_SIZE })
+      .then((result) =>
+        setTransactions({ items: result?.items || [], totalPages: result?.totalPages ?? 0, loading: false, error: "" })
+      )
+      .catch((err) =>
+        setTransactions((t) => ({ ...t, items: [], totalPages: 0, loading: false, error: err.message || "Không tải được lịch sử giao dịch." }))
+      );
+  };
+
+  useEffect(() => {
+    if (payment?.id) loadTransactions(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payment?.id]);
 
   if (loadError) {
     return (
@@ -118,18 +114,15 @@ export default function TutorPaymentDetail() {
     );
   }
 
-  const canUpload = canSubmitProof(payment) || canReplaceProof(payment);
-  const uploadActionLabel =
-    payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED
-      ? "Nộp lại biên lai"
-      : payment.status === PAYMENT_STATUS.SUBMITTED
-        ? "Thay ảnh minh chứng"
-        : "Nộp biên lai";
   const percent =
     payment.feePercentage !== null && payment.feePercentage !== undefined
       ? `${Number(payment.feePercentage)}%`
       : "—";
   const slotsPerWeek = payment.slotsPerWeek ?? 0;
+  const meta = PAYOS_PAYMENT_STATUS_META[payment.status] || { label: payment.status || "—", tone: "slate" };
+  const pendingTransaction = transactions.items.find((item) => item.status === "PENDING");
+  const pendingExpired = pendingTransaction?.expiresAt && new Date(pendingTransaction.expiresAt).getTime() <= Date.now();
+  const paymentEnabled = canPay(payment);
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
@@ -147,25 +140,24 @@ export default function TutorPaymentDetail() {
           icon={Percent}
           label="Tỷ lệ phí"
           value={percent}
-          hint={`${payment.slotsPerWeek ?? 0} buổi/tuần`}
+          hint={`${slotsPerWeek} buổi/tuần`}
           tone="slate"
         />
         <StatCard
           icon={Wallet}
-          label="Số tiền thực nhận"
-          value={formatVnd(payment.receivedAmount)}
+          label="Đã thanh toán"
+          value={payment.paidAt ? formatDateTime(payment.paidAt) : "Chưa"}
           tone="emerald"
         />
         <StatCard
           icon={statusIcon(payment.status)}
           label="Trạng thái"
           value={<PaymentStatusBadge status={payment.status} />}
-          tone={statusTone(payment.status)}
+          tone={meta.tone}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        {/* Thông tin lớp — col-span-3 */}
         <Card className="lg:col-span-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Thông tin lớp</h2>
           <div className="mt-4 space-y-4 text-sm">
@@ -218,108 +210,105 @@ export default function TutorPaymentDetail() {
               </div>
             </div>
           </div>
-
-          {payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED && payment.rejectReason && (
-            <div className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
-              <FileWarning size={16} className="mt-0.5 shrink-0" />
-              <span>
-                <span className="font-medium">Lý do cần gửi lại: </span>
-                {payment.rejectReason}
-              </span>
-            </div>
-          )}
         </Card>
 
-        {/* Minh chứng — col-span-2 */}
         <Card className="lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Minh chứng</h2>
-            {payment.proofUrl && (
-              <Button variant="outline" size="sm" onClick={() => setViewOpen(true)} className="cursor-pointer">
-                Xem biên lai
-              </Button>
-            )}
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Thanh toán</h2>
+            <Badge tone={meta.tone} size="xs">{meta.label}</Badge>
           </div>
-
-          <div className="mt-4 space-y-3 text-sm">
-            <InfoRow label="Phương thức">
-              {METHOD_LABEL[payment.paymentMethod] || (payment.proofUrl ? "Chưa rõ" : "—")}
-            </InfoRow>
-            <InfoRow label="Thời điểm nộp">
-              <span className="font-mono">{formatDateTime(payment.uploadedAt)}</span>
-            </InfoRow>
-            <InfoRow label="Thời điểm xác nhận">
-              <span className="font-mono">{formatDateTime(payment.reviewedAt)}</span>
-            </InfoRow>
-            {payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED && (
-              <InfoRow label="Lần xử lý">
-                <span className="font-mono">{formatDateTime(payment.reviewedAt)}</span>
-              </InfoRow>
-            )}
-          </div>
-
-          {!payment.proofUrl ? (
-            <div className="mt-4 flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              Chưa có biên lai
-            </div>
-          ) : (
-            <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-              Link xem biên lai có thời hạn, được cấp khi mở.
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">
+            Thanh toán bằng QR PayOS. Khi giao dịch thành công, hệ thống tự động xác nhận khoản phí.
+          </p>
+          <Button
+            className="mt-5 w-full cursor-pointer"
+            disabled={!paymentEnabled}
+            onClick={() => setQrOpen(true)}
+          >
+            <CreditCard size={16} />
+            {payment.status === PAYOS_PAYMENT_STATUS.PENDING
+              ? (pendingExpired ? "Lấy mã mới" : "Mở mã thanh toán")
+              : "Thanh toán ngay"}
+          </Button>
+          {payment.status === PAYOS_PAYMENT_STATUS.PENDING && (
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              {pendingExpired
+                ? "Mã QR cũ đã hết hạn. Bạn có thể lấy mã mới."
+                : "Có giao dịch QR đang chờ xử lý, vui lòng tiếp tục thanh toán bằng mã hiện tại."}
             </p>
-          )}
-
-          {canUpload && (
-            <Button
-              onClick={() => setUploadOpen(true)}
-              className="mt-5 w-full cursor-pointer"
-            >
-              <Upload size={16} />
-              {uploadActionLabel}
-            </Button>
           )}
         </Card>
       </div>
 
-      <ModalShell
-        open={uploadOpen}
-        busy={busy}
-        title={
-          payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED
-            ? "Nộp lại biên lai"
-            : payment.status === PAYMENT_STATUS.SUBMITTED
-              ? "Thay ảnh minh chứng"
-              : "Nộp biên lai phí nhận lớp"
-        }
-        subtitle={`${payment.className || `Lớp #${payment.classId}`} · ${formatVnd(payment.amount)}`}
-        onClose={() => setUploadOpen(false)}
-      >
-        {payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED && payment.rejectReason && (
-          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
-            <span className="font-medium">Lý do cần gửi lại: </span>
-            {payment.rejectReason}
-          </p>
+      <Card padded={false}>
+        <div className="flex items-center justify-between p-4">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+            <History size={18} className="text-blue-600 dark:text-blue-400" />
+            Lịch sử giao dịch
+          </h2>
+          <Button variant="outline" size="sm" onClick={() => loadTransactions(txPage)}>Làm mới</Button>
+        </div>
+        {transactions.loading ? (
+          <div className="space-y-3 p-4" aria-busy="true">
+            <div className="h-12 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
+            <div className="h-12 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
+          </div>
+        ) : transactions.error ? (
+          <div className="p-4 text-sm text-slate-500 dark:text-slate-400">{transactions.error}</div>
+        ) : transactions.items.length === 0 ? (
+          <p className="p-4 text-sm text-slate-500 dark:text-slate-400">Chưa có giao dịch nào cho khoản phí này.</p>
+        ) : (
+          <div className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {transactions.items.map((item) => {
+              const txMeta = transactionMeta(item.status);
+              return (
+                <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs text-slate-500 dark:text-slate-400">Mã giao dịch {item.providerOrderCode}</p>
+                    <p className="mt-0.5 text-sm text-slate-900 dark:text-white">
+                      Tạo {formatDateTime(item.createdAt)}
+                      {item.notifiedAt ? ` · Nhận thông báo ${formatDateTime(item.notifiedAt)}` : ""}
+                    </p>
+                    {item.anomalyNote && <p className="mt-0.5 text-xs text-rose-600 dark:text-rose-400">{item.anomalyNote}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+                    <Badge tone={txMeta.tone} size="xs">{txMeta.label}</Badge>
+                    <p className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                      {formatVnd(item.receivedAmount || item.requestedAmount)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
-        {payment.status === PAYMENT_STATUS.SUBMITTED && (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ảnh minh chứng hiện tại sẽ bị thay thế; ảnh cũ sẽ được xoá khỏi hệ thống.
-          </p>
+        {transactions.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400">
+              Trang <span className="font-mono">{txPage + 1}</span>/<span className="font-mono">{transactions.totalPages}</span>
+            </span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={txPage === 0} onClick={() => loadTransactions(txPage - 1)}>Trước</Button>
+              <Button variant="outline" size="sm" disabled={txPage + 1 >= transactions.totalPages} onClick={() => loadTransactions(txPage + 1)}>Sau</Button>
+            </div>
+          </div>
         )}
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Chuyển khoản đúng số tiền{" "}
-          <span className="font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(payment.amount)}</span>{" "}
-          rồi tải ảnh biên lai lên.
-        </p>
-        <ProofUploader onSubmit={handleUpload} onBusyChange={setBusy} />
-      </ModalShell>
+      </Card>
 
-      <ModalShell
-        open={viewOpen}
-        title="Biên lai đã nộp"
-        subtitle={payment.className || `Lớp #${payment.classId}`}
-        onClose={() => setViewOpen(false)}
-      >
-        <ProofPreview url={payment.proofUrl} />
-      </ModalShell>
+      {qrOpen && (
+        <PayosQrModal
+          payment={payment}
+          onClose={() => {
+            setQrOpen(false);
+            loadTransactions(txPage);
+            apiGetPayment(id).then((d) => setPayment(d)).catch(() => {});
+          }}
+          onChanged={() => {
+            loadTransactions(txPage);
+            apiGetPayment(id).then((d) => setPayment(d)).catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -333,14 +322,5 @@ function BackLink() {
       <ArrowLeft size={16} />
       Về danh sách phí nhận lớp
     </Link>
-  );
-}
-
-function InfoRow({ label, children }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 last:border-0 dark:border-slate-800">
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="text-right text-slate-900 dark:text-white">{children}</dd>
-    </div>
   );
 }

@@ -42,30 +42,15 @@ public class Payment {
     @Column(name = "payment_method", length = 20)
     PaymentMethod paymentMethod;
 
-    @Column(name = "proof_url", length = 500)
-    String proofUrl;
-
-    @Column(name = "received_amount", precision = 12, scale = 0)
-    BigDecimal receivedAmount;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     PaymentStatus status;
 
-    @Column(name = "reject_reason", columnDefinition = "TEXT")
-    String rejectReason;
+    @Column(name = "paid_at")
+    OffsetDateTime paidAt;
 
-    @Column(name = "uploaded_by")
-    Long uploadedBy;
-
-    @Column(name = "uploaded_at")
-    OffsetDateTime uploadedAt;
-
-    @Column(name = "reviewed_by")
-    Long reviewedBy;
-
-    @Column(name = "reviewed_at")
-    OffsetDateTime reviewedAt;
+    @Column(name = "paid_transaction_id")
+    Long paidTransactionId;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     OffsetDateTime createdAt;

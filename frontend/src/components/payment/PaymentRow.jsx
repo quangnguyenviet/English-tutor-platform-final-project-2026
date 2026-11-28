@@ -65,14 +65,15 @@ export default function PaymentRow({ payment, actions, showTutor = true, footer,
             </p>
             {percent && <p className="text-xs text-slate-500 dark:text-slate-400">Tỷ lệ phí {percent}</p>}
           </div>
-          {navigable ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
-              Xem chi tiết
-              <ChevronRight size={16} />
-            </span>
-          ) : actions ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
-          ) : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {actions}
+            {navigable && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
+                Xem chi tiết
+                <ChevronRight size={16} />
+              </span>
+            )}
+          </div>
         </div>
       </div>
       {footer}

@@ -288,7 +288,7 @@ public class ComplaintService {
 
         Payment payment = paymentRepository.findById(request.getPaymentId())
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
-        if (payment.getStatus() != PaymentStatus.APPROVED || !payment.getClassId().equals(complaint.getClassId())) {
+        if (payment.getStatus() != PaymentStatus.PAID || !payment.getClassId().equals(complaint.getClassId())) {
             throw new AppException(ErrorCode.REFUND_PAYMENT_INVALID);
         }
         BigDecimal remaining = RefundService.remaining(payment, queryRepository.sumPaidRefunds(payment.getId(), null));

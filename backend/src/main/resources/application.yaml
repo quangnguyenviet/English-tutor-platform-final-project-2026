@@ -37,6 +37,15 @@ app:
     max-fee-percentage: 50
     proof-max-bytes: 5242880     # Biên lai tối đa 5 MB
     proof-allowed-types: image/jpeg,image/png,application/pdf
+    payos:
+      enabled: ${PAYOS_ENABLED:false}
+      base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
+      client-id: ${PAYOS_CLIENT_ID:}
+      api-key: ${PAYOS_API_KEY:}
+      checksum-key: ${PAYOS_CHECKSUM_KEY:}
+      return-url: ${PAYOS_RETURN_URL:}
+      cancel-url: ${PAYOS_CANCEL_URL:}
+      timeout-ms: ${PAYOS_TIMEOUT_MS:10000}
   elo:
     k: 32                         # Hệ số K
     initial-elo: 1000             # Elo khởi điểm của học sinh

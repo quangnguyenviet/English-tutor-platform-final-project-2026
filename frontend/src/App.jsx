@@ -24,6 +24,7 @@ import StudentManagement from "./pages/admin/StudentManagement";
 import ClassRequestManagement from "./pages/admin/ClassRequests";
 import AccountantPayments from "./pages/accountant/AccountantPayments";
 import AccountantRefunds from "./pages/accountant/AccountantRefunds";
+import PaymentTransactions from "./pages/accountant/PaymentTransactions";
 import TutorPayments from "./pages/tutor/TutorPayments";
 import TutorPaymentDetail from "./pages/tutor/TutorPaymentDetail";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
@@ -185,6 +186,7 @@ export default function App() {
             <Route path="class-requests" element={<ClassRequestManagement />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<AccountantPayments />} />
+            <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
             <Route path="receptionists" element={<StaffManagement />} />
@@ -330,6 +332,7 @@ export default function App() {
           >
             <Route index element={<AccountantDashboard />} />
             <Route path="payments" element={<AccountantPayments />} />
+            <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="refunds" element={<AccountantRefunds />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>

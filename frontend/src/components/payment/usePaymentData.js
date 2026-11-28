@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { TRACKED_STATUSES } from "../../lib/paymentModel";
+import { TRACKED_STATUSES, PAYOS_TRACKED_STATUSES } from "../../lib/paymentModel";
 
 /** Tải danh sách theo fetcher; tải lại khi deps đổi hoặc gọi reload(). */
 export function usePaymentList(fetcher, deps) {
-  const [state, setState] = useState({ items: [], totalItems: 0, loading: true, error: "" });
+  const [state, setState] = useState({ items: [], totalItems: 0, totalPages: 0, loading: true, error: "" });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -12,7 +12,7 @@ export function usePaymentList(fetcher, deps) {
     fetcher()
       .then((page) => {
         if (cancelled) return;
-        setState({ items: page?.items || [], totalItems: page?.totalItems ?? 0, loading: false, error: "" });
+        setState({ items: page?.items || [], totalItems: page?.totalItems ?? 0, totalPages: page?.totalPages ?? 0, loading: false, error: "" });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -28,13 +28,16 @@ export function usePaymentList(fetcher, deps) {
   return { ...state, reload };
 }
 
-/** Đếm số khoản theo từng trạng thái (mỗi trạng thái 1 lần gọi size=1). */
-export function useStatusCounts(fetchByStatus, reloadKey) {
+/**
+ * Đếm số khoản theo từng trạng thái (mỗi trạng thái 1 lần gọi size=1).
+ * `statuses` mặc định là bộ 4 trạng thái minh chứng cũ; truyền
+ * `PAYOS_TRACKED_STATUSES` cho luồng PayOS (UNPAID/PENDING/PAID).
+ */
+export function useStatusCounts(fetchByStatus, reloadKey, statuses = TRACKED_STATUSES) {
   const [counts, setCounts] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    const statuses = TRACKED_STATUSES;
     Promise.all(statuses.map((s) => fetchByStatus(s).then((p) => p?.totalItems ?? 0)))
       .then((totals) => {
         if (cancelled) return;
@@ -50,6 +53,11 @@ export function useStatusCounts(fetchByStatus, reloadKey) {
   }, [reloadKey]);
 
   return counts;
+}
+
+/** Đếm 3 trạng thái UNPAID/PENDING/PAID cho hàng stat card của gia sư. */
+export function usePayosStatusCounts(fetchByStatus, reloadKey) {
+  return useStatusCounts(fetchByStatus, reloadKey, PAYOS_TRACKED_STATUSES);
 }
 
 /** Các khoản phí theo một trạng thái (mặc định 5 khoản mới nhất) kèm tổng số, cho dashboard. */

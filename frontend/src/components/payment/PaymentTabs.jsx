@@ -1,8 +1,9 @@
 import clsx from "clsx";
 import { PAYMENT_TABS } from "../../lib/paymentModel";
 
-export default function PaymentTabs({ active, onChange, counts, includeAll = false }) {
-  const tabs = includeAll ? [{ key: "ALL", label: "Tất cả" }, ...PAYMENT_TABS] : PAYMENT_TABS;
+export default function PaymentTabs({ active, onChange, counts, includeAll = false, tabs: customTabs }) {
+  const baseTabs = customTabs || PAYMENT_TABS;
+  const tabs = includeAll ? [{ key: "ALL", label: "Tất cả" }, ...baseTabs] : baseTabs;
   return (
     <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="tablist">
       {tabs.map((tab) => {

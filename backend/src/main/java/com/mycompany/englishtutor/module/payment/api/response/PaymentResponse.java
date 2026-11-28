@@ -40,13 +40,8 @@ public class PaymentResponse {
     Long slotsPerWeek;
     BigDecimal amount;
     PaymentMethod paymentMethod;
-    String proofUrl;
-    BigDecimal receivedAmount;
     PaymentStatus status;
-    String rejectReason;
-    Long uploadedBy;
-    OffsetDateTime uploadedAt;
-    Long reviewedBy;
-    OffsetDateTime reviewedAt;
+    OffsetDateTime paidAt;
+    Long paidTransactionId;
     OffsetDateTime createdAt;
 }

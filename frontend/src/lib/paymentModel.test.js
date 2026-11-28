@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   PAYMENT_STATUS,
+  PAYOS_PAYMENT_STATUS,
+  PAYOS_PAYMENT_STATUS_META,
+  PAYOS_PAYMENT_TABS,
+  PAYMENT_ERROR_MESSAGES,
+  TRANSACTION_STATUS,
+  TRANSACTION_STATUS_META,
   canConfirmPayment,
   canEditFeeRate,
+  canPay,
   canReplaceProof,
   canSubmitProof,
   countByStatus,
@@ -85,3 +92,38 @@ test("countByStatus: đếm theo trạng thái", () => {
   assert.equal(counts.APPROVED, 1);
   assert.equal(counts.NOT_SUBMITTED, 0);
 });
+
+test("canPay: chỉ cho tạo QR khi UNPAID/FAILED/CANCELLED/EXPIRED", () => {
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.UNPAID }), true);
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.FAILED }), true);
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.CANCELLED }), true);
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.EXPIRED }), true);
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.PENDING }), false);
+  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.PAID }), false);
+  assert.equal(canPay(null), false);
+});
+
+test("PAYOS_PAYMENT_STATUS_META: tone badge đúng theo thiết kế", () => {
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.UNPAID].tone, "blue");
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.PENDING].tone, "amber");
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.PAID].tone, "emerald");
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.FAILED].tone, "rose");
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.CANCELLED].tone, "rose");
+  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.EXPIRED].tone, "rose");
+  assert.equal(PAYOS_PAYMENT_TABS.length, 6);
+});
+
+test("TRANSACTION_STATUS_META: tone badge giao dịch", () => {
+  assert.equal(TRANSACTION_STATUS_META[TRANSACTION_STATUS.PENDING].tone, "amber");
+  assert.equal(TRANSACTION_STATUS_META[TRANSACTION_STATUS.PAID].tone, "emerald");
+  assert.equal(TRANSACTION_STATUS_META[TRANSACTION_STATUS.ORPHAN].tone, "violet");
+  assert.equal(TRANSACTION_STATUS_META[TRANSACTION_STATUS.ANOMALY].tone, "rose");
+});
+
+test("PAYMENT_ERROR_MESSAGES: có tiếng Việt cho mã PayOS", () => {
+  assert.match(PAYMENT_ERROR_MESSAGES[1211], /giao dịch chờ/);
+  assert.match(PAYMENT_ERROR_MESSAGES[1212], /thanh toán/);
+  assert.match(PAYMENT_ERROR_MESSAGES[1214], /QR/);
+  assert.match(PAYMENT_ERROR_MESSAGES[1218], /gắn/);
+});
+

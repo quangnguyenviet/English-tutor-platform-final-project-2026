@@ -3,6 +3,7 @@
  * Base URL lấy từ VITE_API_BASE_URL; token đọc từ localStorage (cùng khoá với AuthContext).
  */
 import { bearerHeader } from "./authApi";
+import { PAYMENT_ERROR_MESSAGES } from "./paymentModel";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
 const TOKEN_KEY = "gsa_token";
@@ -22,9 +23,14 @@ async function readJson(res) {
   }
 }
 
+/**
+ * Lấy thông báo tiếng Việt: ưu tiên message động của backend,
+ * sau đó tra mã lỗi tập trung (PAYMENT_ERROR_MESSAGES), cuối cùng là fallback.
+ */
 function errorMessage(data, fallback) {
   if (data?.message) return data.message;
   if (Array.isArray(data?.details)) return data.details.join("; ");
+  if (data?.code && PAYMENT_ERROR_MESSAGES[data.code]) return PAYMENT_ERROR_MESSAGES[data.code];
   return fallback;
 }
 
@@ -85,13 +91,41 @@ function upload(path, file, paymentMethod, onProgress) {
   });
 }
 
-/** Gia sư: các khoản phí của mình theo tab trạng thái. */
+/** Gia sư: các khoản phí của mình theo trạng thái PayOS (UNPAID/PENDING/PAID/FAILED/CANCELLED/EXPIRED). */
+export const apiGetTutorPayments = ({ status, page = 0, size = 20 } = {}) =>
+  request("/tutor/payments", { query: { status, page, size } });
+
+/** Gia sư: tạo mã QR PayOS cho khoản phí; backend lấy tutor từ phiên, không nhận tutorId. */
+export const apiCreatePayosQr = (paymentId) =>
+  request(`/tutor/payments/${paymentId}/payos-qr`, { method: "POST" });
+
+/** Gia sư: lịch sử giao dịch của một khoản phí (mã đã che phía backend). */
+export const apiGetPaymentTransactions = (paymentId, { page = 0, size = 20 } = {}) =>
+  request(`/tutor/payments/${paymentId}/transactions`, { query: { page, size } });
+
+/** Gia sư: các khoản phí của mình theo tab trạng thái (API minh chứng cũ, giữ cho màn hình lễ tân). */
 export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
   request("/tutors/me/payments", { query: { tab, page, size } });
 
 /** Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh. */
 export const apiSearchPayments = ({ keyword, status, month, tutorId, page = 0, size = 20 } = {}) =>
   request("/payments", { query: { keyword: keyword?.trim(), status, month, tutorId, page, size } });
+
+/** Admin / Kế toán: giao dịch thanh toán bất thường (ORPHAN + ANOMALY). */
+export const apiGetTransactionAnomalies = ({ page = 0, size = 20 } = {}) =>
+  request(`/admin/payment-transactions/anomalies`, { query: { page, size } });
+
+/** Admin / Kế toán: số giao dịch theo trạng thái để hiển thị stat card. */
+export const apiGetTransactionCounts = () =>
+  request(`/admin/payment-transactions/counts`);
+
+/** Admin / Kế toán: lịch sử sự kiện bất biến của một giao dịch (payload đã che). */
+export const apiGetTransactionTimeline = (transactionId) =>
+  request(`/admin/payment-transactions/${transactionId}/timeline`);
+
+/** Admin / Kế toán: gắn thủ công giao dịch bất thường vào khoản phí. */
+export const apiLinkTransaction = (transactionId, paymentId) =>
+  request(`/admin/payment-transactions/${transactionId}/link`, { method: "POST", json: { paymentId } });
 
 /** Chi tiết khoản phí, có proofUrl (link xem biên lai có thời hạn). */
 export const apiGetPayment = (id) => request(`/payments/${id}`);

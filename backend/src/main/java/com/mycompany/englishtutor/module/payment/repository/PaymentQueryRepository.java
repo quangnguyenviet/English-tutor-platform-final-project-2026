@@ -36,9 +36,8 @@ public class PaymentQueryRepository {
 
     private static final String SELECT_COLUMNS =
             """
-            SELECT p.id, p.class_id, p.payer_type, p.fee_percentage, p.amount, p.payment_method, p.proof_url,
-                   p.received_amount, p.status, p.reject_reason, p.uploaded_by, p.uploaded_at,
-                   p.reviewed_by, p.reviewed_at, p.created_at,
+            SELECT p.id, p.class_id, p.payer_type, p.fee_percentage, p.amount, p.payment_method,
+                   p.status, p.paid_at, p.paid_transaction_id, p.created_at,
                    c.class_name, c.teaching_mode, c.price_per_session, c.active_from, c.tutor_id,
                    tu.full_name AS tutor_name, tu.phone AS tutor_phone,
                    su.full_name AS student_name, pa.full_name AS parent_name, pa.phone AS parent_phone,
@@ -197,14 +196,9 @@ public class PaymentQueryRepository {
                 .slotsPerWeek(rs.getLong("slots_per_week"))
                 .amount(rs.getBigDecimal("amount"))
                 .paymentMethod(method == null ? null : PaymentMethod.valueOf(method))
-                .proofUrl(rs.getString("proof_url"))
-                .receivedAmount(rs.getBigDecimal("received_amount"))
                 .status(status)
-                .rejectReason(rs.getString("reject_reason"))
-                .uploadedBy(rs.getObject("uploaded_by", Long.class))
-                .uploadedAt(rs.getObject("uploaded_at", OffsetDateTime.class))
-                .reviewedBy(rs.getObject("reviewed_by", Long.class))
-                .reviewedAt(rs.getObject("reviewed_at", OffsetDateTime.class))
+                .paidAt(rs.getObject("paid_at", OffsetDateTime.class))
+                .paidTransactionId(rs.getObject("paid_transaction_id", Long.class))
                 .createdAt(rs.getObject("created_at", OffsetDateTime.class))
                 .build();
     }
