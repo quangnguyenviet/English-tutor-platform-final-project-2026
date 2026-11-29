@@ -199,14 +199,7 @@ function parseSseBlock(block) {
 
 // ---------------------------------------------------------------- nhãn hiển thị
 
-export const PURPOSE_OPTIONS = [
-  { value: "PHU_THONG", label: "Củng cố học phổ thông" },
-  { value: "THI_CHUAN", label: "Luyện thi chứng chỉ (IELTS, TOEIC, VSTEP...)" },
-  { value: "GIAO_TIEP", label: "Giao tiếp" },
-  { value: "THI_HOC_KY", label: "Luyện thi học kỳ" },
-];
-
-export const purposeLabel = (value) => PURPOSE_OPTIONS.find((p) => p.value === value)?.label || "Chưa chọn";
+export const purposeLabel = (value) => value || "Chưa nhập";
 
 export const CLASS_TYPE_LABEL = { SHORT_TERM: "Lớp ngắn hạn (1 tháng)", REGULAR: "Lớp thông thường" };
 export const CLASS_MODE_LABEL = { ONLINE: "Online", AT_HOME: "Tại nhà" };

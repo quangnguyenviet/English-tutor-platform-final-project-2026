@@ -77,6 +77,11 @@ public class ProposalAcceptService {
         }
         Long tutorId = access.room().tutorId();
         Long parentId = access.room().parentId();
+        // Đồng ý đề xuất sẽ chia sẻ SĐT cho gia sư và tạo tài khoản học sinh, nên phụ huynh xóa SĐT thì phải bổ sung lại.
+        String parentPhone = jdbcTemplate.queryForObject("SELECT phone FROM parents WHERE id = ?", String.class, parentId);
+        if (parentPhone == null) {
+            throw new AppException(ErrorCode.PARENT_PHONE_REQUIRED);
+        }
 
         // Tin đăng gốc (room APPLICATION): khóa dòng đơn, chỉ chốt khi tin còn nhận ứng tuyển.
         Long classRequestId = null;
@@ -113,9 +118,8 @@ public class ProposalAcceptService {
         String initialPassword = null;
         Long studentId = p.get("student_id") == null ? null : ((Number) p.get("student_id")).longValue();
         if (studentId == null) {
-            String phone = jdbcTemplate.queryForObject("SELECT phone FROM parents WHERE id = ?", String.class, parentId);
             StudentAccountService.StudentAccount account = studentAccounts.ensureStudent(
-                    parentId, (String) p.get("student_name"), phone, (String) p.get("student_grade"),
+                    parentId, (String) p.get("student_name"), parentPhone, (String) p.get("student_grade"),
                     (String) p.get("student_school"), (String) p.get("student_learning_goal"));
             studentId = account.id();
             created = account.created();

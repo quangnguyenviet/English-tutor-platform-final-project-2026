@@ -49,19 +49,15 @@ public class ParentPostingService {
             throw new AppException(ErrorCode.CHAT_PARENT_PROFILE_INCOMPLETE);
         }
         String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
-        if (note != null && piiDetector.detect(note).blocked()) {
-            throw new PiiBlockedException(piiDetector.detect(note).violations().stream()
-                    .map(v -> new com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem(
-                            v.type().name(), v.start(), v.end()))
-                    .toList());
-        }
-        String purpose = request.purpose() != null ? request.purpose() : parent.purpose();
+        requireNoContactInfo(note);
+        String purpose = blankToNull(request.purpose()) != null ? blankToNull(request.purpose()) : parent.purpose();
+        requireNoContactInfo(purpose);
         String province = request.province() != null ? request.province() : parent.province();
         // Chỉ mượn phường/xã trong hồ sơ khi tin cùng tỉnh/thành, tránh ghép phường của nơi này với thành phố khác.
         String ward = blankToNull(request.ward()) != null ? blankToNull(request.ward())
                 : province != null && province.equals(parent.province()) ? parent.ward() : null;
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
-        String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purposeLabel(purpose);
+        String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
         Long id;
         try {
             id = jdbcTemplate.queryForObject(
@@ -173,14 +169,17 @@ public class ParentPostingService {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    static String purposeLabel(String purpose) {
-        return switch (purpose == null ? "" : purpose) {
-            case "PHU_THONG" -> "củng cố học phổ thông";
-            case "THI_CHUAN" -> "luyện thi chứng chỉ";
-            case "GIAO_TIEP" -> "giao tiếp";
-            case "THI_HOC_KY" -> "luyện thi học kỳ";
-            default -> "tiếng Anh";
-        };
+    /** Mục đích học và ghi chú hiển thị cho gia sư nên không được mang thông tin liên hệ (Phone Gate). */
+    private void requireNoContactInfo(String text) {
+        if (text == null) {
+            return;
+        }
+        var detection = piiDetector.detect(text);
+        if (detection.blocked()) {
+            throw new PiiBlockedException(detection.violations().stream()
+                    .map(v -> new com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem(
+                            v.type().name(), v.start(), v.end()))
+                    .toList());
+        }
     }
-
 }

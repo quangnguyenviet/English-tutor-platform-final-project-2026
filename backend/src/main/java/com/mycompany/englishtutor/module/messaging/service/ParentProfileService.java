@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.api.ParentProfileRequest;
 import com.mycompany.englishtutor.module.messaging.api.ParentProfileResponse;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem;
+import com.mycompany.englishtutor.module.messaging.pii.PiiDetector;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor.ParentRef;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
@@ -28,6 +30,7 @@ public class ParentProfileService {
     private final JdbcTemplate jdbcTemplate;
     private final MessagingActor actor;
     private final AuditLogService auditLogService;
+    private final PiiDetector piiDetector;
 
     @Transactional(readOnly = true)
     public ParentProfileResponse getMyProfile() {
@@ -37,28 +40,48 @@ public class ParentProfileService {
     @Transactional
     public ParentProfileResponse saveProfile(ParentProfileRequest request, HttpServletRequest http) {
         ParentRef parent = actor.requireParent();
-        String phone = PhoneNumbers.normalize(request.phone());
-        if (phone == null || !VN_PHONE.matcher(phone).matches()) {
-            throw new AppException(ErrorCode.CHAT_INVALID_PHONE);
-        }
-        // Số thuộc hồ sơ khác (kể cả hồ sơ cũ chưa có tài khoản) thì chặn, không lộ chủ số; hồ sơ cũ do trung tâm xử lý.
-        Integer owners = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM parents WHERE phone = ? AND id <> ?", Integer.class, phone, parent.parentId());
-        if (owners != null && owners > 0) {
-            throw new AppException(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER);
-        }
+        String phone = request.phone() == null ? null : requireOwnPhone(request.phone(), parent.parentId());
+        requireNoContactInfo(request.purpose());
         jdbcTemplate.update(
                 """
                 UPDATE parents SET phone = ?, full_name = ?, purpose = ?, province = ?, ward = ?, address = ?, updated_at = NOW()
                 WHERE id = ?
                 """,
-                phone, request.fullName().trim(), request.purpose(), request.province().trim(),
-                request.ward().trim(), request.address().trim(), parent.parentId());
+                phone, request.fullName().trim(), request.purpose(), request.province(), request.ward(), request.address(),
+                parent.parentId());
         // Tên hiển thị trong phòng chat và trên header lấy từ users nên phải đổi cùng lúc.
         jdbcTemplate.update("UPDATE users SET full_name = ?, updated_at = NOW() WHERE id = ?",
                 request.fullName().trim(), parent.userId());
         auditLogService.log(parent.userId(), "UPDATE_PARENT_PROFILE", "PARENT", parent.parentId(), null, http);
         return toResponse(actor.parentOfUser(parent.userId()));
+    }
+
+    /** Chuẩn hóa SĐT phụ huynh vừa nhập; số đã thuộc hồ sơ khác thì chặn. */
+    private String requireOwnPhone(String input, Long parentId) {
+        String phone = PhoneNumbers.normalize(input);
+        if (phone == null || !VN_PHONE.matcher(phone).matches()) {
+            throw new AppException(ErrorCode.CHAT_INVALID_PHONE);
+        }
+        // Số thuộc hồ sơ khác (kể cả hồ sơ cũ chưa có tài khoản) thì chặn, không lộ chủ số; hồ sơ cũ do trung tâm xử lý.
+        Integer owners = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM parents WHERE phone = ? AND id <> ?", Integer.class, phone, parentId);
+        if (owners != null && owners > 0) {
+            throw new AppException(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER);
+        }
+        return phone;
+    }
+
+    /** Gia sư đọc được mục đích học nên không cho chèn thông tin liên hệ trước khi SĐT được mở khóa. */
+    private void requireNoContactInfo(String text) {
+        if (text == null) {
+            return;
+        }
+        var detection = piiDetector.detect(text);
+        if (detection.blocked()) {
+            throw new PiiBlockedException(detection.violations().stream()
+                    .map(v -> new PiiViolationItem(v.type().name(), v.start(), v.end()))
+                    .toList());
+        }
     }
 
     private ParentProfileResponse toResponse(ParentRef parent) {

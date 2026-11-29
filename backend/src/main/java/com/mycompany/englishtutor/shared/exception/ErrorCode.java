@@ -299,7 +299,7 @@ public enum ErrorCode {
     // --- Nhắn tin & đề xuất lớp học MSG (1700 – 1799) ---
     CHAT_UNAVAILABLE(1700, "Dịch vụ nhắn tin tạm thời không khả dụng, vui lòng thử lại sau", HttpStatus.SERVICE_UNAVAILABLE),
     CHAT_PARENT_PROFILE_INCOMPLETE(
-            1701, "Vui lòng hoàn tất thông tin phụ huynh (số điện thoại, mục đích, khu vực) trước khi tiếp tục", HttpStatus.CONFLICT),
+            1701, "Vui lòng hoàn tất thông tin phụ huynh (số điện thoại, mục đích học, khu vực, địa chỉ) trước khi tiếp tục", HttpStatus.CONFLICT),
     CHAT_PARENT_ONLY(1702, "Chỉ phụ huynh mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_TUTOR_ONLY(1703, "Chỉ gia sư mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_ROOM_NOT_FOUND(1704, "Phòng chat không tồn tại hoặc bạn không có quyền truy cập", HttpStatus.NOT_FOUND),
@@ -333,6 +333,8 @@ public enum ErrorCode {
     POSTING_LIMIT_REACHED(1750, "Bạn đang có một tin đăng chưa kết thúc, vui lòng đóng tin cũ trước khi tạo tin mới", HttpStatus.CONFLICT),
     POSTING_NOT_FOUND(1751, "Tin đăng không tồn tại", HttpStatus.NOT_FOUND),
     POSTING_INVALID_STATE(1752, "Tin đăng không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
+    PARENT_PHONE_REQUIRED(
+            1753, "Chưa có số điện thoại phụ huynh. Vui lòng bổ sung số điện thoại ở trang cá nhân rồi thử lại", HttpStatus.CONFLICT),
     PII_REVIEW_NOT_FOUND(1760, "Không tìm thấy bản ghi kiểm duyệt", HttpStatus.NOT_FOUND),
     INTERNAL_SIGNATURE_INVALID(1761, "Chữ ký yêu cầu nội bộ không hợp lệ", HttpStatus.UNAUTHORIZED),
     ;

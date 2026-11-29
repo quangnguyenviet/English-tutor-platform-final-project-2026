@@ -161,8 +161,9 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
       await loadAll();
       onChanged?.();
     } catch (err) {
-      setError(err.message);
+      // Tải lại trước rồi mới báo lỗi, vì tải lại thành công sẽ xóa thông báo lỗi đang hiện.
       await loadAll();
+      setError(err.message);
       throw err;
     }
   }

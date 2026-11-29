@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import com.mycompany.englishtutor.module.user.domain.User;
 import com.mycompany.englishtutor.module.user.domain.UserRole;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
+import com.mycompany.englishtutor.shared.exception.AppException;
+import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,9 @@ public class StudentAccountService {
             return new StudentAccount(existing.get(0), false);
         }
 
+        if (phone == null) {
+            throw new AppException(ErrorCode.PARENT_PHONE_REQUIRED);
+        }
         String baseUsername = "hs_" + phone.replaceAll("[^0-9]", "");
         String username = baseUsername;
         int suffix = 1;
