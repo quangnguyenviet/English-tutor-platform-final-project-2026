@@ -165,7 +165,7 @@ class GoogleAuthenticationServiceTest {
         when(userRepository.save(user)).thenReturn(user);
         when(authenticationService.issueToken(user)).thenReturn("internal-jwt");
         when(jdbcTemplate.queryForList(
-                        eq("SELECT full_name FROM parents WHERE user_id = ? AND phone IS NOT NULL"),
+                        eq("SELECT full_name FROM parents WHERE user_id = ?"),
                         eq(String.class),
                         eq(42L)))
                 .thenReturn(java.util.List.of("Tên đã sửa"));

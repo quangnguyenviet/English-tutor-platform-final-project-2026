@@ -321,6 +321,23 @@ class ClassOccurrenceServiceTest {
     }
 
     @Test
+    void listOccurrences_trialClassWithMatchingCa_showsTrialCellOnly() {
+        mockOwnedLatticeReads();
+        // Lớp TRIAL: ca T7 14:00 tạo từ đề xuất trùng buổi thử -> chỉ hiện ô dạy thử.
+        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(
+                new ClassState(TUTOR_ID, STUDENT_ID, "TRIAL", "ONLINE", "IELTS 1 kèm 1", "Lê Hoàng Nam")));
+        ScheduleSlotRow sat = new ScheduleSlotRow(8L, 6, LocalTime.of(14, 0), LocalTime.of(15, 0), SAT, null);
+        when(classroomRepository.findScheduleSlotsWithIds(CLASS_ID)).thenReturn(List.of(sat));
+        when(classroomRepository.findTrialSlot(CLASS_ID)).thenReturn(Optional.of(trialSlot()));
+
+        ClassScheduleResponse result = classOccurrenceService.listOccurrences(CLASS_ID, WEEK_START);
+
+        assertEquals(List.of("TRIAL"),
+                result.getOccurrences().stream().map(OccurrenceResponse::getSource).toList());
+        assertEquals("https://meet.google.com/abc", result.getOccurrences().getFirst().getMeetingUrl());
+    }
+
+    @Test
     void listOccurrences_trialSlotLogOverlay_showsLogOnTrialCell() {
         mockOwnedLatticeReads();
         when(classroomRepository.findTrialSlot(CLASS_ID)).thenReturn(Optional.of(trialSlot()));

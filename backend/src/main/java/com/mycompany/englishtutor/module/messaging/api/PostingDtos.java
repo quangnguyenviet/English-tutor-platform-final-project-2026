@@ -15,7 +15,7 @@ public final class PostingDtos {
 
     /** Mục đích/khu vực để trống thì lấy từ hồ sơ phụ huynh (wizard). */
     public record CreatePostingRequest(
-            @Pattern(regexp = "PHU_THONG|THI_CHUAN|GIAO_TIEP|THI_HOC_KY", message = "Mục đích học không hợp lệ") String purpose,
+            @Size(max = 255, message = "Mục đích học tối đa 255 ký tự") String purpose,
             @Size(max = 100) String province,
             @Size(max = 100, message = "Phường/xã tối đa 100 ký tự") String ward,
             @Min(value = 1, message = "Số buổi mỗi tuần từ 1 đến 5") @Max(value = 5, message = "Số buổi mỗi tuần từ 1 đến 5")

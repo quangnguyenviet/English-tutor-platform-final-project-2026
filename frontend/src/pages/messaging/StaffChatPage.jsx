@@ -95,7 +95,7 @@ function PostingsTab({ token }) {
                 <Badge tone={POSTING_STATUS[p.status]?.tone}>{POSTING_STATUS[p.status]?.label || p.status}</Badge>
                 {p.status === "OPEN" && <span className="text-xs text-slate-500">{p.applicantCount} ứng viên</span>}
               </div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{p.parentName} · <span className="font-mono font-normal">{p.parentPhone}</span></p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{p.parentName} · <span className="font-mono font-normal">{p.parentPhone || "Chưa có số điện thoại"}</span></p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{purposeLabel(p.purpose)} · {[p.ward, p.province].filter(Boolean).join(", ")} · {dateTime(p.createdAt)}</p>
               <p className="text-sm text-slate-600 dark:text-slate-300">{p.note}</p>
             </div>

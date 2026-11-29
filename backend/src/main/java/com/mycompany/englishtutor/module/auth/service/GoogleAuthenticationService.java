@@ -57,10 +57,10 @@ public class GoogleAuthenticationService {
         }
 
         if (!newUser && requestedRole == UserRole.PARENT) {
-            // Phụ huynh đã lưu hồ sơ thì giữ tên họ tự đặt, không ghi đè bằng tên Google.
+            // Đã có hồ sơ phụ huynh thì giữ tên trong hồ sơ (kể cả khi họ đã xóa SĐT), không ghi đè bằng tên Google.
             String fullName = jdbcTemplate
                     .queryForList(
-                            "SELECT full_name FROM parents WHERE user_id = ? AND phone IS NOT NULL",
+                            "SELECT full_name FROM parents WHERE user_id = ?",
                             String.class,
                             user.getId())
                     .stream()

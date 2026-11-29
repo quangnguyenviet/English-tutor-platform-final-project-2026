@@ -102,7 +102,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 
 #### Bảng `parents`
 
-> Hồ sơ phụ huynh. Từ MSG (V23, V27) phụ huynh **có tài khoản** `users` role `PARENT`, đăng nhập duy nhất bằng Google; `user_id` NULL chỉ với hồ sơ cũ tạo từ form công khai trước đây (không có tài khoản, vẫn giữ để dữ liệu `class_requests` cũ không mất). SĐT, mục đích và khu vực được nhập ở wizard 4 bước trước khi nhắn tin hoặc đăng tin.
+> Hồ sơ phụ huynh. Từ MSG (V23, V27) phụ huynh **có tài khoản** `users` role `PARENT`, đăng nhập duy nhất bằng Google; `user_id` NULL chỉ với hồ sơ cũ tạo từ form công khai trước đây (không có tài khoản, vẫn giữ để dữ liệu `class_requests` cũ không mất). SĐT, mục đích học, khu vực và địa chỉ được nhập ở form hồ sơ trước khi nhắn tin hoặc đăng tin; phụ huynh có thể xóa các thông tin này ở trang cá nhân.
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
@@ -110,7 +110,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `user_id` | `BIGINT` | FK → users.id, UQ, NULL | Tài khoản Google của phụ huynh (V23). NULL với hồ sơ cũ chưa có tài khoản; không tự gộp theo email/SĐT |
 | `full_name` | `VARCHAR(100)` | NN | Họ tên phụ huynh, prefill từ Google và sửa được ở wizard |
 | `phone` | `VARCHAR(15)` | UQ, NULL | SĐT dạng `0xxxxxxxxx`. NULL cho tới khi phụ huynh hoàn tất wizard (V23). Gia sư chỉ thấy SĐT sau khi một đề xuất trong phòng chat được đồng ý (Phone Gate) |
-| `purpose` | `VARCHAR(20)` | CHECK | Mục đích học: `PHU_THONG`, `THI_CHUAN`, `GIAO_TIEP`, `THI_HOC_KY` (V27) |
+| `purpose` | `VARCHAR(255)` | | Mục đích học do phụ huynh tự nhập (V3 migration: bỏ danh sách mã chọn sẵn) |
 | `province` | `VARCHAR(100)` | | Tỉnh/Thành phố (V27) |
 | `district` | `VARCHAR(100)` | | Quận/Huyện (V27) |
 | `email` | `VARCHAR(100)` | | Email phụ huynh (tùy chọn) |
@@ -118,7 +118,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `created_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm tạo bản ghi phụ huynh |
 | `updated_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm cập nhật gần nhất |
 
-> Hồ sơ phụ huynh được coi là **đầy đủ** khi có `phone`, `purpose`, `province`, `district`; chưa đầy đủ thì không mở được phòng chat hay đăng tin.
+> Hồ sơ phụ huynh được coi là **đầy đủ** khi có `phone`, `purpose`, `province`, `ward`, `address`; chưa đầy đủ thì không mở được phòng chat mới hay đăng tin. Đồng ý đề xuất bắt buộc có `phone`.
 
 #### Bảng `oauth_accounts`
 
@@ -304,7 +304,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `preferred_schedule` | `TEXT` | | Số buổi/tuần và thời gian mong muốn, ghi tự do (ví dụ: "2 buổi/tuần, tối T3-T5 19h-21h"). Chỉ là nguyện vọng ban đầu; số buổi/tuần thực tế suy ra từ số dòng `class_schedules` của lớp |
 | `tutor_requirement` | `TEXT` | | Yêu cầu về gia sư (giới tính, kinh nghiệm, chuyên môn...) |
 | `source` | `VARCHAR(20)` | NN, DEFAULT 'STAFF' | `STAFF` hoặc `POSTING` (V27). Partial UNIQUE (`parent_id`) WHERE `source = 'POSTING'` AND `status IN ('NEW','OPEN')` |
-| `purpose` | `VARCHAR(20)` | CHECK | Mục đích học của tin đăng (V27), mặc định lấy từ hồ sơ phụ huynh |
+| `purpose` | `VARCHAR(255)` | | Mục đích học của tin đăng (chữ tự nhập), mặc định lấy từ hồ sơ phụ huynh |
 | `province` / `district` | `VARCHAR(100)` | | Khu vực của tin đăng (V27) |
 | `address` | `VARCHAR(255)` | NULL (V28) | Địa chỉ cụ thể (lớp dạy tại nhà), bổ sung tinh xác định vị trong `province`/`district` |
 | `gender_requirement` | `VARCHAR(10)` | NULL, CHECK IN (`MALE`, `FEMALE`, `ANY`) (V28) | Yêu cầu giới tính gia sư của tin đăng; NULL/`ANY` = không yêu cầu |

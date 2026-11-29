@@ -91,7 +91,7 @@ public class ParentController {
     @ExceptionHandler(PiiBlockedException.class)
     public ResponseEntity<ApiResponse<List<PiiViolationItem>>> onPiiBlocked(PiiBlockedException e) {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ApiResponse.<List<PiiViolationItem>>builder()
-                .code(ErrorCode.CHAT_PII_BLOCKED.getCode()).message("Ghi chú không được chứa thông tin liên hệ (số điện thoại, email, Zalo...)")
+                .code(ErrorCode.CHAT_PII_BLOCKED.getCode()).message("Mục đích học và ghi chú không được chứa thông tin liên hệ (số điện thoại, email, Zalo...)")
                 .result(e.getViolations()).build());
     }
 }

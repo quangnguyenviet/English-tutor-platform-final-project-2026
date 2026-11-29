@@ -78,13 +78,13 @@ Mọi thao tác **Nhắn tin**, **Tìm gia sư/đăng tin**, **xem tin của tô
 Gia sư **cũng** đăng nhập Google (vào vai trò `TUTOR`): liên kết hoặc tạo hồ sơ `TUTOR` mới (hồ sơ chưa đầy đủ được giữ trạng thái `INCOMPLETE` cho tới khi gia sư hoàn thiện); cùng email Google không được dùng cho cả hai vai trò — hệ thống chặn conflict.
 
 ### 4.2. Form hồ sơ phụ huynh (một màn hình, lần đầu chat hoặc đăng tin)
-Form **một màn hình gồm 4 nhóm trường** (không phải stepper nhiều bước); không lưu được nếu thiếu trường bắt buộc, mọi thao tác nhắn tin/đăng tin sau đó bị chặn (`CHAT_PARENT_PROFILE_INCOMPLETE`).
+Form **một màn hình gồm 4 nhóm trường** (không phải stepper nhiều bước). Khi điền trước lúc nhắn tin phải đủ cả bốn; ở trang cá nhân phụ huynh được xóa trống SĐT, mục đích, khu vực, địa chỉ rồi lưu (họ tên luôn bắt buộc). Hồ sơ thiếu thông tin thì mở phòng chat mới hoặc đăng tin bị chặn (`CHAT_PARENT_PROFILE_INCOMPLETE`), đồng ý đề xuất khi chưa có SĐT bị chặn (`PARENT_PHONE_REQUIRED`).
 
 | Nhóm | Trường | Ghi chú |
 |---|---|---|
 | 1 | Họ tên phụ huynh | Prefill từ Google (bấm "Sửa" để đổi), tối thiểu 2 ký tự |
 | 2 | Số điện thoại | Định dạng VN 10 số (03/05/07/08/09 hoặc +84/84). Số đã thuộc phụ huynh khác → chặn, không lộ tên chủ số |
-| 3 | Mục đích | `PHU_THONG`, `THI_CHUAN`, `GIAO_TIEP`, `THI_HOC_KY` |
+| 3 | Mục đích | Phụ huynh tự nhập (tối đa 255 ký tự), không được chứa SĐT, email, Zalo |
 | 4 | Khu vực + địa chỉ | Tỉnh/TP → Quận/Huyện; **địa chỉ nhà bắt buộc (5–500 ký tự)** — dùng khi học tại nhà; gia sư chỉ thấy địa chỉ trong đề xuất (mục 8.1), không phải SĐT |
 
 Form **không chọn học sinh**: học sinh được khai trong đề xuất (mục 8.1). Gia sư thấy ngay mục đích + khu vực của phụ huynh; **không** thấy SĐT (mục 9).
@@ -252,7 +252,7 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 | `class_applications` | Giữ nguyên; `status` dùng `SELECTED`/`REJECTED` khi lớp được tạo |
 
 ## 14. Giao diện (theo `frontend/AGENTS.md`)
-- Form hồ sơ phụ huynh: một màn hình, 4 nhóm (họ tên, SĐT, mục đích, khu vực + địa chỉ nhà bắt buộc), không chọn con; không phải stepper.
+- Form hồ sơ phụ huynh: một màn hình, 4 nhóm (họ tên, SĐT, mục đích, khu vực + địa chỉ nhà; được xóa trống ở trang cá nhân trừ họ tên), không chọn con; không phải stepper.
 - Form đăng tin: mục đích/khu vực (prefill từ hồ sơ), số buổi/tuần, phí tham khảo, hình thức, địa chỉ học, yêu cầu giới tính/gia sư, loại lớp, thời gian có thể học, ghi chú.
 - Form đề xuất: mục "Học sinh" (con có sẵn / thêm mới), loại lớp (hiện tỷ lệ phí), giá, thứ trong tuần + giờ, **buổi dạy thử**, hình thức, **địa chỉ học (bắt buộc khi học tại nhà)**, ghi chú.
 - Thẻ đề xuất: đầu thẻ là học sinh (nổi bật), huy hiệu trạng thái (PENDING amber, ACCEPTED emerald, REJECTED/CANCELLED/EXPIRED rose), nút "Đồng ý"/"Từ chối".

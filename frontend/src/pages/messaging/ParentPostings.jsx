@@ -5,11 +5,11 @@ import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
+import PurposeHints from "../../components/messaging/PurposeHints";
 import { useAuth } from "../../context/AuthContext";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import {
   CLASS_MODE_LABEL,
-  PURPOSE_OPTIONS,
   apiCancelPosting,
   apiCreatePosting,
   apiGetMyPostings,
@@ -84,7 +84,7 @@ function NewPostingModal({ token, onClose, onCreated }) {
     setError("");
     try {
       await apiCreatePosting({
-        purpose: form.purpose || null,
+        purpose: form.purpose.trim() || null,
         sessionsPerWeek: form.sessionsPerWeek ? Number(form.sessionsPerWeek) : null,
         referencePrice: form.referencePrice ? Number(form.referencePrice) : null,
         teachingMode: form.teachingMode || null,
@@ -111,14 +111,15 @@ function NewPostingModal({ token, onClose, onCreated }) {
         <button type="button" onClick={onClose} aria-label="Đóng" className="absolute right-4 top-4 cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Đăng tin tìm gia sư</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Mục đích và địa chỉ được điền sẵn theo hồ sơ, bấm vào ô để sửa. Trung tâm duyệt tin trong 24 giờ.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Trung tâm duyệt tin trong 24 giờ.</p>
         </div>
-        <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Mục đích học
-          <select className={inputClass} required value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })}>
-            <option value="">Chọn mục đích học</option>
-            {PURPOSE_OPTIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </label>
+        <div className="space-y-1.5">
+          <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Mục đích học
+            <input className={inputClass} required maxLength={255}
+              value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
+          </label>
+          <PurposeHints value={form.purpose} onSelect={(purpose) => setForm((current) => ({ ...current, purpose }))} />
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Số buổi/tuần
             <select className={inputClass} value={form.sessionsPerWeek} onChange={(e) => setForm({ ...form, sessionsPerWeek: e.target.value })}>
@@ -133,7 +134,7 @@ function NewPostingModal({ token, onClose, onCreated }) {
             </select>
           </label>
           <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Phí tham khảo/buổi
-            <input className={inputClass} inputMode="numeric" placeholder="VD: 250000" value={form.referencePrice}
+            <input className={inputClass} inputMode="numeric" value={form.referencePrice}
               onChange={(e) => setForm({ ...form, referencePrice: e.target.value.replace(/\D/g, "") })} />
           </label>
         </div>
@@ -146,14 +147,11 @@ function NewPostingModal({ token, onClose, onCreated }) {
             </select>
           </label>
           <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Phường / Xã
-            <input className={inputClass} required maxLength={100} value={form.ward} onChange={(e) => setForm({ ...form, ward: e.target.value })}
-              placeholder="VD: Phường Thanh Xuân" />
+            <input className={inputClass} required maxLength={100} value={form.ward} onChange={(e) => setForm({ ...form, ward: e.target.value })} />
           </label>
         </div>
         <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Địa chỉ chi tiết
-          <input className={inputClass} maxLength={255} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })}
-            placeholder="Số nhà, đường (không ghi số điện thoại)" />
-          <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">Gia sư chỉ thấy phường/xã và tỉnh/thành phố.</span>
+          <input className={inputClass} maxLength={255} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
         </label>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Yêu cầu giới tính
@@ -197,8 +195,7 @@ function NewPostingModal({ token, onClose, onCreated }) {
           </select>
         </fieldset>
         <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Mô tả yêu cầu
-          <textarea rows={4} maxLength={1000} className={inputClass} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })}
-            placeholder="Thời gian mong muốn, tình trạng của con, kỳ vọng... Không ghi số điện thoại hoặc Zalo." />
+          <textarea rows={4} maxLength={1000} className={inputClass} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
         </label>
         {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
         <div className="flex justify-end gap-2">
@@ -340,9 +337,9 @@ export default function ParentPostings() {
           return (
             <Card key={p.id} className="space-y-3 transition-colors hover:border-blue-300 dark:hover:border-blue-800">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-slate-500 dark:text-slate-400">Tin #{p.id}</p>
-                  <p className="text-base font-semibold text-slate-900 dark:text-white">{purposeLabel(p.purpose)}</p>
+                  <p className="line-clamp-2 break-words text-base font-semibold text-slate-900 dark:text-white">{purposeLabel(p.purpose)}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{[p.ward, p.province].filter(Boolean).join(", ")}</p>
                 </div>
                 <Badge tone={status.tone}>{status.label}</Badge>
@@ -360,7 +357,7 @@ export default function ParentPostings() {
                     ["Mục đích", purposeLabel(p.purpose)]].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-3">
                       <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                      <dd className="text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>
+                      <dd className="min-w-0 break-words text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>
                     </div>
                   ))}
                 </dl>

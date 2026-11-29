@@ -74,10 +74,10 @@ export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onSho
       {parent && (
         <div className={infoBoxClass}>
           <InfoItem icon={ShieldCheck}>Mục đích: {purposeLabel(parent.purpose)}</InfoItem>
-          <InfoItem icon={MapPin}>{[parent.ward, parent.province].filter(Boolean).join(", ")}</InfoItem>
+          <InfoItem icon={MapPin}>{[parent.ward, parent.province].filter(Boolean).join(", ") || "Chưa cập nhật khu vực"}</InfoItem>
           <InfoItem icon={Phone}>
             {parent.phoneUnlocked ? (
-              <span><span className="font-mono">{parent.phone}</span> <span className="text-xs text-slate-500">· mở khóa ngày {new Date(parent.phoneUnlockedAt).toLocaleDateString("vi-VN")}</span></span>
+              <span><span className="font-mono">{parent.phone || "Chưa cập nhật số điện thoại"}</span> <span className="text-xs text-slate-500">· mở khóa ngày {new Date(parent.phoneUnlockedAt).toLocaleDateString("vi-VN")}</span></span>
             ) : (
               <span className="text-slate-500 dark:text-slate-400">Số điện thoại phụ huynh được mở sau khi một đề xuất được đồng ý</span>
             )}

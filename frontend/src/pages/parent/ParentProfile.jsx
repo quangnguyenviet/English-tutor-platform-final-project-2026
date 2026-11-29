@@ -6,7 +6,7 @@ import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import ParentWizard from "../../components/messaging/ParentWizard";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetParentProfile, initialsOf, purposeLabel } from "../../lib/messagingApi";
+import { apiGetParentProfile, initialsOf } from "../../lib/messagingApi";
 
 function Field({ icon: Icon, label, value, className }) {
   return (
@@ -57,7 +57,7 @@ export default function ParentProfile() {
 
       {profile && editing && (
         <Card>
-          <ParentWizard initial={profile} token={authToken} submitLabel="Lưu thay đổi" cancelLabel="Hủy"
+          <ParentWizard initial={profile} token={authToken} submitLabel="Lưu thay đổi" cancelLabel="Hủy" allowEmpty
             onCancel={() => setEditing(false)} onDone={handleSaved} />
         </Card>
       )}
@@ -80,7 +80,7 @@ export default function ParentProfile() {
             <dl className="grid gap-4 border-t border-slate-200 pt-4 dark:border-slate-800 sm:grid-cols-2">
               <Field icon={Mail} label="Email đăng nhập Google" value={session?.email} />
               <Field icon={Phone} label="Số điện thoại" value={profile.phone} />
-              <Field icon={Target} label="Mục đích học của con" value={profile.purpose ? purposeLabel(profile.purpose) : null} />
+              <Field icon={Target} label="Mục đích học của con" value={profile.purpose} />
               <Field icon={MapPin} label="Khu vực" value={[profile.ward, profile.province].filter(Boolean).join(", ")} />
               <Field icon={MapPin} label="Địa chỉ chi tiết (gia sư không nhìn thấy)" value={profile.address} className="sm:col-span-2" />
             </dl>
