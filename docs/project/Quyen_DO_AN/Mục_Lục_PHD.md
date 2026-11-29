@@ -19,7 +19,7 @@
 *(Khoảng 2 trang, trình bày bằng lời, không dùng số liệu.)*
 
 1. Lý do chọn đề tài (điểm nghẽn vận hành và giảng dạy, hạn chế của các nền tảng hiện có, hướng tiếp cận của nhóm)
-2. Mục tiêu và đối tượng của đề tài (điểm nổi bật: số hóa quy trình, quiz cá nhân hóa bằng LLM, Elo)
+2. Mục tiêu và đối tượng của đề tài (điểm nổi bật: số hóa quy trình, soạn quiz bằng LLM, Elo)
 3. Phạm vi
 4. Ý nghĩa khoa học và thực tiễn
 5. Bố cục đồ án
@@ -32,7 +32,7 @@
   - 1.1.1. Bối cảnh: nhu cầu học tiếng Anh và mô hình gia sư 1-1
   - 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
   - 1.1.3. Vấn đề cần giải quyết
-  - 1.1.4. Giới thiệu hệ thống EnglishPath *(các cổng, số hóa vận hành, cá nhân hóa giảng dạy bằng LLM và Elo)*
+  - 1.1.4. Giới thiệu hệ thống EnglishPath *(các cổng, số hóa vận hành, hỗ trợ giảng dạy bằng LLM và Elo)*
 - **1.2. Yêu cầu hệ thống**
   - 1.2.1. Mục đích hệ thống
   - 1.2.2. Phạm vi hệ thống
@@ -42,7 +42,7 @@
   - 1.3.3. Hệ thống Antoree
   - 1.3.4. Ứng dụng Duolingo
   - 1.3.5. So sánh và nhận xét
-- **1.4. Cơ sở lý thuyết về cá nhân hóa việc học**
+- **1.4. Cơ sở lý thuyết về học tập và đánh giá người học**
   - 1.4.1. Học tập thích ứng và phản hồi tức thì
   - 1.4.2. Khung tham chiếu trình độ CEFR
   - 1.4.3. Hệ thống xếp hạng Elo trong giáo dục
@@ -78,8 +78,6 @@
   - 2.3.6. Soạn và giao quiz bằng trợ lý AI
   - 2.3.7. Làm quiz và ôn tập câu sai
   - 2.3.8. Đối chiếu và xác nhận phí nhận lớp
-  - 2.3.9. Tiếp nhận và giải quyết khiếu nại
-  - 2.3.10. Xử lý hoàn tiền
 - **2.4. Biểu đồ hoạt động và máy trạng thái**
   - 2.4.1. Biểu đồ hoạt động các luồng nghiệp vụ chính
   - 2.4.2. Máy trạng thái các đối tượng chính
@@ -93,7 +91,6 @@
   - 2.6.3. Soạn quiz với trợ lý AI
   - 2.6.4. Học sinh trả lời câu quiz
   - 2.6.5. Kế toán xác nhận phí nhận lớp
-  - 2.6.6. Hoàn tiền từ khiếu nại
 - **2.7. Thiết kế cơ sở dữ liệu**
   - 2.7.1. Lược đồ quan hệ (ERD)
   - 2.7.2. Mô tả chi tiết các bảng
@@ -121,7 +118,7 @@
   - 3.3.5. Hạn chế và hướng khắc phục
 - **3.4. Kiểm soát đồng thời và toàn vẹn giao dịch**
   - 3.4.1. Máy trạng thái tập trung
-  - 3.4.2. Khóa hàng khi kiểm tra trùng ca và hoàn tiền
+  - 3.4.2. Khóa hàng khi kiểm tra trùng ca
   - 3.4.3. Ràng buộc duy nhất chống thao tác trùng lặp
 - **3.5. Mô-đun sinh quiz bằng AI và cơ chế Elo**
   - 3.5.1. Hai chế độ sinh quiz
@@ -231,5 +228,6 @@ Hệ thống **không dùng Microservices**, nhưng dữ liệu nằm ở **3 kh
 - **Tên đề tài có "Spaced Repetition"**, nhưng phạm vi đã loại SM-2. Ở 1.4.4 và 3.5.5 cần viết rõ: hệ thống ôn tập dựa trên câu sai và thời gian chưa ôn.
 - **`docs/project/ERD.md` mục 2.8** ghi lịch sử chat AI lưu ở MongoDB (`ai_chat_messages`), nhưng `AiQuizService.java` không lưu (lịch sử do frontend gửi kèm). Cần bỏ mục đó khỏi ERD, hoặc viết một ADR "hoãn lưu lịch sử chat AI".
 - Ghi rõ MongoDB trong `docker-compose` là CSDL nội bộ của Rocket.Chat, hệ thống không đọc hay ghi trực tiếp, để hội đồng không hiểu nhầm là "CSDL phân tán".
-- Mục 2.3 chỉ đặc tả ~10 use case lõi; các use case còn lại (khoảng 50) đưa vào Phụ lục A.
+- Mục 2.3 chỉ đặc tả 8 use case lõi; các use case còn lại đưa vào Phụ lục A.
+- **Luồng khiếu nại và hoàn tiền không đưa vào quyển** vì nhóm không kịp hoàn thiện. Không đặc tả, không vẽ biểu đồ và không chụp màn hình các use case UC-REC-14 đến UC-REC-16, UC-ACC-04 (cùng UC-ADM tương ứng). Nếu hội đồng hỏi thì trả lời đây là hướng phát triển.
 - Nếu mỗi thành viên nộp một quyển riêng: giữ nguyên khung này, Chương 2–3 đi sâu vào phân hệ mình phụ trách, phần còn lại tóm tắt.

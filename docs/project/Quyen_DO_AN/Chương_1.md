@@ -1,6 +1,6 @@
 # CHƯƠNG 1. GIỚI THIỆU HỆ THỐNG VÀ CƠ SỞ LÝ THUYẾT
 
-Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; khảo sát các hệ thống tương tự trong thực tế; trình bày cơ sở lý thuyết về cá nhân hóa việc học và mô hình ngôn ngữ lớn; cuối cùng là giải pháp xây dựng hệ thống về kiến trúc, mẫu thiết kế và công nghệ.
+Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; khảo sát các hệ thống tương tự trong thực tế; trình bày cơ sở lý thuyết về học tập, đánh giá người học và mô hình ngôn ngữ lớn; cuối cùng là giải pháp xây dựng hệ thống về kiến trúc, mẫu thiết kế và công nghệ.
 
 ## 1.1. Giới thiệu hệ thống
 
@@ -16,18 +16,20 @@ Về pháp lý, Thông tư 29/2024/TT-BGDĐT về dạy thêm, học thêm có h
 
 ### 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
 
-Nhóm khảo sát quy trình của trung tâm Gia sư Bảo Châu (tháng 9/2026) với các đối tượng: ban quản lý, lễ tân, gia sư và phụ huynh. Quy trình hiện tại tóm tắt ở Bảng 1.1.
+Nhóm khảo sát quy trình của trung tâm Gia sư Bảo Châu (tháng 9/2026). Đối tượng khảo sát gồm ban quản lý, lễ tân, gia sư và phụ huynh.
+
+Trung tâm đã có website riêng để giới thiệu dịch vụ, đăng lớp mới và nhận đăng ký. Tuy vậy, website chủ yếu dùng để đăng tin. Các bước nghiệp vụ còn lại do nhân viên trung tâm (lễ tân) xử lý trực tiếp, qua các kênh hỗ trợ như điện thoại, Zalo, Facebook. Ở hầu hết các bước, nhân viên là người đứng giữa chuyển thông tin qua lại giữa phụ huynh và gia sư (Bảng 1.1).
 
 *Bảng 1.1. Quy trình vận hành hiện tại của trung tâm gia sư được khảo sát*
 
-| Bước | Nội dung | Kênh thực hiện |
+| Bước | Nội dung | Vai trò của nhân viên trung tâm |
 | --- | --- | --- |
-| 1. Tiếp nhận hồ sơ gia sư | Gia sư gửi thông tin cá nhân, bằng cấp, kinh nghiệm, học phí; trung tâm kiểm tra | Website, Zalo, email |
-| 2. Phụ huynh tạo yêu cầu | Nêu môn, lớp, hình thức, khu vực, lịch, ngân sách; lễ tân gọi lại chốt nhu cầu | Điện thoại, Zalo, Facebook |
-| 3. Ghép lớp | Trung tâm đăng lớp; gia sư bình luận hoặc nhắn tin ứng tuyển; lễ tân lọc và gửi phụ huynh chọn | Facebook, Zalo |
-| 4. Thu phí nhận lớp | Phí 30–40% học phí tháng đầu, thu sau tháng đầu (tại nhà) hoặc trừ từ học phí đóng trước (online) | Chuyển khoản, ảnh biên lai |
-| 5. Dạy thử, chốt lớp | Dạy thử 1–2 buổi; thành công thì chốt lớp, không thì đổi gia sư | Trực tiếp |
-| 6. Theo dõi | Phụ huynh phản hồi chất lượng | Điện thoại, Zalo |
+| 1. Tiếp nhận hồ sơ gia sư | Gia sư đăng ký trên website, gửi thông tin cá nhân, bằng cấp, kinh nghiệm, học phí | Kiểm tra hồ sơ, liên hệ lại khi thiếu thông tin |
+| 2. Phụ huynh tạo yêu cầu | Phụ huynh nêu môn, lớp, hình thức, khu vực, lịch, ngân sách | Gọi lại cho phụ huynh để chốt nhu cầu |
+| 3. Ghép lớp | Trung tâm đăng lớp lên website; gia sư ứng tuyển | Sàng lọc ứng viên, gửi danh sách cho phụ huynh chọn, báo kết quả cho gia sư, chuyển số điện thoại phụ huynh cho gia sư |
+| 4. Dạy thử, chốt lớp | Gia sư dạy thử 1–2 buổi; thành công thì chốt lớp, không thì đổi gia sư | Hỏi kết quả từ hai bên; nếu không thành công thì tìm gia sư khác và lặp lại bước 3 |
+| 5. Thu phí nhận lớp | Phí 30–40% học phí tháng đầu, thu sau tháng đầu (tại nhà) hoặc trừ từ học phí đóng trước (online) | Nhắc gia sư nộp phí, đối chiếu ảnh chuyển khoản |
+| 6. Theo dõi | Phụ huynh phản hồi chất lượng giảng dạy | Tiếp nhận phản hồi và chuyển cho gia sư |
 
 ### 1.1.3. Vấn đề cần giải quyết
 
@@ -37,12 +39,12 @@ Từ quy trình trên, nhóm xác định bốn nhóm vấn đề (Bảng 1.2).
 
 | Nhóm vấn đề | Biểu hiện | Hệ quả |
 | --- | --- | --- |
-| Dữ liệu phân tán | Yêu cầu, hồ sơ gia sư, danh sách ứng tuyển nằm rải rác trên Zalo, Facebook | Khó đối chiếu, dễ sót, không tra cứu được lịch sử |
-| Ghép lớp thủ công | Phụ thuộc trí nhớ lễ tân; các bên liên hệ qua lại nhiều lần | Chậm chốt lớp, dễ trùng lịch gia sư |
-| Khó kiểm soát chất lượng và tài chính | Năng lực chỉ kiểm tra qua giấy tờ; phí thu qua ảnh chuyển khoản; khiếu nại, hoàn tiền qua tin nhắn | Rủi ro bằng cấp giả; không có quy trình duyệt tiền và dấu vết khi tranh chấp |
+| Phụ thuộc vào nhân viên trung gian | Mọi trao đổi giữa phụ huynh và gia sư đều phải qua nhân viên; một lớp cần nhiều lượt gọi điện, nhắn tin mới chốt được; việc chọn gia sư dựa vào trí nhớ, kinh nghiệm của nhân viên | Khối lượng công việc tăng theo số lớp; chậm chốt lớp, dễ truyền đạt sai, dễ trùng lịch gia sư |
+| Dữ liệu phân tán | Thông tin của một lớp nằm rải rác giữa website, cuộc gọi và tin nhắn của từng nhân viên | Khó đối chiếu, dễ sót, không tra cứu được lịch sử |
+| Khó kiểm soát chất lượng và tài chính | Năng lực chỉ kiểm tra qua giấy tờ; phí thu qua ảnh chuyển khoản, đối chiếu thủ công | Rủi ro bằng cấp giả; không có quy trình duyệt tiền và không lưu dấu vết để kiểm tra lại |
 | Mất kết nối sau khi chốt lớp | Trung tâm không biết tiến độ; gia sư không có công cụ soạn bài; phụ huynh chỉ nghe kể lại | Không đo được hiệu quả học tập |
 
-Ba nhóm đầu thuộc mảng **vận hành**, nhóm cuối thuộc mảng **giảng dạy**. Hệ thống cần giải quyết cả hai mảng trên cùng một nền tảng.
+Ba nhóm đầu thuộc mảng **vận hành**, nhóm cuối thuộc mảng **giảng dạy**. Trong đó, việc phụ thuộc vào nhân viên trung gian là nguyên nhân chính của các vấn đề còn lại. Vì vậy hệ thống cần cho phụ huynh và gia sư trao đổi trực tiếp trên nền tảng, trung tâm vẫn kiểm soát được, và giải quyết cả hai mảng trên cùng một nền tảng.
 
 ### 1.1.4. Giới thiệu hệ thống EnglishPath
 
@@ -55,8 +57,8 @@ Ba nhóm đầu thuộc mảng **vận hành**, nhóm cuối thuộc mảng **gi
 | Công khai | Khách, phụ huynh | Tìm gia sư, xem hồ sơ đã duyệt, gửi yêu cầu tìm gia sư |
 | Gia sư | Gia sư | Hồ sơ, ứng tuyển lớp, lịch dạy, soạn quiz với trợ lý AI, nhật ký dạy học, nộp phí, nhắn tin |
 | Học sinh | Học sinh (phụ huynh dùng chung) | Lịch học, tài liệu, làm quiz, xem Elo và danh sách ôn tập, nhật ký buổi học, nhắn tin |
-| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, thu hộ phí, tiếp nhận khiếu nại |
-| Kế toán | Kế toán | Xác nhận phí nhận lớp, chi hoàn tiền, thống kê, xuất báo cáo Excel |
+| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, thu hộ phí |
+| Kế toán | Kế toán | Xác nhận phí nhận lớp, thống kê, xuất báo cáo Excel |
 | Quản trị | Quản trị viên | Quyền của lễ tân và kế toán, quản lý nhân sự |
 
 **Số hóa vận hành.**
@@ -64,12 +66,12 @@ Ba nhóm đầu thuộc mảng **vận hành**, nhóm cuối thuộc mảng **gi
 - **Tập trung dữ liệu:** yêu cầu, hồ sơ gia sư, ứng tuyển, lớp học và khoản phí nằm trong một hệ thống.
 - **Theo dõi trạng thái lớp:** lớp cần gia sư đi qua *Chờ xử lý → Đã đăng → Đang dạy thử → Ghép thành công* (hoặc *Đang ghép lại*, *Đã hủy*); mỗi lần chuyển trạng thái được kiểm tra và ghi lịch sử thao tác.
 - **Ghép lớp trên hệ thống:** gia sư ứng tuyển trực tiếp, lễ tân chọn gia sư, hệ thống tự kiểm tra trùng ca khi đặt lịch.
-- **Tách bạch tài chính:** kế toán đối chiếu số tiền thực nhận rồi mới xác nhận phí; người tải minh chứng không được tự xác nhận, người tạo yêu cầu hoàn tiền không được tự chi.
-- **Nhắn tin trong nền tảng:** phụ huynh và gia sư trao đổi, gửi đề xuất lớp học ngay trong chat; hệ thống chặn trao đổi số điện thoại trước khi lớp được ghép chính thức.
+- **Tách bạch tài chính:** kế toán đối chiếu số tiền thực nhận rồi mới xác nhận phí; người tải minh chứng không được tự xác nhận khoản phí đó.
+- **Nhắn tin trong nền tảng:** phụ huynh và gia sư trao đổi trực tiếp và gửi đề xuất lớp học ngay trong chat, nên nhân viên không phải chuyển lời qua lại. Hệ thống chặn việc trao đổi số điện thoại trước khi lớp được ghép chính thức, để trung tâm vẫn kiểm soát được quá trình ghép lớp.
 
-**Cá nhân hóa giảng dạy.** Hệ thống vận hành theo vòng lặp ở Hình 1.1. Gia sư soạn quiz cùng trợ lý AI. Prompt được dựng từ hồ sơ kỹ năng đã ẩn danh của học sinh. Gia sư cũng có thể dùng công cụ AI bên ngoài rồi dán kết quả JSON về. Quiz chỉ là bản nháp cho đến khi gia sư duyệt và giao. Học sinh thấy đúng sai kèm lời giải sau mỗi câu, điểm Elo được cập nhật, câu sai vào danh sách ôn tập. Phụ huynh xem nhật ký buổi học và tiến trình điểm của con.
+**Hỗ trợ giảng dạy.** Hệ thống vận hành theo vòng lặp ở Hình 1.1. Gia sư soạn quiz cùng trợ lý AI. Prompt được dựng từ hồ sơ kỹ năng đã ẩn danh của học sinh. Gia sư cũng có thể dùng công cụ AI bên ngoài rồi dán kết quả JSON về. Quiz chỉ là bản nháp cho đến khi gia sư duyệt và giao. Học sinh thấy đúng sai kèm lời giải sau mỗi câu, điểm Elo được cập nhật, câu sai vào danh sách ôn tập. Phụ huynh xem nhật ký buổi học và tiến trình điểm của con.
 
-*Hình 1.1. Vòng lặp giảng dạy cá nhân hóa*
+*Hình 1.1. Vòng lặp hỗ trợ giảng dạy*
 
 ```mermaid
 flowchart LR
@@ -84,9 +86,9 @@ flowchart LR
 
 ### 1.2.1. Mục đích hệ thống
 
-- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp, xử lý khiếu nại; mọi thao tác quan trọng được ghi lịch sử.
-- Tách bạch nghiệp vụ tài chính: đối chiếu trước khi xác nhận phí, hoàn tiền có biên lai, thống kê và xuất báo cáo; người thu tiền và người xác nhận tiền là hai người khác nhau.
-- Hỗ trợ gia sư soạn bài tập cá nhân hóa bằng AI dựa trên hồ sơ kỹ năng của học sinh, có gắn bậc CEFR.
+- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp; mọi thao tác quan trọng được ghi lịch sử.
+- Tách bạch nghiệp vụ tài chính: đối chiếu trước khi xác nhận phí, thống kê và xuất báo cáo; người thu tiền và người xác nhận tiền là hai người khác nhau.
+- Hỗ trợ gia sư soạn bài tập bằng AI dựa trên hồ sơ kỹ năng của học sinh, có gắn bậc CEFR.
 - Theo dõi năng lực học sinh bằng điểm Elo cập nhật theo từng câu trả lời và danh sách ôn tập từ câu sai.
 - Kết nối phụ huynh với quá trình học của con qua kênh nhắn tin và nhật ký dạy học.
 
@@ -95,7 +97,7 @@ flowchart LR
 **Trong phạm vi:**
 
 - Nền tảng Web cho một trung tâm gia sư (single-tenant) với các cổng ở Bảng 1.3.
-- Luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp bằng ảnh chuyển khoản hoặc tiền mặt tại quầy, khiếu nại và hoàn tiền.
+- Luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp bằng ảnh chuyển khoản hoặc tiền mặt tại quầy.
 - Nhắn tin phụ huynh – gia sư, có đề xuất lớp học trong cuộc trò chuyện.
 - Quiz trắc nghiệm A/B/C/D, điểm Elo, danh sách ôn tập, nhật ký dạy học.
 - Thống kê tài chính và xuất báo cáo Excel.
@@ -114,7 +116,7 @@ Phần này khảo sát một số hệ thống tiêu biểu cho ba hướng hi�
 
 ### 1.3.1. Website các trung tâm gia sư trong nước
 
-Ví dụ: Gia sư Bảo Châu, Gia sư Thăng Long, Hội Gia sư Đà Nẵng (hoigiasudanang.com), Dạy kèm tại nhà (daykemtainha.vn). Website chủ yếu dùng để giới thiệu, đăng lớp mới và nhận đăng ký qua biểu mẫu, hotline, Zalo. Nghiệp vụ chính (tư vấn, sàng lọc, thu phí, đổi gia sư) vẫn diễn ra ngoài website, không lưu trạng thái lớp từ đầu đến cuối. Việc đối soát phí và hoàn phí dựa vào thỏa thuận riêng; một số tài liệu còn ghi nhận rủi ro gia sư bị lừa đóng phí cho "lớp ảo" [6]. Sau khi giao lớp, trung tâm không có công cụ hỗ trợ giảng dạy hay kênh cho phụ huynh theo dõi.
+Ví dụ: Gia sư Bảo Châu, Gia sư Thăng Long, Hội Gia sư Đà Nẵng (hoigiasudanang.com), Dạy kèm tại nhà (daykemtainha.vn). Các trung tâm này đều có website riêng, dùng để giới thiệu, đăng lớp mới và nhận đăng ký qua biểu mẫu hoặc hotline. Website chưa có kênh để phụ huynh và gia sư trao đổi trực tiếp, nên nhân viên vẫn phải làm trung gian cho các bước tư vấn, sàng lọc, thu phí và đổi gia sư. Các bước này diễn ra ngoài website, nên website không lưu trạng thái của lớp từ đầu đến cuối. Việc đối soát phí dựa vào thỏa thuận riêng; một số tài liệu còn ghi nhận rủi ro gia sư bị lừa đóng phí cho "lớp ảo" [6]. Sau khi giao lớp, trung tâm không có công cụ hỗ trợ giảng dạy hay kênh cho phụ huynh theo dõi.
 
 ### 1.3.2. Hệ thống Preply
 
@@ -126,7 +128,7 @@ Các sàn cùng loại có đặc điểm tương tự: italki được báo cá
 
 Antoree là nền tảng học tiếng Anh 1 kèm 1 trực tuyến của Việt Nam, kết nối người học với giáo viên phù hợp [10]. Giống các sàn quốc tế, Antoree chỉ phục vụ học online, không giải quyết nghiệp vụ dạy tại nhà như ghép lớp theo khu vực, dạy thử và thu phí nhận lớp.
 
-Gần đây có dự án BeeWise của một nhóm sinh viên, giới thiệu tại Tuổi Trẻ Startup Award (10/2026), dùng AI hỗ trợ tìm, phỏng vấn gia sư và tạo bài tập từ nội dung buổi học [11]. Hướng đi này gần với đề tài, cho thấy nhu cầu ứng dụng AI vào gia sư là có thật, nhưng thông tin công khai chưa cho thấy phần tài chính, khiếu nại và đo năng lực theo kỹ năng.
+Gần đây có dự án BeeWise của một nhóm sinh viên, giới thiệu tại Tuổi Trẻ Startup Award (10/2026), dùng AI hỗ trợ tìm, phỏng vấn gia sư và tạo bài tập từ nội dung buổi học [11]. Hướng đi này gần với đề tài, cho thấy nhu cầu ứng dụng AI vào gia sư là có thật, nhưng thông tin công khai chưa cho thấy phần tài chính và đo năng lực theo kỹ năng.
 
 ### 1.3.4. Ứng dụng Duolingo
 
@@ -143,7 +145,7 @@ Các ứng dụng tự học khác có hạn chế tương tự: ELSA Speak (Vi�
 | Hỗ trợ dạy tại nhà | Có | Không | Không | Không | Có |
 | Ghép lớp, dạy thử trên hệ thống | Thủ công | Một phần | Một phần | — | Có |
 | Duyệt hồ sơ gia sư có lưu vết | Thủ công | Có | Có | — | Có |
-| Thu phí, hoàn tiền có quy trình duyệt | Không | Thanh toán tự động | Thanh toán tự động | — | Có |
+| Thu phí có quy trình duyệt | Không | Thanh toán tự động | Thanh toán tự động | — | Có |
 | Công cụ soạn bài cho gia sư | Không | Hạn chế | Hạn chế | — | Có, trợ lý AI |
 | Đo năng lực theo kỹ năng | Không | Không | Không rõ | Có (tự học) | Có, Elo theo CEFR |
 | Ôn tập câu sai | Không | Không | Không rõ | Có | Có |
@@ -151,9 +153,9 @@ Các ứng dụng tự học khác có hạn chế tương tự: ELSA Speak (Vi�
 
 *Ghi chú: "—" là không áp dụng; "Không rõ" là chưa đủ thông tin công khai để kết luận.*
 
-Website trung tâm trong nước đúng với mô hình dạy tại nhà nhưng chưa số hóa nghiệp vụ; sàn gia sư trực tuyến số hóa tốt hơn nhưng chỉ dạy online và việc cá nhân hóa phụ thuộc gia sư; ứng dụng tự học cá nhân hóa tốt nhưng không có người thầy. Như vậy **chưa có nền tảng nào vừa số hóa nghiệp vụ của trung tâm gia sư dạy tại nhà, vừa đưa cơ chế cá nhân hóa vào tay gia sư**. EnglishPath hướng tới khoảng trống này.
+Website trung tâm trong nước đúng với mô hình dạy tại nhà nhưng chưa số hóa nghiệp vụ; sàn gia sư trực tuyến số hóa tốt hơn nhưng chỉ dạy online, còn bài tập và việc theo dõi tiến độ phụ thuộc từng gia sư; ứng dụng tự học điều chỉnh bài tập theo người học tốt nhưng không có người thầy. Như vậy **chưa có nền tảng nào vừa số hóa nghiệp vụ của trung tâm gia sư dạy tại nhà, vừa cho gia sư công cụ soạn bài và theo dõi năng lực học sinh**. EnglishPath hướng tới khoảng trống này.
 
-## 1.4. Cơ sở lý thuyết về cá nhân hóa việc học
+## 1.4. Cơ sở lý thuyết về học tập và đánh giá người học
 
 ### 1.4.1. Học tập thích ứng và phản hồi tức thì
 
@@ -262,7 +264,7 @@ sequenceDiagram
 
 Outbox đảm bảo gửi **ít nhất một lần** (at-least-once): không mất thông điệp khi giao dịch đã commit. Tuy nhiên có thể gửi trùng nếu tiến trình lỗi sau khi gửi nhưng trước khi kịp đánh dấu. Vì vậy phía nhận nên xử lý lũy đẳng, hoặc hệ thống chấp nhận trùng lặp hiếm gặp như một hạn chế đã biết. Mẫu này thường đi kèm thử lại có giãn cách tăng dần (exponential backoff) và đối soát định kỳ. Cách áp dụng để đồng bộ PostgreSQL với Rocket.Chat được trình bày ở mục 3.3.
 
-**Máy trạng thái và kiểm soát chéo.** Mỗi đối tượng có trạng thái (hồ sơ gia sư, lớp cần gia sư, lớp học, khoản phí, khiếu nại, quiz) chỉ được đổi trạng thái qua một phương thức duy nhất. Phương thức này kiểm tra bước chuyển có hợp lệ không và ghi lịch sử thao tác, nhờ đó tránh việc trạng thái bị đổi rải rác ở nhiều nơi. Với nghiệp vụ tài chính, hệ thống áp dụng nguyên tắc kiểm soát nội bộ: người thu tiền và người xác nhận tiền phải là hai người khác nhau.
+**Máy trạng thái và kiểm soát chéo.** Mỗi đối tượng có trạng thái (hồ sơ gia sư, lớp cần gia sư, lớp học, khoản phí, quiz) chỉ được đổi trạng thái qua một phương thức duy nhất. Phương thức này kiểm tra bước chuyển có hợp lệ không và ghi lịch sử thao tác, nhờ đó tránh việc trạng thái bị đổi rải rác ở nhiều nơi. Với nghiệp vụ tài chính, hệ thống áp dụng nguyên tắc kiểm soát nội bộ: người thu tiền và người xác nhận tiền phải là hai người khác nhau.
 
 ### 1.5.3. Nền tảng và công nghệ sử dụng
 
@@ -280,7 +282,7 @@ Outbox đảm bảo gửi **ít nhất một lần** (at-least-once): không m�
 
 ## 1.6. Kết luận chương 1
 
-Chương 1 đã giới thiệu bối cảnh nhu cầu học tiếng Anh và quy trình của một trung tâm gia sư, xác định bốn nhóm vấn đề: dữ liệu phân tán, ghép lớp thủ công, khó kiểm soát chất lượng và tài chính, mất kết nối sau khi chốt lớp. Từ đó, chương giới thiệu hệ thống EnglishPath cùng mục đích và phạm vi của hệ thống. Khảo sát các hệ thống tương tự cho thấy website trung tâm trong nước chưa số hóa nghiệp vụ, sàn gia sư trực tuyến chỉ phục vụ học online, còn ứng dụng tự học thiếu người thầy; chưa có nền tảng kết hợp cả vận hành và giảng dạy cho mô hình dạy tại nhà.
+Chương 1 đã giới thiệu bối cảnh nhu cầu học tiếng Anh và quy trình của một trung tâm gia sư, xác định bốn nhóm vấn đề: phụ thuộc vào nhân viên trung gian, dữ liệu phân tán, khó kiểm soát chất lượng và tài chính, mất kết nối sau khi chốt lớp. Từ đó, chương giới thiệu hệ thống EnglishPath cùng mục đích và phạm vi của hệ thống. Khảo sát các hệ thống tương tự cho thấy website trung tâm trong nước chưa số hóa nghiệp vụ, sàn gia sư trực tuyến chỉ phục vụ học online, còn ứng dụng tự học thiếu người thầy; chưa có nền tảng kết hợp cả vận hành và giảng dạy cho mô hình dạy tại nhà.
 
 Chương cũng trình bày cơ sở lý thuyết của giải pháp: học tập thích ứng, phản hồi tức thì, CEFR, Elo, ôn tập ngắt quãng và LLM. Phần giải pháp xây dựng hệ thống gồm lựa chọn kiến trúc, các mẫu thiết kế như Transactional Outbox, và công nghệ sử dụng. Chương 2 sẽ phân tích và thiết kế chi tiết hệ thống.
 
