@@ -31,7 +31,7 @@ export default function TutorPayments() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const list = usePaymentList(
-    () => apiGetTutorPayments({ status: tab === PAYOS_PAYMENT_STATUS.PAID ? PAYOS_PAYMENT_STATUS.PAID : undefined, page, size: PAGE_SIZE }),
+    () => apiGetTutorPayments({ status: tab, page, size: PAGE_SIZE }),
     [tab, page, reloadKey]
   );
   const counts = usePayosStatusCounts(
