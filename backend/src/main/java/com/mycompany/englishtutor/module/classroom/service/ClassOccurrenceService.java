@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -130,6 +131,10 @@ public class ClassOccurrenceService {
             exceptionsBySlot.put(ex.scheduleId() + "_" + ex.exceptionDate(), ex);
         }
 
+        // Lớp còn dạy thử: buổi thử là buổi đầu tiên của lịch cố định nên ô dạy thử được ưu tiên hiển thị.
+        boolean trialStage = STATUS_TRIAL.equals(state.status());
+        Optional<TrialSlotRow> trialSlot = classroomRepository.findTrialSlot(classId);
+
         List<OccurrenceResponse> occurrences = new ArrayList<>();
 
         // Ca cố định x từng ngày.
@@ -142,6 +147,9 @@ public class ClassOccurrenceService {
                 String slotKey = slot.scheduleId() + "_" + date;
                 TeachingLogRow log = logsBySlot.get(logKey(date, slot.startTime()));
                 ScheduleExceptionRow ex = exceptionsBySlot.get(slotKey);
+                if (trialStage && ex == null && isTrialCell(trialSlot, date, slot.startTime())) {
+                    continue;
+                }
                 boolean rescheduled = ex != null
                         && EXCEPTION_RESCHEDULED.equals(ex.exceptionType())
                         && ex.newDate() != null;
@@ -174,10 +182,9 @@ public class ClassOccurrenceService {
             }
         }
 
-        // Ca thử (classes.trial_*) — ô độc lập khi chưa có ca cố định che cùng ca
-        // và ngày ca thử nằm trong tuần đang xem.
-        classroomRepository
-                .findTrialSlot(classId)
+        // Ca thử (classes.trial_*) — ô độc lập khi ngày ca thử nằm trong tuần đang xem và
+        // lớp còn dạy thử, hoặc chưa có ca cố định che cùng ca.
+        trialSlot
                 .filter(
                         trial ->
                                 trial.trialDate() != null
@@ -185,7 +192,8 @@ public class ClassOccurrenceService {
                                         && trial.trialDate().isBefore(weekStart.plusDays(7)))
                 .ifPresent(
                         trial -> {
-                            if (!classroomRepository.isTrialCoveredBySlot(classId, trial.trialDate(), trial.startTime())) {
+                            if (trialStage
+                                    || !classroomRepository.isTrialCoveredBySlot(classId, trial.trialDate(), trial.startTime())) {
                                 TeachingLogRow log = logsBySlot.get(logKey(trial.trialDate(), trial.startTime()));
                                 occurrences.add(
                                         OccurrenceResponse.builder()
@@ -217,6 +225,10 @@ public class ClassOccurrenceService {
     private static boolean inValidity(ScheduleSlotRow slot, LocalDate date) {
         return (slot.validFrom() == null || !date.isBefore(slot.validFrom()))
                 && (slot.validTo() == null || !date.isAfter(slot.validTo()));
+    }
+
+    private static boolean isTrialCell(Optional<TrialSlotRow> trial, LocalDate date, LocalTime startTime) {
+        return trial.filter(t -> date.equals(t.trialDate()) && startTime.equals(t.startTime())).isPresent();
     }
 
     private static boolean inSelectedWeek(LocalDate date, LocalDate monday) {

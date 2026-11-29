@@ -148,6 +148,8 @@ public class ProposalAcceptService {
                 // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch.
                 "AT_HOME".equals(p.get("class_mode")) ? "AT_HOME" : null);
 
+        createClassSchedules(classId, proposalId, p.get("trial_date"));
+
         paymentService.createDraftForClass(classId, fee, price);
 
         jdbcTemplate.update(
@@ -199,6 +201,20 @@ public class ProposalAcceptService {
         p.put("trial_date", date);
         p.put("trial_time_from", from);
         p.put("trial_time_to", to);
+    }
+
+    /**
+     * Chép lịch học hằng tuần của đề xuất thành lịch cố định của lớp. Hiệu lực từ buổi đầu tiên (buổi học thử) nên
+     * không sinh ô lịch trước ngày phụ huynh đồng ý; không giới hạn ngày kết thúc.
+     */
+    private void createClassSchedules(Long classId, Long proposalId, Object firstSessionDate) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, valid_from)
+                SELECT ?, day_of_week, start_time, end_time, ?::date
+                FROM proposal_schedule_slots WHERE proposal_id = ?
+                """,
+                classId, firstSessionDate, proposalId);
     }
 
     /** Báo lỗi trùng lịch cho phụ huynh nhưng vẫn commit trạng thái {@code EXPIRED} của đề xuất. */
