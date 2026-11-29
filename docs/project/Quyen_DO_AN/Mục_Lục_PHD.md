@@ -1,0 +1,235 @@
+# MỤC LỤC ĐỒ ÁN TỐT NGHIỆP (ĐỀ XUẤT)
+
+**Đề tài:** Nền tảng hỗ trợ vận hành và giảng dạy cá nhân hóa cho mô hình gia sư tiếng Anh 1-1 ứng dụng LLM và Spaced Repetition
+
+**Căn cứ:** 4 mẫu đồ án tại `docs/my_docs/Các mẫu đồ án khác/`, tài liệu `docs/project/`, `docs/Usecase/`, mã nguồn hiện tại và yêu cầu của thầy hướng dẫn về bảng quyết định kiến trúc (ADR) và phương án đồng bộ dữ liệu.
+
+---
+
+## Phần đầu
+
+- Lời cảm ơn
+- Mục lục
+- Danh mục hình vẽ
+- Danh mục bảng biểu
+- Danh mục từ viết tắt
+
+## MỞ ĐẦU
+
+*(Khoảng 2 trang, trình bày bằng lời, không dùng số liệu.)*
+
+1. Lý do chọn đề tài (điểm nghẽn vận hành và giảng dạy, hạn chế của các nền tảng hiện có, hướng tiếp cận của nhóm)
+2. Mục tiêu và đối tượng của đề tài (điểm nổi bật: số hóa quy trình, quiz cá nhân hóa bằng LLM, Elo)
+3. Phạm vi
+4. Ý nghĩa khoa học và thực tiễn
+5. Bố cục đồ án
+
+## CHƯƠNG 1. GIỚI THIỆU HỆ THỐNG VÀ CƠ SỞ LÝ THUYẾT
+
+*(Lấy từ `Mục_Lục_v2.md`. Mạch chương theo Mẫu 1: giới thiệu → yêu cầu → khảo sát hệ thống tương tự → giải pháp; lý thuyết chuyên ngành đặt trong chương 1 như Mẫu 2.)*
+
+- **1.1. Giới thiệu hệ thống**
+  - 1.1.1. Bối cảnh: nhu cầu học tiếng Anh và mô hình gia sư 1-1
+  - 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
+  - 1.1.3. Vấn đề cần giải quyết
+  - 1.1.4. Giới thiệu hệ thống EnglishPath *(các cổng, số hóa vận hành, cá nhân hóa giảng dạy bằng LLM và Elo)*
+- **1.2. Yêu cầu hệ thống**
+  - 1.2.1. Mục đích hệ thống
+  - 1.2.2. Phạm vi hệ thống
+- **1.3. Khảo sát các hệ thống tương tự trong thực tế**
+  - 1.3.1. Website các trung tâm gia sư trong nước
+  - 1.3.2. Hệ thống Preply
+  - 1.3.3. Hệ thống Antoree
+  - 1.3.4. Ứng dụng Duolingo
+  - 1.3.5. So sánh và nhận xét
+- **1.4. Cơ sở lý thuyết về cá nhân hóa việc học**
+  - 1.4.1. Học tập thích ứng và phản hồi tức thì
+  - 1.4.2. Khung tham chiếu trình độ CEFR
+  - 1.4.3. Hệ thống xếp hạng Elo trong giáo dục
+  - 1.4.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
+  - 1.4.5. Mô hình ngôn ngữ lớn và kỹ thuật prompt
+- **1.5. Giải pháp xây dựng hệ thống**
+  - 1.5.1. Kiến trúc monolithic, modular monolith và microservices
+  - 1.5.2. Các mẫu thiết kế được áp dụng *(nhất quán dữ liệu giữa nhiều kho, Transactional Outbox, máy trạng thái)*
+  - 1.5.3. Nền tảng và công nghệ sử dụng
+- **1.6. Kết luận chương 1**
+
+## CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
+
+- **2.1. Yêu cầu chi tiết hệ thống**
+  - 2.1.1. Mô tả hệ thống
+  - 2.1.2. Xác định tác nhân
+  - 2.1.3. Quy trình nghiệp vụ tổng thể
+  - 2.1.4. Yêu cầu phi chức năng
+- **2.2. Biểu đồ use case**
+  - 2.2.1. Biểu đồ use case tổng quát
+  - 2.2.2. Phân hệ Phụ huynh và khách
+  - 2.2.3. Phân hệ Gia sư
+  - 2.2.4. Phân hệ Học sinh
+  - 2.2.5. Phân hệ Lễ tân
+  - 2.2.6. Phân hệ Kế toán
+  - 2.2.7. Phân hệ Quản trị viên
+- **2.3. Đặc tả use case và kịch bản**
+  - 2.3.1. Thiết lập hồ sơ gia sư
+  - 2.3.2. Duyệt hồ sơ gia sư
+  - 2.3.3. Ứng tuyển và chọn gia sư
+  - 2.3.4. Nhắn tin và đề xuất lớp học
+  - 2.3.5. Thiết lập lịch dạy thử và lịch học cố định
+  - 2.3.6. Soạn và giao quiz bằng trợ lý AI
+  - 2.3.7. Làm quiz và ôn tập câu sai
+  - 2.3.8. Đối chiếu và xác nhận phí nhận lớp
+  - 2.3.9. Tiếp nhận và giải quyết khiếu nại
+  - 2.3.10. Xử lý hoàn tiền
+- **2.4. Biểu đồ hoạt động và máy trạng thái**
+  - 2.4.1. Biểu đồ hoạt động các luồng nghiệp vụ chính
+  - 2.4.2. Máy trạng thái các đối tượng chính
+- **2.5. Biểu đồ lớp**
+  - 2.5.1. Trích rút lớp thực thể
+  - 2.5.2. Biểu đồ lớp pha phân tích
+  - 2.5.3. Biểu đồ lớp pha thiết kế
+- **2.6. Biểu đồ tuần tự**
+  - 2.6.1. Chọn gia sư và chuyển lớp sang dạy thử
+  - 2.6.2. Phụ huynh đồng ý đề xuất lớp học
+  - 2.6.3. Soạn quiz với trợ lý AI
+  - 2.6.4. Học sinh trả lời câu quiz
+  - 2.6.5. Kế toán xác nhận phí nhận lớp
+  - 2.6.6. Hoàn tiền từ khiếu nại
+- **2.7. Thiết kế cơ sở dữ liệu**
+  - 2.7.1. Lược đồ quan hệ (ERD)
+  - 2.7.2. Mô tả chi tiết các bảng
+  - 2.7.3. Ràng buộc toàn vẹn và chỉ mục
+- **2.8. Kết luận chương 2**
+
+## CHƯƠNG 3. KIẾN TRÚC VÀ GIẢI PHÁP KỸ THUẬT
+
+- **3.1. Kiến trúc tổng thể**
+  - 3.1.1. Sơ đồ các khối hệ thống
+  - 3.1.2. Tổ chức module Backend
+  - 3.1.3. Chuẩn giao tiếp API
+- **3.2. Các quyết định kiến trúc (ADR)**
+  - 3.2.1. Mẫu ADR và bảng tổng hợp
+  - 3.2.2. ADR-01: Modular Monolith cho Backend
+  - 3.2.3. ADR-02: Tách AI Service không lưu trạng thái
+  - 3.2.4. ADR-03: Dùng Rocket.Chat làm hạ tầng nhắn tin
+  - 3.2.5. ADR-04: Lưu tệp ở MinIO qua liên kết ký có hạn
+  - 3.2.6. ADR-05: Quản lý lược đồ CSDL bằng Flyway
+- **3.3. Phương án đồng bộ dữ liệu**
+  - 3.3.1. Các kho dữ liệu và nguyên tắc nguồn sự thật duy nhất
+  - 3.3.2. Đồng bộ PostgreSQL – Rocket.Chat bằng Transactional Outbox
+  - 3.3.3. Cơ chế thử lại và đối soát định kỳ
+  - 3.3.4. Phát sự kiện thời gian thực qua SSE
+  - 3.3.5. Hạn chế và hướng khắc phục
+- **3.4. Kiểm soát đồng thời và toàn vẹn giao dịch**
+  - 3.4.1. Máy trạng thái tập trung
+  - 3.4.2. Khóa hàng khi kiểm tra trùng ca và hoàn tiền
+  - 3.4.3. Ràng buộc duy nhất chống thao tác trùng lặp
+- **3.5. Mô-đun sinh quiz bằng AI và cơ chế Elo**
+  - 3.5.1. Hai chế độ sinh quiz
+  - 3.5.2. Xây dựng prompt từ hồ sơ kỹ năng học sinh
+  - 3.5.3. Lược đồ câu hỏi và kiểm định đầu ra
+  - 3.5.4. Cập nhật Elo và hồ sơ kỹ năng
+  - 3.5.5. Danh sách ôn tập
+- **3.6. Bảo mật và quyền riêng tư**
+  - 3.6.1. Xác thực JWT và đăng nhập Google
+  - 3.6.2. Phân quyền theo vai trò và theo quan hệ lớp học
+  - 3.6.3. Chặn thông tin liên hệ trong chat và Phone Gate
+  - 3.6.4. Ẩn danh dữ liệu khi gửi tới LLM
+- **3.7. Kết luận chương 3**
+
+## CHƯƠNG 4. CÀI ĐẶT, KIỂM THỬ VÀ ĐÁNH GIÁ
+
+- **4.1. Môi trường cài đặt và triển khai**
+  - 4.1.1. Môi trường phát triển
+  - 4.1.2. Triển khai bằng Docker Compose
+  - 4.1.3. Tích hợp liên tục với GitHub Actions
+- **4.2. Cấu trúc mã nguồn**
+- **4.3. Kết quả cài đặt**
+  - 4.3.1. Cổng công khai và Phụ huynh
+  - 4.3.2. Cổng Gia sư
+  - 4.3.3. Cổng Học sinh
+  - 4.3.4. Cổng Lễ tân và Quản trị viên
+  - 4.3.5. Cổng Kế toán
+  - 4.3.6. Nhắn tin Phụ huynh – Gia sư
+- **4.4. Kiểm thử**
+  - 4.4.1. Kiểm thử đơn vị và tích hợp
+  - 4.4.2. Kiểm thử API
+  - 4.4.3. Kiểm thử chức năng
+- **4.5. Đánh giá mô-đun AI và cơ chế Elo**
+  - 4.5.1. Chất lượng câu hỏi sinh ra
+  - 4.5.2. Thời gian phản hồi và chi phí
+  - 4.5.3. Mô phỏng sự hội tụ của điểm Elo
+- **4.6. Kết luận chương 4**
+
+## KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+
+1. Kết quả đạt được
+2. Hạn chế
+3. Hướng phát triển
+
+## TÀI LIỆU THAM KHẢO
+
+## PHỤ LỤC
+
+- A. Đặc tả đầy đủ các use case
+- B. Danh sách API
+- C. Prompt mẫu
+- D. Hướng dẫn cài đặt
+
+---
+
+# GHI CHÚ CHO TEAM
+
+## 1. Vì sao chia chương như trên
+
+- 3/4 mẫu (Sample 1, B21DCCN433, Studocu) gộp **phân tích và thiết kế** thành một chương. Ta làm giống vậy ở **Chương 2**: use case → kịch bản → hoạt động → lớp → tuần tự → CSDL.
+- Phần kỹ thuật riêng của đề tài (ADR, đồng bộ dữ liệu, kiểm soát đồng thời, AI, Elo, bảo mật) tách thành **Chương 3**. Đây là phần thầy nhấn mạnh và chắc chắn bị hỏi khi bảo vệ. Cách này giống B21DCCN433: phần kỹ thuật lõi được trình bày riêng.
+- **Lý thuyết** về kiến trúc và Outbox đặt ở mục 1.5; **áp dụng** vào hệ thống ở 3.2–3.3.
+- Mở đầu nêu bài toán và hướng giải quyết bằng lời. Chương 1 lấy theo `Mục_Lục_v2.md` (mạch của Mẫu 1): giới thiệu hệ thống có số liệu và giới thiệu EnglishPath (1.1), mục đích và phạm vi (1.2), khảo sát từng hệ thống tương tự (1.3), lý thuyết (1.4), giải pháp kiến trúc và công nghệ (1.5).
+- Không có mục "Thiết kế giao diện" riêng. Design system giới thiệu ngắn ở đầu 4.3.
+- Phân quyền chỉ viết chi tiết ở 3.6, trong bảng ADR chỉ ghi một dòng.
+
+## 2. Mẫu bảng ADR (mục 3.2)
+
+| Mục | Nội dung |
+|---|---|
+| Mã, tiêu đề | ADR-01: Modular Monolith cho Backend |
+| Trạng thái | Đã chấp nhận / Thay thế bởi ADR-xx |
+| Bối cảnh | Vấn đề và ràng buộc (nhóm 3 người, thời gian, quy mô một trung tâm) |
+| Các phương án | A. Monolith thường · B. Modular Monolith · C. Microservices |
+| Quyết định | Chọn B |
+| Lý do | So sánh theo tiêu chí: độ phức tạp, giao dịch, triển khai, khả năng tách sau này |
+| Hệ quả | Tích cực / tiêu cực, điều kiện xem lại |
+
+**Phần "Các phương án" là quan trọng nhất**, vì đó là câu trả lời khi hội đồng hỏi "sao không dùng X?".
+
+Bảng tổng hợp ADR (3.2.1) lấy từ AD-1 đến AD-11 trong `docs/project/ARCHITECTURE.md`, cộng thêm các ADR mới: Rocket.Chat, Transactional Outbox, SSE, chặn PII (`pii-guard`) + Phone Gate, Flyway.
+
+## 3. Phương án đồng bộ dữ liệu (mục 3.3) — đối chiếu mã nguồn
+
+Hệ thống **không dùng Microservices**, nhưng dữ liệu nằm ở **3 kho**: PostgreSQL, Rocket.Chat (dữ liệu nội bộ nằm trong MongoDB của Rocket.Chat) và MinIO.
+
+- **Nguồn sự thật duy nhất:** PostgreSQL giữ mọi dữ liệu nghiệp vụ. Rocket.Chat chỉ giữ nội dung tin nhắn. Hai bên nối qua `chat_rooms.rocket_room_id`; username Rocket.Chat là `ep_u<userId>`.
+- **Transactional Outbox** (`module/messaging/service/ChatOutboxService.java`):
+  1. Tin hệ thống được ghi vào bảng `chat_outbox` **cùng transaction** với thay đổi nghiệp vụ.
+  2. Job `@Scheduled` chạy mỗi 4 giây, lấy tối đa 20 dòng `PENDING` đến hạn và gọi API Rocket.Chat.
+  3. Gửi thành công thì đánh dấu `SENT` và phát SSE cho hai thành viên phòng.
+  4. Gửi lỗi thì thử lại với backoff 10 s × 2ⁿ (tối đa 1 giờ). Quá 10 lần thì đánh dấu `FAILED`.
+- **Đối soát** (`MessagingJobs.reconcile`, chạy mỗi giờ ở phút 15): đưa các dòng `FAILED` về `PENDING`, và cảnh báo phòng có trong PostgreSQL nhưng đã mất trên Rocket.Chat.
+- **SSE sau commit:** `publishAfterCommit` dùng `TransactionSynchronization.afterCommit()`, nên trình duyệt không nhận sự kiện của một transaction đã rollback.
+
+**Câu hỏi bảo vệ cần chuẩn bị:**
+
+| Câu hỏi | Hướng trả lời |
+|---|---|
+| Sao không dùng 2PC hay Saga? | Chỉ có một CSDL nghiệp vụ; Rocket.Chat không hỗ trợ giao dịch phân tán; Outbox đơn giản và đủ dùng |
+| Gửi trùng tin thì sao? | Outbox đảm bảo gửi ít nhất một lần; trùng tin có thể xảy ra nếu bước cập nhật `SENT` lỗi. Đây là hạn chế đã biết |
+| Tạo phòng chat đồng bộ thế nào? | `ChatRoomService.createRoom` gọi Rocket.Chat trước rồi mới INSERT, có advisory lock. Nếu INSERT lỗi thì còn lại phòng mồ côi; tên phòng cố định theo khóa (`ep-app-<id>`) giúp nhận diện. Nên chủ động nêu trong phần hệ quả của ADR |
+| Tệp MinIO thì sao? | DB chỉ lưu đường dẫn; nếu transaction rollback sau khi tải tệp lên thì còn tệp mồ côi. Chưa có job dọn, đưa vào hướng phát triển |
+
+## 4. Những điểm cần thống nhất trước khi viết
+
+- **Tên đề tài có "Spaced Repetition"**, nhưng phạm vi đã loại SM-2. Ở 1.4.4 và 3.5.5 cần viết rõ: hệ thống ôn tập dựa trên câu sai và thời gian chưa ôn.
+- **`docs/project/ERD.md` mục 2.8** ghi lịch sử chat AI lưu ở MongoDB (`ai_chat_messages`), nhưng `AiQuizService.java` không lưu (lịch sử do frontend gửi kèm). Cần bỏ mục đó khỏi ERD, hoặc viết một ADR "hoãn lưu lịch sử chat AI".
+- Ghi rõ MongoDB trong `docker-compose` là CSDL nội bộ của Rocket.Chat, hệ thống không đọc hay ghi trực tiếp, để hội đồng không hiểu nhầm là "CSDL phân tán".
+- Mục 2.3 chỉ đặc tả ~10 use case lõi; các use case còn lại (khoảng 50) đưa vào Phụ lục A.
+- Nếu mỗi thành viên nộp một quyển riêng: giữ nguyên khung này, Chương 2–3 đi sâu vào phân hệ mình phụ trách, phần còn lại tóm tắt.

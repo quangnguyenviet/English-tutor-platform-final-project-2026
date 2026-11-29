@@ -52,11 +52,25 @@ Xuất phát từ những lý do trên, nhóm lựa chọn đề tài **"Nền t
 - Dạy học trực tuyến tích hợp (các buổi học online dùng công cụ bên ngoài như Zoom, Google Meet).
 - Các dạng bài tập ngoài trắc nghiệm, ứng dụng di động riêng.
 
-## 4. Bố cục đồ án
+## 4. Ý nghĩa khoa học và thực tiễn
+
+**Ý nghĩa khoa học:**
+
+- Đề xuất cách kết hợp LLM với hệ thống Elo theo thang CEFR trong mô hình dạy kèm có người thầy. Trong cách kết hợp này, LLM hỗ trợ soạn câu hỏi, Elo đo năng lực theo từng kỹ năng, còn gia sư là người duyệt nội dung cuối cùng.
+- Minh họa việc áp dụng kiến trúc Modular Monolith và mẫu Transactional Outbox để giữ nhất quán dữ liệu khi hệ thống ghi vào nhiều kho lưu trữ, mà không cần đến giao dịch phân tán.
+
+**Ý nghĩa thực tiễn:**
+
+- **Với trung tâm gia sư:** quy trình được số hóa, dữ liệu tập trung, tài chính minh bạch và có lịch sử thao tác để đối chiếu khi có tranh chấp.
+- **Với gia sư:** giảm thời gian soạn bài tập, có công cụ theo dõi điểm mạnh, điểm yếu của từng học sinh.
+- **Với phụ huynh và học sinh:** theo dõi được việc học qua dữ liệu thực tế. Học sinh nhận phản hồi ngay sau mỗi câu trả lời và được ôn lại các câu đã làm sai.
+- **Khả năng triển khai thực tế:** hệ thống có thể triển khai cho các trung tâm gia sư quy mô nhỏ và vừa.
+
+## 5. Bố cục đồ án
 
 Ngoài phần Mở đầu, Kết luận, Tài liệu tham khảo và Phụ lục, đồ án gồm 4 chương:
 
-- **Chương 1. Tổng quan và cơ sở lý thuyết:** khảo sát thực trạng vận hành trung tâm gia sư và các nền tảng hiện có; trình bày cơ sở lý thuyết về học tập cá nhân hóa, mô hình ngôn ngữ lớn, kiến trúc phần mềm và nhất quán dữ liệu; từ đó đề xuất giải pháp và lựa chọn công nghệ.
+- **Chương 1. Giới thiệu hệ thống và cơ sở lý thuyết:** giới thiệu bối cảnh, quy trình hiện tại của trung tâm gia sư, các vấn đề cần giải quyết và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; khảo sát các hệ thống tương tự trong thực tế; trình bày cơ sở lý thuyết về cá nhân hóa việc học và mô hình ngôn ngữ lớn; cuối cùng là giải pháp xây dựng hệ thống về kiến trúc, mẫu thiết kế và công nghệ.
 - **Chương 2. Phân tích và thiết kế hệ thống:** xác định yêu cầu và tác nhân; xây dựng biểu đồ use case, đặc tả các use case tiêu biểu, biểu đồ hoạt động, máy trạng thái, biểu đồ lớp, biểu đồ tuần tự và thiết kế cơ sở dữ liệu.
 - **Chương 3. Kiến trúc và giải pháp kỹ thuật:** trình bày kiến trúc tổng thể, các quyết định kiến trúc (ADR), phương án đồng bộ dữ liệu, kiểm soát đồng thời, mô-đun sinh quiz bằng AI, cơ chế Elo và các giải pháp bảo mật.
-- **Chương 4. Cài đặt, kiểm thử và đánh giá:** mô tả môi trường triển khai và kết quả cài đặt; trình bày kết quả kiểm thử, đánh giá mô-đun AI và cơ chế Elo, quá trình cải tiến sản phẩm và cách nhóm tổ chức, phối hợp thực hiện dự án.
+- **Chương 4. Cài đặt, kiểm thử và đánh giá:** mô tả môi trường triển khai và kết quả cài đặt; trình bày kết quả kiểm thử, đánh giá chất lượng câu hỏi do AI sinh ra, thời gian phản hồi, chi phí và mô phỏng sự hội tụ của điểm Elo.
