@@ -145,3 +145,113 @@ export function formatDateTime(value) {
     d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
   );
 }
+
+/*
+ * ============================================================
+ * Model PayOS (bước 6–7) — tách riêng khỏi model minh chứng cũ
+ * để trang lễ tân vẫn dùng block phía trên đến bước 8.
+ * ============================================================
+ */
+
+/** Trạng thái khoản phí theo máy PayOS (backend PaymentStatus). */
+export const PAYOS_PAYMENT_STATUS = {
+  UNPAID: "UNPAID",
+  PENDING: "PENDING",
+  PAID: "PAID",
+  FAILED: "FAILED",
+  CANCELLED: "CANCELLED",
+  EXPIRED: "EXPIRED",
+};
+
+/** Badge + nhãn tiếng Việt cho từng trạng thái khoản phí (tone theo AGENTS.md). */
+export const PAYOS_PAYMENT_STATUS_META = {
+  [PAYOS_PAYMENT_STATUS.UNPAID]: { label: "Chưa thanh toán", tone: "blue" },
+  [PAYOS_PAYMENT_STATUS.PENDING]: { label: "Chưa thanh toán", tone: "blue" },
+  [PAYOS_PAYMENT_STATUS.PAID]: { label: "Đã đóng", tone: "emerald" },
+  [PAYOS_PAYMENT_STATUS.FAILED]: { label: "Thất bại", tone: "rose" },
+  [PAYOS_PAYMENT_STATUS.CANCELLED]: { label: "Đã huỷ", tone: "rose" },
+  [PAYOS_PAYMENT_STATUS.EXPIRED]: { label: "Đã hết hạn", tone: "rose" },
+};
+
+/** Tab lọc trạng thái cho trang khoản phí của gia sư. */
+export const PAYOS_PAYMENT_TABS = [
+  { key: PAYOS_PAYMENT_STATUS.UNPAID, label: "Chưa thanh toán" },
+  { key: PAYOS_PAYMENT_STATUS.PENDING, label: "Đang chờ" },
+  { key: PAYOS_PAYMENT_STATUS.PAID, label: "Đã đóng" },
+  { key: PAYOS_PAYMENT_STATUS.FAILED, label: "Thất bại" },
+  { key: PAYOS_PAYMENT_STATUS.CANCELLED, label: "Đã huỷ" },
+  { key: PAYOS_PAYMENT_STATUS.EXPIRED, label: "Hết hạn" },
+];
+
+/** 3 trạng thái hiển thị trên hàng stat card của gia sư. */
+export const PAYOS_TRACKED_STATUSES = [
+  PAYOS_PAYMENT_STATUS.UNPAID,
+  PAYOS_PAYMENT_STATUS.PENDING,
+  PAYOS_PAYMENT_STATUS.PAID,
+];
+
+/** Trạng thái giao dịch PayOS (backend PaymentTransactionStatus). */
+export const TRANSACTION_STATUS = {
+  PENDING: "PENDING",
+  PAID: "PAID",
+  FAILED: "FAILED",
+  CANCELLED: "CANCELLED",
+  EXPIRED: "EXPIRED",
+  ORPHAN: "ORPHAN",
+  ANOMALY: "ANOMALY",
+  REFUNDED: "REFUNDED",
+};
+
+/** Badge + nhãn tiếng Việt cho trạng thái giao dịch. */
+export const TRANSACTION_STATUS_META = {
+  [TRANSACTION_STATUS.PENDING]: { label: "Chờ thanh toán", tone: "amber" },
+  [TRANSACTION_STATUS.PAID]: { label: "Đã thanh toán", tone: "emerald" },
+  [TRANSACTION_STATUS.FAILED]: { label: "Thất bại", tone: "rose" },
+  [TRANSACTION_STATUS.CANCELLED]: { label: "Đã huỷ", tone: "rose" },
+  [TRANSACTION_STATUS.EXPIRED]: { label: "Đã hết hạn", tone: "slate" },
+  [TRANSACTION_STATUS.ORPHAN]: { label: "Mồ côi", tone: "violet" },
+  [TRANSACTION_STATUS.ANOMALY]: { label: "Bất thường", tone: "rose" },
+  [TRANSACTION_STATUS.REFUNDED]: { label: "Đã hoàn tiền", tone: "slate" },
+};
+
+/** Nhãn sự kiện trong timeline giao dịch (backend event_type). */
+export const TRANSACTION_EVENT_LABEL = {
+  QR_CREATED: "Tạo mã QR",
+  WEBHOOK_RECEIVED: "Nhận thông báo PayOS",
+  STATUS_CHANGED: "Đổi trạng thái",
+  ANOMALY_DETECTED: "Phát hiện bất thường",
+  MANUAL_LINKED: "Gắn thủ công",
+};
+
+/**
+ * Cho phép mở lại/tạo lại QR khi đang PENDING; backend sẽ khóa khoản phí,
+ * kết thúc mã cũ rồi tạo mã mới trong cùng giao dịch nghiệp vụ.
+ */
+export function canPay(payment) {
+  const s = payment?.status;
+  return (
+    s === PAYOS_PAYMENT_STATUS.UNPAID ||
+    s === PAYOS_PAYMENT_STATUS.PENDING ||
+    s === PAYOS_PAYMENT_STATUS.FAILED ||
+    s === PAYOS_PAYMENT_STATUS.CANCELLED ||
+    s === PAYOS_PAYMENT_STATUS.EXPIRED
+  );
+}
+
+/**
+ * Thông báo tiếng Việt tập trung cho mã lỗi PayOS (ErrorCode backend).
+ * Backend đã trả `message` tiếng Việt theo ErrorCode; map này là lưới an toàn
+ * khi response chỉ mang mã mà không kèm message.
+ */
+export const PAYMENT_ERROR_MESSAGES = {
+  1200: "Khoản phí hoặc giao dịch không tồn tại.",
+  1204: "Bạn không có quyền với khoản phí này.",
+  1211: "Khoản phí đang có giao dịch chờ thanh toán, vui lòng thử lại sau.",
+  1212: "Khoản phí đã được thanh toán, không thể tạo QR mới.",
+  1213: "Thanh toán PayOS hiện chưa được cấu hình.",
+  1214: "Không thể tạo mã QR PayOS, vui lòng thử lại.",
+  1217: "Giao dịch đã được xử lý trước đó.",
+  1218: "Giao dịch không đủ điều kiện gắn vào khoản phí.",
+  1219: "Bạn không có quyền thực hiện thao tác này.",
+  1216: "Số tiền giao dịch không khớp khoản phí.",
+};

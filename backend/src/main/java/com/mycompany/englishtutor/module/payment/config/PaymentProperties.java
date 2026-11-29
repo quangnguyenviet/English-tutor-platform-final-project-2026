@@ -26,4 +26,6 @@ public class PaymentProperties {
 
     /** Thời hạn link xem biên lai (giây). */
     private long proofLinkTtlSeconds = 900;
+
+    /** Cấu hình PayOS được tách trong PayosProperties; giữ properties cũ tương thích migration. */
 }

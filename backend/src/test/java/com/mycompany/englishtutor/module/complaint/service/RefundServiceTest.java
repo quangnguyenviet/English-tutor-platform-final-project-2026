@@ -91,8 +91,8 @@ class RefundServiceTest {
         lenient().when(refundRepository.findByIdForUpdate(REFUND_ID)).thenReturn(Optional.of(refund));
         lenient().when(complaintRepository.findByIdForUpdate(COMPLAINT_ID)).thenReturn(Optional.of(complaint));
         lenient().when(paymentRepository.findByIdForUpdate(PAYMENT_ID)).thenReturn(Optional.of(Payment.builder()
-                .id(PAYMENT_ID).classId(21L).status(PaymentStatus.APPROVED)
-                .receivedAmount(BigDecimal.valueOf(2_400_000)).build()));
+                .id(PAYMENT_ID).classId(21L).status(PaymentStatus.PAID)
+                .amount(BigDecimal.valueOf(2_400_000)).build()));
         lenient().when(queryRepository.findRefund(REFUND_ID))
                 .thenReturn(Optional.of(RefundResponse.builder().id(REFUND_ID).build()));
     }

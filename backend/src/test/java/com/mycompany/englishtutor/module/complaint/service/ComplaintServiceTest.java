@@ -343,9 +343,9 @@ class ComplaintServiceTest {
         return Payment.builder()
                 .id(30L)
                 .classId(CLASS_ID)
-                .status(PaymentStatus.APPROVED)
+                .status(PaymentStatus.PAID)
                 .amount(BigDecimal.valueOf(2_400_000))
-                .receivedAmount(BigDecimal.valueOf(2_400_000))
+                .paidAt(java.time.OffsetDateTime.now())
                 .build();
     }
 

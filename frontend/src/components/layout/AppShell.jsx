@@ -31,6 +31,7 @@ import {
   ChevronsRight,
   Wallet,
   RotateCcw,
+  CreditCard,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { AiAssistantProvider, useAiAssistant } from "../../context/AiAssistantContext";
@@ -176,6 +177,11 @@ function AppShellInner() {
         label: "Phí nhận lớp",
         icon: Banknote,
       },
+      {
+        to: "/admin/payment-transactions",
+        label: "Giao dịch thanh toán",
+        icon: CreditCard,
+      },
       { to: "/admin/chat", label: "Tin nhắn & tin đăng", icon: MessageCircle },
       { to: "/admin/tutors", label: "Quản lý gia sư", icon: UserCog },
       { to: "/admin/students", label: "Quản lý học sinh", icon: Users },
@@ -236,6 +242,7 @@ function AppShellInner() {
     items = [
       { to: "/accountant", label: "Tổng quan", icon: LayoutDashboard, end: true },
       { to: "/accountant/payments", label: "Phí nhận lớp", icon: Banknote },
+      { to: "/accountant/payment-transactions", label: "Giao dịch thanh toán", icon: CreditCard },
       { to: "/accountant/refunds", label: "Hoàn tiền", icon: Wallet, badge: refundBadge },
       { to: "/accountant/settings", label: "Cài đặt", icon: Settings },
     ];

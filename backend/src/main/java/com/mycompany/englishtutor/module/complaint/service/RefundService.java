@@ -204,9 +204,7 @@ public class RefundService {
 
     /** Số còn có thể hoàn từ một khoản phí: số thực nhận trừ tổng đã hoàn. */
     static BigDecimal remaining(Payment payment, BigDecimal paidRefunds) {
-        BigDecimal received = payment.getReceivedAmount() != null
-                ? payment.getReceivedAmount()
-                : payment.getAmount() != null ? payment.getAmount() : BigDecimal.ZERO;
+        BigDecimal received = payment.getAmount() != null ? payment.getAmount() : BigDecimal.ZERO;
         BigDecimal paid = paidRefunds == null ? BigDecimal.ZERO : paidRefunds;
         return received.subtract(paid).max(BigDecimal.ZERO);
     }

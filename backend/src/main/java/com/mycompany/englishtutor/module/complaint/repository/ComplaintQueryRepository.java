@@ -66,7 +66,7 @@ public class ComplaintQueryRepository {
             SELECT r.id, r.status, r.complaint_id, c.complaint_content, c.complainant_name, c.complainant_phone,
                    c.class_id, cl.class_name, cr.id AS class_request_id, cr.created_at AS cr_created_at,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
-                   r.payment_id, COALESCE(p.received_amount, p.amount, 0) AS received_amount,
+                   r.payment_id, COALESCE(p.amount, 0) AS received_amount,
                    COALESCE((SELECT SUM(r2.approved_amount) FROM refunds r2
                              WHERE r2.payment_id = r.payment_id AND r2.status = 'PAID' AND r2.id <> r.id), 0)
                        AS refunded_amount,
@@ -211,12 +211,12 @@ public class ComplaintQueryRepository {
         }
         return jdbcTemplate.query(
                 """
-                SELECT p.id, p.payer_type, p.payment_method, p.reviewed_at,
-                       COALESCE(p.received_amount, p.amount, 0) AS received_amount,
+                SELECT p.id, p.payer_type, p.payment_method, p.paid_at,
+                       COALESCE(p.amount, 0) AS received_amount,
                        COALESCE((SELECT SUM(r.approved_amount) FROM refunds r
                                  WHERE r.payment_id = p.id AND r.status = 'PAID'), 0) AS refunded_amount
                 FROM payments p
-                WHERE p.class_id = ? AND p.status = 'APPROVED'
+                WHERE p.class_id = ? AND p.status = 'PAID'
                 ORDER BY p.id
                 """,
                 (rs, i) -> {
@@ -226,7 +226,7 @@ public class ComplaintQueryRepository {
                             .paymentId(rs.getLong("id"))
                             .payerType(rs.getString("payer_type"))
                             .paymentMethod(rs.getString("payment_method"))
-                            .reviewedAt(rs.getObject("reviewed_at", OffsetDateTime.class))
+                            .reviewedAt(rs.getObject("paid_at", OffsetDateTime.class))
                             .receivedAmount(received)
                             .refundedAmount(refunded)
                             .remainingAmount(received.subtract(refunded).max(BigDecimal.ZERO))
