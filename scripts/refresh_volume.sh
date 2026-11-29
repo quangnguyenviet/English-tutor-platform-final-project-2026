@@ -5,9 +5,10 @@ cd ..
 
 # stop all containers
 docker compose down
+docker compose --profile messaging down
 
-# remove all volumes
-docker volume rm $(docker volume ls -q)
+# remove all volumes on this project
+docker volume rm do-an_postgres_data do-an_rocketchat_mongodb_data
 
 # start all containers
 docker compose up -d
