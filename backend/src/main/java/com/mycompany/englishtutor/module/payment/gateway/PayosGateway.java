@@ -15,5 +15,5 @@ public interface PayosGateway {
 
     CreatePaymentResponse createPayment(CreatePaymentRequest request);
 
-    WebhookNotification verifyAndParseWebhook(String rawBody, String signature);
+    WebhookNotification verifyAndParseWebhook(String rawBody);
 }

@@ -5,6 +5,10 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import com.fasterxml.jackson.databind.JsonNode;
 
 import org.springframework.stereotype.Component;
 
@@ -25,18 +29,28 @@ public class PayosSignatureVerifier {
         this.properties = properties;
     }
 
-    /** Trả về true khi chữ ký hợp lệ; ném {@code INVALID_WEBHOOK} khi thiếu/sai. */
-    public void verify(String rawBody, String signature) {
+    /** Xác thực signature trong payload webhook theo canonical data của PayOS. */
+    public void verify(JsonNode data, String signature) {
         if (!properties.isConfigured()) {
             throw new AppException(ErrorCode.PAYOS_NOT_CONFIGURED);
         }
-        if (rawBody == null || rawBody.isEmpty() || signature == null || signature.isBlank()) {
+        if (data == null || !data.isObject() || signature == null || signature.isBlank()) {
             throw new AppException(ErrorCode.INVALID_WEBHOOK);
         }
-        String expected = hmacSha256Hex(rawBody, properties.getChecksumKey());
+        String canonical = data.properties().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> entry.getKey() + "=" + canonicalValue(entry.getValue()))
+                .collect(Collectors.joining("&"));
+        String expected = hmacSha256Hex(canonical, properties.getChecksumKey());
         if (!constantTimeEquals(expected, signature)) {
             throw new AppException(ErrorCode.INVALID_WEBHOOK);
         }
+    }
+
+    private String canonicalValue(JsonNode value) {
+        if (value == null || value.isNull()) return "";
+        if (value.isContainerNode()) return value.toString();
+        return value.asText();
     }
 
     private String hmacSha256Hex(String body, String key) {

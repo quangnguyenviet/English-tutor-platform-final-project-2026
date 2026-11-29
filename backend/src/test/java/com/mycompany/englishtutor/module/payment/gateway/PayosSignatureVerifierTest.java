@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.payment.gateway;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -20,12 +21,13 @@ class PayosSignatureVerifierTest {
         properties.setApiKey("api");
         properties.setChecksumKey("checksum");
         PayosSignatureVerifier verifier = new PayosSignatureVerifier(properties);
-        String body = "{\"orderCode\":123}";
+        var data = new ObjectMapper().readTree("{\"amount\":3000,\"description\":\"VQRIO123\",\"orderCode\":123,\"code\":\"00\"}");
+        String canonical = "amount=3000&code=00&description=VQRIO123&orderCode=123";
 
-        verifier.verify(body, hmac(body, "checksum"));
-        assertThatThrownBy(() -> verifier.verify(body, "invalid"))
+        verifier.verify(data, hmac(canonical, "checksum"));
+        assertThatThrownBy(() -> verifier.verify(data, "invalid"))
                 .isInstanceOf(AppException.class);
-        assertThatThrownBy(() -> verifier.verify(body, null))
+        assertThatThrownBy(() -> verifier.verify(data, null))
                 .isInstanceOf(AppException.class);
     }
 

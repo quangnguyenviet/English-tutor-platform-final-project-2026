@@ -91,12 +91,13 @@ public class PayosHttpGateway implements PayosGateway {
     }
 
     @Override
-    public WebhookNotification verifyAndParseWebhook(String rawBody, String signature) {
+    public WebhookNotification verifyAndParseWebhook(String rawBody) {
         requireConfigured();
-        signatureVerifier.verify(rawBody, signature);
         try {
             JsonNode root = objectMapper.readTree(rawBody);
-            JsonNode data = root.has("data") ? root.path("data") : root;
+            JsonNode data = root.path("data");
+            String signature = textOrNull(root, "signature");
+            signatureVerifier.verify(data, signature);
             String orderCode = textOrNull(data, "orderCode");
             String status = textOrNull(data, "code");
             if (orderCode == null || status == null || !data.hasNonNull("amount")) {
