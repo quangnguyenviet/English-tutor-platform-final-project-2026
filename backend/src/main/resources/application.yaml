@@ -81,6 +81,10 @@ app:
     internal-hmac-secret: ${MESSAGING_INTERNAL_HMAC_SECRET:dev-only-change-me-hmac}
     jobs-enabled: ${MESSAGING_JOBS_ENABLED:true}
 
+logging:
+  level:
+    com.mycompany.englishtutor.module.messaging: DEBUG
+
 s3:
   endpoint: ${S3_ENDPOINT:http://localhost:9000}
   bucket: ${S3_BUCKET:englishpath}
