@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronUp, Loader2, Send } from "lucide-react";
+import { AlertTriangle, ChevronUp, Loader2, Send, ShieldCheck } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
 import ProposalCard from "./ProposalCard";
@@ -253,6 +253,12 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
             </div>
           )}
           {sendError && violations.length === 0 && <p className="mb-2 text-xs text-rose-600 dark:text-rose-400" role="alert">{sendError}</p>}
+          {viewer === "PARENT" && violations.length === 0 && (
+            <p className="mb-2 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              Vì an toàn của gia đình, không chia sẻ số điện thoại hoặc địa chỉ nhà cho gia sư.
+            </p>
+          )}
           <div className="flex items-end gap-2">
             <textarea
               rows={2}

@@ -5,8 +5,10 @@ import clsx from "clsx";
 import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import PageHeader from "../../components/ui/PageHeader";
+import ChatPolicyModal from "../../components/messaging/ChatPolicyModal";
 import ChatRoom from "../../components/messaging/ChatRoom";
 import { useAuth } from "../../context/AuthContext";
+import { isChatPolicyDue, saveChatPolicyAck } from "../../lib/chatPolicy";
 import { apiGetRooms, initialsOf, subscribeChatEvents } from "../../lib/messagingApi";
 
 const formatWhen = (iso) => {
@@ -31,6 +33,13 @@ export default function MessagesPage({ viewer, basePath }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tick, setTick] = useState({ roomId: null, count: 0 });
+  // Chỉ tính một lần khi mở trang, để thông báo không bật lên giữa lúc đang nhắn tin.
+  const [policyDue, setPolicyDue] = useState(() => viewer === "PARENT" && isChatPolicyDue(session?.userId));
+
+  function acceptPolicy() {
+    saveChatPolicyAck(session?.userId);
+    setPolicyDue(false);
+  }
 
   const loadRooms = useCallback(async () => {
     try {
@@ -120,7 +129,10 @@ export default function MessagesPage({ viewer, basePath }) {
         </aside>
 
         <section className={clsx("min-h-0", !activeId && "hidden lg:flex lg:items-center lg:justify-center")}>
-          {activeId ? (
+          {activeId && policyDue ? (
+            // Chưa đồng ý thì chưa tải phòng chat (cũng chưa đánh dấu tin đã đọc).
+            <ChatPolicyModal onAccept={acceptPolicy} onCancel={() => navigate(basePath)} />
+          ) : activeId ? (
             <div className="flex h-full min-h-0 flex-col">
               <button type="button" onClick={() => navigate(basePath)} className="flex cursor-pointer items-center gap-1.5 border-b border-slate-200 px-4 py-2 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300 lg:hidden">
                 <ArrowLeft size={15} /> Danh sách trò chuyện

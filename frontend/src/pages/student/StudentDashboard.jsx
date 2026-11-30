@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarClock, ClipboardList, NotebookPen, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardList, NotebookPen } from "lucide-react";
 import { apiGetMyDashboard } from "../../lib/studentApi";
 import { formatSessionDate, formatSessionTime, relativeDayLabel } from "../../lib/classroomApi";
 import {
   dashboardArea,
   deadlineInfo,
-  formatEloChange,
   sessionLogState,
   sortQuizzesByDeadline,
 } from "../../lib/studentModel";
@@ -16,6 +15,7 @@ import Button from "../../components/ui/Button";
 import PageHeader from "../../components/ui/PageHeader";
 import StudentMetricCard from "../../components/student/StudentMetricCard";
 import StudentSectionHeader from "../../components/student/StudentSectionHeader";
+import EloRankCard from "../../components/student/elo/EloRankCard";
 import { EmptyState, ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
 
 const panel = "rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900";
@@ -51,16 +51,13 @@ export default function StudentDashboard() {
 
       {error && <ErrorBox message={error} onRetry={retry} />}
 
-      <section aria-label="Chỉ số" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StudentMetricCard
-          to="/student/progress"
-          icon={TrendingUp}
-          tone="blue"
-          value={loading ? "–" : elo.error || eloValue == null ? "–" : Math.round(eloValue)}
-          label={
-            eloChange != null && !elo.error ? `Elo (gần nhất ${formatEloChange(eloChange)})` : "Elo hiện tại"
-          }
-        />
+      {loading && <SkeletonRows rows={1} className="h-36" />}
+      {!loading && elo.error && <ErrorBox message={elo.error} />}
+      {!loading && !elo.error && typeof eloValue === "number" && (
+        <EloRankCard elo={eloValue} lastChange={eloChange} to="/student/progress" />
+      )}
+
+      <section aria-label="Chỉ số" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StudentMetricCard
           to="/student/exercises"
           icon={ClipboardList}

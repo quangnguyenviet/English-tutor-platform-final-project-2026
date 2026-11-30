@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -21,8 +21,8 @@ import {
   apiGetReviewDecks,
   apiStartAttempt,
 } from "../../lib/studentApi";
+import { getEloRank, resultHeadline } from "../../lib/eloModel";
 import {
-  eloChangeTone,
   formatEloChange,
   normalizeQuestion,
   quizProgressPercent,
@@ -32,9 +32,16 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import ProgressBar from "../../components/ui/ProgressBar";
 import { ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
+import EloAnswerReward, { EloStreakChip } from "../../components/student/elo/EloAnswerReward";
+import EloResultPanel from "../../components/student/elo/EloResultPanel";
+import EloTierUpModal from "../../components/student/elo/EloTierUpModal";
+import { EloBurst } from "../../components/student/elo/EloParts";
+
+/** Diễn biến của lượt làm bài đang mở (không lưu lại), dùng cho hiệu ứng Elo. */
+const EMPTY_RUN = { freshId: null, streak: 0, bestStreak: 0, startElo: null, finished: false };
 
 function optionClass({ locked, selected, feedback, optionKey }) {
-  const base = "flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-all";
+  const base = "relative flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-all";
   if (!locked) {
     return `${base} cursor-pointer border-slate-200 bg-white text-slate-900 hover:border-blue-300 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-800`;
   }
@@ -66,7 +73,7 @@ function toNavigableQuestion(raw) {
   };
 }
 
-function ResultSummary({ result, onReview }) {
+function ResultSummary({ result, run, onReview }) {
   const correct = result?.correctCount ?? 0;
   const total = result?.totalQuestions ?? 0;
   const wrong = result?.wrongCount ?? Math.max(0, total - correct);
@@ -74,11 +81,12 @@ function ResultSummary({ result, onReview }) {
 
   return (
     <Card className="space-y-5 p-6 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
-        <Trophy size={22} />
+      <span className="elo-pop relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+        <Trophy size={30} />
+        {run.finished && correct * 2 >= total && <EloBurst count={20} distance={90} />}
       </span>
       <div>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Hoàn thành bài quiz</h1>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">{resultHeadline(correct, total)}</h1>
         {result?.title && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{result.title}</p>}
       </div>
       <div className="grid grid-cols-3 gap-3">
@@ -98,9 +106,11 @@ function ResultSummary({ result, onReview }) {
         </div>
       </div>
       {result?.currentElo != null && (
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Elo hiện tại: <span className="font-mono font-semibold">{Math.round(result.currentElo)}</span>
-        </p>
+        <EloResultPanel
+          currentElo={result.currentElo}
+          fromElo={run.finished ? run.startElo : null}
+          bestStreak={run.bestStreak}
+        />
       )}
       <div className="flex flex-col justify-center gap-2 sm:flex-row">
         {total > 0 && (
@@ -141,6 +151,10 @@ export default function ExerciseTaking() {
   const [manuallyAddedReview, setManuallyAddedReview] = useState(() => new Map());
   const [reviewDecks, setReviewDecks] = useState([]);
   const [deckPickerQuestionId, setDeckPickerQuestionId] = useState(null);
+  const [run, setRun] = useState(EMPTY_RUN);
+  const [tierUpElo, setTierUpElo] = useState(null);
+  // Hạng cao nhất đã ăn mừng trong lượt này, tránh mừng lại khi điểm lên xuống quanh mốc.
+  const celebratedTier = useRef(-1);
 
   useEffect(() => {
     if (!token) return;
@@ -164,6 +178,9 @@ export default function ExerciseTaking() {
     setError("");
     setAnswerError("");
     setPendingSelection(null);
+    setRun(EMPTY_RUN);
+    setTierUpElo(null);
+    celebratedTier.current = -1;
     try {
       const state = await apiStartAttempt(token, quizId);
       const detail = await apiGetQuizDetail(token, quizId);
@@ -220,6 +237,7 @@ export default function ExerciseTaking() {
             : item,
         ),
       );
+      recordRun(current.id, feedback);
       // inReview (bất kỳ deck nào): coi như câu đã nằm trong deck mặc định.
       if (feedback.inReview) {
         const defaultDeck = reviewDecks.find((d) => d.isDefault);
@@ -253,7 +271,29 @@ export default function ExerciseTaking() {
     }
   }
 
+  /** Cập nhật chuỗi đúng và kiểm tra lên hạng sau câu vừa trả lời. */
+  function recordRun(questionId, feedback) {
+    setRun((previous) => {
+      const streak = feedback.isCorrect ? previous.streak + 1 : 0;
+      return {
+        freshId: questionId,
+        streak,
+        bestStreak: Math.max(previous.bestStreak, streak),
+        startElo: previous.startElo ?? feedback.eloBefore ?? null,
+        finished: Boolean(feedback.completed),
+      };
+    });
+    if (feedback.eloBefore == null || feedback.eloAfter == null) return;
+    const before = getEloRank(feedback.eloBefore).index;
+    const after = getEloRank(feedback.eloAfter).index;
+    if (after > before && after > celebratedTier.current) {
+      celebratedTier.current = after;
+      setTierUpElo(feedback.eloAfter);
+    }
+  }
+
   function moveQuestion(offset) {
+    setRun((previous) => ({ ...previous, freshId: null }));
     setCurrentIndex((index) => Math.max(0, Math.min(questions.length - 1, index + offset)));
     setAnswerError("");
     setPendingSelection(null);
@@ -307,6 +347,7 @@ export default function ExerciseTaking() {
   const total = attempt?.totalQuestions ?? questions.length;
   const answered = attempt?.answeredCount ?? 0;
   const isSubmitting = submittingQuestionId === question?.id;
+  const isFresh = question != null && run.freshId === question.id && feedback?.eloChange != null;
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
@@ -323,7 +364,9 @@ export default function ExerciseTaking() {
       {phase === "summary" && (
         <ResultSummary
           result={result}
+          run={run}
           onReview={() => {
+            setRun((previous) => ({ ...previous, freshId: null }));
             setCurrentIndex(0);
             setPhase("question");
           }}
@@ -335,9 +378,12 @@ export default function ExerciseTaking() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-base font-semibold text-slate-900 dark:text-white">{attempt?.title}</h1>
-              <Badge tone={attempt?.completed ? "emerald" : "blue"}>
-                {attempt?.completed ? "Đã hoàn thành" : `${answered}/${total} câu đã làm`}
-              </Badge>
+              <div className="flex shrink-0 items-center gap-2">
+                <EloStreakChip streak={run.streak} />
+                <Badge tone={attempt?.completed ? "emerald" : "blue"}>
+                  {attempt?.completed ? "Đã hoàn thành" : `${answered}/${total} câu đã làm`}
+                </Badge>
+              </div>
             </div>
             <ProgressBar value={quizProgressPercent(answered, total)} />
           </div>
@@ -365,12 +411,12 @@ export default function ExerciseTaking() {
                   aria-checked={selected === option.key}
                   disabled={question.answered || isSubmitting}
                   onClick={() => handleSelect(option.key)}
-                  className={optionClass({
+                  className={`${optionClass({
                     locked: question.answered || isSubmitting,
                     selected: selected === option.key,
                     feedback,
                     optionKey: option.key,
-                  })}
+                  })}${isFresh && selected === option.key && !feedback.isCorrect ? " elo-shake" : ""}`}
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs font-semibold">
                     {option.key}
@@ -379,6 +425,21 @@ export default function ExerciseTaking() {
                   {isSubmitting && selected === option.key && <Loader2 size={16} className="shrink-0 animate-spin" />}
                   {feedback && option.key === feedback.correctAnswer && <CheckCircle2 size={18} className="shrink-0" />}
                   {feedback && selected === option.key && !feedback.isCorrect && <XCircle size={18} className="shrink-0" />}
+                  {isFresh && selected === option.key && (
+                    <>
+                      <span aria-hidden="true"
+                        className={`elo-float absolute -top-3 right-10 z-20 rounded-full px-3 py-1 font-mono text-lg font-bold text-white shadow-lg ${
+                          feedback.isCorrect ? "bg-emerald-600" : "bg-slate-500"
+                        }`}>
+                        {formatEloChange(feedback.eloChange)}
+                      </span>
+                      {feedback.isCorrect && (
+                        <span className="absolute right-6 top-1/2 h-0 w-0">
+                          <EloBurst />
+                        </span>
+                      )}
+                    </>
+                  )}
                 </button>
               ))}
             </div>
@@ -405,17 +466,10 @@ export default function ExerciseTaking() {
                   {feedback.isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
                   {feedback.isCorrect ? "Chính xác" : `Chưa đúng — đáp án đúng là ${feedback.correctAnswer}`}
                 </p>
-                {feedback.eloChange != null && (
-                  <Badge tone={eloChangeTone(feedback.eloChange)}>
-                    Elo {formatEloChange(feedback.eloChange)}
-                    {feedback.eloBefore != null && feedback.eloAfter != null && (
-                      <span className="font-mono">
-                        {" "}({Math.round(feedback.eloBefore)} → {Math.round(feedback.eloAfter)})
-                      </span>
-                    )}
-                  </Badge>
-                )}
               </div>
+              {feedback.eloChange != null && feedback.eloBefore != null && feedback.eloAfter != null && (
+                <EloAnswerReward key={question.id} feedback={feedback} fresh={isFresh} streak={run.streak} />
+              )}
               {feedback.explanation && (
                 <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   <span className="font-semibold text-slate-900 dark:text-white">Giải thích: </span>
@@ -534,6 +588,8 @@ export default function ExerciseTaking() {
           </Card>
         </>
       )}
+
+      {tierUpElo != null && <EloTierUpModal elo={tierUpElo} onClose={() => setTierUpElo(null)} />}
     </div>
   );
 }

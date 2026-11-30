@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Award,
-  Brain,
   CheckCircle2,
   ChevronRight,
   CalendarDays,
@@ -23,6 +22,7 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import StudentSessionDetail from "../../components/student/StudentSessionDetail";
+import EloRankCard from "../../components/student/elo/EloRankCard";
 import { EmptyState, ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
 
 function SummaryMetric({ icon: Icon, label, value, hint, tone = "blue" }) {
@@ -53,7 +53,7 @@ function SummaryMetric({ icon: Icon, label, value, hint, tone = "blue" }) {
 }
 
 export default function StudentProgress() {
-  const { token, session } = useAuth();
+  const { token } = useAuth();
   const [overviewTutorId, setOverviewTutorId] = useState("all");
   const [selectedSessionForModal, setSelectedSessionForModal] = useState(null);
 
@@ -121,12 +121,8 @@ export default function StudentProgress() {
     [quizzesData]
   );
 
-  // Elo hiện tại
-  const currentElo = useMemo(() => {
-    if (dashboardData?.elo?.current != null) return Math.round(dashboardData.elo.current);
-    if (session?.elo != null) return Math.round(session.elo);
-    return 1000;
-  }, [dashboardData, session]);
+  // Elo hiện tại; không có dữ liệu thì ẩn thẻ hạng thay vì hiện số mặc định
+  const currentElo = dashboardData?.elo?.current ?? null;
 
   // Tỉ lệ hoàn thành
   const completionRate = useMemo(() => {
@@ -169,14 +165,11 @@ export default function StudentProgress() {
 
       {!loading && !error && (
         <div className="space-y-6">
-          <section aria-label="Chỉ số tiến bộ" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <SummaryMetric
-              icon={Brain}
-              label="Mức tinh thông"
-              value={currentElo}
-              hint="Điểm Elo cập nhật theo từng câu"
-              tone="blue"
-            />
+          {currentElo != null && (
+            <EloRankCard elo={currentElo} lastChange={dashboardData.elo.lastChange} showLadder />
+          )}
+
+          <section aria-label="Chỉ số tiến bộ" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <SummaryMetric
               icon={Award}
               label="Bài đã làm"
