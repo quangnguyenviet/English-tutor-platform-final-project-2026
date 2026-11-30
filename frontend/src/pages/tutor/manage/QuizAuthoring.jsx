@@ -50,6 +50,7 @@ function blankQuestion() {
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const ANSWER_LETTERS = ["A", "B", "C", "D"];
+const TITLE_REQUIRED = "Vui lòng nhập tiêu đề quiz.";
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/20";
@@ -81,6 +82,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   const [questions, setQuestions] = useState([blankQuestion()]);
   const [skills, setSkills] = useState([]);
   const [existing, setExisting] = useState(null);
+  // Id quiz vừa tạo trong lần mở này: tạo xong mà giao lỗi thì lần bấm sau phải cập nhật, không tạo thêm bản nháp.
+  const [createdId, setCreatedId] = useState(null);
+  const savedId = quizIdParam ?? createdId;
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -335,7 +339,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
    *  index -1 = lỗi cấp tiêu đề; index >= 0 = câu lỗi, kèm map hint inline
    *  cho mỗi câu chưa đủ để "Nhảy tới câu" + tô chip đỏ. */
   function clientValidate() {
-    if (!title.trim()) return { message: "Vui lòng nhập tiêu đề quiz.", index: -1, questionErrors: {} };
+    if (!title.trim()) return { message: TITLE_REQUIRED, index: -1, questionErrors: {} };
     if (questions.length === 0)
       return { message: "Quiz cần ít nhất một câu hỏi.", index: -1, questionErrors: {} };
     const perQuestion = {};
@@ -365,26 +369,45 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
     document.getElementById(`q-${index}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /** Hiện lỗi nhập liệu và đưa người dùng tới đúng chỗ còn thiếu. */
+  function showValidation(validation) {
+    setFormError(validation.message);
+    setQuestionErrors(validation.questionErrors);
+    if (validation.index >= 0) scrollToQuestion(validation.index);
+    else if (!title.trim()) document.getElementById("quiz-title")?.focus();
+  }
+
+  /** Nút "Giao bài": chỉ mở hộp chọn thời hạn khi quiz đã đủ tiêu đề và câu hỏi. */
+  function openAssign() {
+    const validation = clientValidate();
+    if (validation) {
+      showValidation(validation);
+      return;
+    }
+    setFormError("");
+    setQuestionErrors({});
+    setShowAssign(true);
+  }
+
   /** Lưu (tạo DRAFT mới hoặc sửa). Trả về id quiz (mới hoặc hiện tại). */
   async function persist(forAssign) {
     const payload = buildPayload();
     const validation = clientValidate();
     if (validation) {
-      setFormError(validation.message);
-      setQuestionErrors(validation.questionErrors);
-      if (validation.index >= 0) scrollToQuestion(validation.index);
+      showValidation(validation);
       return null;
     }
     setQuestionErrors({});
     setSaving(true);
     setFormError("");
     try {
-      let id = quizIdParam;
-      if (isEditing) {
-        await apiUpdateQuiz(token, quizIdParam, payload);
+      let id = savedId;
+      if (id) {
+        await apiUpdateQuiz(token, id, payload);
       } else {
         const created = await apiCreateLessonQuiz(token, lessonId, payload);
         id = created.quizId;
+        setCreatedId(id);
         setExisting({ ...created, status: "DRAFT" });
       }
       if (forAssign) return id;
@@ -402,7 +425,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
 
   const handleSave = () => persist(false);
 
-  /** Lưu (nếu chưa) rồi giao bài theo thời hạn đã chọn. */
+  /** Lưu nội dung đang có trên form rồi giao bài theo thời hạn đã chọn. */
   const handleConfirmAssign = async () => {
     const iso = toIso(deadline);
     if (!iso) {
@@ -412,14 +435,11 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
     setAssigning(true);
     setFormError("");
     try {
-      let id = quizIdParam;
+      // persist tự bật `saving` sau khi dữ liệu hợp lệ; bật sớm ở đây sẽ làm nút bị khóa khi thiếu dữ liệu.
+      const id = await persist(true);
       if (!id) {
-        setSaving(true);
-        id = await persist(true);
-        if (!id) {
-          setAssigning(false);
-          return;
-        }
+        setAssigning(false);
+        return;
       }
       await apiAssignQuiz(token, id, iso);
       setShowAssign(false);
@@ -637,7 +657,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
         )}
         <Button
           size="sm"
-          onClick={() => setShowAssign(true)}
+          onClick={openAssign}
           disabled={!isDraft || assigning || saving}
           title={!isDraft ? "Chỉ bản nháp mới có thể giao bài" : "Giao quiz cho học sinh"}
           className="w-full sm:w-auto"
@@ -790,11 +810,21 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 <input
                   id="quiz-title"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (formError === TITLE_REQUIRED && e.target.value.trim()) setFormError("");
+                  }}
                   placeholder="VD: Quiz ôn tập Past Simple"
                   disabled={!isDraft}
-                  className={inputClass}
+                  aria-invalid={formError === TITLE_REQUIRED}
+                  aria-describedby={formError === TITLE_REQUIRED ? "quiz-title-error" : undefined}
+                  className={clsx(inputClass, formError === TITLE_REQUIRED && "border-rose-500!")}
                 />
+                {formError === TITLE_REQUIRED && (
+                  <p id="quiz-title-error" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    {TITLE_REQUIRED}
+                  </p>
+                )}
               </div>
             </Card>
 
