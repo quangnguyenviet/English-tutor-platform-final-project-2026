@@ -12,6 +12,8 @@ import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomItem;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomPage;
+import com.mycompany.englishtutor.shared.api.PageResponse;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.Transcript;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.TrialClassItem;
 import com.mycompany.englishtutor.shared.exception.AppException;
@@ -98,16 +100,37 @@ public class StaffMessagingService {
     // ------------------------------------------------------------ phòng chat
 
     @Transactional(readOnly = true)
-    public List<StaffRoomItem> listRooms(String roomType, Boolean hasPending) {
+    public StaffRoomPage listRooms(String roomType, Boolean hasPending, String search, int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
         StringBuilder where = new StringBuilder(" WHERE TRUE ");
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>();
         if (roomType != null && !roomType.isBlank()) {
-            where.append(" AND r.room_type = '").append("APPLICATION".equals(roomType) ? "APPLICATION" : "DIRECT").append("' ");
+            where.append(" AND r.room_type = ? ");
+            args.add("APPLICATION".equals(roomType) ? "APPLICATION" : "DIRECT");
         }
         if (Boolean.TRUE.equals(hasPending)) {
             where.append(" AND EXISTS (SELECT 1 FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') ");
         }
-        return jdbcTemplate.query(roomSelect() + where + " ORDER BY COALESCE(r.last_message_at, r.created_at) DESC LIMIT 200",
-                (rs, i) -> mapRoom(rs));
+        if (search != null && !search.isBlank()) {
+            where.append(" AND (LOWER(pu.full_name) LIKE LOWER(?) OR LOWER(tu.full_name) LIKE LOWER(?)) ");
+            String term = "%" + search.strip() + "%";
+            args.add(term);
+            args.add(term);
+        }
+        String from = roomSelect();
+        String countSql = "SELECT COUNT(*) FROM chat_rooms r JOIN parents p ON p.id = r.parent_id JOIN users pu ON pu.id = p.user_id JOIN users tu ON tu.id = r.tutor_id LEFT JOIN class_applications ca ON ca.id = r.class_application_id" + where;
+        long total = jdbcTemplate.queryForObject(countSql, Long.class, args.toArray());
+        java.util.ArrayList<Object> listArgs = new java.util.ArrayList<>(args);
+        listArgs.add(safeSize);
+        listArgs.add(safePage * safeSize);
+        List<StaffRoomItem> items = jdbcTemplate.query(from + where + " ORDER BY COALESCE(r.last_message_at, r.created_at) DESC LIMIT ? OFFSET ?",
+                (rs, i) -> mapRoom(rs), listArgs.toArray());
+        PageResponse<StaffRoomItem> response = PageResponse.of(items, safePage, safeSize, total);
+        int pending = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM proposal_messages WHERE status = 'PENDING'", Integer.class);
+        int classes = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM chat_rooms WHERE status = 'ACTIVE'", Integer.class);
+        int blocked = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM chat_pii_events WHERE type = 'PII_BLOCKED' AND reviewed_at IS NULL", Integer.class);
+        return new StaffRoomPage(response, pending, classes, blocked);
     }
 
     @Transactional
@@ -119,6 +142,30 @@ public class StaffMessagingService {
         MessagePage page = messages.history(roomId, before, limit);
         auditLogService.log(actor.currentUserId(), "VIEW_CHAT_TRANSCRIPT", "CHAT_ROOM", roomId, null, null);
         return new Transcript(room, page, proposalReader.findByRoom(roomId, ChatRoomService.Viewer.STAFF), listPiiEvents(roomId, null));
+    }
+
+    @Transactional
+    public void assignRoom(Long roomId, HttpServletRequest http) {
+        Long staffId = actor.currentUserId();
+        jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
+        Long previous = jdbcTemplate.queryForObject("SELECT assigned_staff_id FROM chat_rooms WHERE id = ?", Long.class, roomId);
+        String action = previous == null ? "ASSIGNED" : "REASSIGNED";
+        jdbcTemplate.update("UPDATE chat_rooms SET assigned_staff_id = ?, assigned_at = NOW(), assigned_by = ?, updated_at = NOW() WHERE id = ?",
+                staffId, staffId, roomId);
+        jdbcTemplate.update("INSERT INTO chat_room_assignments(room_id, staff_id, assigned_by, action) VALUES (?, ?, ?, ?)",
+                roomId, staffId, staffId, action);
+        auditLogService.log(staffId, action.equals("ASSIGNED") ? "ASSIGN_CHAT_ROOM" : "REASSIGN_CHAT_ROOM", "CHAT_ROOM", roomId, null, http);
+    }
+
+    @Transactional
+    public void releaseRoom(Long roomId, String reason, HttpServletRequest http) {
+        Long staffId = actor.currentUserId();
+        jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? AND assigned_staff_id = ? FOR UPDATE", Long.class, roomId, staffId);
+        jdbcTemplate.update("UPDATE chat_rooms SET assigned_staff_id = NULL, assigned_at = NULL, assigned_by = ?, updated_at = NOW() WHERE id = ?",
+                staffId, roomId);
+        jdbcTemplate.update("INSERT INTO chat_room_assignments(room_id, staff_id, assigned_by, action, reason) VALUES (?, ?, ?, 'RELEASED', ?)",
+                roomId, staffId, staffId, reason);
+        auditLogService.log(staffId, "RELEASE_CHAT_ROOM", "CHAT_ROOM", roomId, null, http);
     }
 
     // ------------------------------------------------------------ log kiểm duyệt
@@ -191,10 +238,13 @@ public class StaffMessagingService {
         return """
                 SELECT r.id, r.room_type, r.status, pu.full_name AS parent_name, tu.full_name AS tutor_name,
                        r.class_application_id, ca.class_request_id, r.last_message_at, r.created_at,
+                       NULL AS last_message,
                        (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') AS pending,
                        (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'ACCEPTED') AS accepted,
-                       (SELECT COUNT(*) FROM chat_pii_events e WHERE e.room_id = r.id AND e.type = 'PII_BLOCKED') AS blocked
+                       (SELECT COUNT(*) FROM chat_pii_events e WHERE e.room_id = r.id AND e.type = 'PII_BLOCKED') AS blocked,
+                       r.assigned_staff_id, ast.full_name AS assigned_staff_name
                 FROM chat_rooms r
+                LEFT JOIN users ast ON ast.id = r.assigned_staff_id
                 JOIN parents p ON p.id = r.parent_id
                 JOIN users pu ON pu.id = p.user_id
                 JOIN users tu ON tu.id = r.tutor_id
@@ -208,7 +258,10 @@ public class StaffMessagingService {
                 rs.getObject("class_application_id") == null ? null : rs.getLong("class_application_id"),
                 rs.getObject("class_request_id") == null ? null : rs.getLong("class_request_id"),
                 rs.getInt("pending"), rs.getInt("accepted"), rs.getInt("blocked"),
+                rs.getString("last_message"),
                 rs.getTimestamp("last_message_at") == null ? null : rs.getTimestamp("last_message_at").toInstant().toString(),
-                rs.getTimestamp("created_at").toInstant().toString());
+                rs.getTimestamp("created_at").toInstant().toString(),
+                rs.getObject("assigned_staff_id") == null ? null : rs.getLong("assigned_staff_id"),
+                rs.getString("assigned_staff_name"));
     }
 }

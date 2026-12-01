@@ -2,6 +2,8 @@ package com.mycompany.englishtutor.module.messaging.api;
 
 import java.util.List;
 
+import com.mycompany.englishtutor.shared.api.PageResponse;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -22,8 +24,13 @@ public final class StaffDtos {
             int pendingProposals,
             int acceptedProposals,
             int piiBlockedCount,
+            String lastMessage,
             String lastMessageAt,
-            String createdAt) {}
+            String createdAt,
+            Long assignedStaffId,
+            String assignedStaffName) {}
+
+    public record StaffRoomPage(PageResponse<StaffRoomItem> rooms, int pendingCount, int classCount, int blockedCount) {}
 
     public record PiiEventItem(
             Long id,

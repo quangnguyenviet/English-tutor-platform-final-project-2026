@@ -19,7 +19,7 @@ function InfoItem({ icon: Icon, children }) {
 export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onShowProposals }) {
   const { room, parent, tutor } = detail;
   const counterpart = room.counterpart;
-  const readOnly = viewer === "STAFF";
+  const readOnly = false;
   const profilePath = viewer === "PARENT" ? `/tutors/${counterpart.userId}` : null;
 
   const identity = (

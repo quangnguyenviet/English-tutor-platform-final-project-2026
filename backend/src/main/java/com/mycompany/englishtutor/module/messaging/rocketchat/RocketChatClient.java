@@ -128,7 +128,9 @@ public class RocketChatClient {
 
     /** Lịch sử phòng; {@code latest} là mốc thời gian ISO (loại trừ) để phân trang lùi. */
     public List<RcMessage> history(Auth auth, String roomId, int count, String latest) {
-        return parseMessages(call("GET", historyPath(roomId, count, latest), auth, null, true));
+        JsonNode node = call("GET", historyPath(roomId, count, latest), auth, null, true);
+        log.debug("Rocket.Chat history (roomId={}): {}", roomId, node);
+        return parseMessages(node);
     }
 
     /** Số tin chưa đọc theo từng phòng của user. */
