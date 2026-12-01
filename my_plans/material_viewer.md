@@ -75,4 +75,5 @@ Nút `Tải xuống` tải thật, đúng tên tệp gốc.
 ## 7. Đã làm (01/12/2026)
 - MinIO đã trả CORS cho `http://localhost:5173` → không cần endpoint proxy.
 - `pdfjs-dist@6.5.438`, `docx-preview@0.4.1` (ghim phiên bản, tải lười — tách chunk riêng, không vào bundle chính).
+- pdf.js dùng bản `legacy` (`pdfjs-dist/legacy/build/…`) cho cả thư viện và worker để tương thích trình duyệt cũ hơn.
 - Phóng to/thu nhỏ 50–300% (nút, phím `+` `-` `0`), áp cho PDF, DOCX, ảnh.

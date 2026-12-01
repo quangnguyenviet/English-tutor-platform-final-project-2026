@@ -1,12 +1,16 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-/** Tải lười pdf.js + worker (chỉ khi mở PDF) để không làm nặng bundle chính. */
+/**
+ * Tải lười pdf.js + worker (chỉ khi mở PDF) để không làm nặng bundle chính.
+ * Dùng bản `legacy` (có sẵn polyfill) để chạy được trên trình duyệt / điện thoại
+ * đời cũ hơn; thư viện và worker phải cùng một bản.
+ */
 let pdfjsPromise = null;
 function loadPdfjs() {
   if (!pdfjsPromise) {
     pdfjsPromise = Promise.all([
-      import("pdfjs-dist"),
-      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+      import("pdfjs-dist/legacy/build/pdf.mjs"),
+      import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
     ]).then(([pdfjs, worker]) => {
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
       return pdfjs;
