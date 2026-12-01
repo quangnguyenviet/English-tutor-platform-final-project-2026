@@ -77,7 +77,8 @@ public enum ErrorCode {
             "Khung giờ bạn chọn bị trùng với ca dạy khác của bạn. Vui lòng chọn khung giờ khác.",
             HttpStatus.CONFLICT),
     TRIAL_SESSION_INVALID_TIME(1127, "Giờ kết thúc phải sau giờ bắt đầu", HttpStatus.BAD_REQUEST),
-    TRIAL_SESSION_DATE_IN_PAST(1128, "Ngày dạy thử không được trong quá khứ", HttpStatus.BAD_REQUEST),
+    TRIAL_SESSION_DATE_IN_PAST(
+            1128, "Thời gian dạy thử đã qua. Vui lòng chọn khung giờ chưa diễn ra", HttpStatus.BAD_REQUEST),
     TRIAL_SESSION_MISSING_MEETING_URL(
             1129, "Vui lòng nhập liên kết phòng học cho buổi học online", HttpStatus.BAD_REQUEST),
     TRIAL_SESSION_MISSING_LOCATION(

@@ -43,12 +43,12 @@ export default function TrialSessionForm({
       setLocalError("Vui lòng nhập đầy đủ ngày dạy thử và khung giờ.");
       return;
     }
-    if (sessionDate < todayISO()) {
-      setLocalError("Ngày dạy thử không được trong quá khứ.");
-      return;
-    }
     if (startTime >= endTime) {
       setLocalError("Giờ kết thúc phải sau giờ bắt đầu.");
+      return;
+    }
+    if (new Date(`${sessionDate}T${startTime}`) <= new Date()) {
+      setLocalError("Thời gian dạy thử đã qua. Vui lòng chọn khung giờ chưa diễn ra.");
       return;
     }
     if (teachingMode === "ONLINE" && !meetingUrl.trim()) {
