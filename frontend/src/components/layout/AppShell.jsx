@@ -182,7 +182,16 @@ function AppShellInner() {
         label: "Giao dịch thanh toán",
         icon: CreditCard,
       },
-      { to: "/admin/chat", label: "Tin nhắn & tin đăng", icon: MessageCircle },
+      {
+        to: "/admin/chat",
+        label: "Hội thoại",
+        icon: MessageCircle,
+        children: [
+          { to: "/admin/chat", label: "Tất cả hội thoại", end: true },
+          { to: "/admin/chat?type=DIRECT", label: "Tin nhắn trực tiếp" },
+          { to: "/admin/chat?type=APPLICATION", label: "Từ tin đăng" },
+        ],
+      },
       { to: "/admin/tutors", label: "Quản lý gia sư", icon: UserCog },
       { to: "/admin/students", label: "Quản lý học sinh", icon: Users },
       { to: "/admin/lessons", label: "Theo dõi buổi học", icon: BookOpenCheck },
@@ -219,7 +228,7 @@ function AppShellInner() {
         label: "Phí nhận lớp",
         icon: Banknote,
       },
-      { to: "/receptionist/chat", label: "Tin nhắn & tin đăng", icon: MessageCircle },
+      { to: "/receptionist/chat", label: "Hội thoại", icon: MessageCircle },
       { to: "/receptionist/tutors", label: "Quản lý gia sư", icon: UserCog },
       { to: "/receptionist/students", label: "Quản lý học sinh", icon: Users },
       { to: "/receptionist/lessons", label: "Theo dõi buổi học", icon: BookOpenCheck },
@@ -286,8 +295,10 @@ function AppShellInner() {
   const isClassWorkspace = isTutorClassWorkspace || isStudentClassWorkspace;
   const classSidebarCompact = isClassWorkspace && classSidebarCollapsed;
 
-  // Trang tin nhắn tự căn lề và đo chiều cao khung chat theo vùng nội dung.
+  // Các trang hội thoại dùng khung cố định; cuộn chỉ diễn ra trong danh sách.
   const isMessagesPage = location.pathname.startsWith("/tutor/messages");
+  const isStaffChatPage = ["/admin/chat", "/receptionist/chat"].includes(location.pathname);
+  const isFixedChatPage = isMessagesPage || isStaffChatPage;
 
   function handleLogout() {
     logout();
@@ -413,6 +424,30 @@ function AppShellInner() {
                         )
                       )}
                     </NavLink>
+                    {item.children && (
+                      <div className="ml-9 mt-1 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-700">
+                        {item.children.map((child) => {
+                          const childType = new URLSearchParams(child.to.split("?")[1] || "").get("type") || "";
+                          const activeType = new URLSearchParams(location.search).get("type") || "";
+                          const isActive = childType === activeType && location.pathname === "/admin/chat";
+                          return (
+                            <NavLink
+                              key={child.to}
+                              to={child.to}
+                              onClick={() => setMobileOpen(false)}
+                              className={clsx(
+                                "block rounded-md px-2 py-1.5 text-xs transition",
+                                isActive
+                                  ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                              )}
+                            >
+                              {child.label}
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -486,8 +521,15 @@ function AppShellInner() {
         <TopBar onMenuToggle={() => setMobileOpen(true)} />
 
         <div className="flex min-h-0 flex-1">
-          <main className={clsx("min-w-0 flex-1 overflow-y-auto", isMessagesPage && "[container-type:size]")}>
-            <div className={clsx("mx-auto max-w-6xl", !isMessagesPage && "px-4 py-6 sm:px-6 lg:px-6 lg:py-8")}>
+          <main className={clsx(
+            "min-w-0 flex-1",
+            isFixedChatPage ? "min-h-0 overflow-hidden" : "overflow-y-auto",
+            isMessagesPage && "[container-type:size]"
+          )}>
+            <div className={clsx(
+              "mx-auto w-full max-w-7xl",
+              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "px-3 py-3 sm:px-4 lg:px-5 lg:py-4"
+            )}>
               <Outlet />
             </div>
           </main>

@@ -1,363 +1,211 @@
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, Loader2, ShieldAlert, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AlertCircle, ChevronLeft, ChevronRight, Inbox, RotateCcw, Search } from "lucide-react";
 import clsx from "clsx";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
-import Card from "../../components/ui/Card";
-import PageHeader from "../../components/ui/PageHeader";
-import ChatRoom from "../../components/messaging/ChatRoom";
-import { useAuth } from "../../context/AuthContext";
-import {
-  CLASS_TYPE_LABEL,
-  apiAdminAddFeePolicy,
-  apiStaffApprovePosting,
-  apiStaffCancelTrialClass,
-  apiStaffCompleteClass,
-  apiStaffGetFeePolicies,
-  apiStaffGetPiiEvents,
-  apiStaffGetPostings,
-  apiStaffGetRooms,
-  apiStaffGetTrialClasses,
-  apiStaffRejectPosting,
-  apiStaffReviewPiiEvent,
-  purposeLabel,
-} from "../../lib/messagingApi";
+import Avatar from "../../components/ui/Avatar";
 
-const TABS = [
-  { key: "postings", label: "Tin đăng" },
-  { key: "rooms", label: "Phòng chat" },
-  { key: "pii", label: "Kiểm duyệt" },
-  { key: "trials", label: "Lớp dạy thử" },
-  { key: "fees", label: "Bảng phí" },
-];
-
-const dateTime = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : "");
-const POSTING_STATUS = { NEW: { label: "Chờ duyệt", tone: "amber" }, OPEN: { label: "Đang nhận ứng tuyển", tone: "blue" } };
-
-function useLoader(fetcher, deps) {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      setData(await fetcher());
-      setError("");
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => {
-    reload();
-  }, [reload]);
-  return { data, loading, error, reload };
-}
-
-function Empty({ loading, error, count, text }) {
-  if (loading) return <div className="flex items-center gap-2 p-6 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải...</div>;
-  if (error) return <p role="alert" className="p-4 text-sm text-rose-600 dark:text-rose-400">{error}</p>;
-  if (count === 0) return <p className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">{text}</p>;
-  return null;
-}
-
-function PostingsTab({ token }) {
-  const { data, loading, error, reload } = useLoader(() => apiStaffGetPostings(token), [token]);
-  const [busy, setBusy] = useState(null);
-  const [msg, setMsg] = useState("");
-
-  async function act(fn, id) {
-    setBusy(id);
-    setMsg("");
-    try {
-      await fn();
-      await reload();
-    } catch (e) {
-      setMsg(e.message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
+function RoomListSkeleton() {
   return (
-    <Card padded={false}>
-      <Empty loading={loading} error={error} count={data.length} text="Không có tin đăng nào cần xử lý." />
-      {msg && <p role="alert" className="p-4 text-sm text-rose-600 dark:text-rose-400">{msg}</p>}
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-        {data.map((p) => (
-          <li key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-slate-500">#{p.id}</span>
-                <Badge tone={POSTING_STATUS[p.status]?.tone}>{POSTING_STATUS[p.status]?.label || p.status}</Badge>
-                {p.status === "OPEN" && <span className="text-xs text-slate-500">{p.applicantCount} ứng viên</span>}
-              </div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{p.parentName} · <span className="font-mono font-normal">{p.parentPhone || "Chưa có số điện thoại"}</span></p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{purposeLabel(p.purpose)} · {[p.ward, p.province].filter(Boolean).join(", ")} · {dateTime(p.createdAt)}</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">{p.note}</p>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              {p.status === "NEW" && (
-                <Button size="sm" className="cursor-pointer" disabled={busy === p.id} onClick={() => act(() => apiStaffApprovePosting(p.id, token), p.id)}>
-                  <CheckCircle2 size={15} /> Duyệt
-                </Button>
-              )}
-              <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy === p.id} onClick={() => {
-                const reason = window.prompt("Lý do hủy tin (phụ huynh sẽ nhận được thông báo):");
-                if (reason && reason.trim()) act(() => apiStaffRejectPosting(p.id, reason.trim(), token), p.id);
-              }}>
-                <X size={15} /> {p.status === "NEW" ? "Từ chối" : "Đóng tin"}
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function RoomsTab({ token }) {
-  const [roomType, setRoomType] = useState("");
-  const [pendingOnly, setPendingOnly] = useState(false);
-  const { data, loading, error } = useLoader(() => apiStaffGetRooms(token, { roomType, hasPending: pendingOnly }), [token, roomType, pendingOnly]);
-  const [open, setOpen] = useState(null);
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <select value={roomType} onChange={(e) => setRoomType(e.target.value)} aria-label="Loại phòng"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-          <option value="">Tất cả loại phòng</option>
-          <option value="DIRECT">Nhắn tin trực tiếp</option>
-          <option value="APPLICATION">Từ tin đăng</option>
-        </select>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-          <input type="checkbox" className="accent-blue-600" checked={pendingOnly} onChange={(e) => setPendingOnly(e.target.checked)} /> Có đề xuất đang chờ
-        </label>
-      </div>
-      <Card padded={false}>
-        <Empty loading={loading} error={error} count={data.length} text="Chưa có phòng chat nào." />
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-          {data.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">{r.parentName} ↔ {r.tutorName}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {r.roomType === "APPLICATION" ? `Từ tin #${r.classRequestId}` : "Trực tiếp"} · Tin cuối {dateTime(r.lastMessageAt)}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {r.pendingProposals > 0 && <Badge tone="amber">{r.pendingProposals} đề xuất chờ</Badge>}
-                {r.acceptedProposals > 0 && <Badge tone="emerald">{r.acceptedProposals} đã đồng ý</Badge>}
-                {r.piiBlockedCount > 0 && <Badge tone="rose">{r.piiBlockedCount} tin bị chặn</Badge>}
-                <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => setOpen(r)}><Eye size={15} /> Xem hội thoại</Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="relative flex h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-            <button type="button" onClick={() => setOpen(null)} aria-label="Đóng" className="absolute right-3 top-3 z-10 cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
-            <ChatRoom roomId={open.id} viewer="STAFF" token={token} />
+    <div className="divide-y divide-slate-100 dark:divide-slate-800" aria-label="Đang tải danh sách hội thoại">
+      {[1, 2, 3, 4].map((item) => (
+        <div key={item} className="flex gap-3 p-4">
+          <div className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-5 w-24 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
           </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }
+import ChatRoom from "../../components/messaging/ChatRoom";
+import { useAuth } from "../../context/AuthContext";
+import { apiStaffAssignRoom, apiStaffGetRooms } from "../../lib/messagingApi";
 
-function PiiTab({ token }) {
-  const [type, setType] = useState("");
-  const { data, loading, error, reload } = useLoader(() => apiStaffGetPiiEvents(token, { type }), [token, type]);
-  const [busy, setBusy] = useState(null);
+const dateTime = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : "");
 
-  async function review(event) {
-    const note = window.prompt("Ghi chú xem xét (tin bị chặn sẽ không được công khai lại):", "");
-    if (note === null) return;
-    setBusy(event.id);
-    try {
-      await apiStaffReviewPiiEvent(event.id, note, token);
-      await reload();
-    } finally {
-      setBusy(null);
-    }
-  }
+function RoomsTab({ token, session }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const roomType = searchParams.get("type") || "";
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    apiStaffGetRooms(token, { roomType, hasPending: pendingOnly, search, page })
+      .then((result) => {
+        if (!active) return;
+        setData(result);
+        setError("");
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, roomType, pendingOnly, search, page]);
+
+  const rooms = data?.rooms?.items || [];
+  const pageInfo = data?.rooms || {};
+  const selected = rooms.find((room) => room.id === selectedId) || rooms[0];
+  const currentUserId = token ? Number(session?.userId) : null;
+  const assignSelected = async () => {
+    if (!selected) return;
+    await apiStaffAssignRoom(selected.id, token);
+    setData((previous) => previous ? { ...previous, rooms: { ...previous.rooms, items: previous.rooms.items.map((room) => room.id === selected.id ? { ...room, assignedStaffId: currentUserId, assignedStaffName: session?.name } : room) } } : previous);
+  };
+
+  useEffect(() => {
+    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
+  }, [selected, selectedId]);
+
+  const resetPage = () => setPage(0);
+  const updateRoomType = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("type", value);
+    else next.delete("type");
+    setSearchParams(next);
+    resetPage();
+  };
+  const hasFilters = Boolean(search || roomType || pendingOnly);
+  const clearFilters = () => {
+    setSearch("");
+    updateRoomType("");
+    setPendingOnly(false);
+    resetPage();
+  };
 
   return (
-    <div className="space-y-3">
-      <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Loại sự kiện"
-        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-        <option value="">Tất cả sự kiện</option>
-        <option value="PII_BLOCKED">Tin bị chặn</option>
-        <option value="PHONE_UNLOCKED">Mở khóa số điện thoại</option>
-      </select>
-      <Card padded={false}>
-        <Empty loading={loading} error={error} count={data.length} text="Chưa có sự kiện kiểm duyệt nào." />
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-          {data.map((e) => (
-            <li key={e.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {e.type === "PII_BLOCKED" ? <Badge tone="rose"><ShieldAlert size={12} /> Tin bị chặn</Badge> : <Badge tone="emerald">Mở khóa SĐT</Badge>}
-                  <span className="text-xs text-slate-500">Phòng #{e.roomId} · {e.senderName || "Hệ thống"} · {dateTime(e.createdAt)}</span>
-                </div>
-                {e.blockedText && <p className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">{e.blockedText}</p>}
-                {e.reviewedAt && <p className="text-xs text-slate-500">Đã xem xét bởi {e.reviewedByName}: {e.reviewNote || "không có ghi chú"}</p>}
-              </div>
-              {e.type === "PII_BLOCKED" && !e.reviewedAt && (
-                <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy === e.id} onClick={() => review(e)}>Đã xem xét</Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </div>
-  );
-}
-
-function TrialsTab({ token }) {
-  const { data, loading, error, reload } = useLoader(() => apiStaffGetTrialClasses(token), [token]);
-  const [busy, setBusy] = useState(null);
-  const [msg, setMsg] = useState("");
-
-  async function run(id, fn) {
-    setBusy(id);
-    setMsg("");
-    try {
-      await fn();
-      await reload();
-    } catch (e) {
-      setMsg(e.message);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <Card padded={false}>
-      <Empty loading={loading} error={error} count={data.length} text="Không có lớp dạy thử nào từ chat đang chờ xác nhận." />
-      {msg && <p role="alert" className="p-4 text-sm text-rose-600 dark:text-rose-400">{msg}</p>}
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-        {data.map((c) => (
-          <li key={c.classId} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{c.studentName} · Gia sư {c.tutorName}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Phụ huynh {c.parentName} · {CLASS_TYPE_LABEL[c.classType]} · Dạy thử {c.trialDate} · {c.classRequestId ? `Từ tin #${c.classRequestId}` : "Nhắn tin trực tiếp"}
-              </p>
+    <div className="h-full min-h-0 overflow-hidden border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/70">
+      <div className="grid h-full min-h-0 grid-rows-[minmax(220px,0.9fr)_minmax(320px,1.6fr)] lg:grid-rows-1 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.6fr)]">
+        <section className="flex h-full min-h-0 flex-col overflow-hidden border-b border-slate-200 dark:border-slate-800 lg:border-b-0 lg:border-r">
+          <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Danh sách hội thoại</p>
+              {!loading && !error && <span className="text-xs text-slate-500 dark:text-slate-400">{pageInfo.totalElements ?? rooms.length} kết quả</span>}
             </div>
-            {!c.classRequestId ? (
-              <div className="flex gap-2">
-                <Button size="sm" className="cursor-pointer" disabled={busy === c.classId} onClick={() => run(c.classId, () => apiStaffCompleteClass(c.classId, token))}>
-                  <CheckCircle2 size={15} /> Xác nhận chính thức
-                </Button>
-                <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy === c.classId} onClick={() => {
-                  const reason = window.prompt("Lý do dạy thử không thành công:");
-                  if (reason && reason.trim()) run(c.classId, () => apiStaffCancelTrialClass(c.classId, reason.trim(), token));
-                }}>Hủy dạy thử</Button>
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950/50">
+              <Search size={15} className="shrink-0 text-slate-400" />
+              <input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  resetPage();
+                }}
+                placeholder="Tìm phụ huynh hoặc gia sư..."
+                aria-label="Tìm kiếm hội thoại"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white"
+              />
+              {hasFilters && <button type="button" onClick={clearFilters} aria-label="Xóa bộ lọc" className="cursor-pointer text-slate-400 hover:text-blue-600"><RotateCcw size={14} /></button>}
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+          {loading && <RoomListSkeleton />}
+          {error && (
+            <div className="p-6 text-center" role="alert">
+              <AlertCircle size={28} className="mx-auto mb-3 text-rose-500 dark:text-rose-400" />
+              <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+              <Button size="sm" variant="outline" className="mt-3 cursor-pointer" onClick={() => setPage((value) => value)}>Thử lại</Button>
+            </div>
+          )}
+          {!loading && !error && rooms.length === 0 && (
+            <div className="flex flex-col items-center justify-center p-10 text-center">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800/60">
+                <Inbox size={22} className="text-slate-400 dark:text-slate-500" />
               </div>
-            ) : (
-              <p className="text-xs text-slate-500 dark:text-slate-400">Xử lý tại mục Lớp cần gia sư</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Chưa có hội thoại phù hợp</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Đã thử lại bộ lọc nhưng không tìm được kết quả nào.</p>
+              {hasFilters && <Button variant="ghost" size="sm" className="mt-3 cursor-pointer text-blue-600 dark:text-blue-400" onClick={clearFilters}>Xóa bộ lọc</Button>}
+            </div>
+          )}
+          {!loading && !error && rooms.length > 0 && (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rooms.map((room) => (
+                <li key={room.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(room.id)}
+                    className={clsx(
+                      "w-full cursor-pointer p-4 text-left transition-colors",
+                      selected?.id === room.id ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Avatar initials={`${room.parentName?.[0] || "P"}${room.tutorName?.[0] || "G"}`} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{room.parentName} ↔ {room.tutorName}</p>
+                          <span className="shrink-0 text-[11px] text-slate-400">{dateTime(room.lastMessageAt)}</span>
+                        </div>
+                    <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {room.roomType === "APPLICATION" ? `Từ tin #${room.classRequestId}` : "Trực tiếp"}
+                    </p>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} đề xuất</Badge>}
+                          {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
+                          {room.piiBlockedCount > 0 && <Badge tone="rose">{room.piiBlockedCount} PII</Badge>}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
+          {pageInfo.totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-100 p-3 dark:border-slate-800">
+              <Button size="sm" variant="ghost" className="cursor-pointer" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
+                <ChevronLeft size={15} /> Trước
+              </Button>
+              <span className="text-xs text-slate-500">Trang {page + 1}/{pageInfo.totalPages}</span>
+              <Button size="sm" variant="ghost" className="cursor-pointer" disabled={page + 1 >= pageInfo.totalPages} onClick={() => setPage((value) => value + 1)}>
+                Sau <ChevronRight size={15} />
+              </Button>
+            </div>
+          )}
+        </section>
 
-function FeesTab({ token, isAdmin }) {
-  const { data, loading, error, reload } = useLoader(() => apiStaffGetFeePolicies(token), [token]);
-  const [classType, setClassType] = useState("SHORT_TERM");
-  const [percent, setPercent] = useState("");
-  const [msg, setMsg] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  async function add(e) {
-    e.preventDefault();
-    setSaving(true);
-    setMsg("");
-    try {
-      await apiAdminAddFeePolicy(classType, Number(percent), token);
-      setPercent("");
-      await reload();
-    } catch (err) {
-      setMsg(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      {isAdmin && (
-        <Card>
-          <form onSubmit={add} className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1 text-sm font-medium text-slate-900 dark:text-white">Loại lớp
-              <select value={classType} onChange={(e) => setClassType(e.target.value)} className="block rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
-                {Object.entries(CLASS_TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label className="space-y-1 text-sm font-medium text-slate-900 dark:text-white">Tỷ lệ phí (%)
-              <input value={percent} onChange={(e) => setPercent(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="0 – 50"
-                className="block w-32 rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm dark:border-slate-700 dark:bg-slate-900" />
-            </label>
-            <Button type="submit" className="cursor-pointer" disabled={!percent || saving}>{saving && <Loader2 size={15} className="animate-spin" />} Thêm cấu hình mới</Button>
-          </form>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Cấu hình mới có hiệu lực ngay cho các đề xuất tạo sau đó; dòng cũ được giữ làm lịch sử.</p>
-          {msg && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{msg}</p>}
-        </Card>
-      )}
-      <Card padded={false}>
-        <Empty loading={loading} error={error} count={data.length} text="Chưa có cấu hình phí." />
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wider text-slate-400">
-            <tr><th className="p-4">Loại lớp</th><th className="p-4">Tỷ lệ</th><th className="p-4">Hiệu lực từ</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {data.map((p, i) => (
-              <tr key={p.id} className={clsx(i === data.findIndex((x) => x.classType === p.classType) && "font-semibold")}>
-                <td className="p-4 text-slate-900 dark:text-white">{CLASS_TYPE_LABEL[p.classType]}</td>
-                <td className="p-4 font-mono text-slate-900 dark:text-white">{p.feePercentage}%</td>
-                <td className="p-4 font-mono text-xs text-slate-500">{dateTime(p.effectiveFrom)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+        <section className="flex h-full min-h-0 flex-col overflow-hidden">
+          {selected ? (
+            <>
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 text-xs dark:border-slate-800">
+                <span className="text-slate-500 dark:text-slate-400">Phụ trách: {selected.assignedStaffName || "Chưa phân công"}</span>
+                {selected.assignedStaffId !== currentUserId && <Button size="sm" className="cursor-pointer" onClick={assignSelected}>Nhận xử lý</Button>}
+              </div>
+              <ChatRoom roomId={selected.id} viewer="STAFF" token={token} currentUserId={currentUserId} />
+            </>
+          ) : (
+            <div className="flex h-full items-center justify-center p-6 text-sm text-slate-500 dark:text-slate-400">Chọn một hội thoại để xem transcript.</div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
 
-/** Màn Lễ tân/Admin: duyệt tin đăng, xem hội thoại chỉ đọc, log kiểm duyệt, lớp dạy thử từ chat, bảng phí. */
+/** Màn quản trị hội thoại chỉ đọc cho Admin và Lễ tân. */
 export default function StaffChatPage() {
   const { token, session } = useAuth();
   const authToken = token || session?.token;
-  const [tab, setTab] = useState("postings");
-  const isAdmin = session?.role === "admin";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader eyebrow="Nhắn tin" title="Tin nhắn & tin đăng" description="Duyệt tin tìm gia sư, theo dõi hội thoại phụ huynh - gia sư và xử lý kiểm duyệt. Hội thoại chỉ được xem, không thể gửi tin." />
-      <div role="tablist" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
-        {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={clsx("cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
-              tab === t.key ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white")}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {tab === "postings" && <PostingsTab token={authToken} />}
-      {tab === "rooms" && <RoomsTab token={authToken} />}
-      {tab === "pii" && <PiiTab token={authToken} />}
-      {tab === "trials" && <TrialsTab token={authToken} />}
-      {tab === "fees" && <FeesTab token={authToken} isAdmin={isAdmin} />}
+    <div className="flex h-full min-h-0 flex-col px-3 py-3 lg:px-5 lg:py-4">
+      <RoomsTab token={authToken} session={session} />
     </div>
   );
 }

@@ -100,12 +100,17 @@ export const apiStaffApprovePosting = (id, token) =>
   request(`/api/v1/staff/chat/postings/${id}/approve`, { method: "POST", token }, "Không thể duyệt tin");
 export const apiStaffRejectPosting = (id, reason, token) =>
   request(`/api/v1/staff/chat/postings/${id}/reject`, { method: "POST", body: { reason }, token }, "Không thể hủy tin");
-export const apiStaffGetRooms = (token, { roomType, hasPending } = {}) => {
-  const query = new URLSearchParams();
+export const apiStaffGetRooms = (token, { roomType, hasPending, search = "", page = 0, size = 20 } = {}) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (roomType) query.set("roomType", roomType);
   if (hasPending) query.set("hasPending", "true");
+  if (search.trim()) query.set("search", search.trim());
   return request(`/api/v1/staff/chat/rooms?${query}`, { token }, "Không thể tải phòng chat");
 };
+export const apiStaffAssignRoom = (roomId, token) =>
+  request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", token }, "Không thể nhận phụ trách hội thoại");
+export const apiStaffReleaseRoom = (roomId, reason, token) =>
+  request(`/api/v1/staff/chat/rooms/${roomId}/release`, { method: "POST", body: reason ? { reason } : {}, token }, "Không thể trả hội thoại");
 export const apiStaffGetTranscript = (roomId, token) =>
   request(`/api/v1/staff/chat/rooms/${roomId}/transcript?limit=50`, { token }, "Không thể tải hội thoại");
 export const apiStaffGetPiiEvents = (token, { type } = {}) =>

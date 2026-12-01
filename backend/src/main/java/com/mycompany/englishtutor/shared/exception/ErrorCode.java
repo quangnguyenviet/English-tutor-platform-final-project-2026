@@ -304,6 +304,7 @@ public enum ErrorCode {
     CHAT_TUTOR_ONLY(1703, "Chỉ gia sư mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_ROOM_NOT_FOUND(1704, "Phòng chat không tồn tại hoặc bạn không có quyền truy cập", HttpStatus.NOT_FOUND),
     CHAT_ROOM_CLOSED(1705, "Phòng chat đang bị khóa, bạn chỉ có thể xem lại nội dung", HttpStatus.CONFLICT),
+    CHAT_STAFF_NOT_ASSIGNED(1713, "Bạn cần nhận phụ trách hội thoại trước khi gửi tin nhắn", HttpStatus.FORBIDDEN),
     CHAT_TUTOR_NOT_ACTIVE(1706, "Gia sư hiện không nhận trò chuyện", HttpStatus.CONFLICT),
     CHAT_APPLICATION_NOT_AVAILABLE(
             1707, "Ứng viên này không còn khả dụng hoặc tin đăng không còn nhận ứng tuyển", HttpStatus.CONFLICT),

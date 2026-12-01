@@ -55,7 +55,10 @@ public class ChatMessageService {
 
     /** Kiểm tra trước khi gửi để frontend tô đỏ phần vi phạm. */
     public PreCheckResponse preCheck(Long roomId, String text) {
-        rooms.requireAccess(roomId, false);
+        ChatRoomService.Access access = rooms.requireAccess(roomId, true);
+        if (access.viewer() == Viewer.STAFF && !rooms.isAssignedStaff(roomId, access.userId())) {
+            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
+        }
         PiiDetector.Detection detection = piiDetector.detect(text);
         return new PreCheckResponse(detection.blocked(), toItems(detection));
     }
@@ -68,7 +71,10 @@ public class ChatMessageService {
         if (text.length() > properties.getMaxMessageLength()) {
             throw new AppException(ErrorCode.CHAT_MESSAGE_TOO_LONG);
         }
-        Access access = rooms.requireAccess(roomId, false);
+        Access access = rooms.requireAccess(roomId, true);
+        if (access.viewer() == Viewer.STAFF && !rooms.isAssignedStaff(roomId, access.userId())) {
+            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
+        }
         if (!access.room().writable()) {
             throw new AppException(ErrorCode.CHAT_ROOM_CLOSED);
         }
@@ -84,7 +90,8 @@ public class ChatMessageService {
                 access.userId(), auth -> client.sendMessage(auth, access.room().rocketRoomId(), text));
         jdbcTemplate.update("UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = ?", roomId);
 
-        MessageItem item = new MessageItem(messageId, "TEXT", text, access.userId(), access.viewer().name(), true,
+        String senderName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, access.userId());
+        MessageItem item = new MessageItem(messageId, "TEXT", text, access.userId(), access.viewer().name(), senderName, true,
                 Instant.now().toString(), null);
         hub.publish(access.room().participantUserIds(), "message", Map.of("roomId", roomId, "message", item));
         return item;
@@ -144,10 +151,18 @@ public class ChatMessageService {
         boolean system = m.system() || accounts.isSystemUsername(m.username());
         String senderRole = system
                 ? "SYSTEM"
-                : senderId != null && senderId.equals(access.room().tutorId()) ? "TUTOR" : "PARENT";
+                : senderId != null && senderId.equals(access.room().tutorId()) ? "TUTOR"
+                : senderId != null && isStaff(senderId) ? "STAFF" : "PARENT";
         String type = proposal != null ? "PROPOSAL" : system ? "SYSTEM" : "TEXT";
         boolean mine = senderId != null && senderId.equals(access.userId());
-        return new MessageItem(m.id(), type, m.text(), senderId, senderRole, mine, m.timestamp(), proposal);
+        String senderName = senderId == null ? null : jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, senderId);
+        return new MessageItem(m.id(), type, m.text(), senderId, senderRole, senderName, mine, m.timestamp(), proposal);
+    }
+
+    private boolean isStaff(Long userId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT role IN ('ADMIN', 'RECEPTIONIST') FROM users WHERE id = ?",
+                Boolean.class, userId);
     }
 
     private void enforceRateLimit(Long userId) {

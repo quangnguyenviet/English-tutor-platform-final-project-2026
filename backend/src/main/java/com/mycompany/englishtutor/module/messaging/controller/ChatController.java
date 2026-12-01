@@ -102,14 +102,14 @@ public class ChatController {
     }
 
     @PostMapping("/rooms/{roomId}/messages")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
     @Operation(summary = "Gửi tin nhắn văn bản (kiểm duyệt PII, tối đa 2.000 ký tự, 10 tin/phút)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<MessageItem> send(@PathVariable Long roomId, @Valid @RequestBody SendMessageRequest request) {
         return ApiResponse.<MessageItem>builder().result(messageService.send(roomId, request.text())).build();
     }
 
     @PostMapping("/rooms/{roomId}/messages/check")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
     @Operation(summary = "Kiểm tra trước khi gửi, trả vị trí vi phạm để tô đỏ", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<PreCheckResponse> check(@PathVariable Long roomId, @RequestBody SendMessageRequest request) {
         return ApiResponse.<PreCheckResponse>builder().result(messageService.preCheck(roomId, request.text())).build();
