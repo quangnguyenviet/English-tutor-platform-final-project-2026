@@ -270,11 +270,15 @@ export function apiDeleteLessonMaterial(token, lessonId, materialId) {
   );
 }
 
-/** Link tải an toàn (ký sẵn 10 phút) cho tài liệu bài giảng (FR-21). */
-export function apiGetMaterialAccessUrl(token, materialId) {
+/**
+ * Link an toàn (ký sẵn 10 phút) cho tài liệu bài giảng (FR-21).
+ * `mode`: "view" (xem trực tiếp trên web) | "download" (tải về máy, giữ tên tệp gốc).
+ * Trả `{ url, previewable, viewer: PDF|DOCX|IMAGE|AUDIO|NONE, fileName, fileType }`.
+ */
+export function apiGetMaterialAccessUrl(token, materialId, mode = "view") {
   return request(
     token,
-    `/api/v1/materials/${encodeURIComponent(materialId)}/access-url`,
+    `/api/v1/materials/${encodeURIComponent(materialId)}/access-url?mode=${encodeURIComponent(mode)}`,
   );
 }
 

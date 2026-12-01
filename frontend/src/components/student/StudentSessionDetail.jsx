@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Download,
-  ExternalLink,
+  Eye,
   FileText,
   Loader2,
   MapPin,
@@ -27,6 +27,8 @@ import {
 } from "../../lib/studentModel";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
+import MaterialViewer from "../materials/MaterialViewer";
+import { triggerDownload } from "../../lib/download";
 import { ErrorBox, SkeletonRows } from "./AsyncBlock";
 
 function MaterialRow({ material, onOpen, busy, state }) {
@@ -35,37 +37,44 @@ function MaterialRow({ material, onOpen, busy, state }) {
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
+      {/* Bấm vào tài liệu → xem trực tiếp trên web */}
+      <button
+        type="button"
+        disabled={unavailable}
+        onClick={() => onOpen(material, "preview")}
+        title={unavailable ? undefined : "Xem trực tiếp"}
+        className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg text-left transition-colors hover:text-blue-600 disabled:cursor-default"
+      >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
           <FileText size={18} />
         </span>
-        <div className="min-w-0">
-          <p
-            className={`truncate text-sm font-medium ${
-              unavailable ? "text-slate-400 line-through dark:text-slate-500" : "text-slate-900 dark:text-white"
+        <span className="min-w-0">
+          <span
+            className={`block truncate text-sm font-medium ${
+              unavailable
+                ? "text-slate-400 line-through dark:text-slate-500"
+                : "text-slate-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
             }`}
           >
             {material.fileName ?? material.title}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          </span>
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
             {[FILE_TYPE_LABELS[material.fileType] ?? material.fileType, formatBytes(material.fileSize)]
               .filter(Boolean)
               .join(" · ")}
-          </p>
-        </div>
-      </div>
+          </span>
+        </span>
+      </button>
       {unavailable ? (
         <Badge tone="slate">Không còn khả dụng</Badge>
       ) : (
         <div className="flex shrink-0 gap-2">
-          {material.previewable !== false && (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => onOpen(material, "preview")}>
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}
-              Xem
-            </Button>
-          )}
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => onOpen(material, "download")}>
-            <Download size={14} />
+          <Button variant="outline" size="sm" onClick={() => onOpen(material, "preview")} className="cursor-pointer">
+            <Eye size={14} />
+            Xem
+          </Button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => onOpen(material, "download")} className="cursor-pointer">
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             Tải xuống
           </Button>
         </div>
@@ -86,6 +95,7 @@ export default function StudentSessionDetail({ sessionId, sessionStatus, session
   const [busyId, setBusyId] = useState(null);
   const [materialState, setMaterialState] = useState({}); // id → { previewable, unavailable }
   const [notice, setNotice] = useState("");
+  const [viewing, setViewing] = useState(null); // tài liệu đang mở trong trình xem
 
   // V16: chi tiết buổi = item từ danh sách (lịch / lịch sử) + tài liệu lớp theo buổi.
   const detail = sessionItem ? { ...sessionItem, status: sessionItem.status ?? sessionStatus } : null;
@@ -110,18 +120,17 @@ export default function StudentSessionDetail({ sessionId, sessionStatus, session
 
   async function openMaterial(material, mode) {
     const materialId = material.materialId ?? material.id;
-    setBusyId(materialId);
     setNotice("");
+    // Xem: mở trình xem ngay trong trang (trình xem tự lấy link).
+    if (mode === "preview") {
+      setViewing({ ...material, materialId });
+      return;
+    }
+    setBusyId(materialId);
     try {
-      const access = await apiGetMaterialAccess(token, materialId);
+      const access = await apiGetMaterialAccess(token, materialId, "download");
       setMaterialState((prev) => ({ ...prev, [materialId]: { previewable: access.previewable } }));
-      const url = access.url ?? access.accessUrl;
-      // Tệp không xem trực tiếp được thì chỉ cho tải
-      if (mode === "preview" && !access.previewable) {
-        setNotice("Tệp này không hỗ trợ xem trực tiếp, vui lòng tải xuống.");
-        return;
-      }
-      window.open(url, "_blank", "noopener,noreferrer");
+      triggerDownload(access.url ?? access.accessUrl);
     } catch (err) {
       if (isMaterialUnavailableError(err)) {
         setMaterialState((prev) => ({ ...prev, [materialId]: { unavailable: true } }));
@@ -250,6 +259,13 @@ export default function StudentSessionDetail({ sessionId, sessionStatus, session
           </div>
         )}
       </div>
+      {viewing && (
+        <MaterialViewer
+          material={viewing}
+          getAccess={(mode) => apiGetMaterialAccess(token, viewing.materialId, mode)}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </div>
   );
 }

@@ -977,26 +977,69 @@ class ClassOccurrenceServiceTest {
                 .thenReturn(Optional.of(materialRow(40L)));
         when(storageService.presignedUrl(
                         eq("https://minio.local/englishpath/x/1.pdf"),
-                        eq(java.time.Duration.ofMinutes(10))))
+                        eq(java.time.Duration.ofMinutes(10)),
+                        eq("inline; filename=\"bai-hoc.pdf\"; filename*=UTF-8''bai-hoc.pdf"),
+                        eq("application/pdf")))
                 .thenReturn("https://minio.local/presigned");
 
         MaterialAccessUrlResponse result = classOccurrenceService.getMaterialAccessUrl(40L);
 
         assertEquals("https://minio.local/presigned", result.getUrl());
         assertTrue(result.getPreviewable());
+        assertEquals("PDF", result.getViewer());
+        assertEquals("bai-hoc.pdf", result.getFileName());
     }
 
     @Test
-    void getMaterialAccessUrl_docxNotPreviewable() {
+    void getMaterialAccessUrl_download_attachmentWithVietnameseName() {
+        var docx = new LessonMaterialRow(
+                40L, 42L, CLASS_ID, TUTOR_ID, STUDENT_ID,
+                "Bài học đầu.docx", "https://minio.local/x/docx", "DOCX",
+                100L, "Trần Gia Sư", OffsetDateTime.now());
+        when(classroomRepository.findMaterialForAccess(40L)).thenReturn(Optional.of(docx));
+        when(storageService.presignedUrl(
+                        any(),
+                        eq(java.time.Duration.ofMinutes(10)),
+                        eq("attachment; filename=\"Bai hoc dau.docx\"; "
+                                + "filename*=UTF-8''B%C3%A0i%20h%E1%BB%8Dc%20%C4%91%E1%BA%A7u.docx"),
+                        eq("application/vnd.openxmlformats-officedocument.wordprocessingml.document")))
+                .thenReturn("https://minio.local/presigned");
+
+        MaterialAccessUrlResponse result = classOccurrenceService.getMaterialAccessUrl(40L, true);
+
+        assertEquals("https://minio.local/presigned", result.getUrl());
+    }
+
+    @Test
+    void getMaterialAccessUrl_docxPreviewable() {
         var docx = new LessonMaterialRow(
                 40L, 42L, CLASS_ID, TUTOR_ID, STUDENT_ID,
                 "bai-hoc.docx", "https://minio.local/x/docx", "DOCX",
                 100L, "Trần Gia Sư", OffsetDateTime.now());
         when(classroomRepository.findMaterialForAccess(40L)).thenReturn(Optional.of(docx));
-        when(storageService.presignedUrl(any(), eq(java.time.Duration.ofMinutes(10))))
+        when(storageService.presignedUrl(any(), eq(java.time.Duration.ofMinutes(10)), any(), any()))
                 .thenReturn("https://minio.local/presigned");
 
-        assertFalse(classOccurrenceService.getMaterialAccessUrl(40L).getPreviewable());
+        MaterialAccessUrlResponse result = classOccurrenceService.getMaterialAccessUrl(40L);
+
+        assertTrue(result.getPreviewable());
+        assertEquals("DOCX", result.getViewer());
+    }
+
+    @Test
+    void getMaterialAccessUrl_legacyDoc_downloadOnly() {
+        var doc = new LessonMaterialRow(
+                40L, 42L, CLASS_ID, TUTOR_ID, STUDENT_ID,
+                "bai-hoc.doc", "https://minio.local/x/doc", "DOCX",
+                100L, "Trần Gia Sư", OffsetDateTime.now());
+        when(classroomRepository.findMaterialForAccess(40L)).thenReturn(Optional.of(doc));
+        when(storageService.presignedUrl(any(), eq(java.time.Duration.ofMinutes(10)), any(), any()))
+                .thenReturn("https://minio.local/presigned");
+
+        MaterialAccessUrlResponse result = classOccurrenceService.getMaterialAccessUrl(40L);
+
+        assertFalse(result.getPreviewable());
+        assertEquals("NONE", result.getViewer());
     }
 
     @Test
@@ -1013,7 +1056,7 @@ class ClassOccurrenceServiceTest {
         stubStudentContext();
         when(classroomRepository.findMaterialForAccess(40L))
                 .thenReturn(Optional.of(materialRow(40L)));
-        when(storageService.presignedUrl(any(), eq(java.time.Duration.ofMinutes(10))))
+        when(storageService.presignedUrl(any(), eq(java.time.Duration.ofMinutes(10)), any(), any()))
                 .thenReturn("https://minio.local/presigned");
 
         classOccurrenceService.getMaterialAccessUrl(40L);

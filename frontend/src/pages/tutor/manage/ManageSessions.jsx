@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   File,
   FileCheck,
   Image as ImageIcon,
@@ -24,6 +25,8 @@ import Card from "../../../components/ui/Card";
 import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
 import ConfirmModal from "../../../components/ui/ConfirmModal";
+import MaterialViewer from "../../../components/materials/MaterialViewer";
+import { triggerDownload } from "../../../lib/download";
 import clsx from "clsx";
 import {
   apiCreateLesson,
@@ -301,6 +304,7 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
   // V30: gói lưu trữ hết hạn mức (1603) hoặc hết thời hạn tháng (1604) → hiện CTA liên hệ lễ tân.
   const [showStorageUpgradeHint, setShowStorageUpgradeHint] = useState(false);
   const [confirmDeleteMaterial, setConfirmDeleteMaterial] = useState(null);
+  const [viewingMaterial, setViewingMaterial] = useState(null); // tài liệu đang mở trong trình xem
   const [deletingMaterialId, setDeletingMaterialId] = useState(null);
 
   const handleFileUpload = async (e) => {
@@ -345,8 +349,8 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
   const handleDownloadMaterial = async (material) => {
     if (!token || !material) return;
     try {
-      const { url } = await apiGetMaterialAccessUrl(token, material.materialId);
-      window.open(url, "_blank", "noopener");
+      const { url } = await apiGetMaterialAccessUrl(token, material.materialId, "download");
+      triggerDownload(url);
     } catch (err) {
       showToast(err.message || "Không thể tải tệp. Vui lòng thử lại.", "error");
     }
@@ -721,9 +725,14 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
                         <div className="flex min-w-0 items-center gap-2.5">
                           {materialIcon(material.fileType)}
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-slate-800 dark:text-slate-200">
+                            <button
+                              type="button"
+                              title="Xem trực tiếp"
+                              onClick={() => setViewingMaterial(material)}
+                              className="block max-w-full cursor-pointer truncate text-left font-medium text-slate-800 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400"
+                            >
                               {material.fileName}
-                            </p>
+                            </button>
                             <p className="text-[11px] text-slate-400">
                               {material.typeLabel}
                               {material.sizeLabel ? ` · ${material.sizeLabel}` : ""}
@@ -732,6 +741,13 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setViewingMaterial(material)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 active:scale-[0.98] dark:text-blue-400 dark:hover:bg-blue-950"
+                          >
+                            <Eye size={12} /> Xem
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDownloadMaterial(material)}
@@ -936,6 +952,14 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
         onConfirm={handleConfirmDeleteMaterial}
         onCancel={() => setConfirmDeleteMaterial(null)}
       />
+
+      {viewingMaterial && (
+        <MaterialViewer
+          material={viewingMaterial}
+          getAccess={(mode) => apiGetMaterialAccessUrl(token, viewingMaterial.materialId, mode)}
+          onClose={() => setViewingMaterial(null)}
+        />
+      )}
     </div>
   );
 }

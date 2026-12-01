@@ -376,7 +376,7 @@ Mã lỗi nhóm trial report: `TRIAL_REPORT_LOCKED` 1175, `TRIAL_REPORT_TASK_NOT
 | DELETE | `/api/v1/lessons/{id}` | TUTOR | Xóa bài giảng (CASCADE tự xóa tài liệu + quiz) | FR-12 |
 | POST | `/api/v1/lessons/{id}/materials` | TUTOR | Upload tài liệu bài giảng (`.pdf`, `.docx`, ảnh, âm thanh), kiểm tra loại + dung lượng (≤ 20 MB) | FR-12 |
 | DELETE | `/api/v1/lessons/{id}/materials/{materialId}` | TUTOR | Gỡ tài liệu | FR-12 |
-| GET | `/api/v1/materials/{id}/access-url` | TUTOR, STUDENT (sở hữu) | Link tải an toàn (ký sẵn 10 phút) cho tài liệu bài giảng; cờ `previewable`. Tệp đã gỡ → `MATERIAL_UNAVAILABLE` | FR-21 |
+| GET | `/api/v1/materials/{id}/access-url?mode=view\|download` | TUTOR, STUDENT (sở hữu) | Link an toàn (ký sẵn 10 phút) cho tài liệu bài giảng. `mode=view` (mặc định): `Content-Disposition: inline` để xem trực tiếp trên web; `mode=download`: `attachment` + tên tệp gốc (UTF-8). Trả `url`, `previewable`, `viewer` (`PDF\|DOCX\|IMAGE\|AUDIO\|NONE`; `.doc` cũ = `NONE`, chỉ tải), `fileName`, `fileType`. Tệp đã gỡ → `MATERIAL_UNAVAILABLE` | FR-21 |
 
 **Cổng học sinh (đọc theo log/bài giảng — `StudentPortalController`):**
 
