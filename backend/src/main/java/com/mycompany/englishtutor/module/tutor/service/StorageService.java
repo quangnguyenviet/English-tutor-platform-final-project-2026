@@ -18,4 +18,11 @@ public interface StorageService {
 
     /** Link tải tạm thời cho tệp riêng tư; nhận key hoặc URL trả về từ {@link #uploadFile}. */
     String presignedUrl(String keyOrUrl, Duration ttl);
+
+    /**
+     * Như {@link #presignedUrl(String, Duration)} nhưng ép header phản hồi
+     * {@code Content-Disposition} / {@code Content-Type} (tham số S3
+     * {@code response-content-*}); giá trị null = giữ nguyên của object.
+     */
+    String presignedUrl(String keyOrUrl, Duration ttl, String contentDisposition, String contentType);
 }

@@ -617,6 +617,15 @@ public class ClassOccurrenceService {
      */
     @Transactional(readOnly = true)
     public MaterialAccessUrlResponse getMaterialAccessUrl(Long materialId) {
+        return getMaterialAccessUrl(materialId, false);
+    }
+
+    /**
+     * @param download true → link tải về máy ({@code attachment}, giữ tên tệp gốc);
+     *                 false → link xem trực tiếp trên web ({@code inline}).
+     */
+    @Transactional(readOnly = true)
+    public MaterialAccessUrlResponse getMaterialAccessUrl(Long materialId, boolean download) {
         Long userId = currentUserId();
         LessonMaterialRow material =
                 classroomRepository
@@ -624,14 +633,31 @@ public class ClassOccurrenceService {
                         .orElseThrow(() -> new AppException(ErrorCode.MATERIAL_NOT_FOUND));
         requireMaterialAccess(material, userId);
 
-        String url = storageService.presignedUrl(material.fileUrl(), MATERIAL_URL_TTL);
+        String viewer = resolveMaterialViewer(material.fileType(), material.fileName());
+        String url = storageService.presignedUrl(
+                material.fileUrl(),
+                MATERIAL_URL_TTL,
+                MaterialFileNames.contentDisposition(download, material.fileName()),
+                MaterialFileNames.contentType(material.fileName()));
         return MaterialAccessUrlResponse.builder()
                 .url(url)
-                .previewable(
-                        "PDF".equals(material.fileType())
-                                || "IMAGE".equals(material.fileType())
-                                || "AUDIO".equals(material.fileType()))
+                .previewable(!"NONE".equals(viewer))
+                .viewer(viewer)
+                .fileName(material.fileName())
+                .fileType(material.fileType())
                 .build();
+    }
+
+    /** Trình xem phía web theo loại tệp; Word cũ (.doc) không dựng được → NONE (chỉ tải). */
+    private String resolveMaterialViewer(String fileType, String fileName) {
+        if (fileType == null) {
+            return "NONE";
+        }
+        return switch (fileType) {
+            case "PDF", "IMAGE", "AUDIO" -> fileType;
+            case "DOCX" -> MaterialFileNames.hasExtension(fileName, "doc") ? "NONE" : "DOCX";
+            default -> "NONE";
+        };
     }
 
     private LessonMaterialItem toMaterialItem(LessonMaterialRow row) {

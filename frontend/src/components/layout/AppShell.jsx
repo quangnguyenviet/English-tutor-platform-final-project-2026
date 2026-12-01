@@ -15,10 +15,8 @@ import {
 import { buildNavItems, tutorLibraryMenu } from "./menus";
 import { ROLE_LABELS } from "../../lib/authRoutes";
 import { useAuth } from "../../context/AuthContext";
-import { AiAssistantProvider, useAiAssistant } from "../../context/AiAssistantContext";
 import { StudentMatchingProvider, useStudentMatching } from "../../context/StudentMatchingContext";
 import Avatar from "../ui/Avatar";
-import AiAssistantPanel from "../tutor/AiAssistantPanel";
 import TopBar from "./TopBar";
 import TutorClassSidebar from "./TutorClassSidebar";
 import StudentClassSidebar from "./StudentClassSidebar";
@@ -26,9 +24,7 @@ import StudentClassSidebar from "./StudentClassSidebar";
 export default function AppShell() {
   return (
     <StudentMatchingProvider>
-      <AiAssistantProvider>
-        <AppShellInner />
-      </AiAssistantProvider>
+      <AppShellInner />
     </StudentMatchingProvider>
   );
 }
@@ -37,7 +33,6 @@ function AppShellInner() {
   const { session, token, logout, matchRequestList, notificationList } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { open: chatOpen } = useAiAssistant();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [classSidebarCollapsed, setClassSidebarCollapsed] = useState(
     () => localStorage.getItem("ep_classSidebarCollapsed") === "1"
@@ -57,7 +52,6 @@ function AppShellInner() {
   const isAdmin = session?.role === "admin";
   const isReceptionist = session?.role === "receptionist";
   const isAccountant = session?.role === "accountant";
-  const showAssistant = isTutor;
 
   const currentToken = token || session?.token || localStorage.getItem("gsa_access_token");
   const [realPendingMatchCount, setRealPendingMatchCount] = useState(null);
@@ -386,12 +380,6 @@ function AppShellInner() {
               <Outlet />
             </div>
           </main>
-
-          {showAssistant && chatOpen && (
-            <aside className="w-80 shrink-0 overflow-y-auto border-l border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <AiAssistantPanel />
-            </aside>
-          )}
         </div>
       </div>
     </div>

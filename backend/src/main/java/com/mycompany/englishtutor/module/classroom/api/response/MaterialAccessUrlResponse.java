@@ -19,6 +19,15 @@ public class MaterialAccessUrlResponse {
     @Schema(description = "URL ký sẵn (hạn dùng ~10 phút)")
     String url;
 
-    @Schema(description = "true = xem trực tiếp được (PDF, ảnh, âm thanh); false = chỉ tải về (DOCX)")
+    @Schema(description = "true = xem trực tiếp trên web được (PDF, DOCX, ảnh, âm thanh); false = chỉ tải về (.doc)")
     Boolean previewable;
+
+    @Schema(description = "Trình xem phía web: PDF | DOCX | IMAGE | AUDIO | NONE (NONE = chỉ tải về)")
+    String viewer;
+
+    @Schema(description = "Tên tệp gốc")
+    String fileName;
+
+    @Schema(description = "Loại tệp lưu trong hệ thống: PDF | DOCX | IMAGE | AUDIO")
+    String fileType;
 }

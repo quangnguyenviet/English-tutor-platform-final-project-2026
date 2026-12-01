@@ -1,11 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Bot, SlidersHorizontal, Menu, LogOut } from "lucide-react";
+import { ChevronRight, SlidersHorizontal, Menu, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { useAiAssistant } from "../../context/AiAssistantContext";
 import { useStudentMatching } from "../../context/StudentMatchingContext";
 import ThemeSwitcher from "../ui/ThemeSwitcher";
 import Avatar from "../ui/Avatar";
-import Button from "../ui/Button";
 import StudentNotificationBell from "../student/StudentNotificationBell";
 
 import { ROLE_LABELS } from "../../lib/authRoutes";
@@ -109,7 +107,6 @@ export default function TopBar({ onMenuToggle }) {
   const classId = classIdMatch ? classIdMatch[1] : null;
   const { session, logout } = useAuth();
   const navigate = useNavigate();
-  const { open: chatOpen, setOpen: setChatOpen } = useAiAssistant();
   
   // Safe student matching context consumption
   let studentMatching = null;
@@ -199,31 +196,6 @@ export default function TopBar({ onMenuToggle }) {
               <option value="MATCHED">5. MATCHED</option>
             </select>
           </div>
-        )}
-
-        {/* AI Assistant toggle — only for tutor */}
-        {isTutor && (
-          <Button
-            variant={chatOpen ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setChatOpen((v) => !v)}
-            className="hidden sm:flex"
-          >
-            <Bot size={16} /> <span className="hidden md:inline">Trợ lý AI</span>
-          </Button>
-        )}
-
-        {/* Mobile AI button: icon only */}
-        {isTutor && (
-          <Button
-            variant={chatOpen ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setChatOpen((v) => !v)}
-            className="sm:hidden"
-            aria-label="Trợ lý AI"
-          >
-            <Bot size={16} />
-          </Button>
         )}
 
         {/* Notification bell — students only (UC-ST-17) */}

@@ -323,6 +323,18 @@ class TutorClassServiceTest {
                 ErrorCode.TRIAL_SESSION_DATE_IN_PAST);
     }
 
+    @Test
+    void upsertTrialSlot_todayButStartTimePassed_shouldThrow400() {
+        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
+        UpsertTrialSessionRequest request = validRequest();
+        request.setSessionDate(LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+        request.setStartTime(java.time.LocalTime.MIN);
+        request.setEndTime(java.time.LocalTime.of(0, 1));
+
+        assertErrorCode(() -> tutorClassService.upsertTrialSlot(CLASS_ID, request, httpRequest),
+                ErrorCode.TRIAL_SESSION_DATE_IN_PAST);
+    }
+
     // --------------------------------------------------------- FINALIZE (UC-T09)
 
     @Test

@@ -148,7 +148,7 @@ class ClassOccurrenceControllerTest {
 
     @Test
     void getMaterialAccessUrl_asTutor_shouldReturn200() throws Exception {
-        when(classOccurrenceService.getMaterialAccessUrl(40L))
+        when(classOccurrenceService.getMaterialAccessUrl(40L, false))
                 .thenReturn(MaterialAccessUrlResponse.builder()
                         .url("https://minio.local/englishpath/lesson-materials/12/a.pdf")
                         .previewable(Boolean.TRUE)
@@ -161,8 +161,22 @@ class ClassOccurrenceControllerTest {
     }
 
     @Test
+    void getMaterialAccessUrl_downloadMode_shouldRequestAttachmentLink() throws Exception {
+        when(classOccurrenceService.getMaterialAccessUrl(40L, true))
+                .thenReturn(MaterialAccessUrlResponse.builder()
+                        .url("https://minio.local/englishpath/lesson-materials/12/a.pdf")
+                        .build());
+
+        mockMvc.perform(get("/api/v1/materials/40/access-url")
+                        .param("mode", "download")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.url").exists());
+    }
+
+    @Test
     void getMaterialAccessUrl_asStudent_shouldReturn200() throws Exception {
-        when(classOccurrenceService.getMaterialAccessUrl(40L))
+        when(classOccurrenceService.getMaterialAccessUrl(40L, false))
                 .thenReturn(MaterialAccessUrlResponse.builder()
                         .url("https://minio.local/englishpath/lesson-materials/12/a.pdf")
                         .previewable(Boolean.FALSE)

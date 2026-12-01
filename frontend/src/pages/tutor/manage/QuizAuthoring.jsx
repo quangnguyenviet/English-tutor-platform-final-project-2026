@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bot,
   Check,
+  FileJson,
   ListChecks,
   Plus,
   Save,
@@ -22,8 +23,10 @@ import Button from "../../../components/ui/Button";
 import clsx from "clsx";
 import { useToast } from "../../../hooks/useToast";
 import QuizAiAssistant from "../../../components/tutor/QuizAiAssistant";
+import QuizImportModal from "../../../components/tutor/QuizImportModal";
 import SkillProfilePanel from "../../../components/tutor/SkillProfilePanel";
 import { applyDrafts, buildPendingQuestions } from "../../../lib/quizMergeModel";
+import { mergeImported } from "../../../lib/quizImportModel";
 import {
   apiAssignQuiz,
   apiCreateLessonQuiz,
@@ -119,6 +122,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   const [hasAiContent, setHasAiContent] = useState(false);
   // Nắp undo cho thao tác gộp câu AI (mỗi bước = snapshot câu hỏi trước khi gộp).
   const [undoStack, setUndoStack] = useState([]);
+  const [showImport, setShowImport] = useState(false);
 
   // Đồng bộ `questions` để handler onDrafts đọc được giá trị mới nhất (tránh closure).
   const questionsRef = useRef(questions);
@@ -277,14 +281,29 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
     result.warnings.forEach((w) => toast.warning(w));
   }
 
-  /** Hoàn tác thao tác gộp câu AI gần nhất. */
+  /** Đưa câu hỏi nhập từ JSON vào form (hoàn tác được như câu AI gộp). */
+  function handleImport({ title: importedTitle, questions: imported, mode }) {
+    const before = questionsRef.current;
+    const next = mergeImported(before, imported, mode);
+    setUndoStack((prev) => [...prev.slice(-9), before]);
+    questionsRef.current = next;
+    setQuestions(next);
+    // Chỉ điền tiêu đề khi gia sư chưa đặt, tránh ghi đè.
+    if (importedTitle && !title.trim()) setTitle(importedTitle);
+    setFormError("");
+    setQuestionErrors({});
+    setShowImport(false);
+    toast.success(`Đã nhập ${imported.length} câu hỏi. Hãy kiểm tra lại trước khi lưu.`);
+  }
+
+  /** Hoàn tác thao tác gộp câu AI / nhập JSON gần nhất. */
   function handleUndo() {
     if (undoStack.length === 0) return;
     const last = undoStack[undoStack.length - 1];
     questionsRef.current = last;
     setQuestions(last);
     setUndoStack((prev) => prev.slice(0, -1));
-    toast.info("Đã hoàn tác thay đổi của AI.");
+    toast.info("Đã hoàn tác thay đổi gần nhất.");
   }
 
   function updateQuestion(idx, patch) {
@@ -639,8 +658,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
             variant="ghost"
             size="sm"
             onClick={handleUndo}
-            title="Hoàn tác thay đổi của AI vừa áp dụng"
-            aria-label="Hoàn tác thay đổi của AI vừa áp dụng"
+            title="Hoàn tác thay đổi vừa áp dụng"
+            aria-label="Hoàn tác thay đổi vừa áp dụng"
             className="w-full sm:w-auto"
           >
             <Undo2 size={14} />
@@ -833,14 +852,24 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {questions.length} câu hỏi
                 </p>
-                <button
-                  type="button"
-                  onClick={addQuestion}
-                  disabled={!isDraft}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
-                >
-                  <Plus size={14} /> Thêm câu
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowImport(true)}
+                    disabled={!isDraft}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
+                  >
+                    <FileJson size={14} /> Nhập từ JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addQuestion}
+                    disabled={!isDraft}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
+                  >
+                    <Plus size={14} /> Thêm câu
+                  </button>
+                </div>
               </div>
 
               {/* Điều hướng nhanh tới câu hỏi: chuyển sang nút "Nhảy tới câu"
@@ -1189,6 +1218,16 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
             </div>
           </div>
         </div>
+      )}
+
+      {showImport && (
+        <QuizImportModal
+          skills={skills}
+          defaultTopic={detail?.title}
+          hasQuestions={pendingQuestions.length > 0}
+          onImport={handleImport}
+          onClose={() => setShowImport(false)}
+        />
       )}
     </div>
   );

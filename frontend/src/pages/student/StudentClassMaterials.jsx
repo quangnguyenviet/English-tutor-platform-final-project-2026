@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Download, ExternalLink, FileAudio, FileImage, FileText, Loader2 } from "lucide-react";
+import { Download, Eye, FileAudio, FileImage, FileText, Loader2 } from "lucide-react";
+import MaterialViewer from "../../components/materials/MaterialViewer";
+import { triggerDownload } from "../../lib/download";
 import { apiGetMaterialAccess, apiGetMyClassMaterials } from "../../lib/studentApi";
 import { FILE_TYPE_LABELS, formatBytes, formatSessionDate } from "../../lib/classroomApi";
 import { useStudentData } from "../../hooks/useStudentData";
@@ -20,18 +22,20 @@ export default function StudentClassMaterials() {
   const { data, loading, error, retry } = useStudentData((authToken) => apiGetMyClassMaterials(authToken, classId), [classId]);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState("");
+  const [viewing, setViewing] = useState(null); // tài liệu đang mở trong trình xem
   const materials = Array.isArray(data) ? data : [];
 
   async function openMaterial(item, mode) {
-    setBusy(item.materialId);
     setNotice("");
+    // Xem: mở trình xem ngay trong trang (trình xem tự lấy link).
+    if (mode === "preview") {
+      setViewing(item);
+      return;
+    }
+    setBusy(item.materialId);
     try {
-      const access = await apiGetMaterialAccess(token, item.materialId);
-      if (mode === "preview" && !access.previewable) {
-        setNotice("Tệp này không hỗ trợ xem trực tiếp. Vui lòng tải xuống.");
-        return;
-      }
-      window.open(access.url ?? access.accessUrl, "_blank", "noopener,noreferrer");
+      const access = await apiGetMaterialAccess(token, item.materialId, "download");
+      triggerDownload(access.url ?? access.accessUrl);
     } catch (err) {
       setNotice(err.message || "Không thể mở tài liệu.");
     } finally {
@@ -56,9 +60,9 @@ export default function StudentClassMaterials() {
             {materials.map((item) => (
               <div key={item.materialId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"><MaterialIcon type={item.fileType} /></span>
+                  <button type="button" title="Xem trực tiếp" onClick={() => openMaterial(item, "preview")} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-900/40"><MaterialIcon type={item.fileType} /></button>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.fileName}</p>
+                    <button type="button" title="Xem trực tiếp" onClick={() => openMaterial(item, "preview")} className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-slate-900 transition-colors hover:text-blue-600 dark:text-white dark:hover:text-blue-400">{item.fileName}</button>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <Badge tone="slate">{FILE_TYPE_LABELS[item.fileType] ?? item.fileType}</Badge>
                       <span>{formatBytes(item.fileSize)}</span>
@@ -68,13 +72,20 @@ export default function StudentClassMaterials() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <Button variant="outline" size="sm" disabled={busy === item.materialId} onClick={() => openMaterial(item, "preview")}>{busy === item.materialId ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />}Xem</Button>
-                  <Button variant="outline" size="sm" disabled={busy === item.materialId} onClick={() => openMaterial(item, "download")}><Download size={14} />Tải xuống</Button>
+                  <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => openMaterial(item, "preview")}><Eye size={14} />Xem</Button>
+                  <Button variant="outline" size="sm" className="cursor-pointer" disabled={busy === item.materialId} onClick={() => openMaterial(item, "download")}>{busy === item.materialId ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}Tải xuống</Button>
                 </div>
               </div>
             ))}
           </div>
         </Card>
+      )}
+      {viewing && (
+        <MaterialViewer
+          material={viewing}
+          getAccess={(mode) => apiGetMaterialAccess(token, viewing.materialId, mode)}
+          onClose={() => setViewing(null)}
+        />
       )}
     </div>
   );

@@ -1,7 +1,9 @@
 package com.mycompany.englishtutor.module.classroom.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -58,6 +60,7 @@ public class TutorClassService {
     private static final String STATUS_ACTIVE = "ACTIVE";
     private static final String STATUS_TRIAL = "TRIAL";
 
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String MODE_ONLINE = "ONLINE";
     private static final String MODE_AT_HOME = "AT_HOME";
     private static final String LOG_STATUS_PUBLISHED = "PUBLISHED";
@@ -128,7 +131,9 @@ public class TutorClassService {
                 && request.getEndTime().compareTo(request.getStartTime()) <= 0) {
             throw new AppException(ErrorCode.TRIAL_SESSION_INVALID_TIME);
         }
-        if (request.getSessionDate() != null && request.getSessionDate().isBefore(LocalDate.now())) {
+        if (request.getSessionDate() != null && request.getStartTime() != null
+                && !LocalDateTime.of(request.getSessionDate(), request.getStartTime())
+                        .isAfter(LocalDateTime.now(VN_ZONE))) {
             throw new AppException(ErrorCode.TRIAL_SESSION_DATE_IN_PAST);
         }
 
