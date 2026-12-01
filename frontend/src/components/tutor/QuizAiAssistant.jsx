@@ -6,9 +6,8 @@ import Badge from "../ui/Badge";
 import { apiAiChatQuiz } from "../../lib/quizApi";
 
 /**
- * Panel trò chuyện với trợ lý AI soạn quiz (FR-13, UC-T06) — gọi backend
- * thật (không mock như TutorAiAssistant cũ). Nhận xét + bộ câu đề xuất của
- * AI được hiển thị ngay trong chat (thẻ câu hỏi đầy đủ) và đẩy lên cha qua
+ * Panel trò chuyện với trợ lý AI soạn quiz (FR-13, UC-T06) — gọi backend thật.
+ * Nhận xét + bộ câu đề xuất của AI được hiển thị ngay trong chat (thẻ câu hỏi đầy đủ) và đẩy lên cha qua
  * {@code onDrafts} để gộp vào form.
  *
  * Chat stateless phía client: mỗi lượt gửi kèm tối đa 10 tin gần nhất.
