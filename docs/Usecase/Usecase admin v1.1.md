@@ -1,9 +1,31 @@
 **ĐẶC TẢ USE CASE**  
-  **QUẢN TRỊ VIÊN (ADMMIN)**
+  **QUẢN TRỊ VIÊN (ADMIN)**
 
-Phiên bản: v1.2 (18/12/2026) — bản v1.1 cập nhật 08/11.
+Phiên bản: v1.4 (02/12/2026) — bản v1.3 (01/12), v1.2 (chỉnh khớp mã nguồn) và v1.1 (08/11).
 
-Nội dung cập nhật v1.2 (chỉnh khớp với mã nguồn tại dev, 18/12/2026):
+Nội dung cập nhật v1.4 (đối chiếu mã nguồn nhánh `feature/project-docs`, 02/12/2026):
+
+- UC-ADM-03: khoản phí của lớp đang dạy thử (chưa `PAID`) tự chuyển `CANCELLED` khi hủy lớp. UC-ADM-06: bổ sung đường "Ghép lại" trực tiếp trên lớp "Đang dạy thử".
+- UC-ADM-07, UC-ADM-08: sửa tên nút, câu xác nhận và thông báo theo trang Quản lý Gia sư.
+- UC-ADM-09 (phần B): trang "Hội thoại" đã gỡ tab Bảng phí — cấu hình phí theo loại lớp hiện chỉ có API, chưa có giao diện.
+- UC-ADM-12: bổ sung popup "Xác nhận tạo tài khoản" trước khi tạo nhân sự.
+- UC-ADM-16: sửa theo trang dùng chung `PaymentReviewPage` — 6 tab trạng thái, không có bộ lọc tháng/gia sư, modal chi tiết chỉ gồm số tiền, trạng thái, học viên, phụ huynh, thời điểm tạo và thanh toán.
+- UC-ADM-20, 21, 22: theo trang "Hội thoại" mới (migration V4 — nhận phụ trách hội thoại và nhắn tin trong phòng); duyệt tin đăng thực hiện tại trang Lớp cần gia sư; lớp dạy thử từ nhắn tin trực tiếp chưa có giao diện (xem UC-REC-18/19/20).
+
+Nội dung cập nhật v1.3 (đối chiếu mã nguồn hiện tại, 01/12/2026):
+
+- Luồng phí nhận lớp đổi sang **thanh toán tự động qua PayOS** (mã nguồn đã bỏ các API nộp minh chứng, thu hộ, chỉnh tỷ lệ phí trên khoản phí, xác nhận/yêu cầu nộp lại). Viết lại:
+  - UC-ADM-09 → **"Cấu hình tỷ lệ phí nhận lớp"** (tỷ lệ phí theo đơn và bảng cấu hình phí theo loại lớp `platform_fee_policies`).
+  - UC-ADM-16 → **"Theo dõi khoản phí nhận lớp"** (trạng thái `UNPAID` / `PENDING` / `PAID`).
+  - UC-ADM-17 → **"Xử lý giao dịch PayOS bất thường"** (gắn thủ công giao dịch `ORPHAN` / `ANOMALY`).
+- §1.2, §1.3: bỏ "Phê duyệt phí nhận lớp (QR Proof)", LN-2 viết lại theo PayOS; LN-4 sửa — tài khoản học sinh tạo tự động khi ghép lớp, không phụ thuộc thanh toán; thêm LN-8 (tin đăng & nhắn tin).
+- UC-ADM-05.1: lớp tạo từ nhắn tin trực tiếp xác nhận qua `POST /api/v1/staff/chat/classes/{id}/complete` (UC-ADM-22), không phải `complete-match`; khoản phí được tính lại ở trạng thái `UNPAID`.
+- Bổ sung UC-ADM-20 (Duyệt tin đăng của phụ huynh), UC-ADM-21 (Giám sát hội thoại và kiểm duyệt tin bị chặn), UC-ADM-22 (Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp).
+- Ghi chú chung: các mã migration (V27, V30, V31…) trong tài liệu là mã lịch sử; thư mục migration hiện đã gộp thành V1–V3. Sửa lỗi chính tả "ADMMIN".
+
+Lịch sử thay đổi v1.2 (tham khảo — các mục về phí nhận lớp đã được thay thế ở v1.3):
+
+Nội dung cập nhật v1.2 (chỉnh khớp với mã nguồn tại dev):
 
 - UC-ADM-01: bỏ trường "Gia sư chỉ định (tùy chọn)" khỏi form tạo lớp (chức năng gia sư chỉ định đã loại, V27 — 20/11).
 - UC-ADM-04: viết lại theo luồng hiện tại — lớp "Chờ xử lý" có nút "Đăng lớp" (bổ sung thông tin rồi đăng, "Lưu và đăng lớp"/"Chỉ lưu"); lớp "Đang ghép lại" có nút "Sửa thông tin" (chỉ sửa học phí/buổi, yêu cầu lớp học, mục tiêu học tập, yêu cầu đối với gia sư); không còn nút "Xác nhận đơn" và các bước đổi gia sư chỉ định.
@@ -23,7 +45,7 @@ Nội dung cập nhật v1.2 (chỉnh khớp với mã nguồn tại dev, 18/12/
 - §1.2 / §1.3: bổ sung ghi chú — dashboard, phân tích và nhật ký hoạt động hiện chạy dữ liệu mock (chưa có endpoint đọc audit_logs).
 
 
-# **PHẦN I. MÔ TẢ VAI TRÒ ADMMIN TRONG HỆ THỐNG**
+# **PHẦN I. MÔ TẢ VAI TRÒ ADMIN TRONG HỆ THỐNG**
 
 ## **1.1 Định nghĩa vai trò**
 
@@ -33,12 +55,13 @@ Admin (Quản trị viên) là người vận hành trung tâm gia sư, chịu t
 
 | Trách nhiệm | Mô tả  |
 | :---- | :---- |
-| Quản lý Lớp cần gia sư | Tiếp nhận yêu cầu đăng ký học từ Phụ huynh trên một trang duy nhất. Phụ huynh đã chọn gia sư thì trao đổi và xác nhận chuyển dạy thử; chưa chọn thì đăng lớp cho gia sư ứng tuyển. Theo dõi dạy thử, xác nhận ghép thành công, ghép lại, hủy lớp. |
+| Quản lý Lớp cần gia sư | Tiếp nhận yêu cầu đăng ký học từ Phụ huynh (phụ huynh liên hệ trực tiếp hoặc tự đăng tin sau khi đăng nhập Google), đăng lớp cho gia sư ứng tuyển và chọn gia sư từ danh sách ứng tuyển. Nếu phụ huynh tự chọn gia sư qua nhắn tin và đồng ý đề xuất lớp học, lớp dạy thử được tạo tự động, không qua Admin. Theo dõi dạy thử, xác nhận ghép thành công, ghép lại, hủy lớp. |
 | Quản lý hồ sơ Gia sư | Duyệt hồ sơ gia sư đăng ký mới, quản lý trạng thái hoạt động, chỉnh sửa thông tin |
-| Quản lý hồ sơ Học sinh | Duyệt hồ sơ học sinh, tạo tài khoản học sinh sau khi thanh toán được xác nhận |
-| Phê duyệt phí nhận lớp (QR Proof) | Kiểm tra minh chứng chuyển khoản (ảnh biên lai), duyệt/yêu cầu gửi lại minh chứng |
+| Quản lý hồ sơ Học sinh | Tra cứu hồ sơ học sinh (trang hiện chạy dữ liệu mock — UC-ADM-10); tài khoản học sinh được tạo tự động khi lớp được ghép gia sư (UC-ADM-02) hoặc khi phụ huynh đồng ý đề xuất lớp học |
+| Cấu hình & theo dõi phí nhận lớp | Quản lý tỷ lệ phí nhận lớp (theo đơn và theo loại lớp — UC-ADM-09); theo dõi trạng thái thanh toán PayOS (UC-ADM-16); xử lý giao dịch PayOS bất thường cùng Kế toán (UC-ADM-17) |
+| Tin đăng & giám sát nhắn tin | Đăng/hủy tin đăng của phụ huynh tại trang Lớp cần gia sư, xem và nhận phụ trách hội thoại, xử lý lớp dạy thử tạo từ nhắn tin trực tiếp (UC-ADM-20, 21, 22 — UC-ADM-22 mới có API) |
 | Giám sát vận hành & báo cáo | Theo dõi doanh thu, tỷ lệ ghép lớp, số lượng gia sư/học sinh mới, xuất báo cáo (chạy trên dữ liệu mock — chưa nối API, xem §1.3 ghi chú) |
-| Quản lý thông báo | Nhận & xử lý thông báo từ gia sư, phụ huynh, hệ thống |
+| Quản lý thông báo | Nhận thông báo từ hệ thống (backend đã ghi bảng `notifications` nhưng chưa có API đọc — trang Thông báo hiện là giao diện mẫu) |
 | Kiểm soát nhật ký hoạt động | Giám sát audit trail, theo dõi mọi thao tác quan trọng trong hệ thống (chạy trên dữ liệu mock — chưa có endpoint đọc audit_logs, xem §1.3 ghi chú) |
 | Quản lý nhân sự Lễ tân, Kế toán | Thêm mới, chỉnh sửa thông tin, phân quyền và quản lý trạng thái hoạt động của nhân viên trung tâm. |
 | Xử lý khiếu nại & Đối soát tài chính | Giám sát toàn bộ khiếu nại (Hoàn tiền / Không hoàn tiền) do Lễ tân tiếp nhận, duyệt xử lý và đối soát dòng tiền thu \- chi |
@@ -47,17 +70,18 @@ Admin (Quản trị viên) là người vận hành trung tâm gia sư, chịu t
 
 ## **1.3 Các luồng nghiệp vụ chính**
 
-Tóm tắt 7 luồng nghiệp vụ chính:
+Tóm tắt 8 luồng nghiệp vụ chính:
 
 | Luồng | Tên | Mô tả ngắn |
 | :---- | :---- | :---- |
-| LN-1 | Quản lý lớp cần gia sư | Từ yêu cầu PH (tin đăng MSG hoặc form website, V27) → Tư vấn (\<12h) → Đăng lớp và chọn gia sư ứng tuyển (gia sư do phụ huynh chọn sẵn đến từ đề xuất MSG, không phải "gia sư chỉ định" đã loại) → Đang dạy thử → Ghép thành công (nếu dạy thử thất bại: Phụ huynh chọn ghép lại → Đang ghép lại → chọn gia sư mới) |
-| LN-2 | Duyệt phí nhận lớp (QR Proof) | Sau 1 tháng dạy → GS nộp MC → Duyệt / Yêu cầu gửi lại |
+| LN-1 | Quản lý lớp cần gia sư | Từ yêu cầu PH (tin đăng của phụ huynh hoặc phụ huynh liên hệ trực tiếp; form công khai cho khách đã ngừng dùng) → Tư vấn (\<12h) → Đăng lớp và chọn gia sư ứng tuyển (gia sư do phụ huynh chọn sẵn đến từ đề xuất MSG, không phải "gia sư chỉ định" đã loại) → Đang dạy thử → Ghép thành công (nếu dạy thử thất bại: Phụ huynh chọn ghép lại → Đang ghép lại → chọn gia sư mới) |
+| LN-2 | Phí nhận lớp (PayOS) | Ghép lớp → hệ thống sinh khoản phí `UNPAID` → lớp chính thức: tính lại số tiền → Gia sư quét QR PayOS → hệ thống tự đóng khoản phí (`PAID`); giao dịch mồ côi/bất thường do Admin/Kế toán gắn thủ công |
 | LN-3 | Quản lý Gia sư | Duyệt hồ sơ mới → Quản lý trạng thái → Sửa/Xóa thông tin |
-| LN-4 | Quản lý Học sinh | Duyệt hồ sơ → Tạo tài khoản sau khi thanh toán OK |
+| LN-4 | Quản lý Học sinh | Tài khoản học sinh tạo tự động khi ghép lớp → tra cứu hồ sơ (trang quản lý đang chạy dữ liệu mock) |
 | LN-5 | Giám sát & Báo cáo vận hành | Dashboard thống kê, biểu đồ doanh thu, xuất báo cáo (dữ liệu mock — chưa nối API) |
 | LN-6 | Quản lý nhân sự  | CRUD, cấp quyền, theo dõi hoạt động và trạng thái nhân sự |
 | LN-7 | Giám sát khiếu nại & Đối soát thu chi | Tiếp nhận khiếu nại tại quầy → Phân loại hoàn tiền/không hoàn tiền → Đối soát doanh thu thực |
+| LN-8 | Tin đăng & nhắn tin phụ huynh – gia sư | Phụ huynh đăng tin → bổ sung và đăng tin tại trang Lớp cần gia sư (UC-ADM-20) → gia sư ứng tuyển → chat và đề xuất lớp → phụ huynh đồng ý → lớp `TRIAL` tự tạo; giám sát và nhận phụ trách hội thoại (UC-ADM-21); xử lý lớp dạy thử từ nhắn tin trực tiếp (UC-ADM-22). Chi tiết: `Usecase_Messaging_Parent_Tutor.md` |
 
 > **Trạng thái LN-5 (v1.2):** Dashboard thống kê (AdminDashboard), phân tích doanh thu (AdminAnalytics) và trang Nhật ký hoạt động (AdminLogs) hiện chạy trên dữ liệu mock (`data/mockData`: activityLogs, revenueData) — chưa nối API; phía backend có bảng `audit_logs` và service ghi nhận nhưng chưa có endpoint nào để Admin đọc. Phần "Giám sát & báo cáo" ở trên mô tả thiết kế mục tiêu, chưa phải tính năng hoạt động thực tế.
 
@@ -83,7 +107,7 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Tên UC** | Chọn gia sư từ danh sách ứng tuyển |
 | **Actor** | Admin |
 | **Tiền điều kiện** | Admin đã đăng nhập. Lớp ở "Đã đăng" hoặc "Đang ghép lại". Có gia sư ứng tuyển. Admin đã trao đổi với phụ huynh và gia sư, hai bên đồng ý. |
-| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nháp được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư còn lại được thông báo không được chọn. |
+| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nhận lớp "Chưa thanh toán" (`UNPAID`, số tiền tạm tính theo 1 buổi/tuần) được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư còn lại được thông báo không được chọn. |
 | **Kịch bản chính** | 1\. Admin bấm "Danh sách ứng tuyển" tại lớp tương ứng. 2\. Hệ thống mở modal gồm: Tên gia sư, Thời gian ứng tuyển, Lời nhắn, nút "Chọn gia sư", "Xem chi tiết". 3\. Admin bấm "Chọn gia sư". 4\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 5\. Admin bấm "Đồng ý". 6\. Hệ thống thông báo thành công và hiển thị tài khoản học sinh, mật khẩu mặc định nếu vừa tạo để bàn giao cho gia đình. |
 | **Ngoại lệ** | 1.1. Chưa có gia sư ứng tuyển: nút "Danh sách ứng tuyển" bị khóa. 5.1. Admin bấm "Hủy" tại popup: hệ thống quay lại danh sách ứng tuyển. 6.1. Chưa có họ tên học sinh hoặc gia sư không còn hoạt động: hệ thống báo lỗi, không đổi dữ liệu. |
 
@@ -94,7 +118,7 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Tên UC** | Hủy lớp cần gia sư |
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Lớp ở bất kỳ trạng thái nào trừ "Đã hủy". 3\. Lớp "Ghép thành công" phải còn trong 7 ngày kể từ ngày lớp chính thức (Quy định website I.3). |
-| **Hậu điều kiện** | Lớp chuyển "Đã hủy" và gỡ khỏi trang gia sư. Lớp học đang `TRIAL`/`ACTIVE` bị hủy, gia sư đang dạy bị loại khỏi lớp. Gia sư đã ứng tuyển, gia sư đang dạy và học sinh nhận được thông báo kèm lý do. Tiền dạy do phụ huynh và gia sư tự thanh toán, khoản phí nhận lớp đã kích hoạt không tự hủy. |
+| **Hậu điều kiện** | Lớp chuyển "Đã hủy" và gỡ khỏi trang gia sư. Lớp học đang `TRIAL`/`ACTIVE` bị hủy, gia sư đang dạy bị loại khỏi lớp. Gia sư đã ứng tuyển, gia sư đang dạy và học sinh nhận được thông báo kèm lý do. Tiền dạy do phụ huynh và gia sư tự thanh toán. Khoản phí của lớp đang dạy thử (`TRIAL`) chưa thanh toán chuyển "Đã hủy" (`CANCELLED`); khoản phí của lớp đã chính thức (`ACTIVE`) không tự hủy. |
 | **Kịch bản chính** | 1\. Hệ thống hiển thị danh sách lớp kèm nút "Hủy lớp". Lớp "Ghép thành công" hiển thị đếm ngược "Còn N ngày để hủy lớp, đến hết ngày dd/mm/yyyy". 2\. Admin bấm "Hủy lớp". 3\. Hệ thống hiển thị ô nhập lý do. 4\. Admin nhập lý do và bấm "Đồng ý hủy". 5\. Hệ thống hiển thị popup xác nhận kèm 2 nút. 6\. Admin bấm "Đồng ý hủy". 7\. Hệ thống cập nhật trạng thái, gửi thông báo và báo thành công. |
 | **Ngoại lệ** | 1.1. Lớp "Ghép thành công" đã quá 7 ngày: nút "Hủy lớp" bị làm mờ, hệ thống hiển thị "Đã hết hạn hủy lớp", nếu vẫn gửi yêu cầu thì từ chối. 4.1. Để trống lý do: nút xác nhận bị khóa. 6.1. Admin bấm "Hủy" tại popup: hệ thống quay lại, không thay đổi. |
 
@@ -118,7 +142,7 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Tên UC** | Xác nhận lớp có gia sư chỉ định |
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Lớp ở "Chờ xử lý" hoặc "Đang ghép lại" và có gia sư chỉ định. 3\. Admin đã trao đổi, phụ huynh và gia sư đồng ý. |
-| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nháp được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư đang ứng tuyển (nếu có) được thông báo không được chọn. |
+| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nhận lớp "Chưa thanh toán" (`UNPAID`, số tiền tạm tính theo 1 buổi/tuần) được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư đang ứng tuyển (nếu có) được thông báo không được chọn. |
 | **Kịch bản chính** | 1\. Admin bấm "Xác nhận đơn" tại lớp tương ứng. 2\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 3\. Admin bấm "Đồng ý". 4\. Hệ thống thông báo thành công, gửi thông báo tới gia sư, hiển thị tài khoản học sinh và mật khẩu mặc định nếu vừa tạo. |
 | **Ngoại lệ** | 1.1. Chưa có họ tên học sinh hoặc học phí: hệ thống yêu cầu bổ sung và mở form thông tin. 3.1. Admin bấm "Hủy" tại popup: hệ thống quay lại, không thay đổi. 4.1. Gia sư không còn hoạt động: hệ thống báo lỗi, Admin đổi gia sư theo UC-ADM-04. |
 
@@ -129,8 +153,8 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Tên UC** | Xác nhận ghép thành công |
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Lớp ở "Đang dạy thử". 3\. Gia sư đã hoàn thành buổi dạy thử và hai bên thống nhất học chính thức. |
-| **Hậu điều kiện** | 1\. Lớp chuyển "Ghép thành công". 2\. Lớp học chuyển từ `TRIAL` sang `ACTIVE`, ghi ngày chính thức. 3\. Khoản phí nhận lớp được kích hoạt. 4\. Bắt đầu đếm ngược 7 ngày được hủy lớp. |
-| **Kịch bản chính** | 1\. Ưu tiên chính (V31): Gia sư tự gửi **báo cáo kết quả dạy thử** "Thành công" (`POST /classes/{id}/trial-report`); hệ thống tự kích hoạt lớp `TRIAL` → `ACTIVE`. 2\. Trường hợp lớp chưa có báo cáo (tạo từ đề xuất trực tiếp): Admin mở tab "Đang dạy thử", bấm "Xác nhận ghép thành công" (endpoint `complete-match`), nhập số buổi/tuần, học phí/buổi và xác nhận. 3\. Hệ thống thông báo thành công và chuyển lớp sang tab "Ghép thành công". |
+| **Hậu điều kiện** | 1\. Lớp chuyển "Ghép thành công". 2\. Lớp học chuyển từ `TRIAL` sang `ACTIVE`, ghi ngày chính thức. 3\. Khoản phí nhận lớp được tính lại theo số buổi/tuần và học phí chính thức, ở trạng thái "Chưa thanh toán" (`UNPAID`). 4\. Bắt đầu đếm ngược 7 ngày được hủy lớp. |
+| **Kịch bản chính** | 1\. Ưu tiên chính (V31): Gia sư tự gửi **báo cáo kết quả dạy thử** "Thành công" (`POST /classes/{id}/trial-report`); hệ thống tự kích hoạt lớp `TRIAL` → `ACTIVE`. 2\. Trường hợp gia sư chưa gửi báo cáo: Admin mở tab "Đang dạy thử", bấm "Xác nhận ghép thành công" (endpoint `POST /api/v1/class-requests/{id}/complete-match`), nhập (nếu lớp còn thiếu) số buổi/tuần, học phí/buổi, có thể ghi đè tỷ lệ phí (0–50%), rồi xác nhận. Lớp tạo từ nhắn tin trực tiếp (không có đơn) xác nhận theo UC-ADM-22. 3\. Hệ thống thông báo thành công và chuyển lớp sang tab "Ghép thành công". |
 | **Ngoại lệ** | 2.1. Admin bấm "Ghép lại": chuyển sang UC-ADM-06. 2.2. Admin bấm "Hủy lớp": chuyển sang UC-ADM-03. 3.1. Lớp đã có báo cáo chính thức: không kích hoạt lại; nếu kết quả "Không thành công" lớp ở `TRIAL_FAIL`, xử lý theo UC-ADM-19. 5.1. Thiếu số buổi/tuần hoặc học phí: hệ thống báo lỗi, không kích hoạt. |
 
 ## **UC-ADM-06: Ghép lại lớp**
@@ -142,6 +166,7 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Dạy thử không thành công, gia sư đã báo cáo kết quả "Không thành công" (lớp `TRIAL_FAIL`, hệ thống tạo task trong hàng đợi). 3\. Admin đã xử lý task và hỏi ý kiến phụ huynh. |
 | **Hậu điều kiện** | Đơn `class_request` chuyển "Đang ghép lại" (`REMATCH`), gia sư cũ bị loại và không ứng tuyển lại được. Các gia sư trước đó không được chọn tự quay lại danh sách ứng tuyển và nhận thông báo. Lớp cũ giữ `TRIAL_FAIL`. Gia sư và khách thấy đơn như đơn đăng tuyển bình thường. |
 | **Kịch bản chính** | 1\. Admin mở task "Dạy thử thất bại cần xử lý" (UC-ADM-19) và xử lý trạng thái task. 2\. Phụ huynh đồng ý tìm gia sư khác (Admin hỏi ý kiến ngoài hệ thống). 3\. Admin bấm **"Ghép lại"** tại chi tiết task (hệ thống mở lại đơn `class_request`, đưa đơn về `REMATCH`; thao tác an toàn lặp lại nếu đơn đã `OPEN`/`REMATCH`, không đổi trạng thái task). 4\. Đơn hiển thị trong tab "Đang ghép lại"; nếu phụ huynh không muốn tìm nữa, Admin hủy đơn theo UC-ADM-03 (đơn `CANCELLED`, điền sẵn lý do). 5\. Admin chọn gia sư từ danh sách ứng tuyển (UC-ADM-02); nếu phụ huynh tự chọn được gia sư qua tin nhắn (đề xuất MSG), lớp được ghép thành công khi gia sư chấp nhận đề xuất. |
+| **Luồng thay thế: Ghép lại khi gia sư chưa báo cáo** | 1a. Lớp vẫn ở "Đang dạy thử" (gia sư chưa gửi báo cáo) nhưng phụ huynh báo dạy thử không thành công. 1a.1. Admin bấm "Ghép lại" ngay tại lớp trên trang Lớp cần gia sư, nhập lý do và xác nhận (`POST /api/v1/class-requests/{id}/rematch`). 1a.2. Hệ thống hủy lớp `TRIAL` (lớp chuyển `CANCELLED`, không phải `TRIAL_FAIL`), hủy khoản phí chưa thanh toán, loại gia sư cũ (`TERMINATED`), đưa đơn về `REMATCH`, đưa các gia sư từng ứng tuyển quay lại danh sách và gửi thông báo. Tiếp tục bước 4. |
 | **Ngoại lệ** | 3.1. Phụ huynh chọn "Không tìm nữa": chuyển sang UC-ADM-03, điền sẵn lý do. 3.2. Lớp không có đơn (tạo từ nhắn tin trực tiếp, không có `class_request_id`): không thể ghép lại qua task; phụ huynh liên hệ gia sư khác qua tin nhắn trực tiếp. 5.1. Đơn đang ghép lại (REMATCH) được API gia sư trả về như trạng thái "Đã đăng": gia sư và khách thấy đơn như đơn đăng tuyển bình thường và nhận ứng tuyển bình thường (V27: không còn cơ chế tạm ẩn đơn). 5.2. Admin bấm "Sửa thông tin" (UC-ADM-04): chỉ sửa được học phí, mục tiêu học tập, yêu cầu đối với gia sư; gia sư đang ứng tuyển nhận thông báo thay đổi. Lớp chuyển "Đang dạy thử" khi gia sư mới được chọn (UC-ADM-02 / đề xuất MSG), không phải sau bước sửa thông tin. |
 
 ## **UC-ADM-19: Xử lý hàng đợi dạy thử thất bại**
@@ -163,8 +188,8 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập 2\. Tồn tại ít nhất 1 hồ sơ Gia sư ở trạng thái Chờ duyệt |
 | **Hậu điều kiện** | 1\. Nếu Duyệt: Hồ sơ GS chuyển trạng thái → Đang hoạt động, GS có thể nhận Match Offer 2\. Nếu Từ chối: Hồ sơ bị loại, GS nhận thông báo từ chối (Lưu ý: trạng thái hoạt động (profile_status) là riêng với cờ "Đang mở nhận lớp" (is_open_to_teaching) do gia sư tự bật/tắt trên hồ sơ — tắt cờ thì gia sư không thấy đơn ghép lớp đang mở và không ứng tuyển, nhưng vẫn giữ các lớp đang dạy.) |
-| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý Gia sư", chọn tab "Chờ duyệt" 2\. Hệ thống hiển thị danh sách Gia sư chờ duyệt. 3\. Admin bấm vào một hồ sơ GS. 4\. Hệ thống hiển thị thông tin chi tiết: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm. Và 2 nút Duyệt, Không duyệt. 5\. Admin bấm nút "Duyệt". 6\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 7\. Admin bấm "Đồng ý". 8\. Hệ thống cập nhật trạng thái GS, ghi Audit Log. |
-| **Ngoại lệ** | 5.1. Admin bấm nút “Không duyệt” (nút “Từ chối” trên danh sách): hệ thống mở modal “Lý do từ chối” bắt buộc nhập (ô văn bản “Lý do từ chối *”, kèm các gợi ý lý do nhanh tự điền vào ô; để trống thì hệ thống chặn với thông báo “Vui lòng nhập lý do từ chối cụ thể!”; thiếu lý do khi gọi API thì hệ thống trả 400 MISSING_REJECTION_REASON) và 2 nút “Hủy bỏ” / “Xác nhận từ chối”. 5.1.1. Admin nhập lý do (hoặc bấm 1 gợi ý nhanh) và bấm “Xác nhận từ chối”. 5.1.1.1. Hệ thống cập nhật hồ sơ về trạng thái “Bị từ chối”, gửi thông báo từ chối kèm lý do tới Gia sư và ghi Audit Log. 5.1.2. Admin bấm “Hủy bỏ” tại modal: hệ thống quay trở lại trang cũ. 7.1. Admin bấm nút Hủy tại popup xác nhận Duyệt: hệ thống quay trở lại trang cũ (Trang chờ duyệt). |
+| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý Gia sư", chọn tab "Chờ duyệt" 2\. Hệ thống hiển thị danh sách Gia sư chờ duyệt. 3\. Admin bấm vào một hồ sơ GS. 4\. Hệ thống hiển thị thông tin chi tiết: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm. Và 2 nút "Duyệt", "Từ chối" (cũng có trên từng dòng danh sách). 5\. Admin bấm nút "Duyệt". 6\. Hệ thống hiển thị popup "Xác nhận duyệt hồ sơ gia sư" kèm 2 nút "Duyệt hồ sơ"/Hủy. 7\. Admin bấm "Duyệt hồ sơ". 8\. Hệ thống cập nhật trạng thái GS sang "Đang hoạt động", ghi Audit Log và báo "Đã duyệt thành công hồ sơ của gia sư [tên]!". |
+| **Ngoại lệ** | 5.1. Admin bấm nút “Từ chối”: hệ thống mở modal “Lý do từ chối” bắt buộc nhập (ô văn bản “Lý do từ chối *”, kèm các gợi ý lý do nhanh tự điền vào ô; để trống thì hệ thống chặn với thông báo “Vui lòng nhập lý do từ chối cụ thể!”; thiếu lý do khi gọi API thì hệ thống trả 400 MISSING_REJECTION_REASON) và 2 nút “Hủy bỏ” / “Xác nhận từ chối”. 5.1.1. Admin nhập lý do (hoặc bấm 1 gợi ý nhanh) và bấm “Xác nhận từ chối”. 5.1.1.1. Hệ thống cập nhật hồ sơ về trạng thái “Bị từ chối”, gửi thông báo từ chối kèm lý do tới Gia sư và ghi Audit Log. 5.1.2. Admin bấm “Hủy bỏ” tại modal: hệ thống quay trở lại trang cũ. 7.1. Admin bấm nút Hủy tại popup xác nhận Duyệt: hệ thống quay trở lại trang cũ (Trang chờ duyệt). |
 
 ## **UC-ADM-08: Quản lý thông tin gia sư**
 
@@ -174,19 +199,23 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập 2\. Tồn tại ít nhất 1 Gia sư trong hệ thống |
 | **Hậu điều kiện** | 1\. Hồ sơ gia sư sẽ không thay đổi nếu chỉ xem.2\. Hồ sơ gia sư sẽ được cập nhật khi Admin chỉnh sửa, bao gồm cả gói lưu trữ tài liệu buổi học (V30). (Lưu ý: trạng thái hoạt động (profile_status) là riêng với cờ "Đang mở nhận lớp" (is_open_to_teaching) do gia sư tự bật/tắt trên hồ sơ — tắt cờ thì gia sư không thấy đơn ghép lớp đang mở và không ứng tuyển, nhưng vẫn giữ các lớp đang dạy.) |
-| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý Gia sư" từ trang chủ Admin. 2\. Hệ thống hiển thị danh sách GS với 4 tab: Tất cả / Chờ duyệt / Đang hoạt động / Ngưng hoạt động (backend còn nhận giá trị REJECTED — hồ sơ "Bị từ chối" — không có tab riêng trong UI) và nút xem chi tiết từng hồ sơ. 3\. Admin bấm nút "Chi tiết" ở 1 hồ sơ gia sư bất kỳ. 4\. Hệ thống hiển thị modal thông tin chi tiết GS gồm: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, trạng thái hoạt động, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm; kèm khối "Gói lưu trữ tài liệu buổi học" (V30): gói hiện hành (FREE/PRO/PREMIUM), ngày hết hạn (gói miễn phí là vô thời hạn) và lịch sử các lần cấp/gia hạn gói trả phí. Nút thao tác theo trạng thái: hồ sơ "Chờ duyệt" có "Duyệt" và "Không duyệt" (từ chối bắt buộc kèm lý do — UC-ADM-07), "Đang hoạt động" có "Ngưng hoạt động" và nút "Sửa", "Ngưng hoạt động" có "Kích hoạt lại". 5\. Với hồ sơ "Đang hoạt động", Admin bấm nút "Sửa": form chỉnh sửa gồm thông tin hồ sơ và khối gói lưu trữ (V30) — chọn gói: FREE "Miễn phí (1 GB)", PRO "Pro (10 GB)", PREMIUM "Premium (50 GB)"; nếu chọn gói trả phí thì chọn thời hạn (1, 3 hoặc 12 tháng), qua hạn gói tự về Miễn phí. Sau đó ấn nút "Lưu thay đổi". 6\. Hệ thống hiển thị xác nhận: "Bạn có xác nhận thay đổi thông tin của gia sư không?" và 2 nút Đồng ý/ Hủy. 7\. Admin ấn nút Đồng ý. 8\. Hệ thống hiển thị thông báo "Đã lưu thông tin gia sư" và quay lại trang Quản lý GS. |
-| **Ngoại lệ** | 7.1. Admin bấm nút Hủy. 7.1.1. Hệ thống quay lại trang modal thông tin chi tiết GS. |
+| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý Gia sư" từ trang chủ Admin. 2\. Hệ thống hiển thị danh sách GS với 4 tab: Tất cả / Chờ duyệt / Đang hoạt động / Ngưng hoạt động (backend còn nhận giá trị REJECTED — hồ sơ "Bị từ chối" — không có tab riêng trong UI) và nút xem chi tiết từng hồ sơ. 3\. Admin bấm nút "Chi tiết" ở 1 hồ sơ gia sư bất kỳ. 4\. Hệ thống hiển thị modal thông tin chi tiết GS gồm: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, trạng thái hoạt động, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm; kèm khối "Gói lưu trữ tài liệu buổi học" (V30): gói hiện hành (FREE/PRO/PREMIUM), ngày hết hạn (gói miễn phí là vô thời hạn) và lịch sử các lần cấp/gia hạn gói trả phí. Nút thao tác theo trạng thái: hồ sơ "Chờ duyệt" có "Duyệt" và "Không duyệt" (từ chối bắt buộc kèm lý do — UC-ADM-07), "Đang hoạt động" có "Ngưng hoạt động" và nút "Sửa", "Ngưng hoạt động" có "Kích hoạt lại". 5\. Với hồ sơ "Đang hoạt động", Admin bấm nút "Sửa": form chỉnh sửa gồm thông tin hồ sơ và khối gói lưu trữ (V30) — chọn gói: FREE "Miễn phí (1 GB)", PRO "Pro (10 GB)", PREMIUM "Premium (50 GB)"; nếu chọn gói trả phí thì chọn thời hạn (1, 3 hoặc 12 tháng), qua hạn gói tự về Miễn phí. Sau đó ấn nút "Lưu thay đổi". 6\. Hệ thống hiển thị popup "Xác nhận lưu thay đổi thông tin": "Bạn có chắc chắn muốn cập nhật thông tin hồ sơ gia sư [tên]?" và 2 nút "Xác nhận lưu"/Hủy. 7\. Admin bấm "Xác nhận lưu". 8\. Hệ thống lưu và báo "Cập nhật thông tin hồ sơ gia sư thành công!". |
+| **Luồng thay thế: Đổi trạng thái hoạt động** | 5a. Admin bấm "Ngưng hoạt động" hoặc "Kích hoạt lại" (trong modal hoặc trên dòng danh sách). 5a.1. Hệ thống hiển thị popup "Xác nhận đổi trạng thái hoạt động": "Bạn chắc chắn muốn chuyển trạng thái gia sư [tên] sang "[trạng thái mới]"?" và 2 nút "Lưu thay đổi"/Hủy. 5a.2. Admin bấm "Lưu thay đổi"; hệ thống cập nhật và báo "Đã cập nhật trạng thái gia sư [tên] thành "[trạng thái mới]"." |
+| **Ngoại lệ** | 7.1. Admin bấm nút Hủy tại popup. 7.1.1. Hệ thống đóng popup, không thay đổi dữ liệu. |
 
-## **UC-ADM-09: Tiếp nhận và thu hộ minh chứng phí nhận lớp**
+## **UC-ADM-09: Cấu hình tỷ lệ phí nhận lớp**
+
+> Cập nhật v1.3: thay cho "Tiếp nhận và thu hộ minh chứng phí nhận lớp". Mã nguồn đã bỏ thu hộ/nộp minh chứng và API chỉnh tỷ lệ phí trên khoản phí (`PATCH /payments/{id}/fee-percentage`). Tỷ lệ phí được xác định ở hai nơi dưới đây.
 
 | Mã UC | UC-ADM-09 |
 | :---- | :---- |
-| **Tên UC** | Tiếp nhận và thu hộ minh chứng phí nhận lớp (v1.2: viết lại — trang phí không có nút "Tạo đơn"; khoản phí do hệ thống tự sinh) |
-| **Actor** | Admin |
-| **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Tồn tại khoản phí nhận lớp do hệ thống tự sinh: bản nháp `NEW` khi lớp ghép thành công `TRIAL` (chưa có số tiền), chuyển `NOT_SUBMITTED` ("Chưa nộp minh chứng") khi lớp kích hoạt `ACTIVE` (số tiền được tính). 3\. Chưa có người nào tải minh chứng cho khoản phí này. |
-| **Hậu điều kiện** | Minh chứng được lưu kèm khoản phí, khoản chuyển "Chờ xác nhận" (SUBMITTED); khoản được Kế toán/Admin đối chiếu theo UC-ADM-17. |
-| **Kịch bản chính** | 1\. Minh chứng nộp theo 1 trong 2 đường (không có nút tạo đơn trên trang Admin): Gia sư tự tải ảnh biên lai chuyển khoản (QR Proof) trên Cổng Gia sư, hoặc Lễ tân/Admin thu hộ tại quầy (tiền mặt hoặc chuyển khoản) và tải ảnh phiếu thu/biên lai (POST /payments/{id}/collect-proof). 2\. Admin chọn mục "Khoản phí nhận lớp" (trang Đối chiếu phí nhận lớp, dùng chung với Kế toán) từ menu Admin. 3\. Hệ thống hiển thị danh sách khoản phí với 4 tab: Chưa nộp minh chứng / Yêu cầu gửi lại / Chờ xác nhận / Đã xác nhận, 4 thẻ chỉ số cùng nội dung và thanh tìm kiếm theo mã lớp, tên gia sư, SĐT phụ huynh; với khoản "Chưa nộp minh chứng", dòng hiển thị nút "Chỉnh tỷ lệ" (chỉ Admin). 4\. Với khoản "Chưa nộp minh chứng", Admin có thể chỉnh tỷ lệ phí nhận lớp (0–50%, mặc định 40%) trước khi có minh chứng; số tiền phải nộp được tính lại theo công thức (tỷ lệ × số buổi/tuần × 4 × học phí/buổi). 5\. Khi minh chứng được tải lên (Gia sư hoặc Lễ tân thu hộ), khoản phí chuyển "Chờ xác nhận" kèm thông tin minh chứng: ảnh, người tải lên, thời điểm. 6\. Admin xem chi tiết khoản phí (modal theo UC-ADM-16): thông tin lớp, các bên, lịch học cố định, công thức và giá trị tính phí, trạng thái nộp, thông tin minh chứng và lịch sử xử lý; đối chiếu khoản "Chờ xác nhận" theo UC-ADM-17. |
-| **Ngoại lệ** | 4.1. Chỉnh tỷ lệ phí khi khoản đã có minh chứng: hệ thống không cho chỉnh (trường chỉ đọc), báo lỗi. 5.1. Lễ tân thu hộ khoản phí: khoản chuyển "Chờ xác nhận" nhưng người thu hộ không được tự xác nhận (ràng buộc PAYMENT_SAME_ACTOR — xem UC-ADM-17), phải do Kế toán hoặc người khác đối chiếu. |
+| **Tên UC** | Cấu hình tỷ lệ phí nhận lớp |
+| **Actor** | Admin (Lễ tân dùng được phần A; phần B chỉ Admin) |
+| **Tiền điều kiện** | Admin đã đăng nhập. |
+| **Hậu điều kiện** | **A.** Tỷ lệ phí của lớp cần gia sư được lưu (`class_requests.fee_percentage`, 0–50%, mặc định 40%) và được dùng khi tính khoản phí của lớp. **B.** Một dòng cấu hình phí mới được thêm vào `platform_fee_policies` (không sửa dòng cũ để giữ lịch sử); ghi audit log. Đề xuất lớp học tạo **sau** thời điểm này sẽ chụp tỷ lệ mới; đề xuất và lớp đã có không đổi. |
+| **Kịch bản chính A — Tỷ lệ phí theo đơn (luồng Lễ tân/Admin ghép lớp)** | 1\. Admin tạo lớp cần gia sư (UC-ADM-01) hoặc bổ sung thông tin đơn (UC-ADM-04). 2\. Hệ thống hiển thị trường "Tỷ lệ phí nhận lớp (%)", mặc định 40%. 3\. Admin nhập tỷ lệ (0–50%) và lưu đơn. 4\. Khi xác nhận ghép thành công (UC-ADM-05.1), Admin có thể ghi đè tỷ lệ một lần nữa; sau đó hệ thống tính khoản phí: Tỷ lệ × Số buổi/tuần × 4 × Học phí/buổi. |
+| **Kịch bản chính B — Bảng cấu hình phí theo loại lớp (luồng nhắn tin/đề xuất)** | *(Hiện trạng v1.4: chưa có giao diện — tab "Bảng phí" đã gỡ khỏi trang "Hội thoại"; chỉ còn API.)* 1\. Admin lấy lịch sử cấu hình phí (`GET /api/v1/staff/chat/fee-policies`): loại lớp (`SHORT_TERM` — ngắn hạn 1 tháng, `REGULAR` — thông thường), tỷ lệ, ngày hiệu lực. Giá trị mặc định: ngắn hạn 25%, thông thường 35%. 2\. Admin gửi loại lớp và tỷ lệ mới (`POST /api/v1/staff/chat/fee-policies`, chỉ ADMIN). 3\. Hệ thống thêm dòng cấu hình mới có hiệu lực từ thời điểm lưu. |
+| **Ngoại lệ** | A.3.1. Tỷ lệ ngoài khoảng 0–50%: hệ thống báo lỗi, không lưu. A.4.1. Khoản phí đã thanh toán (`PAID`) hoặc đang chờ (`PENDING`): hệ thống không tính lại khoản phí. B.2.1. Lễ tân gọi API thêm cấu hình phí: hệ thống từ chối (chỉ ADMIN). B.2.2. Thiếu loại lớp hoặc tỷ lệ: hệ thống báo lỗi. |
 
 ## **UC-ADM-10: Quản lý thông tin Học sinh** 
 
@@ -218,7 +247,7 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Actor** | Admin |
 | **Tiền điều kiện** | 1\. Admin đã đăng nhập hệ thống. 2\. Trung tâm có nhu cầu cấp tài khoản làm việc cho nhân viên mới |
 | **Hậu điều kiện** | Tài khoản nhân sự mới được tạo trong hệ thống (role: RECEPTIONIST — Lễ tân, hoặc ACCOUNTANT — Kế toán) có thể đăng nhập làm việc; nhân sự mới ở trạng thái "Đang hoạt động". |
-| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý nhân sự". 2\. Hệ thống hiển thị danh sách nhân sự và nút "Thêm nhân sự". 3\. Admin bấm nút "Thêm nhân sự". 4\. Hệ thống hiển thị modal thêm mới gồm các trường: Vai trò (Lễ tân / Kế toán, bắt buộc), Họ và tên, Email làm việc, Số điện thoại, Ngày vào làm (để trống hệ thống lấy ngày hôm nay) và 2 nút "Tạo tài khoản", "Hủy bỏ"; kèm ghi chú hệ thống tự sinh Mã nhân viên (NV-xxxx), tên đăng nhập (lt_/kt_ theo SĐT) và mật khẩu mặc định. 5\. Admin chọn vai trò và nhập đầy đủ thông tin nhân viên, bấm "Tạo tài khoản". 6\. Hệ thống hiển thị modal bàn giao thông tin đăng nhập (tài khoản, mật khẩu mặc định — nhân viên bắt buộc đổi mật khẩu lần đầu) và ghi Audit Log. |
+| **Kịch bản chính** | 1\. Admin truy cập trang "Quản lý nhân sự". 2\. Hệ thống hiển thị danh sách nhân sự và nút "Thêm nhân sự". 3\. Admin bấm nút "Thêm nhân sự". 4\. Hệ thống hiển thị modal thêm mới gồm các trường: Vai trò (Lễ tân / Kế toán, bắt buộc), Họ và tên, Email làm việc, Số điện thoại, Ngày vào làm (để trống hệ thống lấy ngày hôm nay) và 2 nút "Tạo tài khoản", "Hủy bỏ"; kèm ghi chú hệ thống tự sinh Mã nhân viên (NV-xxxx), tên đăng nhập (lt_/kt_ theo SĐT) và mật khẩu mặc định. 5\. Admin chọn vai trò và nhập đầy đủ thông tin nhân viên, bấm "Tạo tài khoản". 5b\. Hệ thống hiển thị popup "Xác nhận tạo tài khoản": "Bạn có chắc chắn muốn tạo tài khoản nhân sự này không?"; Admin bấm Đồng ý. 6\. Hệ thống báo "Đã tạo tài khoản nhân sự thành công!" và hiển thị modal bàn giao thông tin đăng nhập (tài khoản, mật khẩu mặc định — nhân viên bắt buộc đổi mật khẩu lần đầu) và ghi Audit Log. |
 | **Ngoại lệ** | 5.1. Admin để trống Họ tên hoặc Email. 5.1.1. Hệ thống hiển thị cảnh báo (vui lòng nhập họ và tên / email đúng định dạng) và không cho phép tạo. 5.2. Admin bấm nút "Hủy bỏ" tại modal thêm mới. 5.2.1. Hệ thống đóng modal và không lưu dữ liệu. 5.3. Email hoặc Số điện thoại đã trùng với tài khoản khác trong hệ thống. 5.3.1. Hệ thống hiển thị thông báo lỗi "Email hoặc Số điện thoại đã được đăng ký trong hệ thống". |
 
 ## **UC-ADM-13: Tạo đơn khiếu nại**
@@ -262,30 +291,33 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Kịch bản chính: Hoàn tiền** | 1\. Lễ tân (hoặc Admin) thống nhất số tiền hoàn đề xuất và tài khoản nhận với người khiếu nại. 2\. Bấm nút "Gửi yêu cầu hoàn tiền" tại khiếu nại tương ứng. 3\. Hệ thống hiển thị modal gồm các khoản phí đã được xác nhận của lớp (kèm số tiền còn có thể hoàn), ô nhập "Số tiền đề xuất hoàn" (không vượt số còn có thể hoàn), tên chủ tài khoản, ngân hàng, số tài khoản. 4\. Nhập thông tin và bấm "Gửi". 5\. Hệ thống tạo yêu cầu hoàn tiền, chuyển khiếu nại sang "Chờ hoàn tiền", thông báo cho Kế toán và ghi Audit Log (REQUEST\_REFUND). 6\. Kế toán (hoặc Admin) xử lý theo UC-ACC-04 / UC-ADM-18. Khi hoàn tiền được xác nhận, khiếu nại tự chuyển "Đã xử lý"; khi bị từ chối, khiếu nại quay về "Chờ xử lý" kèm lý do để xử lý lại. |
 | **Ngoại lệ** | 6.1. Admin để trống ô "Kết quả xử lý". 6.1.1. Hệ thống hiển thị cảnh báo "Vui lòng nhập kết quả xử lý." và không cho phép xác nhận. 6.2. Admin chưa chọn ô "Kết quả với lớp" khi lớp đang dạy thử hoặc ghép thành công. 6.2.1. Hệ thống hiển thị cảnh báo "Vui lòng chọn Hủy lớp hoặc Ghép lại." 6.3. Lớp chưa có gia sư. 6.3.1. Hệ thống không cho chọn "Ghép lại". 6.4. Lớp đã được xử lý thủ công nhưng chưa có minh chứng. 6.4.1. Hệ thống hiển thị cảnh báo "Lớp đã được xử lý trước đó. Vui lòng đính kèm minh chứng đã xử lý." 6.5. Lớp đã ghép thành công quá 7 ngày và chưa được xử lý. 6.5.1. Hệ thống báo "Lớp đã ghép thành công quá 7 ngày, không thể hủy lớp hoặc ghép lại.", Admin hủy khiếu nại và giải thích với người khiếu nại. 8.1. Lớp không còn ở trạng thái có thể xử lý. 8.1.1. Hệ thống báo lỗi và không thay đổi dữ liệu. 4.1 (Hoàn tiền). Số tiền đề xuất vượt số tiền còn có thể hoàn. 4.1.1. Hệ thống báo lỗi và không cho gửi. 5.1. Admin bấm "Hủy" hoặc icon "X" tại modal. 5.1.1. Hệ thống đóng modal và giữ nguyên trạng thái "Chờ xử lý". |
 
-## **UC-ADM-16: Quản lý và theo dõi khoản phí nhận lớp**
+## **UC-ADM-16: Theo dõi khoản phí nhận lớp**
+
+> Cập nhật v1.3: viết lại theo thanh toán PayOS. Trang dùng chung với Kế toán (`/admin/payments` và `/accountant/payments`); kịch bản đầy đủ xem **UC-ACC-02**.
 
 | Thuộc tính | Nội dung đặc tả |
 | :---- | :---- |
 | **Mã UC** | **UC-ADM-16** |
-| **Tên UC** | **Quản lý và theo dõi khoản phí nhận lớp** |
-| **Actor** | Admin  |
-| **Tiền điều kiện** | 1\. Admin đã đăng nhập hệ thống. 2\. Tồn tại ít nhất một khoản phí trong hệ thống. Khoản phí được hệ thống tự động sinh ra khi gia sư hoàn thành chốt lịch học cố định (UC-T09), số tiền được tính theo công thức: Số tiền phải nộp \= Tỷ lệ phí (%) × Số buổi/tuần × 4 × Học phí mỗi buổi. |
-| **Hậu điều kiện** | 1\. Admin nắm bắt đầy đủ thông tin chi tiết của khoản phí. 2\. **Tỷ lệ phí nhận lớp và số tiền phải nộp được bảo toàn nguyên vẹn** khi đã có minh chứng; trước đó (lớp chưa có gia sư được chọn), Lễ tân/Admin được chỉnh tỷ lệ phí (0–50%) và số tiền phải nộp sẽ được tính lại. |
-| **Kịch bản chính** | 1\. Admin chọn mục **"Khoản phí nhận lớp"**. 2\. Hệ thống hiển thị danh sách các khoản phí được phân loại rõ ràng theo 4 tab trạng thái: \- Tab 1: **Chưa nộp minh chứng** (NOT\_SUBMITTED) — Gia sư/Phụ huynh chưa nộp ảnh biên lai. \- Tab 2: **Chờ xác nhận** (SUBMITTED) — Đã có ảnh biên lai chuyển khoản hoặc phiếu thu tiền mặt, chờ Admin đối chiếu. \- Tab 3: **Đã xác nhận** (APPROVED) — Admin đã đối soát khớp tiền và xác nhận thành công. \- Tab 4: **Yêu cầu nộp lại** (RESUBMIT\_REQUIRED) — Admin hoặc Lễ tân đã từ chối minh chứng nghi ngờ và yêu cầu gửi lại. \- Thanh lọc tìm kiếm (theo mã lớp, tên/SĐT gia sư, tên học sinh/phụ huynh)  \- Mỗi dòng trong bảng danh sách hiển thị: Mã lớp, Người nộp, Học phí/buổi, Số buổi/tuần, **Tỷ lệ phí (Hiển thị dạng % của từng đơn ghép lớp, trong khoảng 0–50%, mặc định 40%)**, Số tiền phải nộp, Ngày tạo khoản phí, Trạng thái hiện tại và nút **"Xem chi tiết"** (kèm nút *"Đối chiếu"* nếu ở tab Chờ xác nhận). 3\. Admin bấm nút **"Xem chi tiết"** tại một khoản phí bất kỳ. 4\. Hệ thống hiển thị modal **"Chi tiết khoản phí nhận lớp"** gồm: \- Thông tin lớp học: Mã lớp, Tên môn/khối lớp, Hình thức dạy, Địa chỉ. \- Thông tin các bên: Gia sư phụ trách, Học sinh, Phụ huynh. \- Lịch học cố định đã chốt: Các thứ trong tuần, khung giờ học, ngày bắt đầu. \- **Công thức và giá trị tính phí (CHỈ ĐỌC \- READ ONLY)**: \+ Tỷ lệ phí: Hiển thị tỷ lệ phí của đơn ghép lớp (mặc định 40%, trong khoảng 0–50%; Admin/Lễ tân chỉnh được trước khi lớp có gia sư được chọn, sau đó chỉ đọc). \+ Học phí mỗi buổi: Số tiền VNĐ. \+ Số buổi mỗi tuần: Số lượng buổi. \+ Tổng số tiền phải nộp: Được tính tự động và hiển thị cố định dạng chữ và số. \- Trạng thái nộp phí hiện tại. \- Thông tin minh chứng (nếu có): Ảnh biên lai, người tải lên, thời điểm tải lên. \- Lịch sử xử lý: Người duyệt/yêu cầu nộp lại, thời điểm, lý do yêu cầu nộp lại (nếu trạng thái là RESUBMIT\_REQUIRED). \- Nút thao tác: Nút **"Đóng"** (và nút **"Chuyển sang đối chiếu"** nếu khoản phí đang ở trạng thái SUBMITTED). 5\. Admin xem xong thông tin và bấm nút "Đóng". Modal đóng lại, không có dữ liệu nào bị thay đổi. |
-| **Ngoại lệ** | **2.1. Không có khoản phí nào phù hợp với bộ lọc:** 2.1.1. Hệ thống hiển thị thông báo "Không tìm thấy khoản phí nào phù hợp". |
+| **Tên UC** | **Theo dõi khoản phí nhận lớp** |
+| **Actor** | Admin (Kế toán và Lễ tân có cùng quyền xem) |
+| **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Tồn tại khoản phí do hệ thống tự sinh: tạo `UNPAID` khi lớp được ghép gia sư (số tiền tạm tính theo 1 buổi/tuần), tính lại khi lớp chuyển `ACTIVE` (báo cáo dạy thử thành công hoặc xác nhận ghép thành công): Số tiền = Tỷ lệ phí × Số buổi/tuần × 4 × Học phí/buổi. Bước chốt lịch cố định (UC-T09) không đổi khoản phí. |
+| **Hậu điều kiện** | Admin nắm được trạng thái thanh toán; dữ liệu không thay đổi. |
+| **Kịch bản chính** | 1\. Admin chọn mục **"Phí nhận lớp"**. 2\. Hệ thống hiển thị trang "Đối chiếu phí nhận lớp" gồm 3 thẻ số liệu (Chưa thanh toán, Đang chờ, Đã đóng), 6 tab trạng thái: **Chưa thanh toán** (`UNPAID`), **Đang chờ** (`PENDING` — gia sư đã mở mã QR), **Đã đóng** (`PAID`), **Thất bại** (`FAILED`), **Đã huỷ** (`CANCELLED`), **Hết hạn** (`EXPIRED`), kèm ô tìm kiếm theo mã lớp, tên gia sư, SĐT phụ huynh (không có lọc theo tháng hay theo gia sư). 3\. Admin bấm vào một khoản phí. 4\. Hệ thống hiển thị modal "Chi tiết khoản phí" (tiêu đề phụ là tên lớp): số tiền, trạng thái, học viên, phụ huynh (kèm SĐT), thời điểm tạo, thời điểm thanh toán; tất cả chỉ đọc. 5\. Admin bấm "Đóng", không dữ liệu nào thay đổi. |
+| **Ngoại lệ** | 2.1. Không có khoản phí trong tab đang chọn: "Không có khoản phí nào trong mục này.". 4.0. Không tải được chi tiết: "Không tải được chi tiết khoản phí.". 4.1. Gia sư báo đã chuyển tiền nhưng khoản phí chưa đóng: chuyển sang UC-ADM-17. |
 
-## **UC-ADM-17: Đối chiếu và xác nhận khoản phí nhận lớp**
+## **UC-ADM-17: Xử lý giao dịch PayOS bất thường**
+
+> Cập nhật v1.3: thay cho "Đối chiếu và xác nhận khoản phí nhận lớp". Không còn bước xác nhận thủ công khoản phí; Admin/Kế toán chỉ gắn thủ công giao dịch PayOS đã nhận tiền nhưng hệ thống chưa tự liên kết được. Kịch bản đầy đủ xem **UC-ACC-03** (trang dùng chung `/admin/payment-transactions` và `/accountant/payment-transactions`).
 
 | Thuộc tính | Nội dung đặc tả |
 | :---- | :---- |
 | **Mã UC** | **UC-ADM-17** |
-| **Tên UC** | **Đối chiếu và xác nhận khoản phí nhận lớp** |
-| **Actor** | Admin (trang dùng chung với Kế toán — /admin/payments và /accountant/payments, nút "Chỉnh tỷ lệ" chỉ hiện với Admin) |
-| **Tiền điều kiện** | 1\. Admin (hoặc Kế toán) đã đăng nhập hệ thống. 2\. Tồn tại khoản phí ở trạng thái **"Chờ xác nhận"** (SUBMITTED), đã có ảnh minh chứng do Gia sư tải lên qua Cổng Gia sư hoặc do Lễ tân/Admin thu hộ tại quầy (tiền mặt hoặc chuyển khoản). |
-| **Hậu điều kiện** | 1\. **Nếu số tiền thực nhận đủ (≥ số phải nộp)**: khoản phí chuyển APPROVED ("Đã xác nhận"); lưu số tiền thực nhận (received\_amount), người duyệt (reviewed\_by), thời điểm (reviewed\_at); thông báo người nộp; ghi audit\_logs (APPROVE\_PAYMENT). (Gia sư đã xem được SĐT phụ huynh từ khi ghép lớp thành công, không phụ thuộc bước xác nhận này.) 2\. **Nếu số tiền thực nhận nhỏ hơn số phải nộp**: hệ thống TỰ ĐỘNG chuyển khoản phí sang RESUBMIT\_REQUIRED ("Yêu cầu gửi lại") kèm lý do tự sinh ("Số tiền thực nhận [X] nhỏ hơn số tiền phải nộp [Y]"), ghi audit\_logs (REQUEST\_PAYMENT\_RESUBMIT). 3\. **Nếu yêu cầu nộp lại minh chứng nghi ngờ** (nhánh riêng): khoản phí chuyển RESUBMIT\_REQUIRED, lưu lý do do người đối chiếu tự nhập (reject\_reason); ghi audit\_logs (REQUEST\_PAYMENT\_RESUBMIT). |
-| **Kịch bản chính** | 1\. Admin chọn tab **"Chờ xác nhận"** tại màn hình Đối chiếu phí nhận lớp. 2\. Hệ thống hiển thị danh sách các khoản phí chờ xác nhận; mỗi dòng có nút **"Đối chiếu"**. 3\. Admin bấm nút **"Đối chiếu"** tại một khoản phí cần xử lý. 4\. Hệ thống hiển thị modal **"Đối chiếu biên lai"** gồm: \- Ảnh biên lai (ảnh xem trực tiếp, PDF mở ở tab mới — công cụ phóng to/xoay ảnh chưa có trong UI hiện tại). \- Thông tin khoản: số tiền phải nộp, tỷ lệ phí (%), hình thức (Chuyển khoản / Tiền mặt), thời điểm nộp; số tiền thực nhận và lý do gửi lại (nếu khoản đã từng bị yêu cầu nộp lại). \- Ô nhập **"Số tiền thực nhận (₫)"** (mặc định gợi ý bằng số phải nộp) và 2 nút hành động: **"Xác nhận"** và **"Yêu cầu gửi lại"**, kèm nút **"Đóng"**. Nếu người đang xem là chính người đã tải/thu hộ minh chứng, hệ thống chặn (PAYMENT\_SAME\_ACTOR): hiện cảnh báo "Bạn là người đã nộp hoặc thu hộ biên lai này nên không thể tự xác nhận. Hãy nhờ người khác đối chiếu" và khóa các thao tác. 5\. Admin mở sao kê tài khoản ngân hàng của trung tâm (thao tác ngoài hệ thống), tra cứu biến động số dư theo mã giao dịch, thời gian và nội dung. 6\. **Trường hợp tiền đã vào tài khoản (đủ hoặc thiếu)**: Admin nhập số tiền thực tế ghi có vào ô "Số tiền thực nhận" và bấm **"Xác nhận"**. 7\. Hệ thống xử lý: \- Nếu số thực nhận ≥ số phải nộp: khoản chuyển **"Đã xác nhận"** (APPROVED), lưu số thực nhận, người duyệt, thời điểm; thông báo người nộp "Kế toán đã xác nhận khoản phí nhận lớp của lớp này."; ghi audit\_logs (APPROVE\_PAYMENT). \- Nếu số thực nhận < số phải nộp: hệ thống TỰ ĐỘNG chuyển khoản sang **"Yêu cầu gửi lại"** (RESUBMIT\_REQUIRED), tự sinh lý do "Số tiền thực nhận [X] nhỏ hơn số tiền phải nộp [Y]", thông báo người nộp "Yêu cầu nộp lại biên lai phí nhận lớp" kèm lý do; ghi audit\_logs (REQUEST\_PAYMENT\_RESUBMIT). \- Hệ thống thông báo kết quả ("Đã xác nhận phí nhận lớp." / "Số tiền thực nhận chưa đủ, đã yêu cầu gia sư nộp lại.") và quay lại danh sách. |
-| **Luồng rẽ nhánh: Minh chứng nghi ngờ (Yêu cầu gửi lại)** | **5a. Admin phát hiện minh chứng có dấu hiệu nghi ngờ hoặc sai lệch** (nghi làm giả, ảnh mờ/mất góc, chưa có tiền về tài khoản, sai tài khoản thụ hưởng,...): 5a.1. Admin bấm nút **"Yêu cầu gửi lại"**. 5a.2. Hệ thống hiển thị ô nhập **"Lý do yêu cầu gửi lại"** (ô văn bản tự do, bắt buộc nhập — không có danh sách lý do mẫu/checklist; ví dụ: "Ảnh biên lai bị mờ, không đọc được nội dung chuyển khoản.") kèm nút **"Gửi yêu cầu"**. 5a.3. Admin nhập lý do cụ thể và bấm "Gửi yêu cầu". 5a.4. Hệ thống thực hiện: chuyển khoản sang RESUBMIT\_REQUIRED, lưu lý do vào reject\_reason, lưu người xử lý và thời điểm, thông báo người nộp kèm lý do, ghi audit\_logs (REQUEST\_PAYMENT\_RESUBMIT); hiển thị "Đã yêu cầu gia sư gửi lại biên lai." và quay lại danh sách. |
-| **Ngoại lệ** | **6.1. Admin để trống ô "Số tiền thực nhận":** hệ thống chặn xác nhận ("Vui lòng nhập số tiền hợp lệ."). **5a.2.1. Admin để trống ô lý do khi yêu cầu gửi lại:** hệ thống không cho gửi (RESUBMIT\_REASON\_REQUIRED — "Vui lòng nhập lý do yêu cầu nộp lại"). **6.2. Người xem là chính người đã tải/thu hộ minh chứng (PAYMENT\_SAME\_ACTOR):** hệ thống không cho xác nhận hay yêu cầu gửi lại ("Người duyệt không được trùng với người nộp hoặc thu hộ minh chứng"), yêu cầu chuyển cho người khác đối chiếu. |
+| **Tên UC** | **Xử lý giao dịch PayOS bất thường** |
+| **Actor** | Admin (Kế toán có cùng quyền) |
+| **Tiền điều kiện** | 1\. Admin đã đăng nhập. 2\. Tồn tại giao dịch PayOS `ORPHAN` (đã nhận tiền, không có mã đơn trong hệ thống) hoặc `ANOMALY` (đã nhận tiền nhưng số tiền nhỏ hơn số phải nộp / không có khoản phí liên kết). 3\. Gia sư đã liên hệ và cung cấp thông tin đối chiếu (số tài khoản gửi, số tiền, thời gian, lớp). |
+| **Hậu điều kiện** | Gắn thành công: giao dịch và khoản phí chuyển `PAID`, lưu người gắn và thời điểm, ghi sự kiện `MANUAL_LINKED` và audit log `MANUAL_LINK_PAYMENT_TRANSACTION`. Không gắn: giao dịch giữ nguyên trong danh sách cần xử lý. |
+| **Kịch bản chính** | 1\. Admin mở mục **"Giao dịch thanh toán"**. 2\. Hệ thống hiển thị thẻ số liệu (mồ côi, bất thường, đã thanh toán) và danh sách giao dịch `ORPHAN`/`ANOMALY`. 3\. Admin bấm "Xem chi tiết". 4\. Hệ thống hiển thị thông tin giao dịch và dòng thời gian sự kiện (không sửa/xóa được). 5\. Admin đối chiếu với thông tin gia sư cung cấp và sao kê ngân hàng. 6\. Admin tìm khoản phí chưa thanh toán theo mã lớp, tên gia sư hoặc SĐT phụ huynh, chọn khoản phí đúng. 7\. Admin bấm "Xác nhận gắn khoản phí". 8\. Hệ thống kiểm tra và chuyển giao dịch, khoản phí sang `PAID`, báo "Đã gắn giao dịch vào khoản phí [tên lớp]." |
+| **Ngoại lệ** | 8.1. Số tiền giao dịch nhỏ hơn số phải nộp: từ chối (`WEBHOOK_AMOUNT_MISMATCH`). 8.2. Khoản phí đã thanh toán: từ chối (`PAYMENT_ALREADY_PAID`); tiền trùng phải hoàn lại cho gia sư, không cấn trừ sang khoản khác. 8.3. Giao dịch đã được người khác gắn: từ chối (`TRANSACTION_NOT_LINKABLE`). 6.1. Không tìm thấy khoản phí phù hợp: giao dịch giữ nguyên trong danh sách. |
 
 ## **UC-ADM-18: Xử lý yêu cầu hoàn tiền**
 
@@ -302,3 +334,43 @@ Tóm tắt 7 luồng nghiệp vụ chính:
 | **Luồng rẽ nhánh: Từ chối yêu cầu hoàn tiền** | **5a. Kế toán (hoặc Admin) phát hiện yêu cầu hoàn tiền không hợp lệ:** 5a.1. Kiểm tra và phát hiện một trong các lý do không thể duyệt hoàn tiền: Thông tin số tài khoản thụ hưởng bị sai/không chính chủ, khiếu nại chưa đủ căn cứ, phát hiện gian lận, số tiền vượt giới hạn,... 5a.2. Bấm nút **"Từ chối"**. 5a.3. Hệ thống hiện ô nhập "Lý do từ chối" (bắt buộc) kèm nút **"Xác nhận từ chối"**. 5a.4. Nhập lý do cụ thể và bấm "Xác nhận từ chối". 5a.5. Hệ thống cập nhật yêu cầu hoàn tiền thành REJECTED, nếu khiếu nại đang ở "Chờ hoàn tiền" (PROCESSING) thì chuyển về PENDING ("Chờ xử lý"), gửi thông báo kèm lý do tới người lập đề xuất (Lễ tân) để làm việc lại với khách hàng, ghi audit\_logs (REJECT\_REFUND), hiển thị "Đã từ chối yêu cầu, khiếu nại quay về Chờ xử lý." và quay lại danh sách. |
 | **Ngoại lệ** | **5.1. Số tiền hoàn thực tế vượt quá giới hạn (min(số Lễ tân đề xuất, số còn có thể hoàn)):** 5.1.1. Hệ thống báo lỗi: *"Số tiền hoàn ([X]₫) vượt quá giới hạn tiền trung tâm đã thu của lớp này (còn lại: [Y]₫)."* hoặc *"Số tiền hoàn không được vượt số Lễ tân đề xuất ([Z]₫)."* và không cho xác nhận. **5.2. Chưa tải tệp biên lai chuyển khoản hoàn tiền:** 5.2.1. Hệ thống báo lỗi: "Vui lòng đính kèm ảnh biên lai chuyển khoản hoàn tiền trước khi xác nhận." và không cho tiếp tục. **5a.4.1. Để trống ô lý do từ chối:** 5a.4.1.1. Hệ thống báo lỗi: *"Vui lòng nhập lý do từ chối hoàn tiền để Lễ tân nắm được thông tin."* và không cho gửi. **7.1. Bấm "Hủy" tại popup xác nhận:** 7.1.1. Hệ thống đóng popup và giữ nguyên dữ liệu trong modal để rà soát lại. **5.3. Người lập đề xuất (Lễ tân) tự mở yêu cầu của mình:** hệ thống chặn (REFUND\_SAME\_ACTOR) — "Bạn là người tạo yêu cầu này nên không được tự xử lý. Vui lòng chuyển cho Kế toán khác." |
 
+---
+
+## **UC-ADM-20: Duyệt tin đăng "Lớp cần gia sư" của phụ huynh**
+
+Admin có cùng quyền và cùng kịch bản với Lễ tân — xem **UC-REC-18** (`/admin/class-requests`, tab "Chờ xử lý": "Đăng lớp" → `POST /api/v1/class-requests/{id}/publish` để đưa `NEW → OPEN`, "Hủy lớp" → `POST /api/v1/class-requests/{id}/cancel`; ghi audit `PUBLISH_CLASS_REQUEST`). API riêng `.../staff/chat/postings/{id}/approve|reject` vẫn còn nhưng chưa có giao diện.
+
+| Mã UC | UC-ADM-20 |
+| :---- | :---- |
+| **Tên UC** | Duyệt tin đăng "Lớp cần gia sư" của phụ huynh |
+| **Actor** | Admin |
+| **Tiền điều kiện** | Admin đã đăng nhập; có tin đăng `NEW` (nguồn `POSTING`) do phụ huynh tạo sau khi đăng nhập Google. |
+| **Hậu điều kiện** | Đăng: tin `OPEN`, gia sư thấy và ứng tuyển. Hủy: tin `CANCELLED` kèm lý do, các lượt ứng tuyển đang chờ chuyển `REJECTED` và gia sư ứng tuyển nhận thông báo. |
+| **Kịch bản chính** | Như UC-REC-18, bước 1–5. |
+| **Ngoại lệ** | Như UC-REC-18. |
+
+## **UC-ADM-21: Giám sát hội thoại và kiểm duyệt tin bị chặn**
+
+Admin có cùng quyền và cùng kịch bản với Lễ tân — xem **UC-REC-19** (bản v1.4: trang "Hội thoại", nhận phụ trách và nhắn tin trong phòng; log kiểm duyệt chỉ còn API).
+
+| Mã UC | UC-ADM-21 |
+| :---- | :---- |
+| **Tên UC** | Giám sát và phụ trách hội thoại phụ huynh – gia sư |
+| **Actor** | Admin |
+| **Tiền điều kiện** | Admin đã đăng nhập; tồn tại phòng chat phụ huynh – gia sư. |
+| **Hậu điều kiện** | Admin xem được nội dung hội thoại; nếu nhận xử lý thì phòng được gán cho Admin và Admin được nhắn tin trong phòng. Tin bị chặn do chứa thông tin liên hệ không bao giờ công khai lại. |
+| **Kịch bản chính** | Như UC-REC-19, bước 1–6 (`/admin/chat`, menu con "Tất cả hội thoại" / "Tin nhắn trực tiếp" / "Từ tin đăng" lọc theo loại phòng; `GET /api/v1/staff/chat/rooms`, `POST .../rooms/{roomId}/assign`, `POST /api/v1/chat/rooms/{roomId}/messages`). |
+| **Ngoại lệ** | Như UC-REC-19. |
+
+## **UC-ADM-22: Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp**
+
+Admin có cùng quyền và cùng kịch bản với Lễ tân — xem **UC-REC-20**. *(Hiện trạng v1.4: chưa có giao diện, chỉ có API.)*
+
+| Mã UC | UC-ADM-22 |
+| :---- | :---- |
+| **Tên UC** | Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp |
+| **Actor** | Admin |
+| **Tiền điều kiện** | Có lớp `TRIAL` tạo từ đề xuất trong phòng chat `DIRECT` (không có `class_request_id`). |
+| **Hậu điều kiện** | Xác nhận: lớp `ACTIVE`, khoản phí tính lại ở `UNPAID`. Hủy: lớp `CANCELLED` kèm lý do, khoản phí chưa thanh toán chuyển `CANCELLED`. |
+| **Kịch bản chính** | Như UC-REC-20 (`GET /api/v1/staff/chat/trial-classes`, `POST /api/v1/staff/chat/classes/{classId}/complete`, `POST /api/v1/staff/chat/classes/{classId}/cancel-trial`). |
+| **Ngoại lệ** | Như UC-REC-20. |

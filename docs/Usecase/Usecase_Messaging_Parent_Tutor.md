@@ -1,7 +1,9 @@
 # TÀI LIỆU ĐẶC TẢ NGHIỆP VỤ: NHẮN TIN PHỤ HUYNH — GIA SƯ KÈM ĐỀ XUẤT LỚP HỌC
 
 > Mã tính năng: **MSG** (Messaging + Proposal)
-> Phiên bản: 2.1 (18/12/2026) — đối chiếu code tại migration V27/V29; thay thế bản 2.0 (18/11) và 1.x (luồng đơn CHAT + Lễ tân xác nhận đã bỏ)
+> Phiên bản: 2.3 (02/12/2026) — đối chiếu mã nguồn hiện tại; thay thế bản 2.2 (01/12), 2.1, 2.0 (18/11) và 1.x (luồng đơn CHAT + Lễ tân xác nhận đã bỏ). Các mã migration (V27, V29, V34) là mã lịch sử; thư mục migration hiện đã gộp thành V1–V3.
+> Changelog v2.3 (02/12/2026, đối chiếu nhánh `feature/project-docs`): màn quản trị đổi thành "Hội thoại" — Lễ tân/Admin nhận phụ trách phòng và nhắn tin trong phòng (migration V4); duyệt tin đăng thực hiện tại trang "Lớp cần gia sư"; log kiểm duyệt, lớp dạy thử từ chat và bảng phí chỉ còn API; trùng khung giờ của học sinh khi tạo đề xuất là chặn cứng (`PROPOSAL_STUDENT_BUSY`), không phải cảnh báo mềm.
+> Changelog v2.2: khoản phí tạo khi đồng ý đề xuất ở trạng thái `UNPAID` có số tiền tạm tính (không phải bản nháp `NEW`); lớp chuyển `ACTIVE` do báo cáo dạy thử thành công của gia sư hoặc Lễ tân xác nhận (UC-REC-20), không phải do bước chốt lịch; phí nhận lớp thanh toán qua QR PayOS (UC-T03); tham chiếu UC-REC-18/19/20 cho phần việc của Lễ tân/Admin.
 > Changelog v2.1: form hồ sơ phụ huynh là một màn hình (thêm địa chỉ nhà bắt buộc); bổ sung trường địa chỉ học của đề xuất, đầy đủ trường form đăng tin; gia sư cũng đăng nhập Google; room APPLICATION còn ghi được khi tin `MATCHED`; chỉnh schema `chat_pii_events` (lưu `blocked_text`, duyệt nội bộ); bỏ CHECK không tồn tại của `chat_rooms`
 > Phạm vi: **thay thế UC-PA-03** (Gửi yêu cầu học với gia sư chỉ định) và **UC-PA-04** (Gửi yêu cầu tìm gia sư — form khách). Lễ tân chỉ còn **1 điểm dừng**: duyệt tin đăng. Việc chốt gia sư do phụ huynh và gia sư tự thỏa thuận qua chat + đề xuất.
 > Nguồn đối chiếu: `docs/project/prd.md`, `docs/project/ERD.md` (bảng `parents`, `students`, `class_requests`, `class_applications`, `classes`), `docs/Usecase/Usecase_Student_Parent.md`, `docs/Usecase/Usecase_Tutor.md`
@@ -34,8 +36,8 @@ Mục tiêu:
 |---|---|
 | **Phụ huynh** (`PARENT`, chỉ đăng nhập Google, không mật khẩu) | Đăng nhập Google, điền form hồ sơ (một màn hình), đăng tin, xem ứng viên, chat, đồng ý/từ chối đề xuất |
 | **Gia sư** (`TUTOR`, `ACTIVE`) | Đăng nhập Google (liên kết/tạo hồ sơ `TUTOR`), ứng tuyển, chat, tạo/rút đề xuất, nhận SĐT phụ huynh sau khi đề xuất được đồng ý |
-| **Lễ tân / Admin** | Duyệt/hủy tin đăng; xem transcript read-only và log kiểm duyệt; Admin quản lý bảng cấu hình phí |
-| **Kế toán** | Không tham gia MSG; phí nhận lớp vẫn xử lý ở luồng thanh toán hiện hành (mục 10) |
+| **Lễ tân / Admin** | Đăng/hủy tin đăng; xem hội thoại, nhận phụ trách và nhắn tin trong phòng khi cần can thiệp; Admin quản lý bảng cấu hình phí (chỉ API) |
+| **Kế toán** | Không tham gia MSG; phí nhận lớp do gia sư thanh toán qua QR PayOS (UC-T03), Kế toán chỉ xử lý giao dịch bất thường (UC-ACC-03) |
 
 ## 3. Luồng tổng quan
 
@@ -97,7 +99,7 @@ Form **không có trường họ tên/SĐT** (lấy từ hồ sơ phụ huynh, m
 Hậu điều kiện: `class_requests` `NEW`, `source = POSTING`, `student_id = NULL`, `created_by = user_id phụ huynh`. Giới hạn chống spam: mỗi phụ huynh tối đa **1 tin `NEW`/`OPEN`** cùng lúc.
 
 ### 5.2. Lễ tân duyệt
-Mục **"Lớp cần gia sư"** của Lễ tân: danh sách tin `NEW`. **Duyệt** → `OPEN` (gia sư thấy và ứng tuyển, UC-T02). **Hủy** → `CANCELLED` kèm lý do; phụ huynh nhận thông báo và được tạo tin mới.
+Mục **"Lớp cần gia sư"** của Lễ tân, tab "Chờ xử lý": tin `NEW` hiển thị chung với lớp do trung tâm tạo. **Đăng lớp** (bổ sung họ tên học sinh, yêu cầu lớp, hình thức, học phí rồi "Lưu và đăng lớp") → `OPEN` (gia sư thấy và ứng tuyển, UC-T02). **Hủy lớp** → `CANCELLED` kèm lý do; phụ huynh được tạo tin mới. Chi tiết: UC-REC-18. *(API riêng `POST /api/v1/staff/chat/postings/{id}/approve|reject` — bản hủy có thông báo cho phụ huynh — vẫn còn nhưng chưa có giao diện.)*
 
 ### 5.3. Trang "Tin của tôi" (phụ huynh)
 
@@ -154,7 +156,7 @@ Mỗi học sinh là **một tài khoản `users` (role `STUDENT`) + dòng `stud
 
 - **Con có sẵn:** đề xuất mang `student_id`; không tạo tài khoản.
 - **Học sinh mới:** khi phụ huynh đồng ý, hệ thống dùng lại logic `ensureStudent` hiện hành: tìm học sinh của phụ huynh theo họ tên (không phân biệt hoa thường); **có thì dùng lại, chưa có thì tạo** `users` (username `hs_<SĐT phụ huynh>[_n]`, mật khẩu mặc định, `must_change_password = true`) và `students`. Mật khẩu khởi tạo hiển thị cho **phụ huynh** một lần ở màn đồng ý (thay cho việc Lễ tân bàn giao).
-- Chặn: học sinh đã có lớp `TRIAL`/`ACTIVE` **với cùng gia sư**; học sinh được học với gia sư khác (nhiều lớp) nhưng **trùng khung giờ** với lớp đang có thì cảnh báo trên thẻ đề xuất.
+- Chặn: học sinh đã có lớp `TRIAL`/`ACTIVE` **với cùng gia sư**; học sinh được học với gia sư khác (nhiều lớp). Khi gia sư tạo đề xuất cho **con có sẵn** mà lịch học hoặc ca dạy thử **trùng khung giờ** với lớp đang có của học sinh, hệ thống **chặn tạo đề xuất** (`PROPOSAL_STUDENT_BUSY`, 409 — "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác"); với học sinh mới chưa có tài khoản thì không kiểm tra.
 
 ### 8.3. State machine
 ```
@@ -173,7 +175,7 @@ Bảng `platform_fee_policies` lưu tỷ lệ phí nhận lớp theo loại lớ
 | `SHORT_TERM` (1 tháng) | **25%** |
 | `REGULAR` (không giới hạn) | **35%** |
 
-Admin quản lý (thêm dòng mới có `effective_from`, không sửa dòng cũ để giữ lịch sử). Tại thời điểm **gia sư tạo đề xuất**, tỷ lệ đang hiệu lực được **chụp vào đề xuất** (`fee_percentage`) và hiển thị cho gia sư; khi lớp được tạo, giá trị này chuyển sang `classes.fee_percentage` và phí nháp (`payments.fee_percentage`).
+Admin quản lý (thêm dòng mới có `effective_from`, không sửa dòng cũ để giữ lịch sử). Tại thời điểm **gia sư tạo đề xuất**, tỷ lệ đang hiệu lực được **chụp vào đề xuất** (`fee_percentage`) và hiển thị cho gia sư; khi lớp được tạo, giá trị này chuyển sang `classes.fee_percentage` và khoản phí nhận lớp (`payments.fee_percentage`).
 
 ### 8.5. Sự kiện khi phụ huynh bấm "Đồng ý"
 Chạy trong **một transaction**, khóa dòng đề xuất (và dòng `class_requests` nếu room `APPLICATION`):
@@ -181,7 +183,7 @@ Chạy trong **một transaction**, khóa dòng đề xuất (và dòng `class_r
 2. Đề xuất → `ACCEPTED`, ghi `decided_at`.
 3. Xác định học sinh (mục 8.2).
 4. Tạo `classes` `TRIAL`: `tutor_id`, `student_id`, `proposal_id`, `class_request_id` (room `APPLICATION`: lấy từ application; room `DIRECT`: NULL), `class_type`, `fee_percentage`, `price_per_session`, `teaching_mode`, `sessions_per_week` (= số thứ trong tuần), `trial_date`/`trial_start_time`/`trial_end_time` (dùng các cột ca thử sẵn có của `classes`; link phòng học/địa điểm ca thử do gia sư bổ sung ở UC-T08). Lịch cố định trong đề xuất được điền sẵn khi gia sư chốt lịch (UC-T09). `end_date` của lớp `SHORT_TERM` được tính khi lớp chuyển `ACTIVE` (+1 tháng).
-5. Tạo phí nháp (`payments` `NEW`) với tỷ lệ từ đề xuất.
+5. Tạo khoản phí nhận lớp (`payments` `UNPAID`) với tỷ lệ từ đề xuất, số tiền tạm tính theo 1 buổi/tuần (tính lại khi lớp chuyển `ACTIVE`).
 6. Room `APPLICATION`: `class_requests` → `MATCHED`; application được chọn → `SELECTED`, các application `APPLIED` còn lại → `REJECTED` + thông báo.
 7. Mở khóa SĐT phụ huynh cho gia sư (mục 9), ghi `chat_pii_events` `PHONE_UNLOCKED`.
 8. Ghi audit; đưa tin hệ thống vào chat qua outbox. Thông báo gia sư (lớp TRIAL mới, SĐT đã mở) và phụ huynh.
@@ -209,9 +211,11 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 | Gia sư tạo đề xuất | Chụp `fee_percentage` từ bảng phí | `proposal_messages`, `platform_fee_policies` |
 | Phụ huynh đồng ý | Mục 8.5 | `proposal_messages`, `students`, `users`, `classes`, `payments`, `class_requests`, `class_applications`, `chat_pii_events` |
 | Dạy thử (UC-T08) | Gia sư dạy buổi thử đã đặt trong đề xuất | `classes`, `lessons` |
-| Chốt lịch (UC-T09) | `TRIAL → ACTIVE`, sinh `class_schedules`, kích hoạt phí nháp theo `FeeCalculator` với tỷ lệ của lớp | `classes`, `class_schedules`, `payments` |
+| Báo cáo dạy thử thành công (UC-T09b) hoặc Lễ tân/Admin xác nhận chính thức (UC-REC-20) | `TRIAL → ACTIVE`, tính lại khoản phí theo `FeeCalculator` với tỷ lệ của lớp (vẫn `UNPAID`) | `classes`, `trial_reports`, `payments` |
+| Chốt lịch (UC-T09) | Sinh `class_schedules` (lớp phải đang `ACTIVE`); không thay đổi khoản phí | `class_schedules` |
+| Gia sư thanh toán phí (UC-T03) | Tạo giao dịch QR PayOS; webhook thành công đủ tiền → khoản phí `PAID` | `payment_transactions`, `payment_transaction_events`, `payments` |
 | Lớp `SHORT_TERM` hết 1 tháng | Job đặt `classes` → `COMPLETED` | `classes` |
-| Dạy thử thất bại | Lớp từ tin POSTING: `class_requests` → `REMATCH` hoặc `CANCELLED` (UC-PA-05 hiện hành). Lớp từ room DIRECT (không có đơn): lớp → `CANCELLED`, phụ huynh nhắn gia sư khác hoặc đăng tin | `classes`, `class_requests` |
+| Dạy thử thất bại | Lớp từ tin POSTING: `class_requests` → `REMATCH` hoặc `CANCELLED` (UC-PA-05 hiện hành). Lớp từ room DIRECT (không có đơn): Lễ tân/Admin hủy lớp dạy thử (UC-REC-20) → lớp `CANCELLED`, khoản phí chưa thanh toán → `CANCELLED`; phụ huynh nhắn gia sư khác hoặc đăng tin. *(Hạn chế mã nguồn: nếu gia sư đã gửi báo cáo `FAILED`, lớp ở `TRIAL_FAIL` và thao tác hủy hiện chỉ nhận lớp `TRIAL`.)* | `classes`, `class_requests` |
 
 > **`class_requests.requested_tutor_id` bị bỏ.** Gia sư của lớp nằm ở `classes.tutor_id`; gia sư ứng tuyển nằm ở `class_applications`. Lễ tân không còn thao tác "chỉ định gia sư", "xác nhận đơn chỉ đích danh". Các thao tác thay mặt phụ huynh chọn ứng viên (ngoại lệ vận hành) vẫn nằm ở luồng staff hiện hành, tạo lớp có `class_request_id` nhưng không có đề xuất.
 
@@ -222,19 +226,18 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 | E-1 | Gõ SĐT/email/link liên hệ | Chặn: tin **không gửi vào chat** (không nằm ở lịch sử Rocket.Chat), người gửi thấy phần vi phạm tô đỏ; ghi `chat_pii_events` loại `PII_BLOCKED` kèm nguyên văn tin trong `blocked_text` (PostgreSQL) để trung tâm kiểm duyệt (mục 13) |
 | E-2 | Đổi SĐT ở form hồ sơ khi đã có room | SĐT mới chưa ai dùng → cập nhật, giữ room; thuộc phụ huynh khác → chặn |
 | E-3 | Gia sư `INACTIVE` khi room có đề xuất PENDING | Room khóa (chỉ đọc); đề xuất `EXPIRED` sau 7 ngày; gia sư `ACTIVE` lại thì mở lại |
-| E-4 | Học sinh học nhiều lớp | Cho phép với gia sư khác nhau; chặn trùng (học sinh, gia sư) còn `TRIAL`/`ACTIVE`; trùng khung giờ → cảnh báo mềm |
+| E-4 | Học sinh học nhiều lớp | Cho phép với gia sư khác nhau; chặn trùng (học sinh, gia sư) còn `TRIAL`/`ACTIVE`; trùng khung giờ với lớp khác của học sinh → chặn tạo đề xuất (`PROPOSAL_STUDENT_BUSY`) |
 | E-5 | Gia sư đã có lớp trùng giờ khi phụ huynh đồng ý | Đề xuất `EXPIRED`, gia sư tạo đề xuất mới |
-| E-6 | Hẹn gặp ngoài hệ thống | Không phát hiện tự động; Lễ tân xem transcript + log khi có khiếu nại |
-| E-7 | Tin chặn nhầm | Lễ tân/Admin xem log (kèm nguyên văn tin trong `blocked_text`) và đánh dấu đã xem xét nội bộ (kèm ghi chú); tin **không bao giờ** tự công khai lại chat, các bên phải nhắn lại nội dung hợp lệ |
+| E-6 | Hẹn gặp ngoài hệ thống | Không phát hiện tự động; Lễ tân xem nội dung hội thoại tại màn "Hội thoại" khi có khiếu nại (log kiểm duyệt hiện chỉ có API) |
+| E-7 | Tin chặn nhầm | Lễ tân/Admin xem log (kèm nguyên văn tin trong `blocked_text`) và đánh dấu đã xem xét nội bộ (kèm ghi chú) qua API `GET /api/v1/staff/chat/pii-events`, `POST .../pii-events/{eventId}/review` (chưa có màn hình); tin **không bao giờ** tự công khai lại chat, các bên phải nhắn lại nội dung hợp lệ |
 | E-8 | Tin POSTING bị Lễ tân hủy | `CANCELLED` kèm lý do; room `APPLICATION` của tin chuyển chỉ đọc; phụ huynh tạo tin mới |
 | E-9 | Tin không có ứng viên sau 14 ngày | Nhắc phụ huynh điều chỉnh; tin vẫn `OPEN` |
 | E-10 | Phụ huynh muốn đổi gia sư sau khi đã có lớp TRIAL | Qua quy trình khiếu nại/hủy lớp hiện hành của Lễ tân; ngoài phạm vi MVP có nút "Đổi gia sư" |
 | E-11 | Nhiều đề xuất của nhiều ứng viên cho cùng tin | Đề xuất đầu tiên được đồng ý đóng tin; các đề xuất PENDING còn lại tự `EXPIRED` kèm thông báo |
 
 ## 12. Quan sát & kiểm soát của trung tâm
-- Lễ tân/Admin: màn "Tin nhắn & tin đăng" gồm: tin đăng chờ duyệt/đang mở; phòng chat (lọc loại phòng, có đề xuất chờ); log kiểm duyệt; **lớp dạy thử tạo từ chat** (Lễ tân xác nhận chính thức hoặc hủy sau dạy thử với lớp nhắn tin trực tiếp); bảng phí (Admin sửa).
-- "Xem hội thoại" read-only: toàn bộ tin nhắn + thẻ đề xuất + log kiểm duyệt + log mở khóa SĐT.
-- Admin: quản lý bảng cấu hình phí.
+- Lễ tân/Admin: màn **"Hội thoại"** (`/receptionist/chat`, `/admin/chat`) gồm danh sách hội thoại phân trang (tìm theo tên phụ huynh/gia sư, lọc loại phòng; nhãn số đề xuất chờ, "Đã có lớp", số tin bị chặn) và khung xem nội dung phòng. Nhân viên bấm **"Nhận xử lý"** để được gán phụ trách phòng (`chat_rooms.assigned_staff_id`, lịch sử `chat_room_assignments` — migration V4) và từ đó **được nhắn tin trong phòng** (tin hiển thị là của nhân viên, vẫn qua bộ lọc thông tin liên hệ); chưa nhận phụ trách thì chỉ xem (`CHAT_STAFF_NOT_ASSIGNED`). Đặc tả chi tiết: UC-REC-19.
+- Tin đăng `NEW` của phụ huynh được xử lý tại trang **"Lớp cần gia sư"** (UC-REC-18). Log kiểm duyệt, lớp dạy thử từ chat (UC-REC-20) và bảng cấu hình phí (UC-ADM-09) hiện **chỉ có API**, chưa có màn hình.
 - Audit log cho: duyệt/hủy tin, mở khóa SĐT, tạo lớp từ đề xuất, đổi cấu hình phí, duyệt lại tin bị chặn.
 
 ## 13. Mô hình dữ liệu

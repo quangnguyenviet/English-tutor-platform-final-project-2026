@@ -4,6 +4,10 @@
 
 ---
 
+> **Cập nhật v1.4 (02/12/2026, đối chiếu mã nguồn nhánh `feature/project-docs`):** UC-T06b chuyển sang "đã triển khai phía giao diện" (nhập quiz từ JSON — dán hoặc chọn tệp, kèm prompt mẫu) và viết lại luồng; UC-T01 sửa tên nút ("Gửi duyệt", "Gửi duyệt lại", "Chỉnh sửa hồ sơ") và ghi chú nút "Hủy duyệt hồ sơ" chưa có trên giao diện; UC-T03 ghi chú khoản phí `PENDING` không hiện ở 2 tab và trường hợp `ANOMALY` cũng làm kẹt khoản phí ở `PENDING`; UC-T09b ghi chú backend chưa kiểm tra ca thử đã diễn ra.
+
+> **Cập nhật v1.3 (01/12/2026, đối chiếu mã nguồn):** thêm **UC-T03 — Thanh toán phí nhận lớp qua QR PayOS** (luồng nộp ảnh minh chứng cũ đã bị loại khỏi mã nguồn); UC-T02 sửa điều kiện nhận ứng tuyển (`OPEN`/`REMATCH`); UC-T06 sửa thời gian chờ AI (60 giây) và bỏ đính kèm tài liệu cho AI (chưa có trong hệ thống); UC-T09 / UC-T09b sửa mô tả khoản phí; bảng truy xuất bổ sung UC-T03 và các chức năng nhắn tin/đề xuất lớp của gia sư (đặc tả tại `Usecase_Messaging_Parent_Tutor.md`). Các mã migration (V13, V16, V30…) trong tài liệu là mã lịch sử; thư mục migration hiện đã gộp thành V1–V3.
+
 # PHẦN I: TỔNG QUAN PHÂN HỆ GIA SƯ & PHẠM VI MVP
 
 Phân hệ Gia sư được thiết kế tinh gọn, tập trung tối đa vào 2 giá trị cốt lõi: **tối ưu vận hành nhận lớp** và **trợ lý giảng dạy cá nhân hóa AI bám sát Hồ sơ Kiến thức Học sinh (SKP)**.
@@ -57,7 +61,7 @@ Gia sư hoàn tất đăng ký tài khoản / đăng nhập lần đầu tiên v
      * Cờ **"Đang mở nhận lớp"** (mặc định bật): Gia sư có thể tự bật/tắt trên hồ sơ. Khi tắt, Gia sư không thấy các lớp cần gia sư đang đăng và không ứng tuyển được, nhưng các lớp đang dạy vẫn được giữ nguyên không bị ảnh hưởng. Cờ có thể bật lại bất kỳ lúc nào.
    - **Thiết lập Khung thời gian rảnh:** Đăng ký các ca dạy rảnh cố định trong tuần (Sáng/Chiều/Tối các Thứ) để hệ thống/Admin sử dụng làm căn cứ gợi ý ghép lớp.
 3. Gia sư điền đầy đủ thông tin, tải tệp minh chứng chứng chỉ, dán link video giới thiệu và cấu hình Bảng giá học phí đề xuất tại từng phần của biểu mẫu (dữ liệu được lưu dần, gia sư có thể rời đi và quay lại tiếp tục).
-4. Gia sư nhấp nút **"Gửi duyệt hồ sơ"** (endpoint `POST /me/profile/submit`).
+4. Gia sư nhấp nút **"Gửi duyệt"** (hồ sơ bị từ chối: **"Gửi duyệt lại"**) — endpoint `POST /me/profile/submit`.
 5. Hệ thống kiểm tra tính hợp lệ của thông tin (các trường bắt buộc, mức học phí hợp lệ > 0, định dạng tệp tải lên).
 6. Hệ thống lưu toàn bộ dữ liệu hồ sơ vào cơ sở dữ liệu, chuyển trạng thái hồ sơ sang Chờ duyệt (`PENDING`).
 7. Hệ thống gửi thông báo xác nhận: *"Hồ sơ của bạn đã được gửi thành công và đang chờ Admin/Lễ tân phê duyệt trong vòng 24-48h."* Use Case kết thúc.
@@ -70,15 +74,15 @@ Gia sư hoàn tất đăng ký tài khoản / đăng nhập lần đầu tiên v
 Use Case tiếp tục bước 3.
 
 7a. Hồ sơ đang chờ duyệt, Gia sư muốn rút hồ sơ về chỉnh sửa:  
-7a1. Gia sư nhấp nút **"Hủy duyệt hồ sơ"** (endpoint `POST /me/profile/cancel`).  
+7a1. Gia sư nhấp nút **"Hủy duyệt hồ sơ"** (endpoint `POST /me/profile/cancel`). *(Hiện trạng: API đã có nhưng trang hồ sơ gia sư chưa hiển thị nút này.)*  
 7a2. Hệ thống chuyển trạng thái hồ sơ từ Chờ duyệt (`PENDING`) về Chưa hoàn thiện (`INCOMPLETE`), cho phép Gia sư chỉnh sửa tự do; muốn chờ duyệt lại thì gửi duyệt (bước 4).  
 Use Case tiếp tục bước 3.
 
 8a. Hồ sơ bị Admin Từ chối (`REJECTED`) và Gia sư cập nhật lại:  
 8a1. Gia sư đăng nhập vào Cổng Gia sư, hệ thống hiển thị thông báo hồ sơ bị từ chối kèm Lý do từ chối từ Admin (ví dụ: *"Ảnh chụp chứng chỉ IELTS bị mờ, vui lòng tải lại"*).  
-8a2. Gia sư nhấp **"Cập nhật lại hồ sơ"**.  
+8a2. Gia sư nhấp **"Chỉnh sửa hồ sơ"**.  
 8a3. Gia sư điều chỉnh thông tin hoặc tải lại tệp chứng chỉ mới theo yêu cầu.  
-8a4. Gia sư nhấp **"Gửi lại hồ sơ"**.  
+8a4. Gia sư nhấp **"Gửi duyệt lại"**.  
 Use Case tiếp tục bước 5.
 
 9a. Widget gói lưu trữ tài liệu buổi học (V30):  
@@ -167,7 +171,7 @@ Use Case tiếp tục bước 2.
 Use Case quay lại bước 2.
 
 7b. Lớp học đã chốt gia sư khác hoặc đã ngưng nhận ứng tuyển:  
-7b1. Hệ thống phát hiện lớp học (đơn yêu cầu lớp `class_requests`) không còn ở trạng thái `NEW`/`OPEN` — đã chuyển sang `MATCHED` (đã ghép gia sư), `REMATCH` (tìm gia sư khác) hoặc `CANCELLED` (đã hủy).  
+7b1. Hệ thống phát hiện đơn yêu cầu lớp (`class_requests`) không ở trạng thái nhận ứng tuyển. Chỉ đơn `OPEN` (đã đăng) hoặc `REMATCH` (đang ghép lại — hiển thị với gia sư như đơn đã đăng) nhận ứng tuyển; đơn `NEW` (chưa được duyệt/đăng), `MATCHED` (đã có lớp) hoặc `CANCELLED` (đã hủy) bị từ chối (`CLASS_REQUEST_NOT_OPEN`).  
 7b2. Hệ thống thông báo: *"Lớp học này đã chọn được gia sư phù hợp và ngưng nhận đơn ứng tuyển."*  
 Use Case quay lại bước 2.
 
@@ -175,6 +179,63 @@ Use Case quay lại bước 2.
 7c1. Gia sư chưa hoàn thiện hồ sơ hoặc hồ sơ đang trong quá trình chờ Admin xác thực.  
 7c2. Hệ thống chặn và thông báo: *"Hồ sơ của bạn chưa được phê duyệt. Vui lòng hoàn tất và chờ Admin xác thực hồ sơ trước khi ứng tuyển nhận lớp."*  
 Use Case kết thúc.
+
+---
+
+### UC - T03. Thanh toán phí nhận lớp qua QR PayOS
+
+**Mã Use Case**  
+UC-T03
+
+**Tên Use Case**  
+Thanh toán phí nhận lớp qua QR PayOS
+
+**Mô tả**  
+Cho phép Gia sư xem các khoản phí nhận lớp của mình và thanh toán bằng cách quét mã QR do cổng PayOS sinh ra. Khi PayOS báo giao dịch thành công và đủ số tiền, hệ thống **tự động** đóng khoản phí — gia sư không phải nộp ảnh minh chứng và trung tâm không phải duyệt thủ công.
+
+**Tác nhân**  
+Gia sư (Tác nhân chính), Cổng thanh toán PayOS (Tác nhân hệ thống), Kế toán / Admin (Tác nhân phụ — xử lý giao dịch bất thường, UC-ACC-03)
+
+**Độ ưu tiên**  
+Cao
+
+**Sự kiện kích hoạt**  
+Gia sư chọn mục **"Phí nhận lớp"** trên Cổng Gia sư (`/tutor/payments`).
+
+**Tiền điều kiện**  
+- Gia sư đã đăng nhập vào Cổng Gia sư.
+- Gia sư có ít nhất một khoản phí nhận lớp. Khoản phí do hệ thống tự sinh khi lớp được ghép cho gia sư (lớp `TRIAL`, số tiền tạm tính theo 1 buổi/tuần) và được tính lại khi lớp chuyển `ACTIVE`: **Số tiền = Tỷ lệ phí × Số buổi/tuần × 4 × Học phí/buổi**.
+
+**Hậu điều kiện**  
+- Thanh toán thành công: giao dịch PayOS chuyển `PAID`, khoản phí chuyển "Đã đóng" (`PAID`), lưu thời điểm thanh toán và giao dịch đã thanh toán; lịch sử sự kiện giao dịch được ghi đầy đủ.
+- Chưa thanh toán xong: khoản phí ở "Đang chờ" (`PENDING`) cho tới khi có kết quả; mã QR còn hạn được dùng lại.
+
+**Luồng chính**  
+1. Gia sư chọn mục **"Phí nhận lớp"**.
+2. Hệ thống hiển thị thẻ thống kê và 2 tab: **Chưa thanh toán** (`UNPAID`) và **Đã đóng** (`PAID`) (`GET /api/v1/tutor/payments?status=`), mỗi khoản phí gồm lớp, số tiền phải nộp và trạng thái. *(Hạn chế hiện tại: không có tab cho khoản phí "Đang chờ" (`PENDING`) — khoản phí đã mở QR nhưng chưa có kết quả sẽ không xuất hiện ở cả hai tab.)*
+3. Gia sư chọn một khoản phí để xem **Chi tiết khoản phí**: số tiền phải nộp, tỷ lệ phí, học phí mỗi buổi, trạng thái, ngày tạo; thông tin lớp (học viên, phụ huynh, hình thức dạy, lịch học); bảng **Lịch sử giao dịch** (`GET /api/v1/tutor/payments/{id}/transactions`).
+4. Gia sư bấm **"Mở mã QR thanh toán"**.
+5. Hệ thống tạo giao dịch với PayOS (`POST /api/v1/tutor/payments/{id}/payos-qr`) và hiển thị hộp thoại **"Thanh toán bằng QR PayOS"** gồm mã QR, mã giao dịch, số tiền và thời điểm hết hạn; khoản phí chuyển "Đang chờ" (`PENDING`).
+6. Gia sư mở ứng dụng ngân hàng, quét mã QR và chuyển khoản.
+7. PayOS gửi thông báo kết quả (webhook có chữ ký) tới hệ thống. Hệ thống kiểm tra chữ ký, chống xử lý trùng, đối chiếu số tiền với khoản phí.
+8. Số tiền đủ: hệ thống chuyển giao dịch sang `PAID` và khoản phí sang "Đã đóng" (`PAID`). Use Case kết thúc.
+
+**Luồng thay thế**  
+4a. Đã có mã QR đang chờ và còn hạn:  
+4a1. Hệ thống trả lại đúng mã QR đó, không tạo giao dịch mới (mỗi khoản phí chỉ có một giao dịch `PENDING` còn hiệu lực).  
+Use Case tiếp tục bước 6.
+
+4b. Mã QR cũ đã hết hạn:  
+4b1. Hệ thống chuyển giao dịch cũ sang `EXPIRED`, ghi lịch sử, rồi tạo mã QR mới.  
+Use Case tiếp tục bước 5.
+
+**Luồng ngoại lệ**  
+4c. Khoản phí đã thanh toán: hệ thống từ chối tạo QR (`PAYMENT_ALREADY_PAID`), nút "Mở mã QR thanh toán" bị khóa với thông báo *"Khoản phí này hiện không thể thanh toán."*  
+5a. Cổng PayOS chưa được cấu hình hoặc lỗi kết nối: hệ thống báo *"Không thể tạo mã QR PayOS."* (`PAYOS_NOT_CONFIGURED` hoặc lỗi kết nối) và cho phép thử lại.  
+5b. Gia sư mở khoản phí không thuộc lớp của mình: hệ thống từ chối (`PAYMENT_ACCESS_DENIED`).  
+7a. PayOS báo giao dịch bị hủy / thất bại / hết hạn: giao dịch chuyển `CANCELLED` / `FAILED` / `EXPIRED`, khoản phí chưa được đóng. Gia sư mở lại QR để thanh toán lần mới. *(Hạn chế hiện tại của mã nguồn: khi webhook báo hủy/thất bại/hết hạn, khoản phí không được đưa về `UNPAID` mà vẫn giữ `PENDING`; vì không còn giao dịch `PENDING` nào, lần tạo QR tiếp theo bị từ chối với lỗi `PAYMENT_PENDING`. Cần sửa `PaymentTransactionService.handleWebhook` để trả khoản phí về `UNPAID`.)*  
+8a. Số tiền nhận nhỏ hơn số phải nộp: giao dịch chuyển `ANOMALY`, khoản phí **không** tự đóng; gia sư liên hệ trung tâm để Kế toán/Admin xử lý (UC-ACC-03). *(Cùng hạn chế như 7a: khoản phí vẫn ở `PENDING` nên gia sư không tạo được mã QR mới — lỗi `PAYMENT_PENDING`.)*  
+8b. Gia sư chuyển khoản sai nội dung, hệ thống nhận được tiền nhưng không xác định được khoản phí: giao dịch ghi `ORPHAN`; gia sư liên hệ trung tâm, cung cấp số tài khoản gửi, số tiền, thời gian để Kế toán/Admin gắn thủ công (UC-ACC-03).
 
 ---
 
@@ -332,7 +393,7 @@ UC-T06
 Soạn & Giao Quiz ôn tập qua Trợ lý AI
 
 **Mô tả**  
-Cho phép Gia sư tạo và giao bài trắc nghiệm ôn tập cho học sinh, gắn trực tiếp vào một **Bài giảng (Lesson)** của lớp (không gắn vào ca dạy, theo mô hình V16 — endpoint `POST /lessons/{lessonId}/quizzes` và `POST /lessons/{lessonId}/quizzes/ai-chat`). Thông qua tương tác hội thoại với Trợ lý AI kết hợp dữ liệu hồ sơ kỹ năng của học sinh, gia sư có thể nhanh chóng sinh bộ câu hỏi bám sát chuẩn CEFR, đính kèm tài liệu tham khảo, tinh chỉnh trực tiếp nội dung và thiết lập hạn nộp bài.
+Cho phép Gia sư tạo và giao bài trắc nghiệm ôn tập cho học sinh, gắn trực tiếp vào một **Bài giảng (Lesson)** của lớp (không gắn vào ca dạy, theo mô hình V16 — endpoint `POST /lessons/{lessonId}/quizzes` và `POST /lessons/{lessonId}/quizzes/ai-chat`). Thông qua tương tác hội thoại với Trợ lý AI kết hợp dữ liệu hồ sơ kỹ năng của học sinh, gia sư có thể nhanh chóng sinh bộ câu hỏi bám sát chuẩn CEFR, tinh chỉnh trực tiếp nội dung và thiết lập hạn nộp bài. (Đính kèm tài liệu PDF/ảnh cho AI chưa được hỗ trợ — yêu cầu gửi AI chỉ gồm lời nhắn, lịch sử hội thoại gần nhất và danh sách câu hỏi đang soạn; lịch sử chat không lưu ở máy chủ.)
 
 **Tác nhân**  
 Gia sư
@@ -353,9 +414,9 @@ Gia sư nhấp nút **"Soạn Quiz"** tại màn hình chi tiết một Bài gi�
 1. Tại màn hình chi tiết Bài giảng, gia sư nhấp nút **"Soạn Quiz"**.
 2. Hệ thống hiển thị không gian làm việc chia đôi:
    - *Khu vực bên trái:* Khung xem trước danh sách câu hỏi trắc nghiệm (ban đầu trống).
-   - *Khu vực bên phải:* Khung Chatbot AI tích hợp ô nhập lệnh và nút đính kèm tài liệu.
+   - *Khu vực bên phải:* Khung Chatbot AI với ô nhập lệnh (không có nút đính kèm tài liệu).
    - *Thanh phụ trợ:* Nút mở/ngăn kéo xem **"Bảng Thống kê Hồ sơ Học sinh"** hiển thị toàn bộ kỹ năng học sinh đã học, mặc định sắp xếp theo tỷ lệ sai từ cao xuống thấp và thời gian chưa ôn tập.
-3. Gia sư tham khảo bảng kỹ năng, nhập yêu cầu vào khung Chat (ví dụ: *"Tạo 5 câu trắc nghiệm tập trung vào các thì quá khứ mà học sinh hay sai, độ khó cấp độ B1"*), có thể đính kèm tài liệu bài học (PDF/ảnh) và gửi cho AI.
+3. Gia sư tham khảo bảng kỹ năng, nhập yêu cầu vào khung Chat (ví dụ: *"Tạo 5 câu trắc nghiệm tập trung vào các thì quá khứ mà học sinh hay sai, độ khó cấp độ B1"*), rồi gửi cho AI.
 4. AI tiếp nhận yêu cầu cùng hồ sơ năng lực học sinh, sinh bộ câu hỏi và tự động hiển thị trực tiếp lên khu vực bên trái.
 5. Gia sư kiểm tra các câu hỏi ở khu vực bên trái (nội dung, phương án A/B/C/D, đáp án đúng, thẻ kỹ năng, độ khó CEFR A1 - C2, giải thích).
 6. Gia sư có thể tinh chỉnh bài quiz:
@@ -372,7 +433,7 @@ Gia sư nhấp nút **"Soạn Quiz"** tại màn hình chi tiết một Bài gi�
 - **7a. Lưu nháp:** Gia sư nhấp "Lưu nháp", hệ thống lưu bộ quiz với trạng thái `DRAFT` tại Bài giảng để chỉnh sửa hoặc giao sau (chỉ chỉnh sửa được khi quiz đang ở trạng thái `DRAFT`). Use Case kết thúc.
 
 **Luồng ngoại lệ**  
-- **4a. Dịch vụ AI gặp lỗi kết nối hoặc phản hồi quá 15 giây:** Hệ thống báo lỗi và gợi ý gia sư bấm "Thử lại".
+- **4a. Dịch vụ AI gặp lỗi kết nối hoặc phản hồi quá 60 giây** (cấu hình `timeoutSeconds` mặc định 60)**:** Hệ thống báo lỗi và gợi ý gia sư bấm "Thử lại".
 
 ---
 
@@ -384,11 +445,11 @@ UC-T06b
 **Tên Use Case**  
 Import Quiz từ công cụ ngoài
 
-> [!WARNING]  
-> **Trạng thái triển khai:** *(Chưa triển khai)*. Tính năng này (FR-14) chưa có endpoint backend (chưa có import JSON); hiện mới dừng ở yêu cầu thiết kế.
+> [!NOTE]  
+> **Trạng thái triển khai (v1.4):** *Đã triển khai phía giao diện* (`QuizImportModal`, `lib/quizImportModel.js`). Việc đọc và kiểm tra JSON chạy ở trình duyệt; câu hỏi hợp lệ được đưa vào form Soạn Quiz rồi lưu/giao qua các API quiz sẵn có (UC-T06) — không có endpoint import riêng.
 
 **Mô tả**  
-Cho phép gia sư sử dụng các công cụ AI bên ngoài (như ChatGPT, Claude, Gemini) để tạo bộ câu hỏi trắc nghiệm nhằm tiết kiệm chi phí token của hệ thống. Tính năng hỗ trợ trích xuất **câu lệnh chuẩn hóa (Prompt template)** đã tích hợp sẵn hồ sơ năng lực học sinh và thang đo CEFR (A1 - C2), sau đó cho phép gia sư dán kết quả trả về để hệ thống tự động kiểm định cấu trúc và nạp thành bài quiz gắn vào một Bài giảng (Lesson) của lớp học.
+Cho phép gia sư sử dụng các công cụ AI bên ngoài (như ChatGPT, Claude, Gemini) để tạo bộ câu hỏi trắc nghiệm nhằm tiết kiệm chi phí token của hệ thống. Hệ thống cung cấp **prompt mẫu** (chủ đề, số câu, trình độ CEFR A1 - C2, định dạng JSON và danh mục mã kỹ năng của hệ thống — không kèm hồ sơ năng lực riêng của học sinh), sau đó cho phép gia sư dán kết quả hoặc chọn tệp để hệ thống kiểm tra cấu trúc và đưa câu hỏi vào bài quiz của một Bài giảng (Lesson).
 
 **Tác nhân**  
 Gia sư
@@ -397,27 +458,28 @@ Gia sư
 Trung bình - Cao
 
 **Sự kiện kích hoạt**  
-Gia sư nhấp nút **"Import Quiz"** tại màn hình Soạn Quiz của một Bài giảng (Lesson).
+Gia sư nhấp nút **"Nhập từ JSON"** tại màn hình Soạn Quiz của một Bài giảng (Lesson).
 
 **Tiền điều kiện**  
-- Gia sư đang ở màn hình Soạn Quiz của một Bài giảng thuộc lớp học đang hoạt động (`ACTIVE`).
+- Gia sư đang ở màn hình Soạn Quiz của một Bài giảng; quiz đang ở trạng thái Bản nháp (`DRAFT`) hoặc chưa lưu (nút bị khóa với quiz đã giao).
 
 **Hậu điều kiện**  
-- Dữ liệu trắc nghiệm sau khi kiểm định hợp lệ được nạp thành bộ Quiz hoàn chỉnh trên hệ thống ở trạng thái Bản nháp (`DRAFT`) hoặc Đã giao (`ASSIGNED`).
+- Các câu hỏi hợp lệ được đưa vào form Soạn Quiz (có thể hoàn tác); quiz chỉ được lưu vào hệ thống khi gia sư bấm "Lưu nháp" hoặc "Giao bài" theo UC-T06 (`DRAFT` / `ASSIGNED`).
 
 **Luồng chính**  
-1. Tại màn hình Soạn Quiz của một Bài giảng, gia sư nhấp nút **"Import Quiz"**.
-2. Hệ thống hiển thị hộp thoại Import kèm nút **"Sao chép Prompt"** (đã tích hợp danh sách kỹ năng cần củng cố của học sinh và quy chuẩn định dạng JSON theo thang CEFR A1 - C2).
-3. Gia sư nhấp **"Sao chép Prompt"**; hệ thống lưu câu lệnh mẫu vào bộ nhớ tạm.
+1. Tại màn hình Soạn Quiz của một Bài giảng, gia sư nhấp nút **"Nhập từ JSON"**.
+2. Hệ thống hiển thị hộp thoại **"Nhập quiz từ JSON"** gồm 2 tab: **"Nhập JSON"** và **"Prompt mẫu"**.
+3. (Tùy chọn) Ở tab "Prompt mẫu", gia sư nhập Chủ đề, Số câu, Trình độ (hoặc "Tự điền") và bấm **"Sao chép prompt"**; hệ thống chép prompt vào bộ nhớ tạm và báo "Đã sao chép".
 4. Gia sư mở công cụ AI bên ngoài (ChatGPT / Claude / Gemini...), dán prompt để sinh bộ câu hỏi.
-5. Gia sư sao chép kết quả từ AI bên ngoài, quay lại hệ thống và dán vào khung **"Dán dữ liệu Quiz"**.
-6. Gia sư nhấp **"Kiểm tra & Nạp dữ liệu"**.
-7. Hệ thống kiểm định tính hợp lệ của cấu trúc (câu hỏi, phương án A/B/C/D, đáp án đúng, độ khó CEFR, thẻ kỹ năng).
-8. Dữ liệu hợp lệ được hiển thị trực tiếp lên không gian làm việc của Bài giảng để gia sư xem lại.
-9. Gia sư chọn **"Giao bài"** hoặc **"Lưu nháp"**. Use Case kết thúc.
+5. Ở tab "Nhập JSON", gia sư chọn tệp `.json`/`.txt` hoặc dán kết quả vào ô **"Nội dung JSON"** (hệ thống tự bỏ rào ```json và lời dẫn thừa).
+6. Hệ thống kiểm tra từng câu (nội dung, 4 phương án A/B/C/D, đáp án đúng, giải thích, cấp độ CEFR, mã kỹ năng có trong hệ thống) và hiển thị số câu hợp lệ, danh sách câu lỗi/cảnh báo.
+7. Gia sư chọn cách nhập: **"Thêm vào cuối"** hoặc **"Thay toàn bộ câu hiện có"**, rồi bấm **"Nhập N câu"** (hoặc "Nhập N câu, bỏ M câu lỗi").
+8. Hệ thống đưa câu hỏi vào form, điền tiêu đề nếu gia sư chưa đặt và báo "Đã nhập N câu hỏi. Hãy kiểm tra lại trước khi lưu.".
+9. Gia sư xem lại, chỉnh sửa nếu cần và chọn **"Giao bài"** hoặc **"Lưu nháp"** (UC-T06). Use Case kết thúc.
 
 **Luồng ngoại lệ**  
-- **7a. Dữ liệu dán vào sai cấu trúc:** Hệ thống báo lỗi cụ thể (ví dụ: *"Định dạng JSON không hợp lệ hoặc thiếu đáp án đúng tại câu 2"*) và cho phép gia sư chỉnh sửa lại văn bản trước khi nạp lại.
+- **5a. Tệp không hợp lệ:** sai định dạng — "Chỉ nhận tệp .json hoặc .txt."; quá dung lượng — "Tệp quá lớn, tối đa 1 MB."; không đọc được — "Không đọc được tệp. Vui lòng thử lại."
+- **6a. Dữ liệu sai cấu trúc:** JSON hỏng — hệ thống báo "JSON không hợp lệ: …"; câu thiếu/sai trường — báo theo dạng "Câu N: …" và loại câu đó khỏi lần nhập; mã kỹ năng không có trong hệ thống — cảnh báo và bỏ mã kỹ năng, vẫn nhập câu.
 
 ---
 
@@ -575,11 +637,11 @@ Cho phép Gia sư gửi kết quả chính thức sau khi ca dạy thử đã di
 
 **Tiền điều kiện**
 - Gia sư đã đăng nhập và là người phụ trách lớp.
-- Lớp đang ở trạng thái `TRIAL` và ca dạy thử đã được thiết lập, đã diễn ra.
+- Lớp đang ở trạng thái `TRIAL` và ca dạy thử đã được thiết lập (theo nghiệp vụ là ca đã diễn ra; backend hiện chỉ kiểm tra ca thử đã được thiết lập, chưa chặn báo cáo trước giờ dạy thử).
 - Lớp chưa có báo cáo kết quả chính thức.
 
 **Hậu điều kiện**
-- Chọn **Thành công (`SUCCESS`)**: hệ thống kích hoạt lớp sang `ACTIVE` và tạo/kích hoạt khoản phí nhận lớp theo luồng hiện có.
+- Chọn **Thành công (`SUCCESS`)**: hệ thống kích hoạt lớp sang `ACTIVE` và tính lại khoản phí nhận lớp (Tỷ lệ phí × Số buổi/tuần × 4 × Học phí/buổi) ở trạng thái "Chưa thanh toán" (`UNPAID`); gia sư thanh toán theo UC-T03.
 - Chọn **Không thành công (`FAILED`)**: hệ thống lưu lý do, chuyển lớp sang `TRIAL_FAIL`, tạo một task `PENDING` và thông báo cho Lễ tân/Admin.
 
 **Luồng chính**
@@ -628,7 +690,7 @@ Gia sư nhấp nút "Chốt lịch học cố định" tại trang Chi tiết L�
 - Chuỗi ca dạy lặp tuần được sinh tự động và đồng bộ trên giao diện Lịch dạy (UC-T07).
 
 **Luồng chính**  
-1. Sau khi buổi dạy thử thành công, Gia sư gửi báo cáo `SUCCESS` theo UC-T09b; hệ thống chuyển lớp học từ Đang dạy thử (`TRIAL`) sang Đang hoạt động (`ACTIVE`), kích hoạt khoản phí nhận lớp và gửi thông báo tới Gia sư, Phụ huynh & Học sinh. Với lớp chưa có báo cáo, Lễ tân/Admin có thể xác nhận tương đương qua endpoint `POST /api/v1/class-requests/{id}/complete-match`.
+1. Sau khi buổi dạy thử thành công, Gia sư gửi báo cáo `SUCCESS` theo UC-T09b; hệ thống chuyển lớp học từ Đang dạy thử (`TRIAL`) sang Đang hoạt động (`ACTIVE`), tính lại khoản phí nhận lớp ở trạng thái "Chưa thanh toán" (`UNPAID`, gia sư thanh toán theo UC-T03) và gửi thông báo tới Gia sư, Phụ huynh & Học sinh. Với lớp chưa có báo cáo, Lễ tân/Admin có thể xác nhận tương đương qua endpoint `POST /api/v1/class-requests/{id}/complete-match`.
 2. Gia sư truy cập trang Quản lý Lớp học và chọn lớp học đang ở trạng thái `ACTIVE`.
 3. Gia sư nhấp nút **"Chốt lịch học cố định"**.
 4. Hệ thống hiển thị biểu mẫu Thiết lập Khung lịch dạy cố định hàng tuần:
@@ -673,10 +735,12 @@ Bảng tổng hợp đối chiếu Use Case Phân hệ Gia sư hiện có với 
 | :--- | :--- | :--- | :---: | :---: |
 | **UC-T01** | Thiết lập Hồ sơ Gia sư | Gia sư | **FR-27**: Đăng ký & Thiết lập Hồ sơ Gia sư | UJ-1 |
 | **UC-T02** | Xem danh sách & Ứng tuyển Lớp cần gia sư | Gia sư | **FR-28**: Tìm lớp & Chấp nhận ghép lớp (Unlock SĐT) | UJ-2 |
+| **UC-T03** | Thanh toán phí nhận lớp qua QR PayOS | Gia sư | Tích hợp thanh toán tự động (`my_plans/tu-dong-thanh-toan`) | UJ-2 |
+| *(MSG)* | Nhắn tin với phụ huynh, tạo/rút đề xuất lớp học | Gia sư | Tính năng MSG — đặc tả tại `Usecase_Messaging_Parent_Tutor.md` | UJ-2 |
 | **UC-T04** | Quản lý Khung chương trình | Gia sư | **FR-30**: Quản lý Khung chương trình (Mẫu & Thủ công) | UJ-2 |
 | **UC-T05** | Quản lý Nhật ký buổi học | Gia sư | **FR-40**: Quản lý Nhật ký buổi học (S3) | UJ-2 |
 | **UC-T06** | Soạn & Giao Quiz ôn tập qua Trợ lý AI | Gia sư | **FR-8, FR-9**: Không gian làm việc chia đôi màn hình AI | UJ-2 (AI Cốt lõi) |
-| **UC-T06b** | Import Quiz từ công cụ ngoài | Gia sư | **FR-9**: Chế độ kép & Nhập dữ liệu BYO-AI — *Chưa triển khai* | UJ-2 |
+| **UC-T06b** | Import Quiz từ công cụ ngoài | Gia sư | **FR-9**: Chế độ kép & Nhập dữ liệu BYO-AI (nhập JSON phía giao diện) | UJ-2 |
 | **UC-T07** | Xem & Tra cứu Lịch dạy | Gia sư | **FR-26**: Xem Lịch dạy (Lưới thời khóa biểu tuần) | UJ-2 |
 | **UC-T08** | Thiết lập Lịch dạy thử | Gia sư | **FR-29**: Cấu hình Lịch học thử | UJ-2 |
 | **UC-T09b** | Báo cáo kết quả dạy thử | Gia sư | **FR-29**: Báo cáo kết quả dạy thử (`SUCCESS`/`FAILED`) | UJ-2 |

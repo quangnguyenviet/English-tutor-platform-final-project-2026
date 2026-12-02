@@ -24,31 +24,32 @@ Xuất phát từ những lý do trên, nhóm lựa chọn đề tài "Nền t�
 Đề tài đặt ra các mục tiêu sau:
 
 - **Số hóa quy trình vận hành** từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, dạy thử, chốt lịch học và thu phí nhận lớp, có ghi nhận lịch sử thao tác (audit log).
-- **Tách bạch nghiệp vụ tài chính** cho kế toán: đối chiếu số tiền thực nhận trước khi xác nhận phí, thống kê doanh thu và xuất báo cáo. Người thu tiền và người xác nhận tiền luôn là hai người khác nhau.
+- **Minh bạch nghiệp vụ tài chính:** gia sư nộp phí nhận lớp bằng mã QR thanh toán trực tuyến; hệ thống tự ghi nhận khoản phí khi nhận được thông báo giao dịch hợp lệ từ cổng thanh toán. Giao dịch thiếu tiền hoặc không khớp với khoản phí nào được tách riêng để kế toán đối chiếu và xử lý. Lịch sử giao dịch được lưu đầy đủ, không bị xóa; kế toán thống kê doanh thu và xuất báo cáo.
 - **Hỗ trợ gia sư soạn bài tập bằng AI:** gia sư trao đổi với trợ lý AI ngay trong hệ thống, hoặc dùng công cụ AI bên ngoài rồi nhập kết quả về. Câu hỏi được sinh dựa trên hồ sơ kỹ năng của học sinh và gắn cấp độ CEFR.
-- **Theo dõi năng lực học sinh:** học sinh nhận phản hồi đúng sai và lời giải thích ngay sau mỗi câu; điểm Elo được cập nhật theo từng câu trả lời; câu làm sai được đưa vào danh sách ôn tập.
+- **Theo dõi năng lực học sinh:** học sinh nhận phản hồi đúng sai và lời giải thích ngay sau mỗi câu; điểm Elo được cập nhật theo từng câu trả lời; câu làm sai được tự động đưa vào bộ thẻ ôn tập. Học sinh ôn lại theo lịch ngắt quãng: sau mỗi lần ôn, học sinh tự đánh giá mức độ nhớ, hệ thống dựa vào đó hẹn thời điểm ôn tiếp theo.
 - **Kết nối phụ huynh với quá trình học của con:** phụ huynh trao đổi với gia sư qua kênh nhắn tin của nền tảng và xem nhật ký dạy học sau mỗi buổi.
 
 ### 2.2. Đối tượng
 
 - **Đối tượng sử dụng:** phụ huynh, học sinh, gia sư, lễ tân, kế toán và quản trị viên của một trung tâm gia sư tiếng Anh 1-1.
-- **Đối tượng nghiên cứu:** quy trình nghiệp vụ của trung tâm gia sư; phương pháp đo lường năng lực người học bằng Elo theo thang CEFR; kỹ thuật sử dụng LLM để sinh câu hỏi trắc nghiệm có cấu trúc; kiến trúc Modular Monolith và phương án đảm bảo nhất quán dữ liệu giữa các kho lưu trữ.
+- **Đối tượng nghiên cứu:** quy trình nghiệp vụ của trung tâm gia sư; phương pháp đo lường năng lực người học bằng Elo theo thang CEFR; kỹ thuật sử dụng LLM để sinh câu hỏi trắc nghiệm có cấu trúc; phương pháp ôn tập ngắt quãng; kiến trúc Modular Monolith và phương án đảm bảo nhất quán dữ liệu giữa các kho lưu trữ.
 
 ## 3. Phạm vi
 
 **Trong phạm vi đề tài:**
 
 - Nền tảng Web phục vụ một trung tâm gia sư (single-tenant), gồm các cổng: công khai, phụ huynh, gia sư, học sinh, lễ tân, kế toán và quản trị viên.
-- Toàn bộ luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp bằng ảnh chuyển khoản hoặc tiền mặt tại quầy.
+- Toàn bộ luồng ghép lớp, dạy thử, chốt lịch và thu phí nhận lớp qua thanh toán trực tuyến bằng mã QR (tích hợp cổng thanh toán PayOS), kèm xử lý các giao dịch bất thường.
 - Nhắn tin giữa phụ huynh và gia sư, đề xuất lớp học ngay trong cuộc trò chuyện.
-- Bài tập dạng trắc nghiệm A/B/C/D, điểm Elo, danh sách ôn tập từ câu sai, nhật ký dạy học.
+- Bài tập dạng trắc nghiệm A/B/C/D, điểm Elo, nhật ký dạy học.
+- Ôn tập ngắt quãng: thẻ ôn được tạo từ câu làm sai hoặc do học sinh tự thêm, sắp theo bộ thẻ; lịch ôn tiếp theo được xác định theo mức tự đánh giá của học sinh sau mỗi lần ôn.
 - Thống kê tài chính và xuất báo cáo Excel.
 
 **Ngoài phạm vi đề tài:**
 
-- Thanh toán trực tuyến tự động và đối soát tự động với ngân hàng.
+- Thu phí bằng tiền mặt hoặc bằng ảnh chụp minh chứng chuyển khoản.
+- Đối soát trực tiếp với sao kê ngân hàng; hệ thống chỉ dựa trên thông báo giao dịch do cổng thanh toán gửi về.
 - Kế toán tổng hợp (sổ sách, thuế, lương gia sư, hóa đơn).
-- Lập lịch ôn tập tự động theo thuật toán như SM-2; đề tài dừng ở việc ôn tập dựa trên câu sai và thời gian chưa ôn theo từng kỹ năng.
 - Dạy học trực tuyến tích hợp (các buổi học online dùng công cụ bên ngoài như Zoom, Google Meet).
 - Các dạng bài tập ngoài trắc nghiệm, ứng dụng di động riêng.
 
@@ -63,7 +64,7 @@ Xuất phát từ những lý do trên, nhóm lựa chọn đề tài "Nền t�
 
 - **Với trung tâm gia sư:** quy trình được số hóa, dữ liệu tập trung, tài chính minh bạch và có lịch sử thao tác để đối chiếu khi cần kiểm tra lại.
 - **Với gia sư:** giảm thời gian soạn bài tập, có công cụ theo dõi điểm mạnh, điểm yếu của từng học sinh.
-- **Với phụ huynh và học sinh:** theo dõi được việc học qua dữ liệu thực tế. Học sinh nhận phản hồi ngay sau mỗi câu trả lời và được ôn lại các câu đã làm sai.
+- **Với phụ huynh và học sinh:** theo dõi được việc học qua dữ liệu thực tế. Học sinh nhận phản hồi ngay sau mỗi câu trả lời và được nhắc ôn lại các câu đã làm sai theo lịch ngắt quãng.
 - **Khả năng triển khai thực tế:** hệ thống có thể triển khai cho các trung tâm gia sư quy mô nhỏ và vừa.
 
 ## 5. Bố cục đồ án
