@@ -28,7 +28,16 @@ public final class StaffDtos {
             String lastMessageAt,
             String createdAt,
             Long assignedStaffId,
-            String assignedStaffName) {}
+            String assignedStaffName,
+            String disabledAt,
+            String disabledByName,
+            boolean disabledByAdmin,
+            String disabledReason) {}
+
+    /** Lễ tân có thể gán cho một đoạn chat, kèm số đoạn chat đang phụ trách. */
+    public record ReceptionistOption(Long id, String fullName, String avatarUrl, int assignedRooms, boolean online) {}
+
+    public record AssignRoomRequest(@NotNull(message = "Vui lòng chọn lễ tân") Long staffId) {}
 
     public record StaffRoomPage(PageResponse<StaffRoomItem> rooms, int pendingCount, int classCount, int blockedCount) {}
 

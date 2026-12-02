@@ -5,8 +5,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,19 +53,19 @@ public class ChatMessageService {
     private final JdbcTemplate jdbcTemplate;
     private final MessagingProperties properties;
     private final ObjectMapper objectMapper;
+    private final StaffAssignmentService assignment;
+    private static final int MAX_HISTORY_ROUNDS = 5;
     private final Map<Long, Deque<Long>> recentSends = new ConcurrentHashMap<>();
 
     /** Kiểm tra trước khi gửi để frontend tô đỏ phần vi phạm. */
     public PreCheckResponse preCheck(Long roomId, String text) {
         ChatRoomService.Access access = rooms.requireAccess(roomId, true);
-        if (access.viewer() == Viewer.STAFF && !rooms.isAssignedStaff(roomId, access.userId())) {
-            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
-        }
+        requireCanPost(access);
         PiiDetector.Detection detection = piiDetector.detect(text);
         return new PreCheckResponse(detection.blocked(), toItems(detection));
     }
 
-    public MessageItem send(Long roomId, String rawText) {
+    public MessageItem send(Long roomId, String rawText, Integer requestedAudience) {
         String text = rawText == null ? "" : rawText.strip();
         if (text.isEmpty()) {
             throw new AppException(ErrorCode.CHAT_MESSAGE_EMPTY);
@@ -72,28 +74,39 @@ public class ChatMessageService {
             throw new AppException(ErrorCode.CHAT_MESSAGE_TOO_LONG);
         }
         Access access = rooms.requireAccess(roomId, true);
-        if (access.viewer() == Viewer.STAFF && !rooms.isAssignedStaff(roomId, access.userId())) {
-            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
-        }
+        requireCanPost(access);
         if (!access.room().writable()) {
             throw new AppException(ErrorCode.CHAT_ROOM_CLOSED);
         }
+        int audience = resolveAudience(access.viewer(), requestedAudience);
         enforceRateLimit(access.userId());
 
         PiiDetector.Detection detection = piiDetector.detect(text);
         if (detection.blocked()) {
-            logBlocked(access, text, detection);
+            logBlocked(access, text, detection, audience);
             throw new PiiBlockedException(toItems(detection));
         }
 
+        if (access.viewer() == Viewer.STAFF) {
+            assignment.invite(access.room().rocketRoomId(), access.userId());
+        }
+        // Tin thường cả phòng không cần customFields; chỉ tin của nhân viên và tin riêng mới đánh dấu.
+        boolean fromStaff = access.viewer() == Viewer.STAFF;
+        Map<String, Object> customFields = fromStaff || audience != MessageAudience.ALL
+                ? Map.of("fromStaff", fromStaff, "audience", audience)
+                : null;
         String messageId = accounts.withUserAuth(
-                access.userId(), auth -> client.sendMessage(auth, access.room().rocketRoomId(), text));
-        jdbcTemplate.update("UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = ?", roomId);
+                access.userId(), auth -> client.sendMessage(auth, access.room().rocketRoomId(), text, customFields));
+        // Tin riêng không đổi giờ tin cuối để bên không được nhận không thấy dấu vết.
+        if (audience == MessageAudience.ALL) {
+            jdbcTemplate.update("UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = ?", roomId);
+        }
 
         String senderName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, access.userId());
         MessageItem item = new MessageItem(messageId, "TEXT", text, access.userId(), access.viewer().name(), senderName, true,
-                Instant.now().toString(), null);
-        hub.publish(access.room().participantUserIds(), "message", Map.of("roomId", roomId, "message", item));
+                Instant.now().toString(), null, audience);
+        hub.publish(recipients(access.room(), audience), "message", Map.of("roomId", roomId, "message", item));
+        assignIfMissing(roomId);
         return item;
     }
 
@@ -102,21 +115,36 @@ public class ChatMessageService {
         Access access = rooms.requireAccess(roomId, true);
         int size = limit == null ? 30 : Math.max(1, Math.min(limit, 50));
         String rocketRoomId = access.room().rocketRoomId();
-        List<RcMessage> raw = access.viewer() == Viewer.STAFF
-                ? client.adminHistory(rocketRoomId, size, before)
-                : accounts.withUserAuth(access.userId(), auth -> client.history(auth, rocketRoomId, size, before));
+        List<RcMessage> visible = new ArrayList<>();
+        String cursor = before;
+        String nextCursor = null;
+        // Lọc tin riêng có thể làm trang gần rỗng nên lấy thêm vài trang cho đến khi đủ.
+        for (int round = 0; round < MAX_HISTORY_ROUNDS; round++) {
+            String latest = cursor;
+            List<RcMessage> raw = access.viewer() == Viewer.STAFF
+                    ? client.adminHistory(rocketRoomId, size, latest)
+                    : accounts.withUserAuth(access.userId(), auth -> client.history(auth, rocketRoomId, size, latest));
+            raw.stream()
+                    // Bỏ sự kiện thành viên của Rocket.Chat (ví dụ mời lễ tân vào phòng).
+                    .filter(m -> !m.system() && MessageAudience.visibleTo(access.viewer(), access.room(), m))
+                    .forEach(visible::add);
+            nextCursor = raw.size() >= size ? raw.get(raw.size() - 1).timestamp() : null;
+            cursor = nextCursor;
+            if (nextCursor == null || visible.size() >= Math.max(1, size / 2)) {
+                break;
+            }
+        }
 
         Map<String, ProposalItem> proposals = proposalReader
-                .findByRocketMessageIds(raw.stream().map(RcMessage::id).toList(), access.viewer())
+                .findByRocketMessageIds(visible.stream().map(RcMessage::id).toList(), access.viewer())
                 .stream()
-                .collect(Collectors.toMap(p -> proposalReader.rocketMessageId(p.id()).orElse(""), Function.identity(), (a, b) -> a));
+                .collect(Collectors.toMap(p -> proposalReader.rocketMessageId(p.id()).orElse(""), Function.identity(), (x, y) -> x));
 
         List<MessageItem> items = new ArrayList<>();
-        for (RcMessage m : raw) {
+        for (RcMessage m : visible) {
             items.add(toItem(m, access, proposals.get(m.id())));
         }
         Collections.reverse(items);
-        String nextCursor = raw.size() >= size ? raw.get(raw.size() - 1).timestamp() : null;
         return new MessagePage(items, nextCursor);
     }
 
@@ -135,7 +163,8 @@ public class ChatMessageService {
         boolean tutorSpoke = false;
         for (RcMessage m : raw) {
             Long sender = RocketChatAccountService.userIdOf(m.username());
-            if (sender == null) {
+            // Trả lời riêng lễ tân không tính là hai bên đã trò chuyện.
+            if (sender == null || m.system() || !MessageAudience.isPublic(access.room(), m)) {
                 continue;
             }
             parentSpoke |= sender.equals(access.room().parentUserId());
@@ -146,23 +175,61 @@ public class ChatMessageService {
 
     // ------------------------------------------------------------ nội bộ
 
+    private void requireCanPost(Access access) {
+        if (access.viewer() == Viewer.STAFF && !rooms.canManage(access.room(), access.userId())) {
+            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
+        }
+    }
+
+    /** Tin đã gửi xong nên lỗi khi gán lễ tân chỉ ghi log, lần gửi sau thử lại. */
+    private void assignIfMissing(Long roomId) {
+        try {
+            assignment.ensureAssigned(roomId);
+        } catch (RuntimeException e) {
+            log.warn("Chưa gán được lễ tân cho phòng {}: {}", roomId, e.getMessage());
+        }
+    }
+
     private MessageItem toItem(RcMessage m, Access access, ProposalItem proposal) {
         Long senderId = RocketChatAccountService.userIdOf(m.username());
         boolean system = m.system() || accounts.isSystemUsername(m.username());
         String senderRole = system
                 ? "SYSTEM"
-                : senderId != null && senderId.equals(access.room().tutorId()) ? "TUTOR"
-                : senderId != null && isStaff(senderId) ? "STAFF" : "PARENT";
+                : MessageAudience.fromStaff(access.room(), m) ? "STAFF"
+                : senderId != null && senderId.equals(access.room().tutorId()) ? "TUTOR" : "PARENT";
         String type = proposal != null ? "PROPOSAL" : system ? "SYSTEM" : "TEXT";
         boolean mine = senderId != null && senderId.equals(access.userId());
         String senderName = senderId == null ? null : jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, senderId);
-        return new MessageItem(m.id(), type, m.text(), senderId, senderRole, senderName, mine, m.timestamp(), proposal);
+        int audience = m.audience() == null ? MessageAudience.ALL : m.audience();
+        return new MessageItem(
+                m.id(), type, m.text(), senderId, senderRole, senderName, mine, m.timestamp(), proposal, audience);
     }
 
-    private boolean isStaff(Long userId) {
-        return jdbcTemplate.queryForObject(
-                "SELECT role IN ('ADMIN', 'RECEPTIONIST') FROM users WHERE id = ?",
-                Boolean.class, userId);
+    /** Nhân viên chọn cả ba; phụ huynh và gia sư chỉ gửi cả phòng hoặc trả lời riêng ở phía mình. */
+    private static int resolveAudience(Viewer viewer, Integer requested) {
+        int audience = requested == null ? MessageAudience.ALL : requested;
+        boolean allowed = audience == MessageAudience.ALL || switch (viewer) {
+            case STAFF -> audience == MessageAudience.PARENT || audience == MessageAudience.TUTOR;
+            case PARENT -> audience == MessageAudience.PARENT;
+            case TUTOR -> audience == MessageAudience.TUTOR;
+        };
+        if (!allowed) {
+            throw new AppException(ErrorCode.CHAT_AUDIENCE_INVALID);
+        }
+        return audience;
+    }
+
+    /** Chỉ phát realtime cho người được thấy tin: hai bên theo audience, cùng người giám sát phòng. */
+    private List<Long> recipients(ChatRoomService.Room room, int audience) {
+        Set<Long> ids = new LinkedHashSet<>();
+        if (audience != MessageAudience.TUTOR) {
+            ids.add(room.parentUserId());
+        }
+        if (audience != MessageAudience.PARENT) {
+            ids.add(room.tutorId());
+        }
+        ids.addAll(assignment.supervisorsOf(room.id()));
+        return List.copyOf(ids);
     }
 
     private void enforceRateLimit(Long userId) {
@@ -179,16 +246,21 @@ public class ChatMessageService {
         }
     }
 
-    private void logBlocked(Access access, String text, PiiDetector.Detection detection) {
+    private void logBlocked(Access access, String text, PiiDetector.Detection detection, int audience) {
         try {
             String detail = objectMapper.writeValueAsString(Map.of(
-                    "types", detection.types(), "senderRole", access.viewer().name(), "length", text.length()));
+                    "types", detection.types(), "senderRole", access.viewer().name(), "length", text.length(),
+                    "audience", audience));
             jdbcTemplate.update(
                     """
                     INSERT INTO chat_pii_events (room_id, user_id, type, detail, blocked_text)
                     VALUES (?, ?, 'PII_BLOCKED', ?::jsonb, ?)
                     """,
                     access.room().id(), access.userId(), detail, text);
+            if (access.viewer() != Viewer.STAFF) {
+                // Cờ chỉ dành cho lễ tân phụ trách và Admin: không phát cho phụ huynh, gia sư.
+                hub.publish(assignment.supervisorsOf(access.room().id()), "room_flagged", Map.of("roomId", access.room().id()));
+            }
         } catch (JsonProcessingException e) {
             log.warn("Không ghi được log PII: {}", e.getMessage());
         }

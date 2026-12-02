@@ -6,6 +6,9 @@ import { bearerHeader } from "./authApi";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
 
+/** Người nhận tin trong phòng chat: cả phòng, riêng phụ huynh hoặc riêng gia sư (lễ tân luôn thấy). */
+export const AUDIENCE = { ALL: 0, PARENT: 1, TUTOR: 2 };
+
 export class ApiError extends Error {
   constructor(message, { status, code, result } = {}) {
     super(message);
@@ -70,8 +73,12 @@ export const apiGetMessages = (roomId, { before, limit = 30, token }) => {
   if (before) query.set("before", before);
   return request(`/api/v1/chat/rooms/${roomId}/messages?${query}`, { token }, "Không thể tải tin nhắn");
 };
-export const apiSendMessage = (roomId, text, token) =>
-  request(`/api/v1/chat/rooms/${roomId}/messages`, { method: "POST", body: { text }, token }, "Không thể gửi tin nhắn");
+export const apiSendMessage = (roomId, text, token, audience = AUDIENCE.ALL) =>
+  request(`/api/v1/chat/rooms/${roomId}/messages`, { method: "POST", body: { text, audience }, token }, "Không thể gửi tin nhắn");
+export const apiGetParticipants = (roomId, token) =>
+  request(`/api/v1/chat/rooms/${roomId}/participants`, { token }, "Không thể tải thành viên phòng chat");
+export const apiPingPresence = (token) =>
+  request("/api/v1/presence/ping", { method: "POST", token }, "Không thể cập nhật trạng thái online");
 export const apiCheckMessage = (roomId, text, token) =>
   request(`/api/v1/chat/rooms/${roomId}/messages/check`, { method: "POST", body: { text }, token }, "Không thể kiểm tra tin nhắn");
 export const apiMarkRoomRead = (roomId, token) =>
@@ -100,21 +107,30 @@ export const apiStaffApprovePosting = (id, token) =>
   request(`/api/v1/staff/chat/postings/${id}/approve`, { method: "POST", token }, "Không thể duyệt tin");
 export const apiStaffRejectPosting = (id, reason, token) =>
   request(`/api/v1/staff/chat/postings/${id}/reject`, { method: "POST", body: { reason }, token }, "Không thể hủy tin");
-export const apiStaffGetRooms = (token, { roomType, hasPending, search = "", page = 0, size = 20 } = {}) => {
+export const apiStaffGetRooms = (token, { roomType, hasPending, flagged, search = "", page = 0, size = 20 } = {}) => {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (roomType) query.set("roomType", roomType);
   if (hasPending) query.set("hasPending", "true");
+  if (flagged) query.set("flagged", "true");
   if (search.trim()) query.set("search", search.trim());
   return request(`/api/v1/staff/chat/rooms?${query}`, { token }, "Không thể tải phòng chat");
 };
-export const apiStaffAssignRoom = (roomId, token) =>
-  request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", token }, "Không thể nhận phụ trách hội thoại");
-export const apiStaffReleaseRoom = (roomId, reason, token) =>
-  request(`/api/v1/staff/chat/rooms/${roomId}/release`, { method: "POST", body: reason ? { reason } : {}, token }, "Không thể trả hội thoại");
+export const apiStaffGetReceptionists = (token) =>
+  request("/api/v1/staff/chat/receptionists", { token }, "Không thể tải danh sách lễ tân");
+export const apiStaffAssignRoom = (roomId, staffId, token) =>
+  request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể gán lễ tân");
+export const apiStaffDisableRoom = (roomId, reason, token) =>
+  request(`/api/v1/staff/chat/rooms/${roomId}/disable`, { method: "POST", body: { reason }, token }, "Không thể vô hiệu đoạn chat");
+export const apiStaffEnableRoom = (roomId, token) =>
+  request(`/api/v1/staff/chat/rooms/${roomId}/enable`, { method: "POST", token }, "Không thể mở lại đoạn chat");
 export const apiStaffGetTranscript = (roomId, token) =>
   request(`/api/v1/staff/chat/rooms/${roomId}/transcript?limit=50`, { token }, "Không thể tải hội thoại");
-export const apiStaffGetPiiEvents = (token, { type } = {}) =>
-  request(`/api/v1/staff/chat/pii-events${type ? `?type=${type}` : ""}`, { token }, "Không thể tải log kiểm duyệt");
+export const apiStaffGetPiiEvents = (token, { type, roomId } = {}) => {
+  const query = new URLSearchParams();
+  if (type) query.set("type", type);
+  if (roomId) query.set("roomId", String(roomId));
+  return request(`/api/v1/staff/chat/pii-events?${query}`, { token }, "Không thể tải log kiểm duyệt");
+};
 export const apiStaffReviewPiiEvent = (id, note, token) =>
   request(`/api/v1/staff/chat/pii-events/${id}/review`, { method: "POST", body: { note }, token }, "Không thể ghi nhận xem xét");
 export const apiStaffGetTrialClasses = (token) =>
@@ -203,6 +219,11 @@ function parseSseBlock(block) {
 }
 
 // ---------------------------------------------------------------- nhãn hiển thị
+
+/** Mã lỗi backend khi đoạn chat đã bị trung tâm vô hiệu. */
+export const CHAT_ROOM_DISABLED = 1715;
+/** Phòng không tồn tại hoặc người xem không còn quyền truy cập (ví dụ lễ tân vừa bị chuyển đoạn chat đi). */
+export const CHAT_ROOM_NOT_FOUND = 1704;
 
 export const purposeLabel = (value) => value || "Chưa nhập";
 

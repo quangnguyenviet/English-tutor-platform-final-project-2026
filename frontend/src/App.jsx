@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-r
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import { FORCE_PASSWORD_PATHS } from "./lib/authRoutes";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import PresenceHeartbeat from "./components/messaging/PresenceHeartbeat";
 import { LessonSessionProvider } from "./context/LessonSessionContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import LandingPage from "./pages/LandingPage";
@@ -125,6 +126,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <PresenceHeartbeat />
         <LessonSessionProvider>
         <Routes>
           {/* Landing Page & Guest Portal Routes (Không cần đăng nhập) */}

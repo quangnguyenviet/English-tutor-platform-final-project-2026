@@ -13,16 +13,19 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.FeePolicyRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReasonRequest;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReceptionistOption;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReviewRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomPage;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.Transcript;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.TrialClassItem;
 import com.mycompany.englishtutor.module.messaging.service.FeePolicyService;
 import com.mycompany.englishtutor.module.messaging.service.FeePolicyService.FeePolicy;
+import com.mycompany.englishtutor.module.messaging.service.StaffAssignmentService;
 import com.mycompany.englishtutor.module.messaging.service.StaffMessagingService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 
@@ -46,6 +49,7 @@ public class StaffMessagingController {
     private final StaffMessagingService service;
     private final StaffClassRequestService classRequestService;
     private final FeePolicyService feePolicyService;
+    private final StaffAssignmentService assignment;
 
     @GetMapping("/postings")
     @Operation(summary = "Tin đăng của phụ huynh (mặc định NEW/OPEN)", security = @SecurityRequirement(name = BEARER))
@@ -68,28 +72,44 @@ public class StaffMessagingController {
     }
 
     @GetMapping("/rooms")
-    @Operation(summary = "Danh sách phòng chat (lọc loại phòng, có đề xuất chờ)", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Danh sách phòng chat (lọc loại phòng, có đề xuất chờ, bị gắn cờ); xếp theo số lần vi phạm", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<StaffRoomPage> rooms(
             @RequestParam(required = false) String roomType,
             @RequestParam(required = false) Boolean hasPending,
+            @RequestParam(required = false) Boolean flagged,
             @RequestParam(required = false, defaultValue = "") String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.<StaffRoomPage>builder().result(service.listRooms(roomType, hasPending, search, page, size)).build();
+        return ApiResponse.<StaffRoomPage>builder().result(service.listRooms(roomType, hasPending, flagged, search, page, size)).build();
+    }
+
+    @PostMapping("/rooms/{roomId}/disable")
+    @Operation(summary = "Vô hiệu đoạn chat (lễ tân phụ trách hoặc Admin), bắt buộc lý do", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> disable(@PathVariable Long roomId, @Valid @RequestBody ReasonRequest request, HttpServletRequest http) {
+        service.disableRoom(roomId, request.reason(), http);
+        return ApiResponse.<Void>builder().message("Đã vô hiệu đoạn chat").build();
+    }
+
+    @PostMapping("/rooms/{roomId}/enable")
+    @Operation(summary = "Mở lại đoạn chat; phòng do Admin vô hiệu chỉ Admin mở được", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> enable(@PathVariable Long roomId, HttpServletRequest http) {
+        service.enableRoom(roomId, http);
+        return ApiResponse.<Void>builder().message("Đã mở lại đoạn chat").build();
+    }
+
+    @GetMapping("/receptionists")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Lễ tân đang hoạt động, xếp từ người giữ ít đoạn chat nhất đến nhiều nhất", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<List<ReceptionistOption>> receptionists() {
+        return ApiResponse.<List<ReceptionistOption>>builder().result(assignment.receptionistOptions()).build();
     }
 
     @PostMapping("/rooms/{roomId}/assign")
-    @Operation(summary = "Nhận hoặc chuyển hội thoại cho chính mình", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<Void> assign(@PathVariable Long roomId, HttpServletRequest http) {
-        service.assignRoom(roomId, http);
-        return ApiResponse.<Void>builder().message("Đã nhận phụ trách hội thoại").build();
-    }
-
-    @PostMapping("/rooms/{roomId}/release")
-    @Operation(summary = "Trả hội thoại về trạng thái chưa phân công", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<Void> release(@PathVariable Long roomId, @RequestBody(required = false) ReasonRequest request, HttpServletRequest http) {
-        service.releaseRoom(roomId, request == null ? null : request.reason(), http);
-        return ApiResponse.<Void>builder().message("Đã trả hội thoại").build();
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin gán hoặc chuyển đoạn chat cho một lễ tân", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> assign(@PathVariable Long roomId, @Valid @RequestBody AssignRoomRequest request, HttpServletRequest http) {
+        service.assignRoom(roomId, request.staffId(), http);
+        return ApiResponse.<Void>builder().message("Đã gán lễ tân cho đoạn chat").build();
     }
 
     @GetMapping("/rooms/{roomId}/transcript")

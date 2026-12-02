@@ -2,6 +2,8 @@ package com.mycompany.englishtutor.module.messaging.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -124,8 +126,13 @@ public class ChatOutboxService {
 
     private List<Long> participantsOf(Long roomId) {
         return jdbcTemplate.query(
-                "SELECT p.user_id AS parent_user, r.tutor_id FROM chat_rooms r JOIN parents p ON p.id = r.parent_id WHERE r.id = ?",
-                (rs, i) -> List.of(rs.getLong("parent_user"), rs.getLong("tutor_id")), roomId)
+                """
+                SELECT p.user_id AS parent_user, r.tutor_id, r.assigned_staff_id
+                FROM chat_rooms r JOIN parents p ON p.id = r.parent_id WHERE r.id = ?
+                """,
+                (rs, i) -> Stream.of(rs.getLong("parent_user"), rs.getLong("tutor_id"), (Long) rs.getObject("assigned_staff_id"))
+                        .filter(Objects::nonNull)
+                        .toList(), roomId)
                 .stream().findFirst().orElse(List.of());
     }
 }

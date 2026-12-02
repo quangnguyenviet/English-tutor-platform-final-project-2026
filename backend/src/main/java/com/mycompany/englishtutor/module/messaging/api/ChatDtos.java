@@ -27,7 +27,8 @@ public final class ChatDtos {
             int unread,
             String lastMessageAt,
             int pendingProposals,
-            Long assignedStaffId) {}
+            Long assignedStaffId,
+            boolean disabled) {}
 
     public record ChildItem(Long studentId, String fullName, String grade) {}
 
@@ -45,6 +46,9 @@ public final class ChatDtos {
     public record TutorInfo(String university, Integer experienceYears, String bio) {}
 
     public record RoomDetail(RoomSummary room, ParentInfo parent, TutorInfo tutor) {}
+
+    /** Thành viên hiển thị ở đầu phòng chat; role: PARENT | TUTOR | STAFF. */
+    public record Participant(Long userId, String fullName, String avatarUrl, String role, boolean online) {}
 
     public record StudentInfo(Long studentId, String name, String grade, String school, String learningGoal, boolean isNew) {}
 
@@ -87,7 +91,7 @@ public final class ChatDtos {
             String learningAddress,
             String parentPhone) {}
 
-    /** type: TEXT | SYSTEM | PROPOSAL. */
+    /** type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư. */
     public record MessageItem(
             String id,
             String type,
@@ -97,14 +101,16 @@ public final class ChatDtos {
             String senderName,
             boolean mine,
             String createdAt,
-            ProposalItem proposal) {}
+            ProposalItem proposal,
+            int audience) {}
 
     public record MessagePage(List<MessageItem> items, String nextCursor) {}
 
     public record SendMessageRequest(
             @NotBlank(message = "Nội dung tin nhắn không được để trống")
                     @Size(max = 2000, message = "Tin nhắn tối đa 2.000 ký tự")
-                    String text) {}
+                    String text,
+            Integer audience) {}
 
     public record PiiViolationItem(String type, int start, int end) {}
 

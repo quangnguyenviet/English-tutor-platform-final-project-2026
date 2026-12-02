@@ -20,6 +20,7 @@ import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessageItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.OpenApplicationRoomRequest;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.OpenDirectRoomRequest;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Participant;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PreCheckResponse;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
@@ -93,6 +94,13 @@ public class ChatController {
         return ApiResponse.<RoomDetail>builder().result(roomService.getDetail(roomId)).build();
     }
 
+    @GetMapping("/rooms/{roomId}/participants")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Thành viên phòng (phụ huynh, gia sư, lễ tân phụ trách) kèm trạng thái online", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<List<Participant>> participants(@PathVariable Long roomId) {
+        return ApiResponse.<List<Participant>>builder().result(roomService.participants(roomId)).build();
+    }
+
     @GetMapping("/rooms/{roomId}/messages")
     @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
     @Operation(summary = "Lịch sử tin nhắn theo cursor (before = mốc thời gian của tin cũ nhất đã có)", security = @SecurityRequirement(name = BEARER))
@@ -105,7 +113,7 @@ public class ChatController {
     @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
     @Operation(summary = "Gửi tin nhắn văn bản (kiểm duyệt PII, tối đa 2.000 ký tự, 10 tin/phút)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<MessageItem> send(@PathVariable Long roomId, @Valid @RequestBody SendMessageRequest request) {
-        return ApiResponse.<MessageItem>builder().result(messageService.send(roomId, request.text())).build();
+        return ApiResponse.<MessageItem>builder().result(messageService.send(roomId, request.text(), request.audience())).build();
     }
 
     @PostMapping("/rooms/{roomId}/messages/check")
@@ -175,7 +183,7 @@ public class ChatController {
 
     /** Kênh realtime một chiều. Client dùng fetch có header Authorization (EventSource không gửi được header). */
     @GetMapping("/stream")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
     @Operation(summary = "SSE nhận tin nhắn/đề xuất mới", security = @SecurityRequirement(name = BEARER))
     public SseEmitter stream() {
         return hub.subscribe(actor.currentUserId());
