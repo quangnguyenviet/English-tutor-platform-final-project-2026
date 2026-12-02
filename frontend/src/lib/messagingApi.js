@@ -68,9 +68,11 @@ export const apiOpenDirectRoom = (tutorId, token) =>
 export const apiOpenApplicationRoom = (applicationId, token) =>
   request("/api/v1/chat/rooms/application", { method: "POST", body: { applicationId }, token }, "Không thể mở phòng chat");
 export const apiGetRoom = (roomId, token) => request(`/api/v1/chat/rooms/${roomId}`, { token }, "Không thể tải phòng chat");
-export const apiGetMessages = (roomId, { before, limit = 30, token }) => {
+/** `around` (chỉ nhân viên): id tin cần xem, trả trang tin kết thúc ngay sau tin đó. */
+export const apiGetMessages = (roomId, { before, limit = 30, around, token }) => {
   const query = new URLSearchParams({ limit: String(limit) });
   if (before) query.set("before", before);
+  if (around) query.set("around", around);
   return request(`/api/v1/chat/rooms/${roomId}/messages?${query}`, { token }, "Không thể tải tin nhắn");
 };
 export const apiSendMessage = (roomId, text, token, audience = AUDIENCE.ALL) =>

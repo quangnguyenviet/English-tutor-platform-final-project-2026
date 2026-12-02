@@ -91,7 +91,10 @@ public final class ChatDtos {
             String learningAddress,
             String parentPhone) {}
 
-    /** type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư. */
+    /**
+     * type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
+     * blocked: tin chứa thông tin liên hệ, đã bị ẩn với bên kia (người gửi chỉ thấy chữ thay thế).
+     */
     public record MessageItem(
             String id,
             String type,
@@ -102,7 +105,8 @@ public final class ChatDtos {
             boolean mine,
             String createdAt,
             ProposalItem proposal,
-            int audience) {}
+            int audience,
+            boolean blocked) {}
 
     public record MessagePage(List<MessageItem> items, String nextCursor) {}
 

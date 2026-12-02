@@ -48,6 +48,7 @@ public final class StaffDtos {
             String senderName,
             String detail,
             String blockedText,
+            String rcMessageId,
             String reviewedByName,
             String reviewedAt,
             String reviewNote,

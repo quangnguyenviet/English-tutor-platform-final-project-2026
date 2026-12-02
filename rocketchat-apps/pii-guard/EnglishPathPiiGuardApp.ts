@@ -55,6 +55,11 @@ export class EnglishPathPiiGuardApp extends App implements IPreMessageSentPreven
     http: IHttp,
     _persistence: IPersistence,
   ): Promise<boolean> {
+    // Backend là nơi duy nhất ghi tin vào phòng; tin mang cờ `blocked` đã được backend kiểm duyệt và ẩn với bên kia.
+    if ((message.customFields as Record<string, unknown> | undefined)?.blocked === true) {
+      return false;
+    }
+
     const detection = detectPii(message.text);
 
     if (detection.blocked) {

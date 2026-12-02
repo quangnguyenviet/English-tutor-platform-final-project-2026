@@ -37,6 +37,10 @@ public final class MessageAudience {
             return true;
         }
         Integer audience = message.audience();
+        if (message.blocked() && (audience == null || audience == ALL)) {
+            // Tin bị chặn luôn là tin riêng của người gửi; thiếu audience thì ẩn thay vì hiểu nhầm là cả phòng.
+            return false;
+        }
         if (audience == null) {
             // Tin của nhân viên mà thiếu đánh dấu thì ẩn; tin thường của hai bên là tin cả phòng.
             return !fromStaff(room, message);
