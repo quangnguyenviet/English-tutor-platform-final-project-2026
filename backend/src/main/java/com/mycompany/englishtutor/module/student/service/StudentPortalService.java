@@ -348,6 +348,11 @@ public class StudentPortalService {
         int total = repository.countQuestions(quizId);
         int answered = repository.countAnswers(quizId, studentId);
 
+        if ("ASSIGNED".equals(quiz.status())) {
+            repository.markQuizInProgress(quizId);
+            quiz = repository.findQuizAccess(quizId).orElse(quiz);
+        }
+
         if ("COMPLETED".equals(quiz.status())) {
             return new AttemptStateResponse(quizId, quiz.title(), total, answered, true, null);
         }

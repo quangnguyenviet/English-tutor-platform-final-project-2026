@@ -1054,15 +1054,22 @@ public class StudentPortalRepository {
                 autoReviewWrong);
     }
 
+    public void markQuizInProgress(Long quizId) {
+        jdbc.update(
+                "UPDATE quizzes SET status = 'IN_PROGRESS', started_at = COALESCE(started_at, NOW()), updated_at = NOW() "
+                        + "WHERE id = ? AND status = 'ASSIGNED'",
+                quizId);
+    }
+
     public void markQuizCompleted(Long quizId) {
         jdbc.update(
-                "UPDATE quizzes SET status = 'COMPLETED', updated_at = NOW() WHERE id = ? AND status = 'ASSIGNED'",
+                "UPDATE quizzes SET status = 'COMPLETED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
                 quizId);
     }
 
     public void markQuizExpired(Long quizId) {
         jdbc.update(
-                "UPDATE quizzes SET status = 'EXPIRED', updated_at = NOW() WHERE id = ? AND status = 'ASSIGNED'",
+                "UPDATE quizzes SET status = 'EXPIRED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
                 quizId);
     }
 

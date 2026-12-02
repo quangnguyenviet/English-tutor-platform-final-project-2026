@@ -13,6 +13,9 @@ import { apiGetClassLessons } from "../../../lib/classroomApi";
 import {
   QUIZ_STATUS_META,
   apiGetLessonQuizzes,
+  apiChangeQuizDeadline,
+  apiRevokeQuiz,
+  formatDeadlineInput,
   formatDeadlineLabel,
 } from "../../../lib/quizApi";
 import Badge from "../../../components/ui/Badge";
@@ -27,7 +30,7 @@ const TABS = [
 ];
 
 function inTab(quiz, tab) {
-  if (tab === "assigned") return quiz.status === "ASSIGNED" || quiz.status === "EXPIRED";
+  if (tab === "assigned") return quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS" || quiz.status === "EXPIRED";
   if (tab === "draft") return quiz.status === "DRAFT";
   return quiz.status === "COMPLETED";
 }
@@ -39,6 +42,7 @@ export default function ManageAssignments({ token, classId, basePath }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [partialError, setPartialError] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!token || !classId) return;
@@ -81,6 +85,33 @@ export default function ManageAssignments({ token, classId, basePath }) {
 
   const visible = useMemo(() => quizzes.filter((quiz) => inTab(quiz, tab)), [quizzes, tab]);
   const countFor = (tabId) => quizzes.filter((quiz) => inTab(quiz, tabId)).length;
+
+  async function handleDeadline(quiz) {
+    const value = window.prompt("Nhập thời hạn mới (YYYY-MM-DDTHH:mm):", formatDeadlineInput(quiz.deadline));
+    if (!value) return;
+    setActionBusy(true);
+    try {
+      const updated = await apiChangeQuizDeadline(token, quiz.quizId, new Date(value).toISOString());
+      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated } : item));
+    } catch (err) {
+      setPartialError(err.message || "Không thể đổi thời hạn quiz.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleRevoke(quiz) {
+    if (!window.confirm("Thu hồi quiz sẽ xoá tiến độ làm bài của học sinh. Bạn có chắc chắn không?")) return;
+    setActionBusy(true);
+    try {
+      const updated = await apiRevokeQuiz(token, quiz.quizId);
+      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated, status: "DRAFT", deadline: null } : item));
+    } catch (err) {
+      setPartialError(err.message || "Không thể thu hồi quiz.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -164,7 +195,15 @@ export default function ManageAssignments({ token, classId, basePath }) {
                       <span>{quiz.deadline ? `Hạn ${formatDeadlineLabel(quiz.deadline)}` : "Chưa đặt hạn"}</span>
                     </div>
                   </div>
-                  <Button as={Link} to={href} variant="outline" size="sm">{quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Xem chi tiết"}</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button as={Link} to={href} variant="outline" size="sm">{quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Xem chi tiết"}</Button>
+                    {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={() => handleDeadline(quiz)} disabled={actionBusy}>Đổi hạn</Button>
+                        <Button variant="danger" size="sm" onClick={() => handleRevoke(quiz)} disabled={actionBusy}>Thu hồi</Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}

@@ -109,6 +109,22 @@ public class QuizController {
                         .build());
     }
 
+    @PutMapping("/quizzes/{id}/deadline")
+    @Operation(summary = "Đổi thời hạn quiz đã giao", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<QuizDetailResponse>> changeDeadline(
+            @PathVariable Long id, @Valid @RequestBody AssignQuizRequest request, HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(ApiResponse.<QuizDetailResponse>builder()
+                .result(quizService.changeDeadline(id, request, httpRequest)).build());
+    }
+
+    @PostMapping("/quizzes/{id}/revoke")
+    @Operation(summary = "Thu hồi quiz và đưa về bản nháp", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<QuizDetailResponse>> revokeQuiz(
+            @PathVariable Long id, HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(ApiResponse.<QuizDetailResponse>builder()
+                .result(quizService.revokeQuiz(id, httpRequest)).build());
+    }
+
     @PostMapping("/quizzes/{id}/assign")
     @Operation(
             summary = "Giao bài (DRAFT → ASSIGNED) kèm thời hạn, thông báo học sinh",

@@ -240,6 +240,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   }, [token, classId]);
 
   const isDraft = !existing || existing.status === "DRAFT";
+  const canEditQuestions = isDraft || ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(existing?.status);
 
   /**
    * AI trả về câu hỏi → GỘP THẲNG vào form (không có bước xem trước).
@@ -251,7 +252,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   function handleAiDrafts(drafts) {
     if (!Array.isArray(drafts) || drafts.length === 0) return;
     if (!isDraft) {
-      toast.warning("Quiz này đã giao — không thể thêm câu từ AI.");
+      toast.warning("Quiz đã giao chỉ được sửa nội dung câu hiện có, không thể thêm câu từ AI.");
       return;
     }
 
@@ -813,7 +814,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
               )}
               {!isDraft && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — chỉ xem được, không sửa/giao lại.
+                  Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — có thể sửa nội dung các câu hiện có, không thêm/xóa câu và không giao lại.
                 </p>
               )}
             </div>
@@ -834,7 +835,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     if (formError === TITLE_REQUIRED && e.target.value.trim()) setFormError("");
                   }}
                   placeholder="VD: Quiz ôn tập Past Simple"
-                  disabled={!isDraft}
+                  disabled={!canEditQuestions}
                   aria-invalid={formError === TITLE_REQUIRED}
                   aria-describedby={formError === TITLE_REQUIRED ? "quiz-title-error" : undefined}
                   className={clsx(inputClass, formError === TITLE_REQUIRED && "border-rose-500!")}
@@ -856,7 +857,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   <button
                     type="button"
                     onClick={() => setShowImport(true)}
-                    disabled={!isDraft}
+                    disabled={!canEditQuestions}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
                   >
                     <FileJson size={14} /> Nhập từ JSON
@@ -864,7 +865,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   <button
                     type="button"
                     onClick={addQuestion}
-                    disabled={!isDraft}
+                    disabled={!canEditQuestions}
                     className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
                   >
                     <Plus size={14} /> Thêm câu
@@ -903,7 +904,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     <button
                       type="button"
                       onClick={() => removeQuestion(i)}
-                      disabled={!isDraft}
+                      disabled={!canEditQuestions}
                       title="Xóa câu"
                       className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950 dark:hover:text-rose-400"
                     >
@@ -915,7 +916,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     rows={2}
                     value={q.questionText}
                     onChange={(e) => updateQuestion(i, { questionText: e.target.value })}
-                    disabled={!isDraft}
+                    disabled={!canEditQuestions}
                     placeholder="Nhập nội dung câu hỏi..."
                     aria-label={`Nội dung câu hỏi ${i + 1}`}
                     className={inputClass}
@@ -930,14 +931,14 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                           name={`answer-${i}`}
                           checked={q.correctAnswer === letter}
                           onChange={() => updateQuestion(i, { correctAnswer: letter })}
-                          disabled={!isDraft}
+                          disabled={!canEditQuestions}
                           className="shrink-0 accent-blue-600 dark:accent-cyan-400"
                           aria-label={`Đáp án đúng là ${letter}`}
                         />
                         <input
                           value={q.options[optIdx]}
                           onChange={(e) => updateOption(i, optIdx, e.target.value)}
-                          disabled={!isDraft}
+                          disabled={!canEditQuestions}
                           placeholder={`Lựa chọn ${letter}`}
                           aria-label={`Lựa chọn ${letter} — câu ${i + 1}`}
                           className={inputClass}
@@ -966,7 +967,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                         id={`q-${i}-explanation`}
                         value={q.explanation}
                         onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
-                        disabled={!isDraft}
+                        disabled={!canEditQuestions}
                         placeholder="Lý do đáp án đúng..."
                         className={inputClass}
                       />
@@ -982,7 +983,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                         id={`q-${i}-cefr`}
                         value={q.cefrLevel}
                         onChange={(e) => updateQuestion(i, { cefrLevel: e.target.value })}
-                        disabled={!isDraft}
+                        disabled={!canEditQuestions}
                         className={inputClass}
                       >
                         <option value="">Không xác định</option>
@@ -1005,7 +1006,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                       id={`q-${i}-skill`}
                       value={q.skillCode}
                       onChange={(e) => updateQuestion(i, { skillCode: e.target.value })}
-                      disabled={!isDraft}
+                      disabled={!canEditQuestions}
                       className={inputClass}
                     >
                       <option value="">Không gắn kỹ năng</option>

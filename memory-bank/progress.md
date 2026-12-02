@@ -24,3 +24,12 @@
 - Không commit trực tiếp `main`.
 - Commit dạng `<type>: <mô tả>`.
 - Sau khi hoàn tất plan phải dừng để người dùng tự kiểm thử và duyệt; không tự commit trước khi được xác nhận.
+
+## Trạng thái triển khai quiz lifecycle — 02/12/2026
+- Đã bắt đầu triển khai plan `my_plans/quiz-lifecycle-rescore.md`.
+- Backend đã có migration V5 cho `started_at` và `IN_PROGRESS`, endpoint đổi deadline/revoke, sửa quiz đã giao giữ nguyên số câu và rescore `is_correct`.
+- Frontend đã có metadata/API/UI cho `IN_PROGRESS`, đổi deadline, thu hồi và sửa câu hiện hữu.
+- Dependency `docx-preview` đã được cài lại; frontend build pass.
+- Backend compile/test-compile pass.
+- Test quiz hiện còn 1 failure do test cũ chưa cập nhật theo contract cho phép sửa quiz đã giao; các test mới cho lifecycle/rescore chưa hoàn tất.
+- Chưa hoàn tất Definition of Done, chưa commit, chờ tiếp tục ở session sau.

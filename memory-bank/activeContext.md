@@ -19,3 +19,109 @@ Mỗi lần cập nhật nên ghi:
 3. Quyết định kỹ thuật và lý do.
 4. Test đã chạy và kết quả.
 5. Việc còn lại hoặc rủi ro.
+
+## Phiên kiểm tra nghiệp vụ quiz gia sư
+
+### Phạm vi đã kiểm tra
+Đã đối chiếu luồng gia sư soạn và giao quiz ở frontend, backend, migration và test. Chưa triển khai thay đổi code.
+
+### Luồng hiện tại
+- Quiz gắn với `lessons`, không gắn trực tiếp với buổi học.
+- Gia sư chọn hoặc tạo bài giảng rồi mở màn hình soạn quiz.
+- Có thể soạn thủ công câu hỏi trắc nghiệm A–D.
+- Có thể nhập câu hỏi từ JSON ở frontend.
+- Có thể dùng trợ lý AI để tạo/sửa câu hỏi; AI chỉ trả đề xuất, không tự lưu hoặc giao.
+- Quiz được lưu ở trạng thái `DRAFT`.
+- Chỉ gia sư sở hữu lớp/bài giảng mới được tạo, xem, sửa và giao quiz.
+- Chỉ quiz `DRAFT` mới được sửa hoặc giao.
+- Khi giao, gia sư chọn deadline; quiz chuyển `DRAFT` → `ASSIGNED`.
+- Hệ thống tạo notification cho học sinh và audit log.
+- Học sinh làm quiz; kết quả cập nhật đáp án, Elo và thẻ ôn tập.
+- Quiz chuyển `ASSIGNED` → `COMPLETED` khi học sinh trả lời đủ.
+- Quiz được đánh dấu `EXPIRED` khi học sinh truy cập sau deadline.
+
+### Bảng và API chính
+- Bảng: `lessons`, `quizzes`, `quiz_questions`, `skills`, `notifications`, `audit_logs`, `quiz_answers`.
+- Tạo: `POST /api/v1/lessons/{lessonId}/quizzes`.
+- Sửa: `PUT /api/v1/quizzes/{id}`.
+- Giao: `POST /api/v1/quizzes/{id}/assign`.
+- AI: `POST /api/v1/lessons/{lessonId}/quizzes/ai-chat`.
+- Danh sách: `GET /api/v1/lessons/{lessonId}/quizzes`.
+- Chi tiết: `GET /api/v1/quizzes/{id}`.
+
+### Giới hạn và phát hiện cần brainstorm
+- `source` chỉ có `IMPORTED` và `AI_DIRECT`; soạn tay hiện cũng mặc định lưu là `IMPORTED`.
+- Notification đang liên kết với `CLASS`, chưa liên kết trực tiếp với `QUIZ`.
+- Chưa có thu hồi, giao lại hoặc đổi deadline sau khi giao.
+- Chưa có trạng thái riêng cho quiz đang làm (`IN_PROGRESS`).
+- Quiz đã giao không được sửa; cập nhật bản nháp là xóa và insert lại toàn bộ câu hỏi.
+- Mô hình lớp hiện là một gia sư và một học sinh; chưa có cơ chế giao cho nhiều học sinh.
+- Comment trong `QuizController` còn ghi chưa có import JSON, nhưng frontend thực tế đã hỗ trợ import JSON.
+
+### Quyết định đã chốt
+- Không cần phân biệt nguồn gốc quiz (soạn tay, JSON import, AI): bỏ hoặc không dùng thêm enum cho `source`, `IMPORTED` và `AI_DIRECT` chỉ là metadata không ảnh hưởng nghiệp vụ.
+- Notification không cần mở trực tiếp quiz; giữ luồng notification hiện tại, không bổ sung liên kết điều hướng riêng tới quiz.
+- Không cần hỗ trợ giao quiz cho nhiều học sinh. Quiz được tạo trong một `lesson`, mỗi `lesson` thuộc một `class`, và mỗi `class` hiện chỉ có một học sinh nên quiz chỉ giao cho học sinh duy nhất của lớp đó.
+- Có hỗ trợ đổi deadline cho quiz đã giao.
+- Có hỗ trợ thu hồi quiz ở mọi trạng thái sau khi giao, kể cả `COMPLETED`: xoá toàn bộ lịch sử/tiến độ làm bài của học sinh và chuyển quiz về `DRAFT`. Điểm Elo chỉ là yếu tố tạo hứng thú, không cần bảo toàn khi thu hồi; audit log vẫn phải được giữ lại.
+- Không cần thao tác giao lại riêng: sau khi thu hồi, quiz ở `DRAFT` và gia sư có thể chỉnh sửa rồi giao lại.
+- Quiz đã giao vẫn được sửa nội dung các câu hỏi hiện có, kể cả khi học sinh đang làm hoặc đã hoàn thành; không được thêm câu hỏi mới hoặc xóa câu hỏi. Sau khi sửa, hệ thống phải chấm điểm lại các bài làm bị ảnh hưởng dựa trên đáp án đã lưu, cập nhật điểm/từng câu/kỹ năng liên quan và ghi audit log. Không cần cập nhật Elo, danh sách ôn tập hoặc gửi thông báo cho học sinh/gia sư sau rescore. Không cần versioning riêng, nhưng bắt buộc có cơ chế rescore nhất quán.
+- Có theo dõi trạng thái `IN_PROGRESS` và thời điểm bắt đầu làm bài; không theo dõi số lần làm vì mỗi quiz chỉ có một lượt làm.
+- Có bổ sung integration/E2E test cho toàn bộ luồng quiz.
+
+### Câu hỏi mở
+1. ~~Có cần phân biệt quiz soạn tay, JSON import và AI không?~~
+2. ~~Có cần thu hồi, giao lại hoặc đổi deadline không?~~
+3. ~~Notification có cần mở trực tiếp quiz không?~~
+4. ~~Có cần hỗ trợ giao quiz cho nhiều học sinh không?~~
+5. ~~Có cần theo dõi `IN_PROGRESS`, thời điểm bắt đầu và số lần làm không?~~
+6. ~~Có cần cho phép sửa quiz sau khi giao bằng versioning/rescore không?~~
+7. ~~Có cần bổ sung integration/E2E test cho toàn bộ luồng không?~~
+
+### Kiểm thử đã xác minh
+- Backend có unit test cho tạo, đọc, sửa, giao quiz và quyền ownership.
+- Có test deadline quá khứ và ngăn giao lại quiz đã giao.
+- Có test AI ownership, dữ liệu pending chưa lưu và ngữ cảnh học sinh ẩn danh.
+- Frontend có test cho merge câu AI và import JSON.
+
+### Phiên triển khai quiz lifecycle — 02/12/2026
+
+### Plan và phạm vi
+- Plan triển khai được lưu tại `my_plans/quiz-lifecycle-rescore.md`.
+- Đã bắt đầu triển khai các quyết định đã chốt: `IN_PROGRESS`, `started_at`, đổi deadline, thu hồi quiz, sửa quiz đã giao với rescore và cập nhật UI.
+- Chưa commit; theo quy định dự án phải dừng để người dùng tự kiểm thử và duyệt trước khi commit.
+
+### File/backend đã thay đổi
+- Thêm migration `backend/src/main/resources/db/migration/V5__quiz_lifecycle.sql`: thêm `quizzes.started_at`, trạng thái `IN_PROGRESS`, index status/deadline.
+- `QuizRepository`: đọc `started_at`; thêm update deadline, revoke, xoá `quiz_answers`, đánh dấu `IN_PROGRESS`, cập nhật câu hiện hữu và cập nhật `is_correct` khi rescore.
+- `QuizService`: thêm đổi deadline và thu hồi; mở rộng cập nhật quiz `ASSIGNED`/`IN_PROGRESS`/`COMPLETED` nhưng bắt buộc giữ nguyên số lượng câu; ghi audit log.
+- `StudentPortalRepository` và `StudentPortalService`: start chuyển `ASSIGNED → IN_PROGRESS`; completion/expiry hỗ trợ `IN_PROGRESS`.
+- `QuizController`: thêm `PUT /api/v1/quizzes/{id}/deadline` và `POST /api/v1/quizzes/{id}/revoke`.
+- `QuizDetailResponse`: thêm `startedAt`.
+
+### File/frontend đã thay đổi
+- `frontend/src/lib/quizApi.js`: thêm `IN_PROGRESS`, API đổi deadline và revoke.
+- `frontend/src/pages/tutor/manage/ManageAssignments.jsx`: hiển thị quiz đang làm, nút đổi hạn và thu hồi có xác nhận.
+- `frontend/src/pages/tutor/manage/QuizAuthoring.jsx`: cho sửa nội dung các câu hiện có sau khi giao; chặn thêm/xoá câu; cập nhật thông báo.
+- Đã chạy `npm install` để khôi phục dependency `docx-preview`; không ghi nhận thay đổi package manifest trong diff.
+
+### Kiểm thử và trạng thái hiện tại
+- Backend compile và test-compile: pass.
+- Frontend `npm run build`: pass; còn cảnh báo chunk lớn hơn 500 kB.
+- Frontend `npm run lint`: chạy được, còn nhiều warning tồn tại trong codebase; có warning mới cần dọn ở `ManageAssignments.jsx` đã xử lý biến không dùng.
+- Test quiz chuyên biệt: 47 test chạy, 1 failure ở `QuizServiceTest.updateQuiz_notDraft_shouldThrow1402`; test cũ cần cập nhật vì contract mới cho phép sửa quiz đã giao nếu giữ nguyên số câu. Chưa bổ sung đầy đủ test cho deadline/revoke/rescore.
+- Lệnh `mvn test` toàn bộ đã được chạy nhưng kết quả cuối cần kiểm tra lại sau khi cập nhật test; một lần chạy từ sai thư mục không có ý nghĩa.
+- Frontend test/UI end-to-end chưa chạy.
+
+### Việc còn lại
+1. Cập nhật `QuizServiceTest` theo constructor/contract mới; thêm test đổi deadline, revoke, sửa assigned, giữ số câu, rescore không đổi Elo/review/notification.
+2. Bổ sung test cho `StudentPortalService` về start `IN_PROGRESS`, start lặp và completion/expiry.
+3. Xem xét integration test migration/SQL; đặc biệt thu hồi hiện mới xoá `quiz_answers`, chưa có cơ chế truy nguyên an toàn để xoá `review_cards` snapshot.
+4. Xác minh frontend không còn lỗi lint mới và thêm test API/model nếu có test harness phù hợp.
+5. Chạy lại backend `mvn test` từ `backend/`, frontend `npm run lint` và `npm run build` từ `frontend/`.
+6. Người dùng tự kiểm thử end-to-end, sau đó mới cân nhắc commit.
+
+### Rủi ro cần nhớ
+- `review_cards` là snapshot, hiện không có `quiz_id`; không được xoá mù review card khi revoke.
+- Rescore hiện cập nhật `quiz_answers.is_correct`, không cập nhật Elo/review card/notification theo quyết định nghiệp vụ; cần test xác nhận.
+- Các thay đổi trước đó của người dùng trong `CLAUDE.md`, `memory-bank/activeContext.md`, `my_plans/workflow.md` và file tài liệu khác không được tự ý hoàn nguyên.

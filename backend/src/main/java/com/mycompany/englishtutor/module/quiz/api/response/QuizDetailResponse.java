@@ -31,6 +31,9 @@ public class QuizDetailResponse {
     @Schema(description = "Thời hạn (null khi chưa giao)", example = "2026-11-02T23:59:00+07:00")
     OffsetDateTime deadline;
 
+    @Schema(description = "Thời điểm học sinh bắt đầu làm quiz")
+    OffsetDateTime startedAt;
+
     @Schema(description = "Bài giảng quiz gắn với (V16: quiz gắn lesson, không gắn buổi)")
     Long lessonId;
 

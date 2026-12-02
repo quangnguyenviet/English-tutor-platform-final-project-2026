@@ -158,15 +158,30 @@ public class QuizService {
                         .lockQuiz(quizId)
                         .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
         requireOwnedQuiz(quiz);
-        requireDraft(quiz);
-
         List<Long> skillIds = resolveSkillIds(request.getQuestions());
+
+        if (!STATUS_DRAFT.equals(quiz.status())) {
+            if (!List.of("ASSIGNED", "IN_PROGRESS", "COMPLETED").contains(quiz.status())
+                    || !Integer.valueOf(request.getQuestions().size()).equals(quiz.totalQuestions())) {
+                throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+            }
+            for (int i = 0; i < request.getQuestions().size(); i++) {
+                quizRepository.updateExistingQuizQuestion(quizId, i + 1, request.getQuestions().get(i), skillIds.get(i));
+            }
+            quizRepository.updateQuizTitle(quizId, request.getTitle().trim(), request.getQuestions().size());
+            quizRepository.updateAnsweredResults(quizId, quiz.studentId());
+            auditLogService.log(getCurrentUserId(), "UPDATE_ASSIGNED_QUIZ", "QUIZ", quizId,
+                    Map.of("lessonId", quiz.lessonId(), "totalQuestions", request.getQuestions().size()), httpRequest);
+            return findDetail(quizId);
+        }
+
+        List<Long> draftSkillIds = skillIds;
 
         quizRepository.deleteQuizQuestions(quizId);
         quizRepository.updateQuizTitle(quizId, request.getTitle().trim(), request.getQuestions().size());
 
         for (int i = 0; i < request.getQuestions().size(); i++) {
-            quizRepository.insertQuizQuestion(quizId, i + 1, request.getQuestions().get(i), skillIds.get(i));
+            quizRepository.insertQuizQuestion(quizId, i + 1, request.getQuestions().get(i), draftSkillIds.get(i));
         }
 
         auditLogService.log(
@@ -177,6 +192,40 @@ public class QuizService {
                 Map.of("lessonId", quiz.lessonId(), "totalQuestions", request.getQuestions().size()),
                 httpRequest);
 
+        return findDetail(quizId);
+    }
+
+    // ============================================================= LIFECYCLE
+
+    @Transactional
+    public QuizDetailResponse changeDeadline(
+            Long quizId, AssignQuizRequest request, HttpServletRequest httpRequest) {
+        QuizOwnershipRow quiz = quizRepository.lockQuiz(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        requireOwnedQuiz(quiz);
+        if (!"ASSIGNED".equals(quiz.status()) && !"IN_PROGRESS".equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+        }
+        requireFutureDeadline(request.getDeadline());
+        quizRepository.updateQuizDeadline(quizId, request.getDeadline());
+        auditLogService.log(getCurrentUserId(), "CHANGE_QUIZ_DEADLINE", "QUIZ", quizId,
+                Map.of("oldDeadline", String.valueOf(quiz.deadline()),
+                        "newDeadline", String.valueOf(request.getDeadline())), httpRequest);
+        return findDetail(quizId);
+    }
+
+    @Transactional
+    public QuizDetailResponse revokeQuiz(Long quizId, HttpServletRequest httpRequest) {
+        QuizOwnershipRow quiz = quizRepository.lockQuiz(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        requireOwnedQuiz(quiz);
+        if (STATUS_DRAFT.equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+        }
+        quizRepository.deleteQuizAnswers(quizId, quiz.studentId());
+        quizRepository.revokeQuiz(quizId);
+        auditLogService.log(getCurrentUserId(), "REVOKE_QUIZ", "QUIZ", quizId,
+                Map.of("previousStatus", quiz.status()), httpRequest);
         return findDetail(quizId);
     }
 
@@ -262,6 +311,7 @@ public class QuizService {
                 .title(quiz.title())
                 .status(quiz.status())
                 .deadline(quiz.deadline())
+                .startedAt(quiz.startedAt())
                 .lessonId(quiz.lessonId())
                 .questions(questions)
                 .build();

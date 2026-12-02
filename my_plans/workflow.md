@@ -6,7 +6,7 @@ Mỗi tính năng làm theo 3 giai đoạn, đặt trong 1 folder riêng tại `
 my_plans/<ten-tinh-nang>/
 ├── business_description.md   # Giai đoạn 1
 ├── design_plan.md            # Giai đoạn 2
-└── plan.md                   # Giai đoạn 3 (sau khi design_plan được duyệt)
+└── checklist.md              # Giai đoạn 3 (sau khi design_plan được duyệt)
 ```
 
 > **Quy tắc chung cho cả 3 file**: mỗi file được viết **từng bước**, mỗi lần chỉ ghi một lượng thay đổi vừa phải rồi dừng để người dùng phản hồi, không viết một lần cả file.
@@ -34,7 +34,7 @@ Kế hoạch thiết kế + triển khai chi tiết, viết sau khi `business_de
 - **DoD**: tiêu chí hoàn thành.
 - Cũng viết **từng bước**: thêm từng mục một, người dùng xem và phản hồi ở mỗi bước; **dừng chờ người dùng duyệt** khi design ổn.
 
-## Giai đoạn 3 — `plan.md` (chỉ tạo sau khi `design_plan.md` được người dùng duyệt)
+## Giai đoạn 3 — `checklist.md` (chỉ tạo sau khi `design_plan.md` được người dùng duyệt)
 
 Checklist triển khai thực tế, bám theo "Thứ tự triển khai" của `design_plan.md`:
 
