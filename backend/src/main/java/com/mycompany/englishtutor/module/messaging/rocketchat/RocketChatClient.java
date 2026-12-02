@@ -36,7 +36,13 @@ public class RocketChatClient {
     public record Auth(String userId, String authToken) {}
 
     /** Một tin nhắn đọc từ Rocket.Chat. */
-    public record RcMessage(String id, String roomId, String text, String username, String timestamp, boolean system) {}
+    /** {@code fromStaff}, {@code audience} lấy từ customFields; null với tin thường. */
+    public record RcMessage(
+            String id, String roomId, String text, String username, String timestamp, boolean system, Boolean fromStaff,
+            Integer audience) {}
+
+    /** Đăng ký phòng của một user: số tin chưa đọc và lần xem cuối ({@code lastSeen} null nếu chưa xem). */
+    public record Subscription(int unread, String lastSeen) {}
 
     private final MessagingProperties properties;
     private final ObjectMapper objectMapper;
@@ -106,6 +112,11 @@ public class RocketChatClient {
         return node.path("group").path("_id").asText();
     }
 
+    /** Thêm thành viên vào phòng private; Rocket.Chat từ chối (ví dụ đã là thành viên) thì bỏ qua. */
+    public void inviteToRoom(String roomId, String rocketUserId) {
+        callAdmin("POST", "/api/v1/groups.invite", Map.of("roomId", roomId, "userId", rocketUserId), true, true);
+    }
+
     /** Gửi tin dưới danh nghĩa tài khoản hệ thống (admin). */
     public String sendSystemMessage(String roomId, String text) {
         JsonNode node = callAdmin("POST", "/api/v1/chat.sendMessage",
@@ -121,8 +132,16 @@ public class RocketChatClient {
     // ------------------------------------------------------------ user
 
     public String sendMessage(Auth auth, String roomId, String text) {
-        JsonNode node = call("POST", "/api/v1/chat.sendMessage", auth,
-                Map.of("message", Map.of("rid", roomId, "msg", text)), false);
+        return sendMessage(auth, roomId, text, null);
+    }
+
+    /** Gửi kèm customFields; Rocket.Chat từ chối nếu chưa bật {@code Message_CustomFields_Enabled}. */
+    public String sendMessage(Auth auth, String roomId, String text, Map<String, Object> customFields) {
+        Map<String, Object> message = new HashMap<>(Map.of("rid", roomId, "msg", text));
+        if (customFields != null) {
+            message.put("customFields", customFields);
+        }
+        JsonNode node = call("POST", "/api/v1/chat.sendMessage", auth, Map.of("message", message), false);
         return node.path("message").path("_id").asText();
     }
 
@@ -133,14 +152,15 @@ public class RocketChatClient {
         return parseMessages(node);
     }
 
-    /** Số tin chưa đọc theo từng phòng của user. */
-    public Map<String, Integer> unreadByRoom(Auth auth) {
+    /** Số tin chưa đọc và lần xem cuối theo từng phòng của user. */
+    public Map<String, Subscription> subscriptions(Auth auth) {
         JsonNode node = call("GET", "/api/v1/subscriptions.get", auth, null, true);
-        Map<String, Integer> result = new HashMap<>();
+        Map<String, Subscription> result = new HashMap<>();
         for (JsonNode sub : node.path("update")) {
             // Rocket.Chat 8 có thể để unread = 0 trong khi alert = true (có tin chưa xem): coi là ít nhất 1 tin mới.
             int unread = sub.path("unread").asInt(0);
-            result.put(sub.path("rid").asText(), unread > 0 ? unread : sub.path("alert").asBoolean(false) ? 1 : 0);
+            int count = unread > 0 ? unread : sub.path("alert").asBoolean(false) ? 1 : 0;
+            result.put(sub.path("rid").asText(), new Subscription(count, sub.path("ls").asText(null)));
         }
         return result;
     }
@@ -193,7 +213,10 @@ public class RocketChatClient {
                     m.path("msg").asText(""),
                     m.path("u").path("username").asText(""),
                     m.path("ts").asText(""),
-                    m.hasNonNull("t")));
+                    m.hasNonNull("t"),
+                    m.path("customFields").hasNonNull("fromStaff") ? m.path("customFields").path("fromStaff").asBoolean() : null,
+                    // Giá trị không phải số nguyên được coi là -1 để bị ẩn thay vì hiểu nhầm thành "cả phòng".
+                    m.path("customFields").hasNonNull("audience") ? m.path("customFields").path("audience").asInt(-1) : null));
         }
         return messages;
     }

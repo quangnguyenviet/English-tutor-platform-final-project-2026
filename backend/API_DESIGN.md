@@ -523,7 +523,9 @@ nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages`
 | POST | `/api/v1/chat/rooms/direct` | PARENT, TUTOR | Tạo room trực tiếp (phụ huynh ↔ gia sư) |
 | POST | `/api/v1/chat/rooms/application` | PARENT | Tạo room từ lượt ứng tuyển (gắn `class_application_id`) |
 | GET | `/api/v1/chat/rooms/{roomId}` | PARENT, TUTOR | Chi tiết room |
-| GET/POST | `/api/v1/chat/rooms/{roomId}/messages` | PARENT, TUTOR | Đọc / gửi tin nhắn (đồng bộ qua Rocket.Chat) |
+| GET/POST | `/api/v1/chat/rooms/{roomId}/messages` | PARENT, TUTOR, RECEPTIONIST, ADMIN | Đọc / gửi tin nhắn (đồng bộ qua Rocket.Chat). Body gửi: `{ text, audience? }` với `audience` 0 cả phòng (mặc định), 1 riêng phụ huynh, 2 riêng gia sư; phụ huynh chỉ dùng 0/1, gia sư 0/2 (sai → 400 `CHAT_AUDIENCE_INVALID` 1714). Nhân viên chỉ gửi được khi là lễ tân phụ trách hoặc Admin (1713) |
+| GET | `/api/v1/chat/rooms/{roomId}/participants` | PARENT, TUTOR, RECEPTIONIST, ADMIN | Phụ huynh, gia sư, lễ tân phụ trách kèm `online` |
+| POST | `/api/v1/presence/ping` | đã đăng nhập | Báo online; gọi mỗi 30 giây, quá 70 giây không ping là offline (lưu trong bộ nhớ) |
 | POST | `/api/v1/chat/rooms/{roomId}/messages/check` | PARENT, TUTOR | Kiểm tra PII (chặn SĐT trước khi gửi) |
 | POST | `/api/v1/chat/rooms/{roomId}/read` | PARENT, TUTOR | Đánh dấu đã đọc |
 | GET | `/api/v1/chat/rooms/{roomId}/proposals` | PARENT, TUTOR | Đề xuất lớp học trong room |
@@ -531,7 +533,9 @@ nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages`
 | POST | `/api/v1/chat/proposals/{proposalId}/accept` | PARENT | Duyệt đề xuất → tạo `classes` `TRIAL` (mang `proposal_id`, có thể không `class_request_id`) |
 | POST | `/api/v1/chat/proposals/{proposalId}/reject` | PARENT | Từ chối đề xuất (kèm lý do) |
 | POST | `/api/v1/chat/proposals/{proposalId}/withdraw` | TUTOR | Rút đề xuất chưa được xử lý |
-| GET | `/api/v1/chat/stream` | PARENT, TUTOR | Kênh realtime (stream) |
+| GET | `/api/v1/chat/stream` | PARENT, TUTOR, RECEPTIONIST, ADMIN | Kênh realtime (SSE): `message`, `proposal`, `refresh`, `room_status`; `room_flagged` chỉ phát cho lễ tân phụ trách và Admin |
+
+**Gán lễ tân:** hệ thống tự gán khi tạo phòng (ưu tiên lễ tân online, ít phòng nhất), gán lại khi phòng có tin mới mà chưa có người phụ trách hoặc người phụ trách bị khóa; lễ tân không tự nhận hay trả phòng; Admin gán và chuyển bằng `POST /staff/chat/rooms/{roomId}/assign`. Phòng chưa có người phụ trách (phòng cũ) chỉ Admin thấy cho đến khi được gán (hoặc khi có tin mới thì hệ thống tự gán). **Tin riêng** lưu trong Rocket.Chat với `customFields { fromStaff, audience }` (cần bật `Message_CustomFields_Enabled`); backend lọc theo người xem. Ngoài người trong cuộc, tin riêng (kể cả nội dung tin riêng bị chặn ở `pii-events`) chỉ lễ tân phụ trách phòng và Admin xem được.
 
 **Lễ tân/Admin (module `staff/chat`):**
 
@@ -540,7 +544,11 @@ nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages`
 | GET | `/api/v1/staff/chat/postings` | RECEPTIONIST, ADMIN | Tin đăng chờ duyệt (`NEW`) |
 | POST | `/api/v1/staff/chat/postings/{id}/approve` | RECEPTIONIST, ADMIN | Duyệt tin: `NEW → OPEN` (hiện trang công khai) |
 | POST | `/api/v1/staff/chat/postings/{id}/reject` | RECEPTIONIST, ADMIN | Từ chối tin (kèm lý do) |
-| GET | `/api/v1/staff/chat/rooms`, `/rooms/{roomId}/transcript` | RECEPTIONIST, ADMIN | Theo dõi room / xem transcript (không can thiệp nội dung) |
+| GET | `/api/v1/staff/chat/rooms`, `/rooms/{roomId}/transcript` | RECEPTIONIST, ADMIN | Theo dõi room / xem transcript. **Lễ tân chỉ thấy đoạn chat được gán cho mình** (phòng khác trả 404 `CHAT_ROOM_NOT_FOUND`, danh sách và thống kê chỉ tính phòng của họ); Admin thấy tất cả. Query `flagged=true` lọc phòng có vi phạm; xếp theo `piiBlockedCount` (tổng tin bị chặn của phụ huynh và gia sư) giảm dần; trả thêm trạng thái vô hiệu |
+| GET | `/api/v1/staff/chat/receptionists` | ADMIN | Lễ tân đang hoạt động kèm `assignedRooms` (đoạn chat `ACTIVE` chưa bị vô hiệu) và `online`, xếp từ ít đến nhiều đoạn chat |
+| POST | `/api/v1/staff/chat/rooms/{roomId}/assign` | ADMIN | Body `{ staffId }`: gán hoặc chuyển đoạn chat cho một lễ tân đang hoạt động (khác → 400 `CHAT_ASSIGN_STAFF_INVALID` 1718); ghi `chat_room_assignments` (`assigned_by` = Admin) và audit log; người cũ mất quyền xem ngay |
+| POST | `/api/v1/staff/chat/rooms/{roomId}/disable` | lễ tân phụ trách, ADMIN | Body `{ reason }`. Chỉ khóa phòng này: hai bên nhận 409 `CHAT_ROOM_DISABLED` 1715, đề xuất `PENDING` → `EXPIRED` |
+| POST | `/api/v1/staff/chat/rooms/{roomId}/enable` | lễ tân phụ trách, ADMIN | Mở lại; phòng do Admin vô hiệu chỉ Admin mở (403 `CHAT_ENABLE_ADMIN_ONLY` 1717). Sai trạng thái → 409 1716 |
 | GET | `/api/v1/staff/chat/pii-events` | RECEPTIONIST, ADMIN | Sự kiện PII bị chặn (audit) |
 | POST | `/api/v1/staff/chat/pii-events/{eventId}/review` | RECEPTIONIST, ADMIN | Xử lý sự kiện PII |
 | GET | `/api/v1/staff/chat/trial-classes` | RECEPTIONIST, ADMIN | Lớp dạy thử sinh ra từ đề xuất |
@@ -614,6 +622,8 @@ vượt quota (kèm CTA nâng cấp); gói trả phí tự hạ về FREE khi h�
 | V29 | `proposal_messages.learning_address` (đề xuất offline `AT_HOME` chốt địa chỉ học theo địa chỉ mặc định của phụ huynh) |
 | V30 | **Gói lưu trữ gia sư:** catalog `storage_tiers` (quota FREE/PRO/PREMIUM là dữ liệu DB), `tutor_storage_subscriptions` (lịch sử thuê bao), `tutors.storage_tier_id` + `storage_tier_expires_at`; chặn upload tài liệu khi vượt quota |
 | V31 | Bảng `trial_reports` (báo cáo kết quả dạy thử của gia sư: `class_id`, `reported_by`, `outcome` SUCCESS/FAILED, `note` bắt buộc khi FAILED) |
+
+> Schema hiện đã gộp vào `V1`, migration mới đánh số lại từ đó. `V5__chat_room_disable.sql`: `chat_rooms` thêm `disabled_at`, `disabled_by`, `disabled_reason`.
 | V32 | **Quản lý lớp dạy thử không thành công:** `classes.status` thêm `TRIAL_FAIL`; bảng `trial_report_tasks` (hàng đợi vận hành: `status` PENDING/IN_PROGRESS/RESOLVED, `assigned_to`, `resolved_by/at`, `resolution`), `trial_report_task_histories` (lịch sử thao tác); UNIQUE `trial_reports.class_id` (một lớp tối đa một báo cáo chính thức) |
 
 > Thực tế `payments`, `complaints`, `refunds` đã được tạo trong V5; V7–V8 là seed và `unaccent`. `db/migration/` hiện có **V1–V32**, mọi file mới phải tăng version, không sửa file đã merge (Flyway immutable — V16 đổi tên bảng cũ thay vì sửa lại migration).

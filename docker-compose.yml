@@ -146,6 +146,10 @@ services:
       OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
       OVERWRITE_SETTING_FileUpload_Enabled: "false"
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
+      # Đánh dấu tin của lễ tân và tin riêng: audience 0 = cả phòng, 1 = phụ huynh, 2 = gia sư.
+      OVERWRITE_SETTING_Message_CustomFields_Enabled: "true"
+      OVERWRITE_SETTING_Message_CustomFields: >-
+        {"properties":{"fromStaff":{"type":"boolean"},"audience":{"type":"integer","enum":[0,1,2]}},"required":["audience"]}
     healthcheck:
       test: ["CMD", "nc", "-zv", "-w", "10", "127.0.0.1", "3000"]
       interval: 10s

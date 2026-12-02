@@ -2,6 +2,8 @@ package com.mycompany.englishtutor.module.messaging.service;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -13,10 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Counterpart;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ParentInfo;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Participant;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomDetail;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomSummary;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.TutorInfo;
 import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient;
+import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient.RcMessage;
+import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient.Subscription;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor.ParentRef;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
@@ -45,17 +50,29 @@ public class ChatRoomService {
             String applicationStatus,
             Long classRequestId,
             String requestStatus,
-            Long assignedStaffId) {
+            Long assignedStaffId,
+            String disabledAt) {
+
+        public Room(Long id, String roomType, Long parentId, Long parentUserId, Long tutorId, Long classApplicationId,
+                String rocketRoomId, String status, String lastMessageAt, String tutorProfileStatus,
+                String applicationStatus, Long classRequestId, String requestStatus, Long assignedStaffId) {
+            this(id, roomType, parentId, parentUserId, tutorId, classApplicationId, rocketRoomId, status,
+                    lastMessageAt, tutorProfileStatus, applicationStatus, classRequestId, requestStatus, assignedStaffId, null);
+        }
 
         public Room(Long id, String roomType, Long parentId, Long parentUserId, Long tutorId, Long classApplicationId,
                 String rocketRoomId, String status, String lastMessageAt, String tutorProfileStatus,
                 String applicationStatus, Long classRequestId, String requestStatus) {
             this(id, roomType, parentId, parentUserId, tutorId, classApplicationId, rocketRoomId, status,
-                    lastMessageAt, tutorProfileStatus, applicationStatus, classRequestId, requestStatus, null);
+                    lastMessageAt, tutorProfileStatus, applicationStatus, classRequestId, requestStatus, null, null);
+        }
+
+        public boolean disabled() {
+            return disabledAt != null;
         }
 
         public boolean writable() {
-            if (!"ACTIVE".equals(status) || !"ACTIVE".equals(tutorProfileStatus)) {
+            if (disabled() || !"ACTIVE".equals(status) || !"ACTIVE".equals(tutorProfileStatus)) {
                 return false;
             }
             if ("DIRECT".equals(roomType)) {
@@ -87,7 +104,7 @@ public class ChatRoomService {
             SELECT r.id, r.room_type, r.parent_id, p.user_id AS parent_user_id, r.tutor_id, r.class_application_id,
                    r.rocket_room_id, r.status, r.last_message_at, t.profile_status AS tutor_profile_status,
                    ca.status AS application_status, ca.class_request_id, cr.status AS request_status,
-                   r.assigned_staff_id
+                   r.assigned_staff_id, r.disabled_at
             FROM chat_rooms r
             JOIN parents p ON p.id = r.parent_id
             JOIN tutors t ON t.id = r.tutor_id
@@ -100,6 +117,8 @@ public class ChatRoomService {
     private final RocketChatAccountService accounts;
     private final RocketChatClient client;
     private final ProposalReader proposalReader;
+    private final PresenceService presence;
+    private final StaffAssignmentService assignment;
 
     // ------------------------------------------------------------ tạo phòng
 
@@ -117,6 +136,7 @@ public class ChatRoomService {
                 .stream()
                 .findFirst();
         if (existing.isPresent()) {
+            requireNotDisabled(existing.get());
             return existing.get();
         }
         return createRoom("DIRECT", parent, tutorId, null, "ep-direct-" + parent.parentId() + "-" + tutorId);
@@ -146,6 +166,7 @@ public class ChatRoomService {
                 .stream()
                 .findFirst();
         if (existing.isPresent()) {
+            requireNotDisabled(existing.get());
             return existing.get();
         }
         boolean open = List.of("OPEN", "REMATCH").contains((String) row.get("request_status"))
@@ -160,13 +181,24 @@ public class ChatRoomService {
     private Long createRoom(String type, ParentRef parent, Long tutorId, Long applicationId, String roomName) {
         RocketChatAccountService.RocketAccount parentAccount = accounts.ensureAccount(parent.userId());
         RocketChatAccountService.RocketAccount tutorAccount = accounts.ensureAccount(tutorId);
-        String rocketRoomId = client.createPrivateRoom(roomName, List.of(parentAccount.username(), tutorAccount.username()));
-        return jdbcTemplate.queryForObject(
+        List<String> members = new ArrayList<>(List.of(parentAccount.username(), tutorAccount.username()));
+        Optional<Long> staffId = assignment.pickReceptionist();
+        staffId.ifPresent(id -> members.add(accounts.ensureAccount(id).username()));
+        String rocketRoomId = client.createPrivateRoom(roomName, members);
+        Long roomId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO chat_rooms (room_type, parent_id, tutor_id, class_application_id, rocket_room_id)
                 VALUES (?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, type, parent.parentId(), tutorId, applicationId, rocketRoomId);
+        staffId.ifPresent(id -> assignment.record(roomId, id, "ASSIGNED"));
+        return roomId;
+    }
+
+    private void requireNotDisabled(Long roomId) {
+        if (find(roomId).map(Room::disabled).orElse(false)) {
+            throw new AppException(ErrorCode.CHAT_ROOM_DISABLED);
+        }
     }
 
     private void lock(String key) {
@@ -188,18 +220,26 @@ public class ChatRoomService {
 
     // ------------------------------------------------------------ truy cập
 
-    /** Người tham gia (phụ huynh/gia sư) hoặc nhân viên (chỉ đọc) mới truy cập được phòng. */
+    /**
+     * Người tham gia (phụ huynh/gia sư), lễ tân được gán hoặc Quản trị viên mới truy cập được phòng. Phòng bị vô
+     * hiệu thì hai bên không mở được, chỉ nhân viên còn xem.
+     */
     @Transactional(readOnly = true)
     public Access requireAccess(Long roomId, boolean allowStaff) {
         Room room = find(roomId).orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
         Long userId = actor.currentUserId();
-        if (userId.equals(room.parentUserId())) {
-            return new Access(room, Viewer.PARENT, userId);
-        }
-        if (userId.equals(room.tutorId())) {
-            return new Access(room, Viewer.TUTOR, userId);
+        boolean parent = userId.equals(room.parentUserId());
+        if (parent || userId.equals(room.tutorId())) {
+            if (room.disabled()) {
+                throw new AppException(ErrorCode.CHAT_ROOM_DISABLED);
+            }
+            return new Access(room, parent ? Viewer.PARENT : Viewer.TUTOR, userId);
         }
         if (allowStaff && actor.isStaff()) {
+            // Lễ tân chỉ vào được đoạn chat được gán cho mình; Quản trị viên vào được mọi đoạn.
+            if (!canManage(room, userId)) {
+                throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
+            }
             return new Access(room, Viewer.STAFF, userId);
         }
         throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
@@ -209,8 +249,9 @@ public class ChatRoomService {
         return jdbcTemplate.query(ROOM_SELECT + " WHERE r.id = ?", this::mapRoom, roomId).stream().findFirst();
     }
 
-    public boolean isAssignedStaff(Long roomId, Long userId) {
-        return jdbcTemplate.queryForObject("SELECT assigned_staff_id = ? FROM chat_rooms WHERE id = ?", Boolean.class, userId, roomId);
+    /** Quản trị viên thao tác được mọi phòng; lễ tân chỉ phòng mình được gán. */
+    public boolean canManage(Room room, Long userId) {
+        return actor.hasRole("ADMIN") || userId.equals(room.assignedStaffId());
     }
 
     public Optional<Room> findByRocketRoomId(String rocketRoomId) {
@@ -226,7 +267,8 @@ public class ChatRoomService {
                 rs.getString("tutor_profile_status"), rs.getString("application_status"),
                 rs.getObject("class_request_id") == null ? null : rs.getLong("class_request_id"),
                 rs.getString("request_status"),
-                rs.getObject("assigned_staff_id") == null ? null : rs.getLong("assigned_staff_id"));
+                rs.getObject("assigned_staff_id") == null ? null : rs.getLong("assigned_staff_id"),
+                rs.getTimestamp("disabled_at") == null ? null : rs.getTimestamp("disabled_at").toInstant().toString());
     }
 
     // ------------------------------------------------------------ danh sách / chi tiết
@@ -239,8 +281,11 @@ public class ChatRoomService {
         List<Room> rooms = jdbcTemplate.query(
                 ROOM_SELECT + " WHERE " + where + " ORDER BY COALESCE(r.last_message_at, r.created_at) DESC",
                 this::mapRoom, userId);
-        Map<String, Integer> unread = unreadSafe(userId);
-        return rooms.stream().map(room -> toSummary(room, parentSide, unread)).toList();
+        Map<String, Subscription> subscriptions = subscriptionsSafe(userId);
+        Viewer viewer = parentSide ? Viewer.PARENT : Viewer.TUTOR;
+        return rooms.stream()
+                .map(room -> toSummary(room, parentSide, unreadOf(room, viewer, userId, subscriptions)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -248,7 +293,9 @@ public class ChatRoomService {
         Access access = requireAccess(roomId, true);
         Room room = access.room();
         boolean parentSide = access.viewer() == Viewer.PARENT;
-        Map<String, Integer> unread = access.viewer() == Viewer.STAFF ? Map.of() : unreadSafe(access.userId());
+        int unread = access.viewer() == Viewer.STAFF
+                ? 0
+                : unreadOf(room, access.viewer(), access.userId(), subscriptionsSafe(access.userId()));
         RoomSummary summary = toSummary(room, parentSide, unread);
         if (access.viewer() == Viewer.PARENT) {
             return new RoomDetail(summary, null, tutorInfo(room.tutorId()));
@@ -256,7 +303,28 @@ public class ChatRoomService {
         return new RoomDetail(summary, parentInfo(room), null);
     }
 
-    private RoomSummary toSummary(Room room, boolean parentSide, Map<String, Integer> unread) {
+    /** Phụ huynh, gia sư và lễ tân phụ trách (nếu đã gán) kèm trạng thái online. */
+    @Transactional(readOnly = true)
+    public List<Participant> participants(Long roomId) {
+        Room room = requireAccess(roomId, true).room();
+        List<Participant> result = new ArrayList<>();
+        result.add(participant(room.parentUserId(), "PARENT"));
+        result.add(participant(room.tutorId(), "TUTOR"));
+        if (room.assignedStaffId() != null) {
+            result.add(participant(room.assignedStaffId(), "STAFF"));
+        }
+        return result;
+    }
+
+    private Participant participant(Long userId, String role) {
+        return jdbcTemplate.queryForObject(
+                "SELECT full_name, avatar_url FROM users WHERE id = ?",
+                (rs, i) -> new Participant(userId, rs.getString("full_name"), rs.getString("avatar_url"), role,
+                        presence.isOnline(userId)),
+                userId);
+    }
+
+    private RoomSummary toSummary(Room room, boolean parentSide, int unread) {
         Counterpart counterpart = parentSide
                 ? jdbcTemplate.queryForObject(
                         "SELECT id, full_name, avatar_url FROM users WHERE id = ?",
@@ -269,14 +337,44 @@ public class ChatRoomService {
         Integer pending = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM proposal_messages WHERE room_id = ? AND status = 'PENDING'", Integer.class, room.id());
         return new RoomSummary(room.id(), room.roomType(), room.status(), room.writable(), counterpart,
-                room.classApplicationId(), room.classRequestId(), unread.getOrDefault(room.rocketRoomId(), 0),
-                room.lastMessageAt(), pending == null ? 0 : pending, room.assignedStaffId());
+                room.classApplicationId(), room.classRequestId(), unread,
+                room.lastMessageAt(), pending == null ? 0 : pending, room.assignedStaffId(), room.disabled());
     }
 
-    /** Unread lấy từ Rocket.Chat; Rocket.Chat lỗi thì danh sách vẫn hiển thị với unread = 0. */
-    private Map<String, Integer> unreadSafe(Long userId) {
+    /**
+     * Rocket.Chat đếm cả tin riêng của bên kia, nên khi trong số tin mới có tin người xem không được thấy thì chỉ
+     * đếm phần họ thấy được (tính từ lần xem cuối).
+     */
+    int unreadOf(Room room, Viewer viewer, Long userId, Map<String, Subscription> subscriptions) {
+        Subscription subscription = subscriptions.get(room.rocketRoomId());
+        if (room.disabled() || subscription == null || subscription.unread() == 0) {
+            return 0;
+        }
         try {
-            return accounts.withUserAuth(userId, client::unreadByRoom);
+            List<RcMessage> fresh = accounts
+                    .withUserAuth(userId, auth -> client.history(auth, room.rocketRoomId(), 50, null))
+                    .stream()
+                    .filter(m -> isAfter(m.timestamp(), subscription.lastSeen()))
+                    .filter(m -> !userId.equals(RocketChatAccountService.userIdOf(m.username())))
+                    .toList();
+            long visible = fresh.stream()
+                    .filter(m -> !m.system() && MessageAudience.visibleTo(viewer, room, m))
+                    .count();
+            return visible == fresh.size() ? subscription.unread() : (int) visible;
+        } catch (AppException e) {
+            log.warn("Không đếm được tin chưa đọc của phòng {}: {}", room.id(), e.getMessage());
+            return 0;
+        }
+    }
+
+    private static boolean isAfter(String timestamp, String lastSeen) {
+        return lastSeen == null || Instant.parse(timestamp).isAfter(Instant.parse(lastSeen));
+    }
+
+    /** Rocket.Chat lỗi thì danh sách vẫn hiển thị với unread = 0. */
+    private Map<String, Subscription> subscriptionsSafe(Long userId) {
+        try {
+            return accounts.withUserAuth(userId, client::subscriptions);
         } catch (AppException e) {
             log.warn("Không lấy được unread từ Rocket.Chat: {}", e.getMessage());
             return Map.of();
