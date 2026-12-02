@@ -27,7 +27,7 @@ import {
   UserX,
   Hourglass,
 } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
@@ -66,7 +66,15 @@ const statusMeta = {
 };
 
 const EMPTY_COUNTS = { new: 0, open: 0, trial: 0, matched: 0, rematch: 0, cancelled: 0, total: 0 };
-const TAB_KEYS = ["all", "new", "open", "trial", "matched", "rematch", "cancelled"];
+const TAB_KEYS = ["new", "open", "trial", "matched", "rematch", "cancelled"];
+const TAB_TITLES = {
+  open: "Lớp đã đăng",
+  new: "Lớp chờ xử lý",
+  trial: "Lớp đang dạy thử",
+  matched: "Lớp ghép thành công",
+  rematch: "Lớp đang ghép lại",
+  cancelled: "Lớp đã hủy",
+};
 
 // Lớp đang nhận ứng tuyển: đã đăng hoặc đang ghép lại.
 const isRecruiting = (req) => req.status === "OPEN" || req.status === "REMATCH";
@@ -155,15 +163,15 @@ const cleanPhone = (phone) => phone.replace(/[\s.\-()]/g, "");
 export function ClassRequestManagement() {
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
-  const [searchParams] = useSearchParams();
-  const initialTab = TAB_KEYS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "all";
+  const { tab } = useParams();
+  const navigate = useNavigate();
+  const statusFilter = TAB_KEYS.includes(tab) ? tab : "new";
 
   const [requests, setRequests] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(0);
@@ -237,6 +245,12 @@ export function ClassRequestManagement() {
       clearTimeout(timer);
     };
   }, [formModal?.mode, formData.phone, formData.parentName, currentToken]);
+
+  // Đổi menu con (đổi tab) thì quay về trang đầu và xóa ô tìm kiếm.
+  useEffect(() => {
+    setPage(0);
+    setSearchQuery("");
+  }, [statusFilter]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -582,7 +596,7 @@ export function ClassRequestManagement() {
         try {
           await apiRematchClassRequest(item.id, reason, currentToken);
           setRematchModalItem(null);
-          setStatusFilter("rematch");
+          navigate("../rematch", { relative: "path" });
           setPage(0);
           setSuccessPopup(
             `Lớp của học sinh ${item.studentName || item.parentName} đã chuyển sang "Đang ghép lại" và mở lại cho gia sư khác ứng tuyển.`
@@ -647,15 +661,7 @@ export function ClassRequestManagement() {
     }
   };
 
-  const tabs = [
-    { key: "all", label: "Tất cả", count: counts.total },
-    { key: "new", label: "Chờ xử lý", count: counts.new },
-    { key: "open", label: "Đã đăng", count: counts.open },
-    { key: "trial", label: "Đang dạy thử", count: counts.trial },
-    { key: "matched", label: "Ghép thành công", count: counts.matched },
-    { key: "rematch", label: "Đang ghép lại", count: counts.rematch ?? 0 },
-    { key: "cancelled", label: "Đã hủy", count: counts.cancelled },
-  ];
+  const activeCount = counts[statusFilter] ?? 0;
 
   /** Nút thao tác theo trạng thái lớp, dùng chung cho thẻ lớp và modal chi tiết. */
   const renderActions = (req, widthClass = "") => {
@@ -797,7 +803,8 @@ export function ClassRequestManagement() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <PageHeader
-            title="Quản lý Lớp cần gia sư"
+            eyebrow="Quản lý lớp cần gia sư"
+            title={TAB_TITLES[statusFilter]}
             description="Tiếp nhận yêu cầu của phụ huynh, chỉ định hoặc đăng tuyển gia sư, theo dõi dạy thử và ghép lớp."
             className="mb-3"
           />
@@ -811,47 +818,25 @@ export function ClassRequestManagement() {
         </div>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={ClipboardList} label="Tổng số lớp" value={counts.total} hint="Toàn bộ lịch sử" tone="blue" />
-        <StatCard icon={Clock} label="Chờ xử lý" value={counts.new} hint="Cần gọi lại phụ huynh" tone="amber" />
-        <StatCard icon={Megaphone} label="Đã đăng" value={counts.open} hint="Gia sư đang ứng tuyển" tone="blue" />
-        <StatCard icon={BookOpen} label="Đang dạy thử" value={counts.trial} hint="Gia sư đang dạy thử" tone="blue" />
-        <StatCard icon={CheckCircle2} label="Ghép thành công" value={counts.matched} hint="Đã chính thức" tone="emerald" />
-        <StatCard icon={RefreshCcw} label="Đang ghép lại" value={counts.rematch ?? 0} hint="Dạy thử chưa thành công" tone="violet" />
-        <StatCard icon={XCircle} label="Đã hủy" value={counts.cancelled} hint="Phụ huynh hủy / không ghép" tone="slate" />
-      </div>
+      {(() => {
+        const meta = statusMeta[statusFilter.toUpperCase()];
+        const hints = {
+          new: "Cần gọi lại phụ huynh",
+          open: "Gia sư đang ứng tuyển",
+          trial: "Gia sư đang dạy thử",
+          matched: "Đã chính thức",
+          rematch: "Dạy thử chưa thành công",
+          cancelled: "Phụ huynh hủy / không ghép",
+        };
+        return (
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+            <StatCard icon={meta.icon} label={meta.label} value={activeCount} hint={hints[statusFilter]} tone={meta.tone} />
+          </div>
+        );
+      })()}
 
       <Card padded={false} className="p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(tab.key);
-                  setPage(0);
-                }}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.98] cursor-pointer ${
-                  statusFilter === tab.key
-                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                    : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    statusFilter === tab.key
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
           <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
             <select
               value={sort}

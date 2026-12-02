@@ -185,7 +185,8 @@ export default function App() {
             <Route path="tutors" element={<TutorManagement />} />
             <Route path="students" element={<StudentManagement />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
-            <Route path="class-requests" element={<ClassRequestManagement />} />
+            <Route path="class-requests" element={<Navigate to="new" replace />} />
+            <Route path="class-requests/:tab" element={<ClassRequestManagement />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
@@ -196,7 +197,8 @@ export default function App() {
             <Route path="refunds" element={<AccountantRefunds />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<ClassManagement />} />
+            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="notifications" element={<AdminNotifications />} />
             <Route path="logs" element={<AdminLogs />} />
@@ -310,13 +312,15 @@ export default function App() {
           >
             <Route index element={<ReceptionistDashboard />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
-            <Route path="class-requests" element={<ReceptionistClassRequests />} />
+            <Route path="class-requests" element={<Navigate to="new" replace />} />
+            <Route path="class-requests/:tab" element={<ReceptionistClassRequests />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
             <Route path="tutors" element={<ReceptionistTutorList />} />
             <Route path="students" element={<ReceptionistStudentList />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<ClassManagement />} />
+            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="complaints" element={<ReceptionistComplaints />} />
             <Route path="notifications" element={<ReceptionistNotifications />} />
