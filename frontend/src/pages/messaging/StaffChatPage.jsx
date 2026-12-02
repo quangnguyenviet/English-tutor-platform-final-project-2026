@@ -42,6 +42,8 @@ function RoomsTab({ token, session }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+  // Tin bị chặn cần mở lại trong đoạn chat; nonce đổi để bấm lại cùng một tin vẫn cuộn tới.
+  const [focus, setFocus] = useState(null);
   const [version, setVersion] = useState(0);
   const [tick, setTick] = useState({ roomId: null, count: 0 });
   const lastFilter = useRef("");
@@ -234,10 +236,12 @@ function RoomsTab({ token, session }) {
               <RoomStatusBar key={`status-${selected.id}`} room={selected} token={token} isAdmin={isAdmin}
                 canManage={canManage} onChanged={roomChanged} />
               <FlagBanner key={`flag-${selected.id}`} roomId={selected.id} count={selected.piiBlockedCount}
-                token={token} refreshTick={refreshTick} />
+                token={token} refreshTick={refreshTick}
+                onFocusMessage={(messageId) => setFocus({ roomId: selected.id, messageId, nonce: Date.now() })} />
               <div className="min-h-0 flex-1">
                 <ChatRoom key={selected.id} roomId={selected.id} viewer="STAFF" token={token} canPost={canManage}
-                  refreshTick={refreshTick} onChanged={roomChanged} onUnavailable={roomUnavailable} />
+                  refreshTick={refreshTick} onChanged={roomChanged} onUnavailable={roomUnavailable}
+                  focusMessage={focus?.roomId === selected.id ? focus : null} />
               </div>
             </>
           ) : (

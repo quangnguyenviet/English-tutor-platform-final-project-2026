@@ -274,7 +274,7 @@ public class StaffMessagingService {
         return jdbcTemplate.query(
                 """
                 SELECT e.id, e.room_id, e.type, su.full_name AS sender_name, e.detail::text AS detail,
-                       e.blocked_text,
+                       e.blocked_text, e.rc_message_id,
                        ru.full_name AS reviewer_name, e.reviewed_at, e.review_note, e.created_at
                 FROM chat_pii_events e
                 JOIN chat_rooms r ON r.id = e.room_id
@@ -283,7 +283,7 @@ public class StaffMessagingService {
                 """ + where + " ORDER BY e.id DESC LIMIT 200",
                 (rs, i) -> new PiiEventItem(rs.getLong("id"), rs.getLong("room_id"), rs.getString("type"),
                         rs.getString("sender_name"), rs.getString("detail"), rs.getString("blocked_text"),
-                        rs.getString("reviewer_name"),
+                        rs.getString("rc_message_id"), rs.getString("reviewer_name"),
                         rs.getTimestamp("reviewed_at") == null ? null : rs.getTimestamp("reviewed_at").toInstant().toString(),
                         rs.getString("review_note"), rs.getTimestamp("created_at").toInstant().toString()),
                 args.toArray());

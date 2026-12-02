@@ -103,10 +103,14 @@ public class ChatController {
 
     @GetMapping("/rooms/{roomId}/messages")
     @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
-    @Operation(summary = "Lịch sử tin nhắn theo cursor (before = mốc thời gian của tin cũ nhất đã có)", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Lịch sử tin nhắn theo cursor (before = mốc thời gian của tin cũ nhất đã có; around = id tin cần xem, chỉ nhân viên)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<MessagePage> history(
-            @PathVariable Long roomId, @RequestParam(required = false) String before, @RequestParam(required = false) Integer limit) {
-        return ApiResponse.<MessagePage>builder().result(messageService.history(roomId, before, limit)).build();
+            @PathVariable Long roomId, @RequestParam(required = false) String before, @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) String around) {
+        MessagePage page = around == null || around.isBlank()
+                ? messageService.history(roomId, before, limit)
+                : messageService.historyAround(roomId, around);
+        return ApiResponse.<MessagePage>builder().result(page).build();
     }
 
     @PostMapping("/rooms/{roomId}/messages")

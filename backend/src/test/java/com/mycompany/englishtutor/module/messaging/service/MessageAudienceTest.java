@@ -30,7 +30,7 @@ class MessageAudienceTest {
     private final Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null, 9L);
 
     private static RcMessage message(String sender, Boolean fromStaff, Integer audience) {
-        return new RcMessage("m", "rc5", "x", sender, "2026-12-02T08:00:00Z", false, fromStaff, audience);
+        return new RcMessage("m", "rc5", "x", sender, "2026-12-02T08:00:00Z", false, fromStaff, audience, false);
     }
 
     private boolean parentSees(RcMessage m) {

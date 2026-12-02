@@ -1,5 +1,6 @@
 package com.mycompany.englishtutor.module.messaging.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -55,6 +56,8 @@ public class ChatMessageService {
     private final ObjectMapper objectMapper;
     private final StaffAssignmentService assignment;
     private static final int MAX_HISTORY_ROUNDS = 5;
+    /** Chữ thay thế cho người gửi tin bị chặn; nguyên văn chỉ dành cho lễ tân và Admin. */
+    static final String BLOCKED_TEXT = "Tin nhắn đã bị xóa";
     private final Map<Long, Deque<Long>> recentSends = new ConcurrentHashMap<>();
 
     /** Kiểm tra trước khi gửi để frontend tô đỏ phần vi phạm. */
@@ -82,9 +85,14 @@ public class ChatMessageService {
         enforceRateLimit(access.userId());
 
         PiiDetector.Detection detection = piiDetector.detect(text);
-        if (detection.blocked()) {
-            logBlocked(access, text, detection, audience);
+        boolean blocked = detection.blocked() && access.viewer() != Viewer.STAFF;
+        if (detection.blocked() && !blocked) {
+            logBlocked(access, text, detection, audience, null);
             throw new PiiBlockedException(toItems(detection));
+        }
+        if (blocked) {
+            // Vẫn gửi nhưng chỉ người gửi và người giám sát thấy: phụ huynh -> 1, gia sư -> 2.
+            audience = access.viewer() == Viewer.PARENT ? MessageAudience.PARENT : MessageAudience.TUTOR;
         }
 
         if (access.viewer() == Viewer.STAFF) {
@@ -92,9 +100,11 @@ public class ChatMessageService {
         }
         // Tin thường cả phòng không cần customFields; chỉ tin của nhân viên và tin riêng mới đánh dấu.
         boolean fromStaff = access.viewer() == Viewer.STAFF;
-        Map<String, Object> customFields = fromStaff || audience != MessageAudience.ALL
-                ? Map.of("fromStaff", fromStaff, "audience", audience)
-                : null;
+        Map<String, Object> customFields = blocked
+                ? Map.of("fromStaff", false, "audience", audience, "blocked", true)
+                : fromStaff || audience != MessageAudience.ALL
+                        ? Map.of("fromStaff", fromStaff, "audience", audience)
+                        : null;
         String messageId = accounts.withUserAuth(
                 access.userId(), auth -> client.sendMessage(auth, access.room().rocketRoomId(), text, customFields));
         // Tin riêng không đổi giờ tin cuối để bên không được nhận không thấy dấu vết.
@@ -103,9 +113,19 @@ public class ChatMessageService {
         }
 
         String senderName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, access.userId());
-        MessageItem item = new MessageItem(messageId, "TEXT", text, access.userId(), access.viewer().name(), senderName, true,
-                Instant.now().toString(), null, audience);
-        hub.publish(recipients(access.room(), audience), "message", Map.of("roomId", roomId, "message", item));
+        String now = Instant.now().toString();
+        MessageItem item = new MessageItem(messageId, "TEXT", blocked ? BLOCKED_TEXT : text, access.userId(),
+                access.viewer().name(), senderName, true, now, null, audience, blocked);
+        if (blocked) {
+            logBlocked(access, text, detection, audience, messageId);
+            // Người gửi nhận bản đã thay chữ; người giám sát nhận nguyên văn.
+            MessageItem full = new MessageItem(messageId, "TEXT", text, access.userId(), access.viewer().name(),
+                    senderName, true, now, null, audience, true);
+            hub.publish(List.of(access.userId()), "message", Map.of("roomId", roomId, "message", item));
+            hub.publish(assignment.supervisorsOf(roomId), "message", Map.of("roomId", roomId, "message", full));
+        } else {
+            hub.publish(recipients(access.room(), audience), "message", Map.of("roomId", roomId, "message", item));
+        }
         assignIfMissing(roomId);
         return item;
     }
@@ -113,7 +133,34 @@ public class ChatMessageService {
     /** Lịch sử theo trang lùi (cursor là mốc thời gian của tin cũ nhất đã có). */
     public MessagePage history(Long roomId, String before, Integer limit) {
         Access access = rooms.requireAccess(roomId, true);
-        int size = limit == null ? 30 : Math.max(1, Math.min(limit, 50));
+        return historyPage(access, before, limit == null ? 30 : Math.max(1, Math.min(limit, 50)));
+    }
+
+    /**
+     * Trang tin kết thúc ở khoảng ngay sau một tin cụ thể (để lễ tân/Admin xem lại tin bị chặn trong đoạn chat);
+     * kéo lùi tiếp bằng {@code nextCursor}. Tin mới hơn không nằm trong trang, frontend tải lại từ đầu khi cần.
+     */
+    public MessagePage historyAround(Long roomId, String messageId) {
+        Access access = rooms.requireAccess(roomId, true);
+        if (access.viewer() != Viewer.STAFF) {
+            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
+        }
+        RcMessage target = client.adminGetMessage(messageId);
+        // Tin phải thuộc đúng phòng đang xem, không cho dùng id tin của phòng khác.
+        if (target == null || !access.room().rocketRoomId().equals(target.roomId())) {
+            throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
+        }
+        Instant ts = Instant.parse(target.timestamp());
+        for (Duration margin : List.of(Duration.ofMinutes(3), Duration.ofSeconds(1))) {
+            MessagePage page = historyPage(access, ts.plus(margin).toString(), 40);
+            if (page.items().stream().anyMatch(i -> i.id().equals(messageId))) {
+                return page;
+            }
+        }
+        throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
+    }
+
+    private MessagePage historyPage(Access access, String before, int size) {
         String rocketRoomId = access.room().rocketRoomId();
         List<RcMessage> visible = new ArrayList<>();
         String cursor = before;
@@ -201,8 +248,9 @@ public class ChatMessageService {
         boolean mine = senderId != null && senderId.equals(access.userId());
         String senderName = senderId == null ? null : jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, senderId);
         int audience = m.audience() == null ? MessageAudience.ALL : m.audience();
+        String text = m.blocked() && access.viewer() != Viewer.STAFF ? BLOCKED_TEXT : m.text();
         return new MessageItem(
-                m.id(), type, m.text(), senderId, senderRole, senderName, mine, m.timestamp(), proposal, audience);
+                m.id(), type, text, senderId, senderRole, senderName, mine, m.timestamp(), proposal, audience, m.blocked());
     }
 
     /** Nhân viên chọn cả ba; phụ huynh và gia sư chỉ gửi cả phòng hoặc trả lời riêng ở phía mình. */
@@ -246,17 +294,17 @@ public class ChatMessageService {
         }
     }
 
-    private void logBlocked(Access access, String text, PiiDetector.Detection detection, int audience) {
+    private void logBlocked(Access access, String text, PiiDetector.Detection detection, int audience, String rcMessageId) {
         try {
             String detail = objectMapper.writeValueAsString(Map.of(
                     "types", detection.types(), "senderRole", access.viewer().name(), "length", text.length(),
                     "audience", audience));
             jdbcTemplate.update(
                     """
-                    INSERT INTO chat_pii_events (room_id, user_id, type, detail, blocked_text)
-                    VALUES (?, ?, 'PII_BLOCKED', ?::jsonb, ?)
+                    INSERT INTO chat_pii_events (room_id, user_id, type, detail, blocked_text, rc_message_id)
+                    VALUES (?, ?, 'PII_BLOCKED', ?::jsonb, ?, ?)
                     """,
-                    access.room().id(), access.userId(), detail, text);
+                    access.room().id(), access.userId(), detail, text, rcMessageId);
             if (access.viewer() != Viewer.STAFF) {
                 // Cờ chỉ dành cho lễ tân phụ trách và Admin: không phát cho phụ huynh, gia sư.
                 hub.publish(assignment.supervisorsOf(access.room().id()), "room_flagged", Map.of("roomId", access.room().id()));

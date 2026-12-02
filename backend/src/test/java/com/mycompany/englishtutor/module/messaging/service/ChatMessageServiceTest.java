@@ -3,6 +3,7 @@ package com.mycompany.englishtutor.module.messaging.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -104,6 +105,25 @@ class ChatMessageServiceTest {
     }
 
     @Test
+    void historyAround_staffGetsPageContainingMessage_otherRolesAndOtherRoomsRejected() {
+        Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
+        RcMessage target = new RcMessage("m1", "rc5", "0981234567", "ep_u4", "2026-12-02T08:00:00Z", false,
+                false, MessageAudience.TUTOR, true);
+        when(client.adminGetMessage("m1")).thenReturn(target);
+        when(client.adminGetMessage("other")).thenReturn(
+                new RcMessage("other", "rc99", "x", "ep_u4", "2026-12-02T08:00:00Z", false, null, null, false));
+        when(client.adminHistory(eq("rc5"), anyInt(), any())).thenReturn(List.of(target));
+
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.STAFF, 9L));
+        assertEquals("m1", service.historyAround(5L, "m1").items().getFirst().id());
+        assertEquals(ErrorCode.CHAT_ROOM_NOT_FOUND,
+                assertThrows(AppException.class, () -> service.historyAround(5L, "other")).getErrorCode());
+
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.TUTOR, 4L));
+        assertThrows(AppException.class, () -> service.historyAround(5L, "m1"));
+    }
+
+    @Test
     void twoWayConversation_ignoresPrivateReplies() {
         Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
         Access access = new Access(room, Viewer.TUTOR, 4L);
@@ -115,19 +135,61 @@ class ChatMessageServiceTest {
     }
 
     private static RcMessage rc(String id, String sender, boolean system, Boolean fromStaff, Integer audience) {
-        return new RcMessage(id, "rc5", "x", sender, "2026-12-02T08:00:00Z", system, fromStaff, audience);
+        return new RcMessage(id, "rc5", "x", sender, "2026-12-02T08:00:00Z", system, fromStaff, audience, false);
     }
 
     @Test
-    void send_phoneNumber_isBlockedLoggedAndNeverReachesRocketChat() {
-        PiiBlockedException ex = assertThrows(PiiBlockedException.class, () -> service.send(5L, "Gọi em số 0981 234 567", null));
+    void send_phoneNumberByParent_isSentHiddenFromTutorAndLogged() {
+        when(assignment.supervisorsOf(5L)).thenReturn(List.of(9L));
 
-        assertEquals(ErrorCode.CHAT_PII_BLOCKED, ex.getErrorCode());
-        assertEquals("PHONE", ex.getViolations().getFirst().type());
-        verify(client, never()).sendMessage(any(), any(), any(), any());
+        var item = service.send(5L, "Gọi em số 0981 234 567", null);
+
+        // Người gửi chỉ thấy chữ thay thế; nguyên văn không trả về.
+        assertEquals(ChatMessageService.BLOCKED_TEXT, item.text());
+        assertTrue(item.blocked());
+        assertEquals(MessageAudience.PARENT, item.audience());
+        verify(client).sendMessage(any(), eq("rc5"), eq("Gọi em số 0981 234 567"),
+                eq(Map.of("fromStaff", false, "audience", MessageAudience.PARENT, "blocked", true)));
         verify(jdbc).update(contains("chat_pii_events"), any(Object[].class));
-        verify(assignment).supervisorsOf(5L);
-        verify(hub).publish(any(), eq("room_flagged"), any());
+        verify(jdbc, never()).update(contains("last_message_at"), any(Object[].class));
+        // Gia sư (4) không nhận realtime; người gửi nhận bản thay chữ, lễ tân nhận nguyên văn.
+        verify(hub).publish(eq(List.of(6L)), eq("message"), any());
+        verify(hub).publish(eq(List.of(9L)), eq("message"), any());
+    }
+
+    @Test
+    void send_phoneNumberByTutor_isForcedToTutorAudienceEvenIfRequestedForAll() {
+        Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.TUTOR, 4L));
+        when(assignment.supervisorsOf(5L)).thenReturn(List.of(9L));
+
+        var item = service.send(5L, "Zalo: zalo.me/gia-su-a", MessageAudience.ALL);
+
+        assertEquals(MessageAudience.TUTOR, item.audience());
+        assertTrue(item.blocked());
+        verify(client).sendMessage(any(), eq("rc5"), any(),
+                eq(Map.of("fromStaff", false, "audience", MessageAudience.TUTOR, "blocked", true)));
+    }
+
+    @Test
+    void history_blockedMessage_senderSeesPlaceholderStaffSeesOriginalOtherSideSeesNothing() {
+        Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
+        RcMessage blockedByTutor = new RcMessage("m1", "rc5", "0981234567", "ep_u4", "2026-12-02T08:00:00Z", false,
+                false, MessageAudience.TUTOR, true);
+        when(client.adminHistory(eq("rc5"), anyInt(), isNull())).thenReturn(List.of(blockedByTutor));
+        when(client.history(any(), eq("rc5"), anyInt(), isNull())).thenReturn(List.of(blockedByTutor));
+
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.STAFF, 9L));
+        var staff = service.history(5L, null, 30).items();
+        assertEquals("0981234567", staff.getFirst().text());
+        assertTrue(staff.getFirst().blocked());
+
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.TUTOR, 4L));
+        var tutor = service.history(5L, null, 30).items();
+        assertEquals(ChatMessageService.BLOCKED_TEXT, tutor.getFirst().text());
+
+        when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.PARENT, 6L));
+        assertTrue(service.history(5L, null, 30).items().isEmpty());
     }
 
     @Test

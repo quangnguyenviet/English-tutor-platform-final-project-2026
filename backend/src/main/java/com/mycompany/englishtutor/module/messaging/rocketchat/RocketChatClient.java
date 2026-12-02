@@ -36,10 +36,10 @@ public class RocketChatClient {
     public record Auth(String userId, String authToken) {}
 
     /** Một tin nhắn đọc từ Rocket.Chat. */
-    /** {@code fromStaff}, {@code audience} lấy từ customFields; null với tin thường. */
+    /** {@code fromStaff}, {@code audience}, {@code blocked} lấy từ customFields; null/false với tin thường. */
     public record RcMessage(
             String id, String roomId, String text, String username, String timestamp, boolean system, Boolean fromStaff,
-            Integer audience) {}
+            Integer audience, boolean blocked) {}
 
     /** Đăng ký phòng của một user: số tin chưa đọc và lần xem cuối ({@code lastSeen} null nếu chưa xem). */
     public record Subscription(int unread, String lastSeen) {}
@@ -178,6 +178,17 @@ public class RocketChatClient {
         }
     }
 
+    /** Một tin theo id (quyền admin); null nếu không còn tồn tại. */
+    public RcMessage adminGetMessage(String messageId) {
+        JsonNode node = callAdmin("GET", "/api/v1/chat.getMessage?msgId=" + enc(messageId), null, true, true);
+        if (node == null || !node.path("success").asBoolean(false) || node.path("message").isMissingNode()) {
+            return null;
+        }
+        List<RcMessage> parsed = parseMessages(objectMapper.createObjectNode().set("messages",
+                objectMapper.createArrayNode().add(node.path("message"))));
+        return parsed.isEmpty() ? null : parsed.getFirst();
+    }
+
     /** Phòng còn tồn tại trên Rocket.Chat không (reconciliation). */
     public boolean roomExists(String roomId) {
         JsonNode node = callAdmin("GET", "/api/v1/groups.info?roomId=" + enc(roomId), null, true, true);
@@ -216,7 +227,8 @@ public class RocketChatClient {
                     m.hasNonNull("t"),
                     m.path("customFields").hasNonNull("fromStaff") ? m.path("customFields").path("fromStaff").asBoolean() : null,
                     // Giá trị không phải số nguyên được coi là -1 để bị ẩn thay vì hiểu nhầm thành "cả phòng".
-                    m.path("customFields").hasNonNull("audience") ? m.path("customFields").path("audience").asInt(-1) : null));
+                    m.path("customFields").hasNonNull("audience") ? m.path("customFields").path("audience").asInt(-1) : null,
+                    m.path("customFields").path("blocked").asBoolean(false)));
         }
         return messages;
     }
