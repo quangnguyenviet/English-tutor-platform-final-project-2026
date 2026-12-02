@@ -238,6 +238,8 @@ public class QuizRepository {
             int questionNumber,
             QuizQuestionRequest question,
             Long skillId) {
+        // Mức CEFR là trường tuỳ chọn: gia sư để "Không xác định" thì lưu NULL.
+        String cefrLevel = trimToNull(question.getCefrLevel());
         jdbcTemplate.update(
                 """
                 INSERT INTO quiz_questions (
@@ -254,7 +256,7 @@ public class QuizRepository {
                 question.getOptionD().trim(),
                 question.getCorrectAnswer().trim().toUpperCase(),
                 trimToNull(question.getExplanation()),
-                trimToNull(question.getCefrLevel()).toUpperCase(),
+                cefrLevel == null ? null : cefrLevel.toUpperCase(),
                 skillId);
     }
 

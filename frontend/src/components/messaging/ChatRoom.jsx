@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronUp, Loader2, Send } from "lucide-react";
+import { AlertTriangle, ChevronUp, Loader2, Send, ShieldCheck } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
 import ProposalCard from "./ProposalCard";
@@ -38,7 +38,7 @@ function highlight(text, violations) {
  * Phòng chat dùng chung cho phụ huynh, gia sư và nhân viên (chỉ đọc).
  * `refreshTick` tăng lên mỗi khi backend báo có tin/đề xuất mới trong phòng này.
  */
-export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onChanged }) {
+export default function ChatRoom({ roomId, viewer, token, currentUserId, refreshTick = 0, onChanged }) {
   const [detail, setDetail] = useState(null);
   const [messages, setMessages] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
@@ -54,9 +54,11 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
   const listRef = useRef(null);
   const stickToBottom = useRef(true);
 
-  const readOnly = viewer === "STAFF";
   const room = detail?.room;
-  const writable = !readOnly && room?.writable;
+  const readOnly = viewer === "STAFF";
+  const writable = viewer === "STAFF"
+    ? Boolean(room?.writable && room?.assignedStaffId && room?.assignedStaffId === currentUserId)
+    : room?.writable;
 
   const mergeLatest = useCallback((items) => {
     setMessages((previous) => {
@@ -70,8 +72,9 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
     try {
       const [roomDetail, page] = await Promise.all([apiGetRoom(roomId, token), apiGetMessages(roomId, { token })]);
       setDetail(roomDetail);
-      setMessages(page.items);
-      setNextCursor(page.nextCursor);
+      const items = Array.isArray(page?.items) ? page.items : [];
+      setMessages(items);
+      setNextCursor(page?.nextCursor || null);
       setError("");
       if (!readOnly) apiMarkRoomRead(roomId, token).then(() => onChanged?.()).catch(() => {});
     } catch (e) {
@@ -94,7 +97,7 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
     Promise.all([apiGetRoom(roomId, token), apiGetMessages(roomId, { token })])
       .then(([roomDetail, page]) => {
         setDetail(roomDetail);
-        mergeLatest(page.items);
+        mergeLatest(Array.isArray(page?.items) ? page.items : []);
         if (!readOnly) apiMarkRoomRead(roomId, token).then(() => onChanged?.()).catch(() => {});
       })
       .catch(() => {});
@@ -126,8 +129,8 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
     stickToBottom.current = false;
     try {
       const page = await apiGetMessages(roomId, { before: nextCursor, token });
-      mergeLatest(page.items);
-      setNextCursor(page.nextCursor);
+      mergeLatest(Array.isArray(page?.items) ? page.items : []);
+      setNextCursor(page?.nextCursor || null);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -214,6 +217,7 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
             return <p key={m.id} className="text-center text-xs text-slate-500 dark:text-slate-400">{m.text}</p>;
           }
           const fromTutor = m.senderRole === "TUTOR";
+          const fromStaff = m.senderRole === "STAFF";
           if (m.type === "PROPOSAL" && m.proposal) {
             return (
               <div key={m.id} className="flex justify-end">
@@ -222,9 +226,12 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
             );
           }
           return (
-            <div key={m.id} className={clsx("flex", fromTutor ? "justify-end" : "justify-start")}>
+            <div key={m.id} className={clsx("flex", fromTutor || fromStaff ? "justify-end" : "justify-start")}>
+              {fromStaff && <span className="mr-2 self-end pb-1 text-[10px] text-slate-400">{m.senderName || "Nhân viên"}</span>}
               <div className={clsx("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm",
-                fromTutor
+                fromStaff
+                  ? "bg-emerald-50 text-slate-900 dark:bg-emerald-950/40 dark:text-slate-100"
+                  : fromTutor
                   ? "bg-blue-50 text-slate-900 dark:bg-blue-950/40 dark:text-slate-100"
                   : "border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100")}>
                 <p className="whitespace-pre-wrap break-words">{m.text}</p>
@@ -253,6 +260,12 @@ export default function ChatRoom({ roomId, viewer, token, refreshTick = 0, onCha
             </div>
           )}
           {sendError && violations.length === 0 && <p className="mb-2 text-xs text-rose-600 dark:text-rose-400" role="alert">{sendError}</p>}
+          {viewer === "PARENT" && violations.length === 0 && (
+            <p className="mb-2 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              Vì an toàn của gia đình, không chia sẻ số điện thoại hoặc địa chỉ nhà cho gia sư.
+            </p>
+          )}
           <div className="flex items-end gap-2">
             <textarea
               rows={2}

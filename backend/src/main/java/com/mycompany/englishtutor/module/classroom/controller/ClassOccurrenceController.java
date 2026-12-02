@@ -66,11 +66,14 @@ public class ClassOccurrenceController {
 
     @GetMapping("/materials/{id}/access-url")
     @Operation(
-            summary = "Link tải an toàn (ký sẵn 10 phút) cho tài liệu bài giảng (FR-21)",
+            summary = "Link an toàn (ký sẵn 10 phút) để xem trực tiếp hoặc tải tài liệu bài giảng (FR-21)",
+            description = "mode=view (mặc định): mở trực tiếp trên web; mode=download: tải về máy với tên tệp gốc.",
             security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<MaterialAccessUrlResponse>> getMaterialAccessUrl(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<MaterialAccessUrlResponse>> getMaterialAccessUrl(
+            @PathVariable Long id, @RequestParam(defaultValue = "view") String mode) {
+        boolean download = "download".equalsIgnoreCase(mode);
         return ResponseEntity.ok(ApiResponse.<MaterialAccessUrlResponse>builder()
-                .result(classOccurrenceService.getMaterialAccessUrl(id))
+                .result(classOccurrenceService.getMaterialAccessUrl(id, download))
                 .build());
     }
 }

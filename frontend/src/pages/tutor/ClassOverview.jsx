@@ -66,11 +66,10 @@ export default function ClassOverview() {
   const hasParentInfo = Boolean(
     detail.parentName || detail.parentPhone || detail.parentEmail || detail.parentAddress,
   );
-  // Khu báo cáo kết quả dạy thử (V31): lớp TRIAL + ca thử đã thiết lập + đã diễn ra.
-  const showTrialReport =
-    detail.status === "TRIAL" && Boolean(detail.trialSession) && !isTrialUpcoming(detail.trialSession);
+  // Khu báo cáo kết quả dạy thử (V31): lớp TRIAL + ca thử đã thiết lập.
+  const showTrialReport = detail.status === "TRIAL" && Boolean(detail.trialSession);
   // Card "Lịch dạy thử" hiện khi: chưa thiết lập ca thử, ca thử sắp diễn ra,
-  // hoặc ca thử đã diễn ra mà lớp vẫn TRIAL (để gia sư báo cáo kết quả).
+  // hoặc lớp vẫn TRIAL (để gia sư báo cáo kết quả).
   const showTrialCard =
     !detail.trialSession || isTrialUpcoming(detail.trialSession) || showTrialReport;
 
@@ -242,7 +241,7 @@ export default function ClassOverview() {
               )
             )}
 
-            {/* Khu báo cáo kết quả dạy thử (V31) — hiện khi ca thử đã diễn ra, lớp vẫn TRIAL */}
+            {/* Khu báo cáo kết quả dạy thử (V31) — hiện khi lớp TRIAL đã có lịch dạy thử */}
             {showTrialReport && (
               <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/40">
                 <div className="flex items-start gap-2.5">
@@ -256,7 +255,7 @@ export default function ClassOverview() {
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {detail.trialReport?.outcome === "FAILED"
                         ? "Buổi dạy thử đã được báo không thành công. Bạn vẫn có thể báo cáo lại nếu tình hình thay đổi."
-                        : "Buổi dạy thử đã diễn ra. Hãy báo cáo kết quả để trung tâm kích hoạt lớp hoặc xử lý tiếp."}
+                        : "Sau buổi dạy thử, hãy báo cáo kết quả để trung tâm kích hoạt lớp hoặc xử lý tiếp."}
                     </p>
                   </div>
                 </div>

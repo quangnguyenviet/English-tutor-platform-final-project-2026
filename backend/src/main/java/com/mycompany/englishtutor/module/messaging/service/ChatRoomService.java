@@ -44,7 +44,15 @@ public class ChatRoomService {
             String tutorProfileStatus,
             String applicationStatus,
             Long classRequestId,
-            String requestStatus) {
+            String requestStatus,
+            Long assignedStaffId) {
+
+        public Room(Long id, String roomType, Long parentId, Long parentUserId, Long tutorId, Long classApplicationId,
+                String rocketRoomId, String status, String lastMessageAt, String tutorProfileStatus,
+                String applicationStatus, Long classRequestId, String requestStatus) {
+            this(id, roomType, parentId, parentUserId, tutorId, classApplicationId, rocketRoomId, status,
+                    lastMessageAt, tutorProfileStatus, applicationStatus, classRequestId, requestStatus, null);
+        }
 
         public boolean writable() {
             if (!"ACTIVE".equals(status) || !"ACTIVE".equals(tutorProfileStatus)) {
@@ -78,7 +86,8 @@ public class ChatRoomService {
     private static final String ROOM_SELECT = """
             SELECT r.id, r.room_type, r.parent_id, p.user_id AS parent_user_id, r.tutor_id, r.class_application_id,
                    r.rocket_room_id, r.status, r.last_message_at, t.profile_status AS tutor_profile_status,
-                   ca.status AS application_status, ca.class_request_id, cr.status AS request_status
+                   ca.status AS application_status, ca.class_request_id, cr.status AS request_status,
+                   r.assigned_staff_id
             FROM chat_rooms r
             JOIN parents p ON p.id = r.parent_id
             JOIN tutors t ON t.id = r.tutor_id
@@ -200,6 +209,10 @@ public class ChatRoomService {
         return jdbcTemplate.query(ROOM_SELECT + " WHERE r.id = ?", this::mapRoom, roomId).stream().findFirst();
     }
 
+    public boolean isAssignedStaff(Long roomId, Long userId) {
+        return jdbcTemplate.queryForObject("SELECT assigned_staff_id = ? FROM chat_rooms WHERE id = ?", Boolean.class, userId, roomId);
+    }
+
     public Optional<Room> findByRocketRoomId(String rocketRoomId) {
         return jdbcTemplate.query(ROOM_SELECT + " WHERE r.rocket_room_id = ?", this::mapRoom, rocketRoomId).stream().findFirst();
     }
@@ -212,7 +225,8 @@ public class ChatRoomService {
                 rs.getTimestamp("last_message_at") == null ? null : rs.getTimestamp("last_message_at").toInstant().toString(),
                 rs.getString("tutor_profile_status"), rs.getString("application_status"),
                 rs.getObject("class_request_id") == null ? null : rs.getLong("class_request_id"),
-                rs.getString("request_status"));
+                rs.getString("request_status"),
+                rs.getObject("assigned_staff_id") == null ? null : rs.getLong("assigned_staff_id"));
     }
 
     // ------------------------------------------------------------ danh sách / chi tiết
@@ -256,7 +270,7 @@ public class ChatRoomService {
                 "SELECT COUNT(*) FROM proposal_messages WHERE room_id = ? AND status = 'PENDING'", Integer.class, room.id());
         return new RoomSummary(room.id(), room.roomType(), room.status(), room.writable(), counterpart,
                 room.classApplicationId(), room.classRequestId(), unread.getOrDefault(room.rocketRoomId(), 0),
-                room.lastMessageAt(), pending == null ? 0 : pending);
+                room.lastMessageAt(), pending == null ? 0 : pending, room.assignedStaffId());
     }
 
     /** Unread lấy từ Rocket.Chat; Rocket.Chat lỗi thì danh sách vẫn hiển thị với unread = 0. */

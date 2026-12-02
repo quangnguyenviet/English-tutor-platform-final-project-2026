@@ -126,6 +126,12 @@ Quét mọi tin trước khi gửi: số điện thoại VN (kể cả biến th
 - Tối đa 2000 ký tự/tin; không đính kèm file; 10 tin/phút/người.
 - Mỗi room tối đa **1 đề xuất `PENDING` cho mỗi học sinh** (một room có thể chứa đề xuất PENDING cho 2 học sinh khác nhau).
 
+### 7.3. Thông báo chính sách cho phụ huynh
+- Trước khi vào phòng chat, phụ huynh thấy hộp thoại "Lưu ý trước khi trò chuyện": không chia sẻ số điện thoại, địa chỉ nhà cho gia sư; SĐT chỉ mở sau khi đồng ý đề xuất. Bấm **Tôi đã hiểu và đồng ý** mới vào phòng; **Quay lại** thì về danh sách trò chuyện.
+- Tần suất: lần đầu tiên, nhắc lại sau **30 ngày** hoặc khi nội dung chính sách đổi phiên bản. Việc đồng ý lưu trên trình duyệt theo từng tài khoản (đổi thiết bị thì hiện lại), không ghi vào cơ sở dữ liệu.
+- Trong phòng chat còn ghi được, phụ huynh luôn thấy một dòng nhắc ngắn phía trên ô nhập tin.
+- Địa chỉ nhà **không** được lọc tự động (mục 7.1 chỉ lọc SĐT, email, liên kết mạng xã hội).
+
 ## 8. Đề xuất lớp học (Proposal)
 
 ### 8.1. Người tạo & nội dung

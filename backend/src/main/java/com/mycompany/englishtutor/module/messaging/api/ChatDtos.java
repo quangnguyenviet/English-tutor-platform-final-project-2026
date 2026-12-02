@@ -26,7 +26,8 @@ public final class ChatDtos {
             Long classRequestId,
             int unread,
             String lastMessageAt,
-            int pendingProposals) {}
+            int pendingProposals,
+            Long assignedStaffId) {}
 
     public record ChildItem(Long studentId, String fullName, String grade) {}
 
@@ -93,6 +94,7 @@ public final class ChatDtos {
             String text,
             Long senderUserId,
             String senderRole,
+            String senderName,
             boolean mine,
             String createdAt,
             ProposalItem proposal) {}

@@ -18,7 +18,7 @@ import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReasonRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReviewRequest;
-import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomItem;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomPage;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.Transcript;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.TrialClassItem;
 import com.mycompany.englishtutor.module.messaging.service.FeePolicyService;
@@ -69,9 +69,27 @@ public class StaffMessagingController {
 
     @GetMapping("/rooms")
     @Operation(summary = "Danh sách phòng chat (lọc loại phòng, có đề xuất chờ)", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<List<StaffRoomItem>> rooms(
-            @RequestParam(required = false) String roomType, @RequestParam(required = false) Boolean hasPending) {
-        return ApiResponse.<List<StaffRoomItem>>builder().result(service.listRooms(roomType, hasPending)).build();
+    public ApiResponse<StaffRoomPage> rooms(
+            @RequestParam(required = false) String roomType,
+            @RequestParam(required = false) Boolean hasPending,
+            @RequestParam(required = false, defaultValue = "") String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.<StaffRoomPage>builder().result(service.listRooms(roomType, hasPending, search, page, size)).build();
+    }
+
+    @PostMapping("/rooms/{roomId}/assign")
+    @Operation(summary = "Nhận hoặc chuyển hội thoại cho chính mình", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> assign(@PathVariable Long roomId, HttpServletRequest http) {
+        service.assignRoom(roomId, http);
+        return ApiResponse.<Void>builder().message("Đã nhận phụ trách hội thoại").build();
+    }
+
+    @PostMapping("/rooms/{roomId}/release")
+    @Operation(summary = "Trả hội thoại về trạng thái chưa phân công", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> release(@PathVariable Long roomId, @RequestBody(required = false) ReasonRequest request, HttpServletRequest http) {
+        service.releaseRoom(roomId, request == null ? null : request.reason(), http);
+        return ApiResponse.<Void>builder().message("Đã trả hội thoại").build();
     }
 
     @GetMapping("/rooms/{roomId}/transcript")

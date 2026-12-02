@@ -187,6 +187,11 @@ public class MinIOStorageService implements StorageService {
 
     @Override
     public String presignedUrl(String keyOrUrl, Duration ttl) {
+        return presignedUrl(keyOrUrl, ttl, null, null);
+    }
+
+    @Override
+    public String presignedUrl(String keyOrUrl, Duration ttl, String contentDisposition, String contentType) {
         String objectKey = keyOrUrl;
         String bucketMarker = "/" + properties.getBucket() + "/";
         if (keyOrUrl.contains(bucketMarker)) {
@@ -208,6 +213,8 @@ public class MinIOStorageService implements StorageService {
                     .getObjectRequest(GetObjectRequest.builder()
                             .bucket(properties.getBucket())
                             .key(objectKey)
+                            .responseContentDisposition(contentDisposition)
+                            .responseContentType(contentType)
                             .build())
                     .build();
             return presigner.presignGetObject(request).url().toString();

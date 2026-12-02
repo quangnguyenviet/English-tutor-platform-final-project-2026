@@ -77,9 +77,12 @@ export function apiGetSessionMaterials(token, logId) {
   return request(token, `/api/v1/students/me/sessions/${enc(logId)}/materials`);
 }
 
-/** Link ký sẵn (10 phút) + cờ `previewable`. Tệp đã gỡ → lỗi MATERIAL_UNAVAILABLE. */
-export function apiGetMaterialAccess(token, materialId) {
-  return request(token, `/api/v1/materials/${enc(materialId)}/access-url`);
+/**
+ * Link ký sẵn (10 phút) + `previewable`/`viewer`. `mode`: "view" | "download".
+ * Tệp đã gỡ → lỗi MATERIAL_UNAVAILABLE.
+ */
+export function apiGetMaterialAccess(token, materialId, mode = "view") {
+  return request(token, `/api/v1/materials/${enc(materialId)}/access-url?mode=${enc(mode)}`);
 }
 
 export function apiGetMyTutors(token) {

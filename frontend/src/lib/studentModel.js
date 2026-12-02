@@ -144,7 +144,7 @@ export function sortSessionsDesc(sessions = []) {
 /**
  * Quyết định hành động cho một tài liệu:
  * - `unavailable`: tệp đã gỡ (backend trả MATERIAL_UNAVAILABLE hoặc cờ removed).
- * - `preview`: xem trực tiếp + tải (PDF, ảnh, âm thanh).
+ * - `preview`: xem trực tiếp + tải (PDF, DOCX, ảnh, âm thanh).
  * - `download`: chỉ có nút tải.
  */
 export function materialAction(material, access) {
