@@ -56,4 +56,6 @@
 - Đã hoàn tất E2E thủ công: người dùng xác nhận pass các luồng nộp đủ/thiếu, resume, retake, cô lập answers, lịch sử, tab lớp, migration cũ, dark/mobile và ownership.
 - Đã sửa lỗi quiz đã `COMPLETED` nhưng deadline đã qua vẫn retake được: `StudentPortalService.startAttempt` kiểm tra deadline trước nhánh retake; quá hạn chuyển trạng thái qua `QuizExpiryService` và không tạo attempt mới.
 - Đã thêm test hồi quy `startAttempt_completedPastDeadline_marksExpiredAndDoesNotCreateRetake`; `StudentPortalQuizServiceTest` hiện **41/41 pass**.
-- Người dùng đã kiểm thử lại và xác nhận lỗi đã được sửa. Có thể commit phần thay đổi sau khi kiểm tra diff.
+- Người dùng đã kiểm thử lại và xác nhận lỗi đã được sửa.
+- Đã kiểm tra diff sau cùng: working tree sạch; toàn bộ thay đổi quiz lifecycle/attempt history/submit thủ công/retake deadline/race đã có trong các commit `8d1e1c9`, `c7f040c`, `a05fb64`, `e3202c1`, `373fb46`, `758d1d5`.
+- Không còn thay đổi quiz chưa commit; chờ task tiếp theo.

@@ -179,4 +179,7 @@ Mỗi lần cập nhật nên ghi:
 - Đã sửa `StudentPortalRepository.createAttempt`: dùng `INSERT ... ON CONFLICT ... DO NOTHING RETURNING id`; nếu request đồng thời đã tạo lượt `ACTIVE`, đọc lại và dùng attempt hiện có thay vì phát sinh duplicate-key exception trên `uq_quiz_attempts_active_student_quiz`.
 - `mvn -DskipTests compile` pass.
 - `StudentPortalQuizServiceTest`: 39/39 pass.
-- Chưa commit; cần người dùng thử lại mở/retake quiz và xác nhận.
+- Người dùng đã kiểm thử lại luồng mở/retake quiz và xác nhận đạt.
+- Các thay đổi quiz lifecycle, quiz attempts, nộp thủ công, chặn retake quá hạn và xử lý race đã được commit trong các commit `8d1e1c9`, `c7f040c`, `a05fb64`, `e3202c1`, `373fb46`, `758d1d5`.
+- Kiểm tra sau cùng: working tree sạch, không còn diff chưa commit trên nhánh `memory-bank`.
+- Không tự commit thêm; chờ task tiếp theo hoặc yêu cầu mới.
