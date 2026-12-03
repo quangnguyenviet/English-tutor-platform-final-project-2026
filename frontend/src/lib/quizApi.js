@@ -94,6 +94,28 @@ export function apiUpdateQuiz(token, quizId, payload) {
  * học sinh của lớp.
  * @param {string} deadline - ISO datetime, ví dụ "2026-11-02T23:59:00+07:00"
  */
+export function apiChangeQuizDeadline(token, quizId, deadline) {
+  return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/deadline`, {
+    method: "PUT",
+    body: JSON.stringify({ deadline }),
+  });
+}
+
+export function apiRevokeQuiz(token, quizId) {
+  return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/revoke`, {
+    method: "POST",
+  });
+}
+
+/** Lịch sử các lượt làm của học sinh trong quiz thuộc lớp của gia sư. */
+export function apiGetTutorQuizAttempts(token, quizId) {
+  return request(token, `/api/v1/tutor/quizzes/${encodeURIComponent(quizId)}/attempts`);
+}
+
+export function apiGetTutorQuizAttemptDetail(token, quizId, attemptId) {
+  return request(token, `/api/v1/tutor/quizzes/${encodeURIComponent(quizId)}/attempts/${encodeURIComponent(attemptId)}`);
+}
+
 export function apiAssignQuiz(token, quizId, deadline) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/assign`, {
     method: "POST",
@@ -158,6 +180,7 @@ export function apiGetSkillProfile(token, classId) {
 export const QUIZ_STATUS_META = {
   DRAFT: { label: "Nháp", tone: "amber" },
   ASSIGNED: { label: "Đã giao", tone: "blue" },
+  IN_PROGRESS: { label: "Đang làm", tone: "teal" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
   EXPIRED: { label: "Hết hạn", tone: "slate" },
 };

@@ -130,6 +130,11 @@ export function apiStartAttempt(token, quizId) {
   return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts/start`, { method: "POST" });
 }
 
+/** Chốt lượt quiz khi học sinh chủ động nộp bài. */
+export function apiSubmitAttempt(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts/submit`, { method: "POST" });
+}
+
 /** Chấm ngay; gọi lại cùng câu trả về kết quả cũ (idempotent). */
 export function apiAnswerQuestion(token, quizId, questionId, selectedAnswer) {
   return request(token, `/api/v1/quizzes/${enc(quizId)}/questions/${enc(questionId)}/answer`, {
@@ -141,6 +146,12 @@ export function apiAnswerQuestion(token, quizId, questionId, selectedAnswer) {
 export function apiGetQuizResult(token, quizId) {
   return request(token, `/api/v1/quizzes/${enc(quizId)}/result`);
 }
+
+/** Lịch sử tất cả lượt làm quiz, mới nhất trước. */
+export function apiGetQuizAttempts(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts`);
+}
+
 
 export function apiGetReviewList(token) {
   return request(token, "/api/v1/students/me/review-list");

@@ -44,6 +44,7 @@ import ManageAssignmentsRoute from "./pages/tutor/manage/ManageAssignmentsRoute"
 import AddAssignmentPage from "./pages/tutor/manage/AddAssignmentPage";
 import ManageMaterialsRoute from "./pages/tutor/manage/ManageMaterialsRoute";
 import TutorExerciseDetail from "./pages/tutor/TutorExerciseDetail";
+import TutorQuizAttemptDetail from "./pages/tutor/TutorQuizAttemptDetail";
 import AvailableClasses from "./pages/tutor/AvailableClasses";
 import AvailableClassDetail from "./pages/tutor/AvailableClassDetail";
 import TutorClasses from "./pages/tutor/TutorClasses";
@@ -224,6 +225,7 @@ export default function App() {
             <Route path="available-classes/:classId" element={<AvailableClassDetail />} />
             <Route path="classes" element={<TutorClasses />} />
             <Route path="classes/:classId" element={<ClassWorkspaceDefaultTab />} />
+            <Route path="classes/:classId/exercises/:quizId/attempts/:attemptId" element={<TutorQuizAttemptDetail />} />
             <Route path="classes/:classId/exercises/:exerciseId" element={<TutorExerciseDetail />} />
             <Route path="classes/:classId/overview" element={<TutorClassWorkspace />}>
               <Route index element={<ClassOverview />} />

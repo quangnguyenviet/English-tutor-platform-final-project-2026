@@ -290,13 +290,37 @@ class QuizServiceTest {
     }
 
     @Test
-    void updateQuiz_notDraft_shouldThrow1402() {
+    void updateQuiz_assigned_withSameQuestionCount_updatesExistingQuestionsAndRescores() {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
+        when(quizRepository.findQuiz(QUIZ_ID))
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "ASSIGNED", ASSIGNED_QUIZ.deadline(), LESSON_ID, 1)));
+        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
+
+        QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, updateRequest(), httpRequest);
+
+        assertEquals("ASSIGNED", result.getStatus());
+        verify(quizRepository).updateExistingQuizQuestion(
+                eq(QUIZ_ID), eq(1), any(QuizQuestionRequest.class), eq(null));
+        verify(quizRepository).updateQuizTitle(QUIZ_ID, "Quiz ôn tập Past Simple (sửa)", 1);
+        verify(quizRepository).updateAnsweredResults(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository, never()).deleteQuizQuestions(anyLong());
+        verify(auditLogService)
+                .log(eq(TUTOR_ID), eq("UPDATE_ASSIGNED_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
+    }
+
+    @Test
+    void updateQuiz_assigned_differentQuestionCount_shouldThrowInvalidState() {
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
+        UpdateQuizRequest wrongCount = UpdateQuizRequest.builder()
+                .title("Quiz (sửa)")
+                .questions(List.of(question("C", null), question("A", null)))
+                .build();
 
         assertErrorCode(
-                () -> quizService.updateQuiz(QUIZ_ID, updateRequest(), httpRequest),
+                () -> quizService.updateQuiz(QUIZ_ID, wrongCount, httpRequest),
                 ErrorCode.QUIZ_INVALID_STATE);
-        verify(quizRepository, never()).deleteQuizQuestions(anyLong());
+        verify(quizRepository, never()).updateExistingQuizQuestion(anyLong(), anyInt(), any(), any());
+        verify(quizRepository, never()).updateAnsweredResults(anyLong(), anyLong());
     }
 
     @Test
@@ -317,6 +341,79 @@ class QuizServiceTest {
         assertErrorCode(
                 () -> quizService.updateQuiz(QUIZ_ID, updateRequest(), httpRequest),
                 ErrorCode.QUIZ_NOT_OWNED);
+    }
+
+    // ------------------------------------------------------------- LIFECYCLE
+
+    @Test
+    void changeDeadline_inProgress_updatesDeadlineAndAudits() {
+        OffsetDateTime oldDeadline = OffsetDateTime.now().plusDays(1);
+        OffsetDateTime newDeadline = OffsetDateTime.now().plusDays(3);
+        QuizOwnershipRow quiz = new QuizOwnershipRow(
+                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "IN_PROGRESS", "Quiz A", oldDeadline, 1);
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(quiz));
+        when(quizRepository.findQuiz(QUIZ_ID))
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "IN_PROGRESS", newDeadline, LESSON_ID, 1)));
+        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
+
+        QuizDetailResponse result = quizService.changeDeadline(QUIZ_ID, assignRequest(newDeadline), httpRequest);
+
+        assertEquals(newDeadline, result.getDeadline());
+        verify(quizRepository).updateQuizDeadline(QUIZ_ID, newDeadline);
+        verify(auditLogService).log(
+                eq(TUTOR_ID), eq("CHANGE_QUIZ_DEADLINE"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
+    }
+
+    @Test
+    void changeDeadline_draft_shouldThrowInvalidState() {
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
+
+        assertErrorCode(
+                () -> quizService.changeDeadline(QUIZ_ID, assignRequest(OffsetDateTime.now().plusDays(1)), httpRequest),
+                ErrorCode.QUIZ_INVALID_STATE);
+        verify(quizRepository, never()).updateQuizDeadline(anyLong(), any());
+    }
+
+    @Test
+    void changeDeadline_pastDeadline_shouldThrowDeadlineInvalid() {
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
+
+        assertErrorCode(
+                () -> quizService.changeDeadline(QUIZ_ID, assignRequest(OffsetDateTime.now().minusMinutes(1)), httpRequest),
+                ErrorCode.QUIZ_DEADLINE_INVALID);
+        verify(quizRepository, never()).updateQuizDeadline(anyLong(), any());
+    }
+
+    @Test
+    void revokeQuiz_completed_deletesAnswersResetsQuizAndAudits() {
+        QuizOwnershipRow quiz = new QuizOwnershipRow(
+                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "COMPLETED", "Quiz A",
+                OffsetDateTime.now().minusDays(1), 1);
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(quiz));
+        when(quizRepository.findQuiz(QUIZ_ID))
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", null, LESSON_ID, 1)));
+        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
+
+        QuizDetailResponse result = quizService.revokeQuiz(QUIZ_ID, httpRequest);
+
+        assertEquals("DRAFT", result.getStatus());
+        verify(quizRepository).deleteQuizAnswers(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository).deleteQuizAttempts(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository).deleteQuizReviewCards(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository).revokeQuiz(QUIZ_ID);
+        verify(auditLogService).log(
+                eq(TUTOR_ID), eq("REVOKE_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
+    }
+
+    @Test
+    void revokeQuiz_draft_shouldThrowInvalidState() {
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
+
+        assertErrorCode(
+                () -> quizService.revokeQuiz(QUIZ_ID, httpRequest), ErrorCode.QUIZ_INVALID_STATE);
+        verify(quizRepository, never()).deleteQuizAnswers(anyLong(), anyLong());
+        verify(quizRepository, never()).deleteQuizReviewCards(anyLong(), anyLong());
+        verify(quizRepository, never()).revokeQuiz(anyLong());
     }
 
     // --------------------------------------------------------------- ASSIGN

@@ -3,16 +3,21 @@ import { Link } from "react-router-dom";
 import {
   BookOpen,
   CalendarClock,
-  CheckCircle2,
   FileQuestion,
+  History,
   Pencil,
   Plus,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { apiGetClassLessons } from "../../../lib/classroomApi";
 import {
   QUIZ_STATUS_META,
   apiGetLessonQuizzes,
+  apiChangeQuizDeadline,
+  apiGetTutorQuizAttempts,
+  apiRevokeQuiz,
+  formatDeadlineInput,
   formatDeadlineLabel,
 } from "../../../lib/quizApi";
 import Badge from "../../../components/ui/Badge";
@@ -23,13 +28,14 @@ import { ErrorBox, SkeletonRows } from "../../../components/student/AsyncBlock";
 const TABS = [
   { id: "assigned", label: "Đã giao", icon: CalendarClock },
   { id: "draft", label: "Bản nháp", icon: Pencil },
-  { id: "completed", label: "Đã hoàn thành", icon: CheckCircle2 },
 ];
 
 function inTab(quiz, tab) {
-  if (tab === "assigned") return quiz.status === "ASSIGNED" || quiz.status === "EXPIRED";
+  if (tab === "assigned") {
+    return ["ASSIGNED", "IN_PROGRESS", "EXPIRED", "COMPLETED"].includes(quiz.status);
+  }
   if (tab === "draft") return quiz.status === "DRAFT";
-  return quiz.status === "COMPLETED";
+  return false;
 }
 
 export default function ManageAssignments({ token, classId, basePath }) {
@@ -39,6 +45,8 @@ export default function ManageAssignments({ token, classId, basePath }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [partialError, setPartialError] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [historyQuiz, setHistoryQuiz] = useState(null);
 
   const load = useCallback(async () => {
     if (!token || !classId) return;
@@ -81,6 +89,47 @@ export default function ManageAssignments({ token, classId, basePath }) {
 
   const visible = useMemo(() => quizzes.filter((quiz) => inTab(quiz, tab)), [quizzes, tab]);
   const countFor = (tabId) => quizzes.filter((quiz) => inTab(quiz, tabId)).length;
+
+  async function handleDeadline(quiz) {
+    const value = window.prompt("Nhập thời hạn mới (YYYY-MM-DDTHH:mm):", formatDeadlineInput(quiz.deadline));
+    if (!value) return;
+    setActionBusy(true);
+    try {
+      const updated = await apiChangeQuizDeadline(token, quiz.quizId, new Date(value).toISOString());
+      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated } : item));
+    } catch (err) {
+      setPartialError(err.message || "Không thể đổi thời hạn quiz.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleHistory(quiz) {
+    setHistoryQuiz({ ...quiz, loading: true, error: "", attempts: [] });
+    try {
+      const attempts = await apiGetTutorQuizAttempts(token, quiz.quizId);
+      setHistoryQuiz((current) => current?.quizId === quiz.quizId
+        ? { ...current, loading: false, attempts: Array.isArray(attempts) ? attempts : [] }
+        : current);
+    } catch (err) {
+      setHistoryQuiz((current) => current?.quizId === quiz.quizId
+        ? { ...current, loading: false, error: err.message || "Không thể tải lịch sử làm bài." }
+        : current);
+    }
+  }
+
+  async function handleRevoke(quiz) {
+    if (!window.confirm("Thu hồi quiz sẽ xoá tiến độ làm bài của học sinh. Bạn có chắc chắn không?")) return;
+    setActionBusy(true);
+    try {
+      const updated = await apiRevokeQuiz(token, quiz.quizId);
+      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated, status: "DRAFT", deadline: null } : item));
+    } catch (err) {
+      setPartialError(err.message || "Không thể thu hồi quiz.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -164,12 +213,64 @@ export default function ManageAssignments({ token, classId, basePath }) {
                       <span>{quiz.deadline ? `Hạn ${formatDeadlineLabel(quiz.deadline)}` : "Chưa đặt hạn"}</span>
                     </div>
                   </div>
-                  <Button as={Link} to={href} variant="outline" size="sm">{quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Xem chi tiết"}</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button as={Link} to={href} variant="outline" size="sm">{quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Xem chi tiết"}</Button>
+                    {quiz.status !== "DRAFT" && (
+                      <Button variant="outline" size="sm" onClick={() => handleHistory(quiz)} disabled={actionBusy}>
+                        <History size={14} /> Lịch sử
+                      </Button>
+                    )}
+                    {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={() => handleDeadline(quiz)} disabled={actionBusy}>Đổi hạn</Button>
+                        <Button variant="danger" size="sm" onClick={() => handleRevoke(quiz)} disabled={actionBusy}>Thu hồi</Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
         </Card>
+      )}
+
+      {historyQuiz && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-label={`Lịch sử làm bài ${historyQuiz.title}`}>
+          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Lịch sử làm bài của học sinh</p>
+                <h2 className="mt-1 truncate text-lg font-semibold text-slate-900 dark:text-white">{historyQuiz.title}</h2>
+              </div>
+              <button type="button" onClick={() => setHistoryQuiz(null)} aria-label="Đóng lịch sử" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3 p-5">
+              {!historyQuiz.detail && !historyQuiz.detailLoading && !historyQuiz.error && historyQuiz.attempts.length === 0 && (
+                <p className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">Học sinh chưa có lượt làm bài nào.</p>
+              )}
+              {!historyQuiz.loading && !historyQuiz.error && historyQuiz.attempts.map((attempt, index) => (
+                <div key={attempt.id ?? index} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone={attempt.status === "COMPLETED" ? "emerald" : attempt.status === "EXPIRED" ? "rose" : "amber"}>
+                      {attempt.status === "COMPLETED" ? "Đã hoàn thành" : attempt.status === "EXPIRED" ? "Quá hạn" : "Đang làm"}
+                    </Badge>
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">Lượt {historyQuiz.attempts.length - index}</span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span>Bắt đầu: {attempt.startedAt ? new Date(attempt.startedAt).toLocaleString("vi-VN") : "—"}</span>
+                    <span>Kết thúc: {attempt.completedAt ? new Date(attempt.completedAt).toLocaleString("vi-VN") : "Chưa hoàn tất"}</span>
+                    <span>Đúng: <strong className="font-mono text-slate-900 dark:text-white">{attempt.correctCount ?? 0}/{attempt.totalQuestions ?? 0}</strong></span>
+                  </div>
+                  <Button as={Link} to={`/tutor/classes/${classId}/exercises/${historyQuiz.quizId}/attempts/${attempt.id}`} variant="outline" size="sm" className="mt-3">
+                    <FileQuestion size={14} /> Xem chi tiết
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

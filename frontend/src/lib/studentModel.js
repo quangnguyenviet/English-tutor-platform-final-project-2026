@@ -161,6 +161,11 @@ export function isMaterialUnavailableError(error) {
 
 // ---------- Quiz ----------
 
+/** Nhãn hiển thị một lớp: tên lớp hoặc "Lớp <id>" khi chưa có tên. */
+export function classLabel(item) {
+  return item?.className || item?.name || `Lớp ${item?.classId ?? item?.id}`;
+}
+
 export const QUIZ_STATUS_META = {
   ASSIGNED: { label: "Cần làm", tone: "blue" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
