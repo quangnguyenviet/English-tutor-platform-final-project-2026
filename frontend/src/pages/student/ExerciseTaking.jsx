@@ -202,23 +202,28 @@ export default function ExerciseTaking() {
         attemptId: null,
       };
 
-      // Đã hoàn thành hoặc quá hạn → chỉ xem kết quả / thông báo, không tạo lượt mới.
-      if (detail?.status === "COMPLETED" || detail?.status === "EXPIRED") {
+      // Quá hạn → chỉ xem thông báo, không tạo lượt mới.
+      if (detail?.status === "EXPIRED") {
         setAttempt(base);
-        if (detail?.status === "COMPLETED") {
-          await loadResult();
-        }
         setCurrentIndex(0);
         setPhase("summary");
         return;
       }
 
-      // Chưa hoàn thành → bắt đầu / làm tiếp lượt đang mở.
+      // Chưa hoàn thành thì làm tiếp; đã hoàn thành thì bắt đầu lượt retake mới.
       const state = await apiStartAttempt(token, quizId);
+      setResult(null);
+
+      // Đọc lại detail sau khi start để lấy câu hỏi/tiến độ của attempt vừa resume hoặc tạo mới.
+      const currentDetail = await apiGetQuizDetail(token, quizId);
+      const currentQuestions = (currentDetail?.questions || []).map(toNavigableQuestion).filter(Boolean);
+      setQuestions(currentQuestions);
       setAttempt({
         ...base,
+        title: currentDetail?.title ?? base.title,
+        totalQuestions: currentDetail?.totalQuestions ?? currentQuestions.length,
         attemptId: state?.attemptId ?? null,
-        answeredCount: state?.answeredCount ?? base.answeredCount,
+        answeredCount: state?.answeredCount ?? currentDetail?.answeredCount ?? 0,
         completed: Boolean(state?.completed),
       });
 
@@ -230,8 +235,8 @@ export default function ExerciseTaking() {
       }
 
       const nextId = state?.nextQuestion?.id ?? state?.question?.id;
-      const nextIndex = nextQuestions.findIndex((item) => item.id === nextId);
-      const firstUnanswered = nextQuestions.findIndex((item) => !item.answered);
+      const nextIndex = currentQuestions.findIndex((item) => item.id === nextId);
+      const firstUnanswered = currentQuestions.findIndex((item) => !item.answered);
       setCurrentIndex(nextIndex >= 0 ? nextIndex : Math.max(0, firstUnanswered));
       setPhase("question");
     } catch (err) {

@@ -753,12 +753,21 @@ public class StudentPortalRepository {
     }
 
     public long createAttempt(Long quizId, Long studentId, int totalQuestions) {
-        return jdbc.queryForObject(
-                "INSERT INTO quiz_attempts (quiz_id, student_id, status, total_questions) VALUES (?, ?, 'ACTIVE', ?) RETURNING id",
-                Long.class,
-                quizId,
-                studentId,
-                totalQuestions);
+        var created = jdbc.query(
+                        """
+                        INSERT INTO quiz_attempts (quiz_id, student_id, status, total_questions)
+                        VALUES (?, ?, 'ACTIVE', ?)
+                        ON CONFLICT (quiz_id, student_id) WHERE status = 'ACTIVE' DO NOTHING
+                        RETURNING id
+                        """,
+                        (rs, i) -> rs.getLong("id"),
+                        quizId,
+                        studentId,
+                        totalQuestions)
+                .stream()
+                .findFirst();
+        return created.orElseGet(() -> findActiveAttemptId(quizId, studentId)
+                .orElseThrow(() -> new IllegalStateException("Không thể tạo hoặc tìm thấy lượt quiz đang làm")));
     }
 
     public List<QuizAttemptSummary> findAttempts(Long quizId, Long studentId) {

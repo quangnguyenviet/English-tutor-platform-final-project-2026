@@ -123,3 +123,49 @@ Mỗi lần cập nhật nên ghi:
 - `review_cards` là snapshot không có `quiz_id`: revoke đã xoá an toàn theo khớp nội dung (học sinh + question_text + cefr_level) với câu hiện tại của quiz — card nội dung bị gia sư sửa (rescore) sẽ không còn khớp và được giữ lại, đúng ý đồ (chỉ xoá tiến độ làm bài).
 - Rescore hiện cập nhật `quiz_answers.is_correct`, không cập nhật Elo/review card/notification theo quyết định nghiệp vụ; cần test xác nhận.
 - Các thay đổi trước đó của người dùng trong `CLAUDE.md`, `memory-bank/activeContext.md`, `my_plans/workflow.md` và file tài liệu khác không được tự ý hoàn nguyên.
+
+### Phiên: lịch sử nhiều lượt làm quiz (quiz_attempts) — 03/12/2026
+
+### Quyết định đã chốt với người dùng
+- Trang `/student/exercises` sẽ có **tab lớp học gắn URL** `?class=<id>` (theo pattern `useSearchParams` của `StudentSchedule`), bỏ 4 tab trạng thái + stat grid, chỉ còn danh sách card bài tập; mỗi card có nút vào làm + **icon lịch sử** mở modal các lượt làm.
+- Lịch sử là **nhiều lượt thật** (retake được): bảng mới `quiz_attempts` + endpoint `GET /api/v1/quizzes/{id}/attempts`, thay quy tắc cũ "mỗi quiz 1 lượt duy nhất" (UNIQUE(student, question)).
+- Plan chi tiết: `my_plans/student-exercises-class-tabs-attempt-history.md`.
+
+### File/backend đã thay đổi (chưa commit)
+- Migration mới `V6__quiz_attempts.sql`: bảng `quiz_attempts` (status ACTIVE/COMPLETED/EXPIRED, partial unique index 1 ACTIVE per student+quiz); `quiz_answers.attempt_id` backfill từ dữ liệu cũ rồi NOT NULL + FK, drop `uq_quiz_answers_student_question`, thêm `UNIQUE(attempt_id, question_id)`.
+- `StudentPortalService.startAttempt`: resume attempt ACTIVE; quiz COMPLETED → tạo attempt mới (retake); EXPIRED chặn (deadline change chỉ mở ASSIGNED/IN_PROGRESS). `answer`/`getResult`/`getQuizDetail` scope theo attempt (lượt mới nhất cho detail/result). Thêm `getAttempts`.
+- `QuizExpiryService`: khi hết hạn đánh dấu attempt ACTIVE → EXPIRED.
+- `QuizService.revokeQuiz`: xoá thêm `quiz_attempts` (thông qua `QuizRepository.deleteQuizAttempts`) để không để attempt ACTIVE mồ côi.
+- `AttemptStateResponse` thêm trường `attemptId`; record `QuizAttemptSummary` mới.
+
+### Trạng thái kiểm thử
+- Backend main code: `mvn clean compile` pass.
+- `StudentPortalQuizServiceTest`: **đã cập signature attempt-scoped** (mock `findActiveAttemptId`, `countAttemptAnswers`, `summarizeAttempt`, `findNextQuestion(quizId, attemptId)`, `findQuestionsForStudent(quizId, attemptId)`, `findStoredAnswer(attemptId, …)`, `insertAnswer(8 tham số)`, `findLatestAttemptId`, `completeAttempt`). Test-compile pass.
+- Đã thêm test: resume active, retake sau COMPLETED, completion đóng attempt + quiz, `getAttempts` (trình tự mới nhất trước + ownership), answer idempotent trong cùng attempt.
+- `QuizServiceTest`: verify `revokeQuiz` xoá `quiz_attempts`.
+- Tổng 2 file quiz: `StudentPortalQuizServiceTest` 39 + `QuizServiceTest` 21 = **60/60 pass**.
+- Frontend: **đã xong** (plan có sẵn).
+- Full `mvn test` (MinIO chạy): 517 test, 3F + 2E ở `ClassOccurrenceServiceTest` (timezone 19:30/20:00) và `ChatMessageServiceTest` (mock `ChatRoomService.Access` null) — lỗi tồn tại, không liên quan quiz.
+
+### Frontend đã thay đổi (chưa commit)
+- `frontend/src/lib/studentApi.js`: thêm `apiGetQuizAttempts(token, quizId)` → `GET /api/v1/quizzes/{id}/attempts`.
+- `frontend/src/lib/studentModel.js`: thêm helper `classLabel(item)`.
+- `frontend/src/components/student/QuizExercises.jsx` (mới): component dùng chung `QuizExerciseCard` (card + icon lịch sử + nút vào làm/làm lại) và modal `AttemptHistory` (lazy-load attempts, loading/error/empty, Badge/Button/Card/ProgressBar, icon `History` từ lucide-react).
+- `frontend/src/pages/student/StudentExercises.jsx`: viết lại — tab lớp học gắn URL `?class=<id>` (theo pattern `useSearchParams`), bỏ 4 tab trạng thái + stat grid, danh sách card dùng `QuizExerciseCard`; class không hợp lệ tự chọn class hợp lệ đầu tiên.
+- `frontend/src/pages/student/StudentClassExercises.jsx`: bỏ 4 tab trạng thái, dùng chung `QuizExerciseCard` + `AttemptHistory`.
+- `frontend/src/pages/student/ExerciseTaking.jsx`: đọc chi tiết trước; sau `apiStartAttempt` đọc lại detail để đồng bộ attempt mới/resume; nút "Làm lại" trong summary tạo lượt mới; ẩn khi EXPIRED.
+- `frontend/src/components/student/QuizExercises.jsx`: bỏ nút Làm lại trên card; click card mở bài, resume ACTIVE hoặc tạo retake; icon lịch sử dừng lan truyền click.
+- `npm run lint` pass (warning tồn tại sẵn); `npm run build` pass (cảnh báo chunk > 500 kB như trước).
+
+### Việc còn lại
+1. ~~Chỉnh xong `StudentPortalQuizServiceTest` cho signature attempt-scoped + thêm test retake/resume; chạy lại 2 file test quiz (trước đó 57/57).~~ → Đã xong, 60/60 pass.
+2. ~~Frontend: thêm `apiGetQuizAttempts`; viết lại `StudentExercises.jsx` (tab lớp học + card + icon lịch sử); đồng bộ `StudentClassExercises.jsx`, `ExerciseTaking.jsx`.~~ → Đã xong.
+3. ~~`npm run lint` + `npm run build`.~~ → Pass.
+4. Người dùng tự kiểm thử E2E thủ công (migration V6 trên dữ liệu cũ, chọn lớp + reload giữ URL, hoàn thành, icon lịch sử, retake tạo lượt 2, answers cô lập giữa 2 attempt, expired/empty/error/dark/mobile/ownership), sau đó mới cân nhắc commit. **Dừng chờ duyệt, không tự commit.**
+
+### Phiên xử lý race khi bắt đầu quiz — 03/12/2026
+
+- Đã sửa `StudentPortalRepository.createAttempt`: dùng `INSERT ... ON CONFLICT ... DO NOTHING RETURNING id`; nếu request đồng thời đã tạo lượt `ACTIVE`, đọc lại và dùng attempt hiện có thay vì phát sinh duplicate-key exception trên `uq_quiz_attempts_active_student_quiz`.
+- `mvn -DskipTests compile` pass.
+- `StudentPortalQuizServiceTest`: 39/39 pass.
+- Chưa commit; cần người dùng thử lại mở/retake quiz và xác nhận.

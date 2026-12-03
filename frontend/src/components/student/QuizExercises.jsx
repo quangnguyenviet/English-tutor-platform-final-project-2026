@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, CalendarClock, Clock3, History, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarClock, History, X } from "lucide-react";
 import { apiGetQuizAttempts } from "../../lib/studentApi";
 import { deadlineInfo, eloChangeTone, formatEloChange, quizProgressPercent } from "../../lib/studentModel";
 import { formatSessionDate } from "../../lib/classroomApi";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../ui/Badge";
-import Button from "../ui/Button";
 import Card from "../ui/Card";
 import ProgressBar from "../ui/ProgressBar";
 import { EmptyState, ErrorBox, SkeletonRows } from "./AsyncBlock";
@@ -115,20 +114,37 @@ export function AttemptHistory({ quiz, onClose }) {
 }
 
 /**
- * Thẻ một bài tập (quiz): trạng thái, hạn nộp, tiến độ; nút vào làm (bắt đầu /
- * làm tiếp / làm lại) và nút xem lịch sử. Trùng nội dung với màn bài tập cũ,
+ * Thẻ một bài tập (quiz): trạng thái, hạn nộp, tiến độ; nhấp vào card để
+ * bắt đầu, làm tiếp hoặc làm lại và nút xem lịch sử. Trùng nội dung với màn bài tập cũ,
  * dùng chung cho trang Bài tập và tab bài tập trong chi tiết lớp.
  */
 export function QuizExerciseCard({ quiz, onHistory }) {
+  const navigate = useNavigate();
   const meta = STATUS_META[quiz.status] ?? { label: quiz.status || "Cần làm", tone: "blue" };
   const total = quiz.totalQuestions ?? 0;
   const answered = quiz.answeredCount ?? 0;
   const deadline = deadlineInfo(quiz.deadline);
-  const canTake = quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS";
-  const overdue = canTake && deadline.overdue;
+  const overdue = quiz.status !== "COMPLETED" && deadline.overdue;
+
+  function openQuiz() {
+    if (!overdue) navigate(`/student/exercises/${quiz.id}`);
+  }
 
   return (
-    <Card className="p-4 transition-colors hover:border-blue-300 dark:hover:border-blue-800">
+    <Card
+      className={`p-4 transition-colors hover:border-blue-300 dark:hover:border-blue-800 ${
+        !overdue ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" : ""
+      }`}
+      onClick={openQuiz}
+      onKeyDown={(event) => {
+        if (!overdue && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          openQuiz();
+        }
+      }}
+      role={!overdue ? "link" : undefined}
+      tabIndex={!overdue ? 0 : undefined}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -161,24 +177,16 @@ export function QuizExerciseCard({ quiz, onHistory }) {
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => onHistory(quiz)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onHistory(quiz);
+            }}
             aria-label={`Xem lịch sử ${quiz.title}`}
             title="Xem lịch sử làm bài"
             className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-slate-800 dark:text-slate-400 dark:hover:border-blue-800 dark:hover:text-blue-400"
           >
             <History size={17} />
           </button>
-          {canTake ? (
-            <Button as={Link} to={`/student/exercises/${quiz.id}`} size="sm">
-              {answered > 0 ? "Làm tiếp" : "Bắt đầu làm"}
-              <ArrowRight size={16} />
-            </Button>
-          ) : quiz.status === "COMPLETED" ? (
-            <Button as={Link} to={`/student/exercises/${quiz.id}`} variant="outline" size="sm">
-              Làm lại
-              <Clock3 size={15} />
-            </Button>
-          ) : null}
         </div>
       </div>
     </Card>
