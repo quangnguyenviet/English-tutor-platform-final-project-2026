@@ -107,6 +107,11 @@ export function apiRevokeQuiz(token, quizId) {
   });
 }
 
+/** Lịch sử các lượt làm của học sinh trong quiz thuộc lớp của gia sư. */
+export function apiGetTutorQuizAttempts(token, quizId) {
+  return request(token, `/api/v1/tutor/quizzes/${encodeURIComponent(quizId)}/attempts`);
+}
+
 export function apiAssignQuiz(token, quizId, deadline) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/assign`, {
     method: "POST",

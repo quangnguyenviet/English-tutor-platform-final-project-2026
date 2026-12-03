@@ -66,3 +66,21 @@
 - File thay đổi: `frontend/src/pages/tutor/manage/ManageAssignments.jsx`.
 - Không thay đổi backend/API/database. Frontend lint và build đều pass; chỉ còn warning có sẵn/chunk-size warning.
 - Người dùng đã duyệt và thay đổi được commit sau cập nhật Memory Bank.
+
+### Snapshot chuẩn bị update tính năng quản lý bài tập — 03/12/2026
+- Trang hiện tại là `frontend/src/pages/tutor/manage/ManageAssignments.jsx`, URL `/tutor/classes/:classId/exercises`.
+- Dữ liệu được tải theo chuỗi `GET /classes/{classId}/lessons` rồi N lần `GET /lessons/{lessonId}/quizzes`; chưa có endpoint tổng hợp quiz theo lớp.
+- Chỉ có hai tab: `Đã giao` (`ASSIGNED`, `IN_PROGRESS`, `EXPIRED`, `COMPLETED`) và `Bản nháp` (`DRAFT`).
+- Item hiển thị title/status/lesson/total questions/deadline; hỗ trợ mở soạn/xem, đổi deadline cho `ASSIGNED`/`IN_PROGRESS`, thu hồi cho `ASSIGNED`/`IN_PROGRESS`.
+- Đổi deadline dùng browser `window.prompt`; thu hồi dùng `window.confirm`; chưa có filter, search, phân trang, thống kê kết quả hoặc thông tin attempt chi tiết.
+- Test xác minh gần nhất: `frontend npm run lint` và `frontend npm run build` pass; warning lint/chunk-size là warning tồn tại trong codebase.
+- Commit nền gần nhất: `e295e37`.
+- Đây là snapshot để dùng khi bắt đầu update tiếp theo, không phải yêu cầu thay đổi ngay.
+
+## Trạng thái lịch sử làm bài cho gia sư — 03/12/2026
+- Đã thêm nút `Lịch sử` trên trang `/tutor/classes/:classId/exercises` cho quiz đã giao/đang làm/đã hoàn thành/quá hạn; quiz `DRAFT` không có nút.
+- Backend thêm `GET /api/v1/tutor/quizzes/{id}/attempts`, kiểm tra role `TUTOR` và ownership quiz/lớp; trả các `QuizAttemptSummary` của học sinh thuộc lớp.
+- Frontend thêm `apiGetTutorQuizAttempts` và modal lazy-load trong `ManageAssignments.jsx`, hiển thị trạng thái, thời gian và điểm từng lượt.
+- Không có migration mới; thao tác chỉ đọc các bảng quiz/lớp/học sinh/attempt/answer.
+- Đã xác minh: backend `mvn -q -DskipTests compile` pass; frontend `npm run lint` pass với warning tồn tại sẵn; `npm run build` pass với cảnh báo chunk-size; `git diff --check` pass.
+- Người dùng đã yêu cầu commit thay đổi này.

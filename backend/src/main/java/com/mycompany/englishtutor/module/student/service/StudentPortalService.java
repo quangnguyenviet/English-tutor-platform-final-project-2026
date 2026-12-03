@@ -452,6 +452,17 @@ public class StudentPortalService {
         return repository.findAttempts(quizId, studentId);
     }
 
+    @Transactional(readOnly = true)
+    public List<QuizAttemptSummary> getTutorAttempts(Long quizId) {
+        Long tutorId = currentUserId();
+        QuizAccessRow quiz = repository.findQuizAccess(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        if (!tutorId.equals(quiz.tutorId()) || "DRAFT".equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
+        }
+        return repository.findAttempts(quizId, quiz.studentId());
+    }
+
     /** Tổng kết của lượt mới nhất: học sinh làm bài hoặc gia sư sở hữu lớp. */
     @Transactional(readOnly = true)
     public QuizResultResponse getResult(Long quizId) {

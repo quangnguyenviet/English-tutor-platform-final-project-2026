@@ -191,3 +191,29 @@ Mỗi lần cập nhật nên ghi:
 - Đã xóa import/icon `CheckCircle2`; không thay đổi backend, API hoặc database.
 - `frontend npm run lint` pass với các warning tồn tại sẵn trong codebase; `frontend npm run build` pass, còn cảnh báo chunk lớn hơn 500 kB như trước.
 - Người dùng đã duyệt kết quả và yêu cầu commit.
+
+### Snapshot tính năng quản lý bài tập gia sư trước lần cập nhật tiếp theo — 03/12/2026
+
+- **Mục đích hiện tại:** `/tutor/classes/:classId/exercises` là trang tổng hợp quiz của lớp, trong khi quiz vẫn được lưu theo từng `lesson`.
+- **Component chính:** `frontend/src/pages/tutor/manage/ManageAssignments.jsx`; route cha nằm trong `ManageAssignmentsRoute.jsx` và workspace `TutorClassWorkspace.jsx`.
+- **Cách tải dữ liệu:** gọi `GET /api/v1/classes/{classId}/lessons`, sau đó gọi song song `GET /api/v1/lessons/{lessonId}/quizzes` cho từng bài giảng rồi gộp/sắp xếp quiz theo `quizId` giảm dần. Đây là mô hình N+1 request hiện tại.
+- **Hai tab hiện tại:** `Đã giao` gồm `ASSIGNED`, `IN_PROGRESS`, `EXPIRED`, `COMPLETED`; `Bản nháp` gồm `DRAFT`. Tab mặc định là `Đã giao`; số lượng tab được tính từ danh sách quiz đã tải.
+- **Thông tin mỗi item:** tiêu đề, badge trạng thái, bài giảng, số câu, deadline; link mở `/lessons/quiz/:lessonId?quizId=:quizId&from=exercises`.
+- **Thao tác hiện có:** làm mới danh sách; thêm bài tập; quiz nháp có nút `Tiếp tục soạn`; quiz khác có nút `Xem chi tiết`; `ASSIGNED`/`IN_PROGRESS` có `Đổi hạn` và `Thu hồi`.
+- **API thao tác:** `PUT /api/v1/quizzes/{id}/deadline`; `POST /api/v1/quizzes/{id}/revoke`. Đổi hạn hiện dùng `window.prompt`; thu hồi dùng `window.confirm`, sau đó cập nhật danh sách local.
+- **Quyền và lifecycle backend:** quiz gắn với lesson; backend có các trạng thái `DRAFT`, `ASSIGNED`, `IN_PROGRESS`, `COMPLETED`, `EXPIRED`; các thay đổi lifecycle/attempt/submit thủ công đã được triển khai ở các commit trước.
+- **Các điểm chưa có trên trang:** chưa có API tổng hợp quiz theo lớp; chưa có tìm kiếm/lọc theo tiêu đề, bài giảng hoặc deadline; chưa có phân trang; chưa có thống kê điểm/số học sinh/lượt làm; chưa hiển thị chi tiết kết quả học sinh; chưa có trạng thái/tab riêng cho `EXPIRED` hoặc `COMPLETED`.
+- **Các rủi ro UX/kỹ thuật cần cân nhắc khi update:** N+1 request; `window.prompt`/`window.confirm` chưa đồng nhất design system; `COMPLETED` và `EXPIRED` đang cùng nằm trong `Đã giao`; lỗi tải từng lesson chỉ hiện thông báo partial; thao tác thu hồi hiện chỉ có lỗi toast-like qua `partialError`, chưa có thông báo thành công rõ ràng.
+- **Test hiện có:** `npm run lint` và `npm run build` pass; lint còn warning sẵn trong codebase và build còn cảnh báo chunk lớn. Chưa có test frontend riêng cho `ManageAssignments` trong `package.json`.
+- **Commit hiện tại:** `e295e37 feat: gộp tab quản lý bài tập gia sư`.
+- **Khi bắt đầu update tiếp theo:** trước tiên xác định có giữ mô hình tải theo lesson hay thêm endpoint tổng hợp theo class; xác định ý nghĩa mới của tab `Đã giao` nếu cần tách `COMPLETED`/`EXPIRED`; không giả định các trạng thái quiz đồng nghĩa với trạng thái attempt của học sinh.
+
+### Phiên thêm lịch sử làm bài cho gia sư — 03/12/2026
+
+- Đã thêm nút `Lịch sử` trên quiz không phải `DRAFT` tại `/tutor/classes/:classId/exercises`.
+- Frontend mở modal lazy-load lịch sử, hiển thị trạng thái lượt làm, thứ tự lượt, thời gian bắt đầu/kết thúc và số câu đúng/tổng câu; có trạng thái loading, lỗi và rỗng; hỗ trợ Light/Dark và tiếng Việt.
+- Thêm API `GET /api/v1/tutor/quizzes/{id}/attempts`, chỉ cho role `TUTOR`; service kiểm tra gia sư hiện tại sở hữu quiz/lớp trước khi trả lịch sử của học sinh.
+- Tái sử dụng `QuizAttemptSummary` và truy vấn `findAttempts(quizId, studentId)`; chỉ đọc `quizzes`, `lessons`, `classes`, `quiz_attempts`, `quiz_answers`, không có ghi DB hoặc migration mới.
+- File chính: `backend/.../StudentPortalController.java`, `backend/.../StudentPortalService.java`, `frontend/src/lib/quizApi.js`, `frontend/src/pages/tutor/manage/ManageAssignments.jsx`.
+- Kiểm tra: backend compile pass; frontend lint pass với warning có sẵn; frontend build pass với cảnh báo chunk-size có sẵn; `git diff --check` pass.
+- Người dùng yêu cầu commit sau khi hoàn tất triển khai.

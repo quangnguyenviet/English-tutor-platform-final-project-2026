@@ -206,6 +206,15 @@ public class StudentPortalController {
         return ok(service.getAttempts(id));
     }
 
+    @GetMapping("/tutor/quizzes/{id}/attempts")
+    @PreAuthorize("hasRole('TUTOR')")
+    @Operation(
+            summary = "Lịch sử làm bài của học sinh trong quiz thuộc lớp gia sư",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<QuizAttemptSummary>>> tutorAttempts(@PathVariable Long id) {
+        return ok(service.getTutorAttempts(id));
+    }
+
     @GetMapping("/students/me/review-list")
     @PreAuthorize("hasRole('STUDENT')")
     @Operation(summary = "Danh sách ôn tập: các câu đã trả lời sai", security = @SecurityRequirement(name = "bearerAuth"))
