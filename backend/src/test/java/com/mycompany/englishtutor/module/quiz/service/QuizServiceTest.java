@@ -136,6 +136,15 @@ class QuizServiceTest {
                 .build();
     }
 
+    private UpdateQuizRequest assignedUpdateRequest(Long questionId) {
+        QuizQuestionRequest question = question("C", null);
+        question.setQuestionId(questionId);
+        return UpdateQuizRequest.builder()
+                .title("Quiz ôn tập Past Simple (sửa)")
+                .questions(List.of(question))
+                .build();
+    }
+
     private AssignQuizRequest assignRequest(OffsetDateTime deadline) {
         return AssignQuizRequest.builder().deadline(deadline).build();
     }
@@ -294,9 +303,10 @@ class QuizServiceTest {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
         when(quizRepository.findQuiz(QUIZ_ID))
                 .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "ASSIGNED", ASSIGNED_QUIZ.deadline(), LESSON_ID, 1)));
-        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
+        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of(
+                new QuizQuestionRow(101L, 1, "Câu cũ", "A", "B", "C", "D", "C", null, "A2", null)));
 
-        QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, updateRequest(), httpRequest);
+        QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, assignedUpdateRequest(101L), httpRequest);
 
         assertEquals("ASSIGNED", result.getStatus());
         verify(quizRepository).updateExistingQuizQuestion(
@@ -306,6 +316,27 @@ class QuizServiceTest {
         verify(quizRepository, never()).deleteQuizQuestions(anyLong());
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("UPDATE_ASSIGNED_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
+    }
+
+    @Test
+    void updateQuiz_expired_updatesExistingQuestionAndKeepsExpiredStatus() {
+        QuizOwnershipRow expired = new QuizOwnershipRow(
+                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "EXPIRED", "Quiz A",
+                OffsetDateTime.now().minusDays(1), 1);
+        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(expired));
+        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of(
+                new QuizQuestionRow(101L, 1, "Câu cũ", "A", "B", "C", "D", "C", null, "A2", null)));
+        when(quizRepository.findQuiz(QUIZ_ID))
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "EXPIRED", expired.deadline(), LESSON_ID, 1)));
+
+        QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, assignedUpdateRequest(101L), httpRequest);
+
+        assertEquals("EXPIRED", result.getStatus());
+        assertEquals(expired.deadline(), result.getDeadline());
+        verify(quizRepository).updateExistingQuizQuestion(
+                eq(QUIZ_ID), eq(1), any(QuizQuestionRequest.class), eq(null));
+        verify(quizRepository).updateAnsweredResults(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository, never()).deleteQuizQuestions(anyLong());
     }
 
     @Test

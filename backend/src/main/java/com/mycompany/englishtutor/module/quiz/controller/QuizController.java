@@ -97,7 +97,7 @@ public class QuizController {
 
     @PutMapping("/quizzes/{id}")
     @Operation(
-            summary = "Sửa tiêu đề + ghi đè câu hỏi (chỉ khi DRAFT)",
+            summary = "Sửa tiêu đề; quiz đã giao chỉ sửa các câu hiện có, không thêm hoặc xóa câu",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<QuizDetailResponse>> updateQuiz(
             @PathVariable Long id,

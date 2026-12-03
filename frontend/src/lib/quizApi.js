@@ -81,7 +81,7 @@ export function apiGetQuiz(token, quizId) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}`);
 }
 
-/** Sửa tiêu đề + ghi đè toàn bộ câu hỏi (chỉ khi quiz còn DRAFT). */
+/** Sửa tiêu đề; quiz đã giao chỉ cập nhật các câu hiện có theo questionId. */
 export function apiUpdateQuiz(token, quizId, payload) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}`, {
     method: "PUT",

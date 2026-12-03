@@ -161,17 +161,26 @@ public class QuizService {
         List<Long> skillIds = resolveSkillIds(request.getQuestions());
 
         if (!STATUS_DRAFT.equals(quiz.status())) {
-            if (!List.of("ASSIGNED", "IN_PROGRESS", "COMPLETED").contains(quiz.status())
+            if (!List.of("ASSIGNED", "IN_PROGRESS", "COMPLETED", "EXPIRED").contains(quiz.status())
                     || !Integer.valueOf(request.getQuestions().size()).equals(quiz.totalQuestions())) {
                 throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
             }
+            List<QuizQuestionRow> currentQuestions = quizRepository.findQuizQuestions(quizId);
+            if (currentQuestions.size() != request.getQuestions().size()) {
+                throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+            }
             for (int i = 0; i < request.getQuestions().size(); i++) {
-                quizRepository.updateExistingQuizQuestion(quizId, i + 1, request.getQuestions().get(i), skillIds.get(i));
+                QuizQuestionRequest question = request.getQuestions().get(i);
+                QuizQuestionRow current = currentQuestions.get(i);
+                if (question.getQuestionId() == null || !question.getQuestionId().equals(current.questionId())) {
+                    throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+                }
+                quizRepository.updateExistingQuizQuestion(quizId, i + 1, question, skillIds.get(i));
             }
             quizRepository.updateQuizTitle(quizId, request.getTitle().trim(), request.getQuestions().size());
             quizRepository.updateAnsweredResults(quizId, quiz.studentId());
             auditLogService.log(getCurrentUserId(), "UPDATE_ASSIGNED_QUIZ", "QUIZ", quizId,
-                    Map.of("lessonId", quiz.lessonId(), "totalQuestions", request.getQuestions().size()), httpRequest);
+                    Map.of("lessonId", quiz.lessonId(), "totalQuestions", request.getQuestions().size(), "status", quiz.status()), httpRequest);
             return findDetail(quizId);
         }
 
@@ -332,6 +341,7 @@ public class QuizService {
 
     private QuizQuestionResponse toQuestion(QuizQuestionRow row) {
         return QuizQuestionResponse.builder()
+                .questionId(row.questionId())
                 .questionNumber(row.questionNumber())
                 .questionText(row.questionText())
                 .optionA(row.optionA())

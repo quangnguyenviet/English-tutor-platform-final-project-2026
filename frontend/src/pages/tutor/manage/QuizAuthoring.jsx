@@ -70,7 +70,7 @@ function isQuestionComplete(q) {
   return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
 }
 
-export default function QuizAuthoring({ token, classId, basePath, detail }) {
+export default function QuizAuthoring({ token, classId, basePath, detail, hideAssistant = false }) {
   const { lessonId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -213,6 +213,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
         setTitle(q.title || "");
         setQuestions(
           (q.questions || []).map((it) => ({
+            questionId: it.questionId ?? null,
             questionText: it.questionText || "",
             options: [it.optionA || "", it.optionB || "", it.optionC || "", it.optionD || ""],
             correctAnswer: it.correctAnswer || "A",
@@ -240,7 +241,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   }, [token, classId]);
 
   const isDraft = !existing || existing.status === "DRAFT";
-  const canEditQuestions = isDraft || ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(existing?.status);
+  const isAssignedQuiz = ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "EXPIRED"].includes(existing?.status);
+  const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
+  const canEditQuestions = isDraft || isAssignedQuiz;
 
   /**
    * AI trả về câu hỏi → GỘP THẲNG vào form (không có bước xem trước).
@@ -341,6 +344,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
       title: title.trim(),
       ...(hasAiContent ? { source: "AI_DIRECT" } : {}),
       questions: questions.map((q) => ({
+        ...(q.questionId != null ? { questionId: q.questionId } : {}),
         questionText: q.questionText.trim(),
         optionA: q.options[0].trim(),
         optionB: q.options[1].trim(),
@@ -666,7 +670,16 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
             <Undo2 size={14} />
           </Button>
         )}
-        {isDraft && (
+        {isEditing && (
+          <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
+            {saving ? "Đang lưu..." : (
+              <>
+                <Save size={14} /> Lưu thay đổi
+              </>
+            )}
+          </Button>
+        )}
+        {!isEditing && isDraft && (
           <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
             {saving ? "Đang lưu..." : (
               <>
@@ -762,11 +775,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
       ) : (
         <div
           className={clsx(
-            "grid gap-5 lg:grid-cols-5",
-            // Split-pane: vùng nội dung chiếm phần dư chiều cao, 2 cột cao
-            // bằng nhau; cột trái cuộn nội bộ, cột phải đứng yên.
-            // Split-pane: vùng nội dung chiếm phần dư chiều cao, 2 cột cao
-            // bằng nhau; cột trái cuộn nội bộ, cột phải đứng yên.
+            "grid gap-5",
+            !shouldHideAssistant && "lg:grid-cols-5",
             pageHeight && "min-h-0 flex-1 grid-rows-1"
           )}
         >
@@ -774,7 +784,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
               nội bộ theo chiều cao đã đo; trang ngoài không cuộn ở desktop. */}
           <div
             className={clsx(
-              "space-y-4 lg:col-span-3",
+              "space-y-4",
+              !shouldHideAssistant && "lg:col-span-3",
               pageHeight && "min-h-0 lg:overflow-y-auto lg:pr-2"
             )}
           >
@@ -812,7 +823,12 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   {existing?.deadline ? `Hạn làm ${formatDeadlineLabel(existing.deadline)}` : ""}
                 </p>
               )}
-              {!isDraft && (
+              {!isDraft && existing?.status === "EXPIRED" && (
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  Quiz đã hết hạn nhưng vẫn được chỉnh sửa nội dung các câu hiện có. Không thêm/xóa câu và việc chỉnh sửa không mở lại hạn làm bài.
+                </p>
+              )}
+              {!isDraft && existing?.status !== "EXPIRED" && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
                   Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — có thể sửa nội dung các câu hiện có, không thêm/xóa câu và không giao lại.
                 </p>
@@ -857,7 +873,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   <button
                     type="button"
                     onClick={() => setShowImport(true)}
-                    disabled={!canEditQuestions}
+                    disabled={!isDraft}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
                   >
                     <FileJson size={14} /> Nhập từ JSON
@@ -865,7 +881,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   <button
                     type="button"
                     onClick={addQuestion}
-                    disabled={!canEditQuestions}
+                    disabled={!isDraft}
                     className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950"
                   >
                     <Plus size={14} /> Thêm câu
@@ -904,7 +920,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     <button
                       type="button"
                       onClick={() => removeQuestion(i)}
-                      disabled={!canEditQuestions}
+                      disabled={!isDraft}
                       title="Xóa câu"
                       className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950 dark:hover:text-rose-400"
                     >
@@ -1034,13 +1050,13 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 sticky → đứng yên hoàn toàn, không di chuyển khi cuộn.
               - flex-col + flex-1 cho chat → chat chiếm phần dư, tự cuộn nội bộ.
               - Ngoài split-pane (mobile): theo luồng trang, chat cao cố định. */}
-          <div
-            className={clsx(
-              "flex flex-col gap-4 lg:col-span-2",
-              // Split-pane: cột cao đúng vùng nội dung, đứng yên.
-              pageHeight && "min-h-0 lg:h-full"
-            )}
-          >
+          {!shouldHideAssistant && (
+            <div
+              className={clsx(
+                "flex flex-col gap-4 lg:col-span-2",
+                pageHeight && "min-h-0 lg:h-full"
+              )}
+            >
             {/* Khung tab duy nhất của cột phải: "Trợ lý AI" | "Hồ sơ kỹ năng".
                 Cả hai panel cùng nằm trong MỘT khung cao cố định, chuyển tab
                 bằng CSS toggle → không có gì xê dịch, chat không bị reset. */}
@@ -1116,8 +1132,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 {renderActions()}
               </div>
             </div>
-
           </div>
+          )}
         </div>
       )}
 

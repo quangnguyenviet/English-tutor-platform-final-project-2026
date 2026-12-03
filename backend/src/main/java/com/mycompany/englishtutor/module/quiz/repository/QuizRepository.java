@@ -60,6 +60,7 @@ public class QuizRepository {
 
     /** Một câu hỏi kèm tên kỹ năng (JOIN LEFT, skill null = câu không gắn kỹ năng). */
     public record QuizQuestionRow(
+            Long questionId,
             Integer questionNumber,
             String questionText,
             String optionA,
@@ -69,7 +70,22 @@ public class QuizRepository {
             String correctAnswer,
             String explanation,
             String cefrLevel,
-            String skillCode) {}
+            String skillCode) {
+        public QuizQuestionRow(
+                Integer questionNumber,
+                String questionText,
+                String optionA,
+                String optionB,
+                String optionC,
+                String optionD,
+                String correctAnswer,
+                String explanation,
+                String cefrLevel,
+                String skillCode) {
+            this(null, questionNumber, questionText, optionA, optionB, optionC, optionD,
+                    correctAnswer, explanation, cefrLevel, skillCode);
+        }
+    }
 
     /** Kỹ năng catalog (ô chọn khi soạn quiz). */
     public record SkillRow(String skillCode, String skillName, String category) {}
@@ -177,7 +193,7 @@ public class QuizRepository {
     public List<QuizQuestionRow> findQuizQuestions(Long quizId) {
         return jdbcTemplate.query(
                         """
-                        SELECT qq.question_number, qq.question_text, qq.option_a, qq.option_b,
+                        SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b,
                                qq.option_c, qq.option_d, qq.correct_answer, qq.explanation,
                                qq.cefr_level, sk.skill_code
                         FROM quiz_questions qq
@@ -187,6 +203,7 @@ public class QuizRepository {
                         """,
                         (ResultSet rs, int rowNum) ->
                                 new QuizQuestionRow(
+                                        rs.getLong("id"),
                                         rs.getInt("question_number"),
                                         rs.getString("question_text"),
                                         rs.getString("option_a"),

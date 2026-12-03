@@ -24,6 +24,10 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class QuizQuestionRequest {
 
+    /** ID câu hỏi hiện tại; bắt buộc khi sửa quiz đã giao, null khi tạo/sửa DRAFT. */
+    @Schema(description = "ID câu hỏi hiện tại khi sửa quiz đã giao", example = "101")
+    Long questionId;
+
     @NotBlank(message = "Nội dung câu hỏi không được để trống")
     @Schema(example = "She ___ to Da Nang last summer.")
     String questionText;

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   BookOpen,
   CalendarClock,
+  EllipsisVertical,
   FileQuestion,
   History,
   Pencil,
@@ -46,6 +47,7 @@ export default function ManageAssignments({ token, classId, basePath }) {
   const [error, setError] = useState("");
   const [partialError, setPartialError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
+  const [openMenuQuizId, setOpenMenuQuizId] = useState(null);
   const [historyQuiz, setHistoryQuiz] = useState(null);
 
   const load = useCallback(async () => {
@@ -86,6 +88,24 @@ export default function ManageAssignments({ token, classId, basePath }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (openMenuQuizId == null) return undefined;
+    const closeMenu = (event) => {
+      if (!event.target.closest(`[data-quiz-menu="${openMenuQuizId}"]`)) {
+        setOpenMenuQuizId(null);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setOpenMenuQuizId(null);
+    };
+    document.addEventListener("pointerdown", closeMenu);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", closeMenu);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuQuizId]);
 
   const visible = useMemo(() => quizzes.filter((quiz) => inTab(quiz, tab)), [quizzes, tab]);
   const countFor = (tabId) => quizzes.filter((quiz) => inTab(quiz, tabId)).length;
@@ -213,18 +233,59 @@ export default function ManageAssignments({ token, classId, basePath }) {
                       <span>{quiz.deadline ? `Hạn ${formatDeadlineLabel(quiz.deadline)}` : "Chưa đặt hạn"}</span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button as={Link} to={href} variant="outline" size="sm">{quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Xem chi tiết"}</Button>
-                    {quiz.status !== "DRAFT" && (
-                      <Button variant="outline" size="sm" onClick={() => handleHistory(quiz)} disabled={actionBusy}>
-                        <History size={14} /> Lịch sử
-                      </Button>
-                    )}
-                    {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
-                      <>
-                        <Button variant="ghost" size="sm" onClick={() => handleDeadline(quiz)} disabled={actionBusy}>Đổi hạn</Button>
-                        <Button variant="danger" size="sm" onClick={() => handleRevoke(quiz)} disabled={actionBusy}>Thu hồi</Button>
-                      </>
+                  <div className="relative self-end sm:self-center" data-quiz-menu={quiz.quizId}>
+                    <button
+                      type="button"
+                      aria-label={`Mở thao tác cho ${quiz.title}`}
+                      aria-expanded={openMenuQuizId === quiz.quizId}
+                      aria-haspopup="menu"
+                      onClick={() => setOpenMenuQuizId((current) => current === quiz.quizId ? null : quiz.quizId)}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 active:scale-[0.98] dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    >
+                      <EllipsisVertical size={18} />
+                    </button>
+                    {openMenuQuizId === quiz.quizId && (
+                      <div role="menu" className="absolute right-0 top-11 z-20 min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                        {quiz.status !== "DRAFT" && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuQuizId(null);
+                              handleHistory(quiz);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            <History size={15} /> Lịch sử làm bài
+                          </button>
+                        )}
+                        <Link
+                          role="menuitem"
+                          to={`${basePath}/exercises/${quiz.quizId}/detail?lessonId=${quiz.lessonId}`}
+                          onClick={() => setOpenMenuQuizId(null)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <FileQuestion size={15} /> Xem chi tiết
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          to={href}
+                          onClick={() => setOpenMenuQuizId(null)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <Pencil size={15} /> {quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Sửa"}
+                        </Link>
+                        {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
+                          <>
+                            <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleDeadline(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800">
+                              <CalendarClock size={15} /> Đổi hạn
+                            </button>
+                            <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleRevoke(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+                              <X size={15} /> Thu hồi
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
