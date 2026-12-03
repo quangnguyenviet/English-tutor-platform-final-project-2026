@@ -186,7 +186,7 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_lastQuestion_completesQuiz() {
+    void answer_lastQuestion_waitsForManualSubmit() {
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
@@ -198,8 +198,22 @@ class StudentPortalQuizServiceTest {
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "A");
 
         assertFalse(result.isCorrect());
+        assertFalse(result.completed());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+        verify(repository, never()).markQuizCompleted(anyLong());
+    }
+
+    @Test
+    void submitAttempt_completesActiveAttempt() {
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.countQuestions(QUIZ_ID)).thenReturn(2);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 16, 1});
+
+        var result = service.submitAttempt(QUIZ_ID);
+
         assertTrue(result.completed());
-        verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(0), eq(2), eq(-16));
+        assertEquals(1, result.answeredCount());
+        verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(1), eq(2), eq(16));
         verify(repository).markQuizCompleted(QUIZ_ID);
     }
 
@@ -290,7 +304,7 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void startAttempt_allAnswered_closesAttemptAndMarksCompleted() {
+    void startAttempt_allAnswered_waitsForManualSubmit() {
         when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.countAttemptAnswers(ATTEMPT_ID)).thenReturn(2);
@@ -299,9 +313,10 @@ class StudentPortalQuizServiceTest {
 
         var result = service.startAttempt(QUIZ_ID);
 
-        assertTrue(result.completed());
-        verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(2), eq(2), eq(32));
-        verify(repository).markQuizCompleted(QUIZ_ID);
+        assertFalse(result.completed());
+        assertEquals(2, result.answeredCount());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+        verify(repository, never()).markQuizCompleted(anyLong());
         verify(repository, never()).markQuizInProgress(anyLong());
     }
 
@@ -323,7 +338,7 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_lastQuestion_fromInProgress_completesAttemptAndQuiz() {
+    void answer_lastQuestion_fromInProgress_waitsForManualSubmit() {
         when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
@@ -335,9 +350,9 @@ class StudentPortalQuizServiceTest {
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "C");
 
         assertTrue(result.isCorrect());
-        assertTrue(result.completed());
-        verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(2), eq(2), eq(32));
-        verify(repository).markQuizCompleted(QUIZ_ID);
+        assertFalse(result.completed());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+        verify(repository, never()).markQuizCompleted(anyLong());
     }
 
     @Test

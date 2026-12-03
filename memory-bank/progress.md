@@ -52,5 +52,6 @@
   - Frontend đọc lại detail sau `apiStartAttempt` để lần đầu mở lại quiz đã hoàn thành vào đúng attempt mới, không hiển thị kết quả cũ.
   - Backend tạo attempt atomic bằng `ON CONFLICT DO NOTHING`, tránh duplicate key khi request start đồng thời; compile pass và `StudentPortalQuizServiceTest` 39/39 pass.
   - Frontend lint/build pass; chỉ còn warning và chunk-size warning tồn tại trong codebase.
+- Đã cập nhật tiếp theo (03/12/2026): chuyển cơ chế hoàn tất sang nộp thủ công. Trả lời câu cuối chỉ lưu/chấm câu, không tự đóng attempt; endpoint `POST /api/v1/quizzes/{id}/attempts/submit` chốt attempt và quiz. Frontend có nút Nộp bài, xác nhận trước khi nộp, cho phép nộp thiếu và cảnh báo câu bỏ trống. `StudentPortalQuizServiceTest` 40/40 pass; frontend lint/build pass.
 - Chưa xong:
-  - E2E thủ công của người dùng (migration V6 trên dữ liệu cũ, retake, lịch sử, dark/mobile), sau đó mới cân nhắc commit.
+  - E2E thủ công của người dùng: làm đủ nhưng chưa nộp vẫn ACTIVE, nộp thiếu, submit/resume/retake, expired, lịch sử, dark/mobile; sau đó mới cân nhắc commit.

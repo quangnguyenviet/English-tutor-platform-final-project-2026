@@ -157,6 +157,15 @@ Mỗi lần cập nhật nên ghi:
 - `frontend/src/components/student/QuizExercises.jsx`: bỏ nút Làm lại trên card; click card mở bài, resume ACTIVE hoặc tạo retake; icon lịch sử dừng lan truyền click.
 - `npm run lint` pass (warning tồn tại sẵn); `npm run build` pass (cảnh báo chunk > 500 kB như trước).
 
+### Phiên chuyển quiz sang nộp thủ công — 03/12/2026
+
+- Đã thay đổi backend: trả lời câu cuối không còn tự gọi `completeAttempt`/`markQuizCompleted`; attempt vẫn `ACTIVE` cho tới endpoint `POST /api/v1/quizzes/{id}/attempts/submit`.
+- Đã thêm `StudentPortalService.submitAttempt` và endpoint tương ứng; cho phép nộp cả khi còn câu bỏ trống, các câu chưa trả lời không được tính đúng.
+- `startAttempt` khi đã trả lời đủ nhưng chưa nộp vẫn trả state chưa hoàn thành để resume.
+- Frontend thêm `apiSubmitAttempt`, nút `Nộp bài`, hộp xác nhận và cảnh báo số câu còn thiếu; chỉ sau submit mới tải tổng kết/chuyển summary.
+- Test backend `StudentPortalQuizServiceTest`: 40/40 pass. Frontend lint/build pass; chỉ còn warning/chunk warning tồn tại trước.
+- Chưa E2E thủ công và chưa commit; cần người dùng kiểm tra luồng đủ câu nhưng chưa nộp, nộp thiếu, reload/resume, retake, expired và mobile/dark.
+
 ### Việc còn lại
 1. ~~Chỉnh xong `StudentPortalQuizServiceTest` cho signature attempt-scoped + thêm test retake/resume; chạy lại 2 file test quiz (trước đó 57/57).~~ → Đã xong, 60/60 pass.
 2. ~~Frontend: thêm `apiGetQuizAttempts`; viết lại `StudentExercises.jsx` (tab lớp học + card + icon lịch sử); đồng bộ `StudentClassExercises.jsx`, `ExerciseTaking.jsx`.~~ → Đã xong.

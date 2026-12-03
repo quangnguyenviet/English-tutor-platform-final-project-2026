@@ -376,13 +376,25 @@ public class StudentPortalService {
         int answered = repository.countAttemptAnswers(attemptId);
         var next = repository.findNextQuestion(quiz.quizId(), attemptId);
         if (next.isEmpty()) {
-            // Đã đủ câu (hoặc quiz rỗng): đóng lượt + cập nhật trạng thái quiz.
-            int[] summary = repository.summarizeAttempt(attemptId);
-            repository.completeAttempt(attemptId, summary[0], total, summary[1]);
-            repository.markQuizCompleted(quiz.quizId());
-            return new AttemptStateResponse(quiz.quizId(), attemptId, quiz.title(), total, summary[2], true, null);
+            // Đã trả lời đủ nhưng vẫn chờ học sinh bấm “Nộp bài”.
+            return new AttemptStateResponse(quiz.quizId(), attemptId, quiz.title(), total, answered, false, null);
         }
         return new AttemptStateResponse(quiz.quizId(), attemptId, quiz.title(), total, answered, false, next.get());
+    }
+
+    /** Chốt lượt ACTIVE khi học sinh chủ động bấm “Nộp bài”. */
+    @Transactional
+    public AttemptStateResponse submitAttempt(Long quizId) {
+        Long studentId = currentUserId();
+        QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
+        Long attemptId = repository.findActiveAttemptId(quizId, studentId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_AVAILABLE));
+        requireNotExpired(quiz);
+        int total = repository.countQuestions(quizId);
+        int[] summary = repository.summarizeAttempt(attemptId);
+        repository.completeAttempt(attemptId, summary[0], total, summary[1]);
+        repository.markQuizCompleted(quizId);
+        return new AttemptStateResponse(quizId, attemptId, quiz.title(), total, summary[2], true, null);
     }
 
     /** Chấm ngay trong lượt ACTIVE; gọi lại cùng câu trong cùng lượt vẫn idempotent. */
@@ -427,11 +439,7 @@ public class StudentPortalService {
         }
 
         int[] summary = repository.summarizeAttempt(attemptId);
-        boolean completed = total > 0 && summary[2] >= total;
-        if (completed) {
-            repository.completeAttempt(attemptId, summary[0], total, summary[1]);
-            repository.markQuizCompleted(quizId);
-        }
+        boolean completed = false;
         boolean inReview = repository.existsReviewCardForQuestion(studentId, questionId);
         return new AnswerResultResponse(
                 correct, selected, question.correctAnswer(), question.explanation(),

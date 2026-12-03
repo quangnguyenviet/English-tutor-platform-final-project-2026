@@ -171,6 +171,15 @@ public class StudentPortalController {
         return ok(service.startAttempt(id));
     }
 
+    @PostMapping("/quizzes/{id}/attempts/submit")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Nộp bài quiz và chốt lượt đang làm",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<AttemptStateResponse>> submit(@PathVariable Long id) {
+        return ok(service.submitAttempt(id));
+    }
+
     @PostMapping("/quizzes/{id}/questions/{questionId}/answer")
     @PreAuthorize("hasRole('STUDENT')")
     @Operation(

@@ -20,6 +20,7 @@ import {
   apiGetQuizResult,
   apiGetReviewDecks,
   apiStartAttempt,
+  apiSubmitAttempt,
 } from "../../lib/studentApi";
 import { getEloRank, resultHeadline } from "../../lib/eloModel";
 import {
@@ -151,6 +152,7 @@ export default function ExerciseTaking() {
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [submittingQuestionId, setSubmittingQuestionId] = useState(null);
+  const [submittingAttempt, setSubmittingAttempt] = useState(false);
   const [pendingSelection, setPendingSelection] = useState(null);
   const [result, setResult] = useState(null);
   const [addingReviewQuestionId, setAddingReviewQuestionId] = useState(null);
@@ -323,13 +325,6 @@ export default function ExerciseTaking() {
           ?? Math.min((previous?.answeredCount ?? 0) + 1, previous?.totalQuestions ?? 0),
         completed: Boolean(feedback.completed),
       }));
-      if (feedback.completed) {
-        try {
-          await loadResult();
-        } catch {
-          setAnswerError("Câu trả lời đã được lưu nhưng chưa tải được phần tổng kết.");
-        }
-      }
     } catch (err) {
       setAnswerError(err.message || "Không thể lưu câu trả lời. Vui lòng thử lại.");
     } finally {
@@ -398,6 +393,28 @@ export default function ExerciseTaking() {
     addReview(questionId, deckId);
   }
 
+  async function submitAttempt() {
+    if (submittingAttempt || submittingQuestionId != null || !attempt || attempt.completed) return;
+    const unanswered = Math.max(0, total - answered);
+    const message = unanswered > 0
+      ? `Bạn còn ${unanswered} câu chưa trả lời. Các câu này sẽ được tính là chưa đúng. Bạn vẫn muốn nộp bài?`
+      : "Bạn đã trả lời đủ các câu. Bạn có chắc muốn nộp bài?";
+    if (!window.confirm(message)) return;
+    setSubmittingAttempt(true);
+    setAnswerError("");
+    try {
+      await apiSubmitAttempt(token, quizId);
+      await loadResult();
+      setAttempt((previous) => ({ ...previous, completed: true }));
+      setRun((previous) => ({ ...previous, finished: true }));
+      setPhase("summary");
+    } catch (err) {
+      setAnswerError(err.message || "Không thể nộp bài. Vui lòng thử lại.");
+    } finally {
+      setSubmittingAttempt(false);
+    }
+  }
+
   async function showSummary() {
     try {
       if (!result) await loadResult();
@@ -455,6 +472,11 @@ export default function ExerciseTaking() {
               </div>
             </div>
             <ProgressBar value={quizProgressPercent(answered, total)} />
+            {answered < total && (
+              <p className="text-right text-xs text-amber-700 dark:text-amber-400">
+                Còn {total - answered} câu chưa trả lời; bạn vẫn có thể nộp bài.
+              </p>
+            )}
           </div>
 
           <Card className="space-y-4 p-5">
@@ -646,14 +668,27 @@ export default function ExerciseTaking() {
                 <ArrowRight size={17} />
               </Button>
             </div>
-            {attempt?.completed && (
-              <div className="mt-3 flex justify-center border-t border-slate-100 pt-3 dark:border-slate-800">
-                <Button type="button" size="sm" onClick={showSummary}>
-                  <Trophy size={16} />
-                  Xem tổng kết
+            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              {!attempt?.completed && (
+                <Button
+                  type="button"
+                  className="w-full"
+                  disabled={submittingAttempt || submittingQuestionId != null}
+                  onClick={submitAttempt}
+                >
+                  {submittingAttempt ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                  {submittingAttempt ? "Đang nộp bài..." : `Nộp bài (${answered}/${total})`}
                 </Button>
-              </div>
-            )}
+              )}
+              {attempt?.completed && (
+                <div className="flex justify-center">
+                  <Button type="button" size="sm" onClick={showSummary}>
+                    <Trophy size={16} />
+                    Xem tổng kết
+                  </Button>
+                </div>
+              )}
+            </div>
           </Card>
         </>
       )}
