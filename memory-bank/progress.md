@@ -59,3 +59,10 @@
 - Người dùng đã kiểm thử lại và xác nhận lỗi đã được sửa.
 - Đã kiểm tra diff sau cùng: working tree sạch; toàn bộ thay đổi quiz lifecycle/attempt history/submit thủ công/retake deadline/race đã có trong các commit `8d1e1c9`, `c7f040c`, `a05fb64`, `e3202c1`, `373fb46`, `758d1d5`.
 - Không còn thay đổi quiz chưa commit; chờ task tiếp theo.
+
+## Trạng thái gộp tab quản lý bài tập gia sư — 03/12/2026
+- Trang `/tutor/classes/:classId/exercises` đã bỏ tab `Đã hoàn thành`, chỉ còn `Đã giao` và `Bản nháp`.
+- `COMPLETED` được hiển thị trong tab `Đã giao` cùng `ASSIGNED`, `IN_PROGRESS`, `EXPIRED`; `DRAFT` vẫn ở tab `Bản nháp`.
+- File thay đổi: `frontend/src/pages/tutor/manage/ManageAssignments.jsx`.
+- Không thay đổi backend/API/database. Frontend lint và build đều pass; chỉ còn warning có sẵn/chunk-size warning.
+- Người dùng đã duyệt và thay đổi được commit sau cập nhật Memory Bank.

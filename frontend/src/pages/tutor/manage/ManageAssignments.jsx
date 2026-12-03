@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   BookOpen,
   CalendarClock,
-  CheckCircle2,
   FileQuestion,
   Pencil,
   Plus,
@@ -26,13 +25,14 @@ import { ErrorBox, SkeletonRows } from "../../../components/student/AsyncBlock";
 const TABS = [
   { id: "assigned", label: "Đã giao", icon: CalendarClock },
   { id: "draft", label: "Bản nháp", icon: Pencil },
-  { id: "completed", label: "Đã hoàn thành", icon: CheckCircle2 },
 ];
 
 function inTab(quiz, tab) {
-  if (tab === "assigned") return quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS" || quiz.status === "EXPIRED";
+  if (tab === "assigned") {
+    return ["ASSIGNED", "IN_PROGRESS", "EXPIRED", "COMPLETED"].includes(quiz.status);
+  }
   if (tab === "draft") return quiz.status === "DRAFT";
-  return quiz.status === "COMPLETED";
+  return false;
 }
 
 export default function ManageAssignments({ token, classId, basePath }) {

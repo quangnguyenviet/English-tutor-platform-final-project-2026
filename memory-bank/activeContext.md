@@ -183,3 +183,11 @@ Mỗi lần cập nhật nên ghi:
 - Các thay đổi quiz lifecycle, quiz attempts, nộp thủ công, chặn retake quá hạn và xử lý race đã được commit trong các commit `8d1e1c9`, `c7f040c`, `a05fb64`, `e3202c1`, `373fb46`, `758d1d5`.
 - Kiểm tra sau cùng: working tree sạch, không còn diff chưa commit trên nhánh `memory-bank`.
 - Không tự commit thêm; chờ task tiếp theo hoặc yêu cầu mới.
+
+### Phiên gộp tab quản lý bài tập gia sư — 03/12/2026
+
+- Đã chỉnh [frontend/src/pages/tutor/manage/ManageAssignments.jsx](../frontend/src/pages/tutor/manage/ManageAssignments.jsx): trang `/tutor/classes/:classId/exercises` chỉ còn hai tab `Đã giao` và `Bản nháp`.
+- Tab `Đã giao` hiện gom các trạng thái `ASSIGNED`, `IN_PROGRESS`, `EXPIRED` và `COMPLETED`; `DRAFT` chỉ nằm trong `Bản nháp`.
+- Đã xóa import/icon `CheckCircle2`; không thay đổi backend, API hoặc database.
+- `frontend npm run lint` pass với các warning tồn tại sẵn trong codebase; `frontend npm run build` pass, còn cảnh báo chunk lớn hơn 500 kB như trước.
+- Người dùng đã duyệt kết quả và yêu cầu commit.
