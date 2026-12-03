@@ -142,6 +142,12 @@ export function apiGetQuizResult(token, quizId) {
   return request(token, `/api/v1/quizzes/${enc(quizId)}/result`);
 }
 
+/** Lịch sử tất cả lượt làm quiz, mới nhất trước. */
+export function apiGetQuizAttempts(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts`);
+}
+
+
 export function apiGetReviewList(token) {
   return request(token, "/api/v1/students/me/review-list");
 }

@@ -23,6 +23,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentLessonItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizQuestion;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleSlot;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentSessionItem;
@@ -635,9 +636,12 @@ public class StudentPortalRepository {
                            l.title AS session_title, t.full_name AS tutor_name, c.id AS class_id,
                            CASE WHEN q.status = 'ASSIGNED' AND q.deadline IS NOT NULL AND q.deadline < NOW()
                                 THEN 'EXPIRED' ELSE q.status END AS eff_status,
-                           (SELECT COUNT(*) FROM quiz_answers a
-                              JOIN quiz_questions qq ON qq.id = a.question_id
-                             WHERE qq.quiz_id = q.id AND a.student_id = c.student_id) AS answered
+                           COALESCE((SELECT COUNT(*) FROM quiz_answers a
+                                      WHERE a.attempt_id = (SELECT ta.id FROM quiz_attempts ta
+                                                             WHERE ta.quiz_id = q.id
+                                                               AND ta.student_id = c.student_id
+                                                             ORDER BY ta.started_at DESC, ta.id DESC
+                                                             LIMIT 1)), 0) AS answered
                     FROM quizzes q
                     JOIN lessons l ON l.id = q.lesson_id
                     JOIN classes c ON c.id = l.class_id
@@ -699,20 +703,91 @@ public class StudentPortalRepository {
         return n == null ? 0 : n;
     }
 
-    public int countAnswers(Long quizId, Long studentId) {
+    /** Số câu đã trả lời trong một lượt. */
+    public int countAttemptAnswers(Long attemptId) {
         Integer n = jdbc.queryForObject(
-                """
-                SELECT COUNT(*) FROM quiz_answers a JOIN quiz_questions qq ON qq.id = a.question_id
-                WHERE qq.quiz_id = ? AND a.student_id = ?
-                """,
+                "SELECT COUNT(*) FROM quiz_answers WHERE attempt_id = ?",
                 Integer.class,
-                quizId,
-                studentId);
+                attemptId);
         return n == null ? 0 : n;
     }
 
-    /** Câu chưa trả lời kế tiếp theo thứ tự câu hỏi (không kèm đáp án đúng). */
-    public Optional<QuizQuestionForStudent> findNextQuestion(Long quizId, Long studentId) {
+    /** Lượt mới nhất của một học sinh cho một quiz (không phân biệt trạng thái). */
+    public Optional<Long> findLatestAttemptId(Long quizId, Long studentId) {
+        return jdbc.query(
+                """
+                SELECT id FROM quiz_attempts
+                WHERE quiz_id = ? AND student_id = ?
+                ORDER BY started_at DESC, id DESC
+                LIMIT 1
+                """,
+                (rs, i) -> rs.getLong("id"),
+                quizId,
+                studentId)
+                .stream()
+                .findFirst();
+    }
+
+    /** Tổng hợp một lượt: [số đúng, tổng thay đổi Elo, số câu đã trả lời]. */
+    public int[] summarizeAttempt(Long attemptId) {
+        return jdbc.queryForObject(
+                """
+                SELECT COALESCE(SUM(CASE WHEN is_correct THEN 1 ELSE 0 END), 0) AS correct,
+                       COALESCE(SUM(elo_change), 0) AS elo,
+                       COUNT(*) AS answered
+                FROM quiz_answers
+                WHERE attempt_id = ?
+                """,
+                (rs, i) -> new int[] {rs.getInt("correct"), rs.getInt("elo"), rs.getInt("answered")},
+                attemptId);
+    }
+
+    public Optional<Long> findActiveAttemptId(Long quizId, Long studentId) {
+        return jdbc.query(
+                        "SELECT id FROM quiz_attempts WHERE quiz_id = ? AND student_id = ? AND status = 'ACTIVE'",
+                        (rs, i) -> rs.getLong("id"),
+                        quizId,
+                        studentId)
+                .stream()
+                .findFirst();
+    }
+
+    public long createAttempt(Long quizId, Long studentId, int totalQuestions) {
+        return jdbc.queryForObject(
+                "INSERT INTO quiz_attempts (quiz_id, student_id, status, total_questions) VALUES (?, ?, 'ACTIVE', ?) RETURNING id",
+                Long.class,
+                quizId,
+                studentId,
+                totalQuestions);
+    }
+
+    public List<QuizAttemptSummary> findAttempts(Long quizId, Long studentId) {
+        return jdbc.query(
+                """
+                SELECT id, quiz_id, started_at, completed_at, status, correct_count,
+                       total_questions, elo_change
+                FROM quiz_attempts
+                WHERE quiz_id = ? AND student_id = ?
+                ORDER BY started_at DESC, id DESC
+                """,
+                (rs, i) -> new QuizAttemptSummary(
+                        rs.getLong("id"), rs.getLong("quiz_id"),
+                        rs.getObject("started_at", OffsetDateTime.class),
+                        rs.getObject("completed_at", OffsetDateTime.class),
+                        rs.getString("status"), rs.getInt("correct_count"),
+                        rs.getInt("total_questions"), rs.getInt("elo_change")),
+                quizId,
+                studentId);
+    }
+
+    public void completeAttempt(Long attemptId, int correctCount, int totalQuestions, int eloChange) {
+        jdbc.update(
+                "UPDATE quiz_attempts SET status = 'COMPLETED', completed_at = NOW(), correct_count = ?, total_questions = ?, elo_change = ? WHERE id = ? AND status = 'ACTIVE'",
+                correctCount, totalQuestions, eloChange, attemptId);
+    }
+
+    /** Câu chưa trả lời kế tiếp của một lượt (không kèm đáp án đúng). */
+    public Optional<QuizQuestionForStudent> findNextQuestion(Long quizId, Long attemptId) {
         return jdbc.query(
                         """
                         SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b,
@@ -721,7 +796,7 @@ public class StudentPortalRepository {
                         LEFT JOIN skills sk ON sk.id = qq.skill_id
                         WHERE qq.quiz_id = ?
                           AND NOT EXISTS (SELECT 1 FROM quiz_answers a
-                                           WHERE a.question_id = qq.id AND a.student_id = ?)
+                                           WHERE a.question_id = qq.id AND a.attempt_id = ?)
                         ORDER BY qq.question_number
                         LIMIT 1
                         """,
@@ -736,13 +811,13 @@ public class StudentPortalRepository {
                                 rs.getString("skill_name"),
                                 rs.getString("cefr_level")),
                         quizId,
-                        studentId)
+                        attemptId)
                 .stream()
                 .findFirst();
     }
 
-    /** Toàn bộ câu của quiz kèm bài làm của học sinh; đáp án đúng và giải thích chỉ lộ ra ở câu đã trả lời. */
-    public List<StudentQuizQuestion> findQuestionsForStudent(Long quizId, Long studentId) {
+    /** Toàn bộ câu của quiz kèm bài làm của một lượt; đáp án đúng/giải thích chỉ lộ ra ở câu đã trả lời. */
+    public List<StudentQuizQuestion> findQuestionsForStudent(Long quizId, Long attemptId) {
         return jdbc.query(
                 """
                 SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b, qq.option_c,
@@ -750,7 +825,7 @@ public class StudentPortalRepository {
                        a.selected_answer, a.is_correct
                 FROM quiz_questions qq
                 LEFT JOIN skills sk ON sk.id = qq.skill_id
-                LEFT JOIN quiz_answers a ON a.question_id = qq.id AND a.student_id = ?
+                LEFT JOIN quiz_answers a ON a.question_id = qq.id AND a.attempt_id = ?
                 WHERE qq.quiz_id = ?
                 ORDER BY qq.question_number
                 """,
@@ -772,7 +847,7 @@ public class StudentPortalRepository {
                             answered ? rs.getString("correct_answer").trim() : null,
                             answered ? rs.getString("explanation") : null);
                 },
-                studentId,
+                attemptId,
                 quizId);
     }
 
@@ -792,32 +867,34 @@ public class StudentPortalRepository {
                 .findFirst();
     }
 
-    public Optional<StoredAnswerRow> findStoredAnswer(Long studentId, Long questionId) {
+    public Optional<StoredAnswerRow> findStoredAnswer(Long attemptId, Long questionId) {
         return jdbc.query(
                         "SELECT selected_answer, is_correct, elo_before, elo_after, elo_change FROM quiz_answers"
-                                + " WHERE student_id = ? AND question_id = ?",
+                                + " WHERE attempt_id = ? AND question_id = ?",
                         (rs, i) -> new StoredAnswerRow(
                                 rs.getString("selected_answer").trim(),
                                 rs.getBoolean("is_correct"),
                                 rs.getObject("elo_before", Integer.class),
                                 rs.getObject("elo_after", Integer.class),
                                 rs.getObject("elo_change", Integer.class)),
-                        studentId,
+                        attemptId,
                         questionId)
                 .stream()
                 .findFirst();
     }
 
-    /** Ghi bài làm; UNIQUE (student, question) chống ghi trùng. @return số dòng được chèn (0 nếu đã có). */
+    /** Ghi bài làm trong một lượt; UNIQUE (attempt, question) chống ghi trùng. */
     public int insertAnswer(
-            Long studentId, Long questionId, String selected, boolean correct, int before, int after, int change) {
+            Long attemptId, Long studentId, Long questionId, String selected, boolean correct,
+            int before, int after, int change) {
         return jdbc.update(
                 """
-                INSERT INTO quiz_answers (question_id, student_id, selected_answer, is_correct,
+                INSERT INTO quiz_answers (attempt_id, question_id, student_id, selected_answer, is_correct,
                                           elo_before, elo_after, elo_change)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (student_id, question_id) DO NOTHING
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (attempt_id, question_id) DO NOTHING
                 """,
+                attemptId,
                 questionId,
                 studentId,
                 selected,
@@ -1070,6 +1147,13 @@ public class StudentPortalRepository {
     public void markQuizExpired(Long quizId) {
         jdbc.update(
                 "UPDATE quizzes SET status = 'EXPIRED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
+                quizId);
+    }
+
+    /** Lượt ACTIVE của quiz quá hạn chuyển EXPIRED (giữ tiến độ, cho phép làm lượt mới). */
+    public void expireActiveAttempt(Long quizId) {
+        jdbc.update(
+                "UPDATE quiz_attempts SET status = 'EXPIRED' WHERE quiz_id = ? AND status = 'ACTIVE'",
                 quizId);
     }
 

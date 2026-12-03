@@ -21,5 +21,6 @@ public class QuizExpiryService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markExpired(Long quizId) {
         repository.markQuizExpired(quizId);
+        repository.expireActiveAttempt(quizId);
     }
 }

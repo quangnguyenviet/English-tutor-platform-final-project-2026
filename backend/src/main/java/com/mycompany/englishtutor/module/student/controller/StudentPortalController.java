@@ -43,6 +43,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentLessonItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentSessionItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentTutorItem;
@@ -185,6 +186,15 @@ public class StudentPortalController {
     @Operation(summary = "Tổng kết quiz", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<QuizResultResponse>> result(@PathVariable Long id) {
         return ok(service.getResult(id));
+    }
+
+    @GetMapping("/quizzes/{id}/attempts")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Lịch sử các lượt làm bài của chính học sinh (mới nhất trước)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<QuizAttemptSummary>>> attempts(@PathVariable Long id) {
+        return ok(service.getAttempts(id));
     }
 
     @GetMapping("/students/me/review-list")

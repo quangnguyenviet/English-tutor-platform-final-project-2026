@@ -398,6 +398,7 @@ class QuizServiceTest {
 
         assertEquals("DRAFT", result.getStatus());
         verify(quizRepository).deleteQuizAnswers(QUIZ_ID, STUDENT_ID);
+        verify(quizRepository).deleteQuizAttempts(QUIZ_ID, STUDENT_ID);
         verify(quizRepository).deleteQuizReviewCards(QUIZ_ID, STUDENT_ID);
         verify(quizRepository).revokeQuiz(QUIZ_ID);
         verify(auditLogService).log(

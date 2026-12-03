@@ -73,7 +73,7 @@ function toNavigableQuestion(raw) {
   };
 }
 
-function ResultSummary({ result, run, onReview }) {
+function ResultSummary({ result, run, onReview, onRetake, canRetake }) {
   const correct = result?.correctCount ?? 0;
   const total = result?.totalQuestions ?? 0;
   const wrong = result?.wrongCount ?? Math.max(0, total - correct);
@@ -117,6 +117,12 @@ function ResultSummary({ result, run, onReview }) {
           <Button type="button" variant="outline" onClick={onReview}>
             <ListChecks size={16} />
             Xem lại từng câu
+          </Button>
+        )}
+        {canRetake && (
+          <Button type="button" variant="outline" onClick={onRetake}>
+            <RotateCcw size={16} />
+            Làm lại
           </Button>
         )}
         {wrong > 0 && (
@@ -182,21 +188,41 @@ export default function ExerciseTaking() {
     setTierUpElo(null);
     celebratedTier.current = -1;
     try {
-      const state = await apiStartAttempt(token, quizId);
+      // Đọc chi tiết trước (mất hiện theo lượt mới nhất) để biết trạng thái thật của quiz
+      // mà không cần tạo một lượt mới ngay khi chỉ xem kết quả.
       const detail = await apiGetQuizDetail(token, quizId);
       const nextQuestions = (detail?.questions || []).map(toNavigableQuestion).filter(Boolean);
-      const answeredCount = detail?.answeredCount ?? state?.answeredCount ?? 0;
-      const completed = Boolean(state?.completed || detail?.status === "COMPLETED");
-
       setQuestions(nextQuestions);
+      const base = {
+        title: detail?.title ?? "",
+        totalQuestions: detail?.totalQuestions ?? nextQuestions.length,
+        answeredCount: detail?.answeredCount ?? 0,
+        completed: detail?.status === "COMPLETED",
+        expired: detail?.status === "EXPIRED",
+        attemptId: null,
+      };
+
+      // Đã hoàn thành hoặc quá hạn → chỉ xem kết quả / thông báo, không tạo lượt mới.
+      if (detail?.status === "COMPLETED" || detail?.status === "EXPIRED") {
+        setAttempt(base);
+        if (detail?.status === "COMPLETED") {
+          await loadResult();
+        }
+        setCurrentIndex(0);
+        setPhase("summary");
+        return;
+      }
+
+      // Chưa hoàn thành → bắt đầu / làm tiếp lượt đang mở.
+      const state = await apiStartAttempt(token, quizId);
       setAttempt({
-        title: detail?.title ?? state?.title ?? "",
-        totalQuestions: detail?.totalQuestions ?? state?.totalQuestions ?? nextQuestions.length,
-        answeredCount,
-        completed,
+        ...base,
+        attemptId: state?.attemptId ?? null,
+        answeredCount: state?.answeredCount ?? base.answeredCount,
+        completed: Boolean(state?.completed),
       });
 
-      if (completed) {
+      if (state?.completed) {
         await loadResult();
         setCurrentIndex(0);
         setPhase("summary");
@@ -217,6 +243,42 @@ export default function ExerciseTaking() {
       setPhase("error");
     }
   }, [token, quizId, loadResult]);
+
+  /** Làm lại: tạo một lượt mới (lượt COMPLETED không chặn), giữ nguyên lịch sử lượt trước. */
+  const retake = useCallback(async () => {
+    if (!token) return;
+    setPhase("loading");
+    setAnswerError("");
+    setPendingSelection(null);
+    setRun(EMPTY_RUN);
+    setTierUpElo(null);
+    setResult(null);
+    celebratedTier.current = -1;
+    try {
+      const state = await apiStartAttempt(token, quizId);
+      const detail = await apiGetQuizDetail(token, quizId);
+      const nextQuestions = (detail?.questions || []).map(toNavigableQuestion).filter(Boolean);
+      setQuestions(nextQuestions);
+      setAttempt({
+        title: detail?.title ?? state?.title ?? "",
+        totalQuestions: detail?.totalQuestions ?? state?.totalQuestions ?? nextQuestions.length,
+        answeredCount: 0,
+        completed: false,
+        attemptId: state?.attemptId ?? null,
+      });
+      const nextId = state?.nextQuestion?.id;
+      const nextIndex = nextId != null ? nextQuestions.findIndex((item) => item.id === nextId) : -1;
+      setCurrentIndex(nextIndex >= 0 ? nextIndex : 0);
+      setPhase("question");
+    } catch (err) {
+      setError(
+        err.code === 1410 || err.status === 410
+          ? "Bài quiz này đã quá hạn nên không thể làm lại."
+          : err.message,
+      );
+      setPhase("error");
+    }
+  }, [token, quizId]);
 
   useEffect(() => {
     start();
@@ -365,11 +427,13 @@ export default function ExerciseTaking() {
         <ResultSummary
           result={result}
           run={run}
+          canRetake={attempt?.expired !== true}
           onReview={() => {
             setRun((previous) => ({ ...previous, freshId: null }));
             setCurrentIndex(0);
             setPhase("question");
           }}
+          onRetake={retake}
         />
       )}
 

@@ -336,6 +336,13 @@ public class QuizRepository {
                 studentId, quizId);
     }
 
+    /** Xoá toàn bộ lượt làm của quiz (cascade xoá quiz_answers kèm theo). */
+    public void deleteQuizAttempts(Long quizId, Long studentId) {
+        jdbcTemplate.update(
+                "DELETE FROM quiz_attempts WHERE quiz_id = ? AND student_id = ?",
+                quizId, studentId);
+    }
+
     /**
      * Xoá thẻ ôn tập (snapshot, không có quiz_id) truy nguyên được từ quiz:
      * khớp nội dung ({@code question_text}, {@code cefr_level}) với các câu hiện

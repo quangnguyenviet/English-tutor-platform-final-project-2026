@@ -152,11 +152,23 @@ public final class StudentPortalResponses {
 
     public record AttemptStateResponse(
             Long quizId,
+            Long attemptId,
             String title,
             Integer totalQuestions,
             Integer answeredCount,
             Boolean completed,
             QuizQuestionForStudent nextQuestion) {}
+
+    /** Tóm tắt một lượt làm bài để hiển thị lịch sử (không kèm đáp án từng câu). */
+    public record QuizAttemptSummary(
+            Long id,
+            Long quizId,
+            OffsetDateTime startedAt,
+            OffsetDateTime completedAt,
+            String status,
+            Integer correctCount,
+            Integer totalQuestions,
+            Integer eloChange) {}
 
     public record AnswerResultResponse(
             Boolean isCorrect,
