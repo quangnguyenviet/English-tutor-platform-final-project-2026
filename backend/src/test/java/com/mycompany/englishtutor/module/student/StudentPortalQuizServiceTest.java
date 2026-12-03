@@ -322,8 +322,8 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void startAttempt_afterCompleted_createsRetake() {
-        // Quiz COMPLETED: không chặn deadline, tạo lượt mới; lịch sử lượt trước vẫn giữ.
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("COMPLETED", STUDENT_ID, -1)));
+        // Quiz COMPLETED còn hạn: tạo lượt mới, lịch sử lượt trước vẫn giữ.
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("COMPLETED", STUDENT_ID, 1)));
         var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
         when(repository.createAttempt(QUIZ_ID, STUDENT_ID, 2)).thenReturn(ATTEMPT_ID + 1);
@@ -359,6 +359,18 @@ class StudentPortalQuizServiceTest {
     void startAttempt_pastDeadline_marksExpiredAndThrows() {
         when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, -1)));
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+
+        AppException ex = assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID));
+
+        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
+        verify(quizExpiryService).markExpired(QUIZ_ID);
+        verify(repository, never()).createAttempt(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void startAttempt_completedPastDeadline_marksExpiredAndDoesNotCreateRetake() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("COMPLETED", STUDENT_ID, -1)));
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
 
         AppException ex = assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID));
 

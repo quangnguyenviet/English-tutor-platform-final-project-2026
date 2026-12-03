@@ -170,7 +170,9 @@ Mỗi lần cập nhật nên ghi:
 1. ~~Chỉnh xong `StudentPortalQuizServiceTest` cho signature attempt-scoped + thêm test retake/resume; chạy lại 2 file test quiz (trước đó 57/57).~~ → Đã xong, 60/60 pass.
 2. ~~Frontend: thêm `apiGetQuizAttempts`; viết lại `StudentExercises.jsx` (tab lớp học + card + icon lịch sử); đồng bộ `StudentClassExercises.jsx`, `ExerciseTaking.jsx`.~~ → Đã xong.
 3. ~~`npm run lint` + `npm run build`.~~ → Pass.
-4. Người dùng tự kiểm thử E2E thủ công (migration V6 trên dữ liệu cũ, chọn lớp + reload giữ URL, hoàn thành, icon lịch sử, retake tạo lượt 2, answers cô lập giữa 2 attempt, expired/empty/error/dark/mobile/ownership), sau đó mới cân nhắc commit. **Dừng chờ duyệt, không tự commit.**
+4. ~~Người dùng tự kiểm thử E2E thủ công (migration V6 trên dữ liệu cũ, chọn lớp + reload giữ URL, hoàn thành, icon lịch sử, retake tạo lượt 2, answers cô lập giữa 2 attempt, expired/empty/error/dark/mobile/ownership).~~ → Người dùng xác nhận các luồng 1–12 pass, sau đó phát hiện quiz đã hoàn thành nhưng hết hạn vẫn retake được.
+5. ~~Sửa lỗi retake quiz đã hết hạn.~~ → `StudentPortalService.startAttempt` kiểm tra deadline trước nhánh retake; thêm test hồi quy `startAttempt_completedPastDeadline_marksExpiredAndDoesNotCreateRetake`; `StudentPortalQuizServiceTest` 41/41 pass. Người dùng đã kiểm thử lại và xác nhận đạt.
+6. Có thể commit sau khi cập nhật Memory Bank.
 
 ### Phiên xử lý race khi bắt đầu quiz — 03/12/2026
 

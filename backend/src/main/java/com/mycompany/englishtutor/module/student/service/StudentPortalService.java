@@ -354,16 +354,15 @@ public class StudentPortalService {
         int total = repository.countQuestions(quizId);
 
         var active = repository.findActiveAttemptId(quizId, studentId);
+        requireNotExpired(quiz);
         if (active.isPresent()) {
-            requireNotExpired(quiz);
             return buildAttemptState(quiz, total, active.get());
         }
 
         if ("COMPLETED".equals(quiz.status())) {
-            // Đã làm xong ít nhất một lượt → retake tạo lượt mới (không chặn deadline).
+            // Đã làm xong ít nhất một lượt → retake tạo lượt mới khi còn hạn.
             return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
         }
-        requireNotExpired(quiz);
         if ("ASSIGNED".equals(quiz.status())) {
             repository.markQuizInProgress(quizId);
             quiz = repository.findQuizAccess(quizId).orElse(quiz);
@@ -692,7 +691,7 @@ public class StudentPortalService {
 
     private void requireNotExpired(QuizAccessRow quiz) {
         boolean pastDeadline = quiz.deadline() != null && quiz.deadline().isBefore(java.time.OffsetDateTime.now());
-        if ("EXPIRED".equals(quiz.status()) || ("ASSIGNED".equals(quiz.status()) && pastDeadline)) {
+        if ("EXPIRED".equals(quiz.status()) || pastDeadline) {
             quizExpiryService.markExpired(quiz.quizId());
             throw new AppException(ErrorCode.QUIZ_EXPIRED);
         }
