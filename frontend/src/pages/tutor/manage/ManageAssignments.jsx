@@ -247,9 +247,7 @@ export default function ManageAssignments({ token, classId, basePath }) {
               </button>
             </div>
             <div className="space-y-3 p-5">
-              {historyQuiz.loading && <SkeletonRows rows={3} />}
-              {!historyQuiz.loading && historyQuiz.error && <ErrorBox message={historyQuiz.error} />}
-              {!historyQuiz.loading && !historyQuiz.error && historyQuiz.attempts.length === 0 && (
+              {!historyQuiz.detail && !historyQuiz.detailLoading && !historyQuiz.error && historyQuiz.attempts.length === 0 && (
                 <p className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">Học sinh chưa có lượt làm bài nào.</p>
               )}
               {!historyQuiz.loading && !historyQuiz.error && historyQuiz.attempts.map((attempt, index) => (
@@ -265,6 +263,9 @@ export default function ManageAssignments({ token, classId, basePath }) {
                     <span>Kết thúc: {attempt.completedAt ? new Date(attempt.completedAt).toLocaleString("vi-VN") : "Chưa hoàn tất"}</span>
                     <span>Đúng: <strong className="font-mono text-slate-900 dark:text-white">{attempt.correctCount ?? 0}/{attempt.totalQuestions ?? 0}</strong></span>
                   </div>
+                  <Button as={Link} to={`/tutor/classes/${classId}/exercises/${historyQuiz.quizId}/attempts/${attempt.id}`} variant="outline" size="sm" className="mt-3">
+                    <FileQuestion size={14} /> Xem chi tiết
+                  </Button>
                 </div>
               ))}
             </div>

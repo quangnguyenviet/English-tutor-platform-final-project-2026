@@ -23,6 +23,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentLessonItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizQuestion;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.TutorAttemptQuestion;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleSlot;
@@ -770,6 +771,25 @@ public class StudentPortalRepository {
                 .orElseThrow(() -> new IllegalStateException("Không thể tạo hoặc tìm thấy lượt quiz đang làm")));
     }
 
+    public Optional<QuizAttemptSummary> findAttempt(Long quizId, Long attemptId, Long studentId) {
+        return jdbc.query(
+                """
+                SELECT id, quiz_id, started_at, completed_at, status, correct_count,
+                       total_questions, elo_change
+                FROM quiz_attempts
+                WHERE id = ? AND quiz_id = ? AND student_id = ?
+                """,
+                (rs, i) -> new QuizAttemptSummary(
+                        rs.getLong("id"), rs.getLong("quiz_id"),
+                        rs.getObject("started_at", OffsetDateTime.class),
+                        rs.getObject("completed_at", OffsetDateTime.class),
+                        rs.getString("status"), rs.getInt("correct_count"),
+                        rs.getInt("total_questions"), rs.getInt("elo_change")),
+                attemptId, quizId, studentId)
+                .stream()
+                .findFirst();
+    }
+
     public List<QuizAttemptSummary> findAttempts(Long quizId, Long studentId) {
         return jdbc.query(
                 """
@@ -826,6 +846,34 @@ public class StudentPortalRepository {
     }
 
     /** Toàn bộ câu của quiz kèm bài làm của một lượt; đáp án đúng/giải thích chỉ lộ ra ở câu đã trả lời. */
+    public List<TutorAttemptQuestion> findQuestionsForTutor(Long quizId, Long attemptId) {
+        return jdbc.query(
+                """
+                SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b, qq.option_c,
+                       qq.option_d, qq.cefr_level, sk.skill_name, qq.correct_answer, qq.explanation,
+                       a.selected_answer, a.is_correct
+                FROM quiz_questions qq
+                LEFT JOIN skills sk ON sk.id = qq.skill_id
+                LEFT JOIN quiz_answers a ON a.question_id = qq.id AND a.attempt_id = ?
+                WHERE qq.quiz_id = ?
+                ORDER BY qq.question_number
+                """,
+                (rs, i) -> {
+                    boolean answered = rs.getString("selected_answer") != null;
+                    return new TutorAttemptQuestion(
+                            rs.getLong("id"), rs.getInt("question_number"),
+                            rs.getString("question_text"), rs.getString("option_a"),
+                            rs.getString("option_b"), rs.getString("option_c"),
+                            rs.getString("option_d"), rs.getString("skill_name"),
+                            rs.getString("cefr_level"), answered,
+                            answered ? rs.getString("selected_answer").trim() : null,
+                            answered ? rs.getBoolean("is_correct") : null,
+                            answered ? rs.getString("correct_answer").trim() : null,
+                            answered ? rs.getString("explanation") : null);
+                },
+                attemptId, quizId);
+    }
+
     public List<StudentQuizQuestion> findQuestionsForStudent(Long quizId, Long attemptId) {
         return jdbc.query(
                 """

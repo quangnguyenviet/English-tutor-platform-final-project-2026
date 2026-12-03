@@ -84,3 +84,15 @@
 - Không có migration mới; thao tác chỉ đọc các bảng quiz/lớp/học sinh/attempt/answer.
 - Đã xác minh: backend `mvn -q -DskipTests compile` pass; frontend `npm run lint` pass với warning tồn tại sẵn; `npm run build` pass với cảnh báo chunk-size; `git diff --check` pass.
 - Người dùng đã yêu cầu commit thay đổi này.
+
+## Trạng thái route chi tiết kết quả bài làm gia sư — 03/12/2026
+
+- Đã chuyển xem chi tiết một attempt từ modal sang route riêng: `/tutor/classes/:classId/exercises/:quizId/attempts/:attemptId`.
+- Trang mới: `frontend/src/pages/tutor/TutorQuizAttemptDetail.jsx`; route đăng ký tại `frontend/src/App.jsx`.
+- `ManageAssignments.jsx` giữ modal lịch sử summary và điều hướng nút `Xem chi tiết` tới route mới.
+- Backend cung cấp `GET /api/v1/tutor/quizzes/{quizId}/attempts/{attemptId}`, trả detail theo đúng attempt và kiểm tra ownership tutor/lớp/học sinh.
+- Trang detail có thống kê đúng/sai/chưa trả lời/tỷ lệ, Elo, filter câu hỏi và đáp án/giải thích/kỹ năng/CEFR từng câu.
+- Không migration, không ghi DB. Bảng đọc: `quizzes`, `lessons`, `classes`, `quiz_attempts`, `quiz_answers`, `quiz_questions`, `skills`.
+- Người dùng đã kiểm thử thủ công và xác nhận đạt.
+- `mvn -q -DskipTests compile`, `npm run lint`, `npm run build`, `git diff --check` pass; lint/chunk-size chỉ có warning tồn tại.
+- Sẵn sàng commit, chưa commit tại thời điểm cập nhật này.

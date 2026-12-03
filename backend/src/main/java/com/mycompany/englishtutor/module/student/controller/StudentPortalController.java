@@ -44,6 +44,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.TutorAttemptDetail;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentSessionItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentTutorItem;
@@ -213,6 +214,16 @@ public class StudentPortalController {
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<QuizAttemptSummary>>> tutorAttempts(@PathVariable Long id) {
         return ok(service.getTutorAttempts(id));
+    }
+
+    @GetMapping("/tutor/quizzes/{id}/attempts/{attemptId}")
+    @PreAuthorize("hasRole('TUTOR')")
+    @Operation(
+            summary = "Chi tiết một lượt làm quiz của học sinh",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<TutorAttemptDetail>> tutorAttemptDetail(
+            @PathVariable Long id, @PathVariable Long attemptId) {
+        return ok(service.getTutorAttemptDetail(id, attemptId));
     }
 
     @GetMapping("/students/me/review-list")

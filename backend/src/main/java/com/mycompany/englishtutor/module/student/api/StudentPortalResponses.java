@@ -192,6 +192,34 @@ public final class StudentPortalResponses {
             Integer totalEloChange,
             Integer currentElo) {}
 
+    public record TutorAttemptQuestion(
+            Long id,
+            Integer orderNo,
+            String content,
+            String optionA,
+            String optionB,
+            String optionC,
+            String optionD,
+            String skillName,
+            String cefrLevel,
+            Boolean answered,
+            String selectedAnswer,
+            Boolean isCorrect,
+            String correctAnswer,
+            String explanation) {}
+
+    public record TutorAttemptDetail(
+            Long quizId,
+            Long attemptId,
+            String title,
+            String status,
+            OffsetDateTime startedAt,
+            OffsetDateTime completedAt,
+            Integer correctCount,
+            Integer totalQuestions,
+            Integer eloChange,
+            List<TutorAttemptQuestion> questions) {}
+
     public record ReviewItem(
             Long cardId,
             String content,

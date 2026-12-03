@@ -45,6 +45,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizDetailResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.TutorAttemptDetail;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentSessionItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentTutorItem;
@@ -461,6 +462,22 @@ public class StudentPortalService {
             throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
         }
         return repository.findAttempts(quizId, quiz.studentId());
+    }
+
+    @Transactional(readOnly = true)
+    public TutorAttemptDetail getTutorAttemptDetail(Long quizId, Long attemptId) {
+        Long tutorId = currentUserId();
+        QuizAccessRow quiz = repository.findQuizAccess(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        if (!tutorId.equals(quiz.tutorId()) || "DRAFT".equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
+        }
+        QuizAttemptSummary attempt = repository.findAttempt(quizId, attemptId, quiz.studentId())
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_OWNED));
+        return new TutorAttemptDetail(
+                quizId, attempt.id(), quiz.title(), attempt.status(), attempt.startedAt(), attempt.completedAt(),
+                attempt.correctCount(), attempt.totalQuestions(), attempt.eloChange(),
+                repository.findQuestionsForTutor(quizId, attemptId));
     }
 
     /** Tổng kết của lượt mới nhất: học sinh làm bài hoặc gia sư sở hữu lớp. */

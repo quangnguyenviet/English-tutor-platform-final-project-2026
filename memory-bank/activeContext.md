@@ -217,3 +217,14 @@ Mỗi lần cập nhật nên ghi:
 - File chính: `backend/.../StudentPortalController.java`, `backend/.../StudentPortalService.java`, `frontend/src/lib/quizApi.js`, `frontend/src/pages/tutor/manage/ManageAssignments.jsx`.
 - Kiểm tra: backend compile pass; frontend lint pass với warning có sẵn; frontend build pass với cảnh báo chunk-size có sẵn; `git diff --check` pass.
 - Người dùng yêu cầu commit sau khi hoàn tất triển khai.
+
+### Phiên route chi tiết kết quả bài làm gia sư — 03/12/2026
+
+- Người dùng đã kiểm thử modal lịch sử và xác nhận đạt, sau đó yêu cầu chuyển phần xem chi tiết sang route riêng.
+- Frontend thêm route `/tutor/classes/:classId/exercises/:quizId/attempts/:attemptId` và trang `frontend/src/pages/tutor/TutorQuizAttemptDetail.jsx`.
+- Trang riêng hiển thị tổng quan lượt làm, đúng/sai/chưa trả lời, tỷ lệ đúng, Elo thay đổi, bộ lọc câu hỏi và chi tiết từng lựa chọn/đáp án/giải thích/kỹ năng/CEFR.
+- Modal trong `ManageAssignments.jsx` chỉ còn lịch sử summary; nút `Xem chi tiết` điều hướng tới route mới.
+- Backend thêm endpoint `GET /api/v1/tutor/quizzes/{quizId}/attempts/{attemptId}`; kiểm tra tutor sở hữu quiz và attempt thuộc đúng học sinh của lớp, chỉ đọc `quizzes`, `lessons`, `classes`, `quiz_attempts`, `quiz_answers`, `quiz_questions`, `skills`.
+- Không có migration hoặc thao tác ghi DB.
+- Kiểm tra sau triển khai: backend compile pass; frontend lint pass với warning có sẵn; frontend build pass với cảnh báo chunk-size; `git diff --check` pass.
+- Người dùng đã tự kiểm thử và xác nhận đạt; có thể commit.
