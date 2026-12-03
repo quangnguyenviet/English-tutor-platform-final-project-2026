@@ -223,9 +223,11 @@ public class QuizService {
             throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
         }
         quizRepository.deleteQuizAnswers(quizId, quiz.studentId());
+        int removedReviewCards = quizRepository.deleteQuizReviewCards(quizId, quiz.studentId());
         quizRepository.revokeQuiz(quizId);
         auditLogService.log(getCurrentUserId(), "REVOKE_QUIZ", "QUIZ", quizId,
-                Map.of("previousStatus", quiz.status()), httpRequest);
+                Map.of("previousStatus", quiz.status(), "removedReviewCards", removedReviewCards),
+                httpRequest);
         return findDetail(quizId);
     }
 

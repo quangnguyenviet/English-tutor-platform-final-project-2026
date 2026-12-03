@@ -44,6 +44,7 @@ import com.mycompany.englishtutor.module.student.api.ReviewRating;
 import com.mycompany.englishtutor.module.student.api.ReviewSettingsRequest;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizDetailResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizQuestion;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
 import com.mycompany.englishtutor.module.student.config.EloProperties;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.QuestionRow;
@@ -242,6 +243,61 @@ class StudentPortalQuizServiceTest {
         assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
         verify(quizExpiryService).markExpired(QUIZ_ID);
         verify(repository, never()).updateElo(anyLong(), anyInt());
+    }
+
+    @Test
+    void startAttempt_assigned_marksInProgressAndReturnsNextQuestion() {
+        var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
+        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(0);
+        when(repository.findNextQuestion(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(next));
+
+        var result = service.startAttempt(QUIZ_ID);
+
+        verify(repository).markQuizInProgress(QUIZ_ID);
+        assertFalse(result.completed());
+        assertEquals(QUESTION_ID, result.nextQuestion().id());
+    }
+
+    @Test
+    void startAttempt_inProgress_doesNotCallMarkInProgress() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
+        var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
+        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(0);
+        when(repository.findNextQuestion(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(next));
+
+        service.startAttempt(QUIZ_ID);
+
+        // Đã IN_PROGRESS từ trước → không gọi lại markQuizInProgress (giữ nguyên started_at cũ).
+        verify(repository, never()).markQuizInProgress(anyLong());
+    }
+
+    @Test
+    void startAttempt_allAnswered_marksCompleted() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
+        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(2);
+        when(repository.findNextQuestion(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
+
+        var result = service.startAttempt(QUIZ_ID);
+
+        assertTrue(result.completed());
+        verify(repository).markQuizCompleted(QUIZ_ID);
+        verify(repository, never()).markQuizInProgress(anyLong());
+    }
+
+    @Test
+    void answer_lastQuestion_fromInProgress_completesQuiz() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
+        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(1);
+        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(2);
+
+        AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "C");
+
+        assertTrue(result.isCorrect());
+        assertTrue(result.completed());
+        verify(repository).markQuizCompleted(QUIZ_ID);
     }
 
     @Test

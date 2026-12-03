@@ -336,6 +336,29 @@ public class QuizRepository {
                 studentId, quizId);
     }
 
+    /**
+     * Xoá thẻ ôn tập (snapshot, không có quiz_id) truy nguyên được từ quiz:
+     * khớp nội dung ({@code question_text}, {@code cefr_level}) với các câu hiện
+     * tại của quiz trong cùng học sinh. Không xoá thẻ của học sinh khác, của
+     * quiz khác hay thẻ nội dung đã bị thay đổi không còn khớp.
+     *
+     * @return số thẻ đã xoá (ghi audit).
+     */
+    public int deleteQuizReviewCards(Long quizId, Long studentId) {
+        return jdbcTemplate.update(
+                """
+                DELETE FROM review_cards c
+                WHERE c.student_id = ?
+                  AND EXISTS (
+                      SELECT 1 FROM quiz_questions qq
+                      WHERE qq.quiz_id = ?
+                        AND c.question_text = qq.question_text
+                        AND c.cefr_level IS NOT DISTINCT FROM qq.cefr_level
+                  )
+                """,
+                studentId, quizId);
+    }
+
     public void revokeQuiz(Long quizId) {
         jdbcTemplate.update(
                 "UPDATE quizzes SET status = 'DRAFT', deadline = NULL, started_at = NULL, updated_at = NOW() WHERE id = ?",

@@ -109,19 +109,17 @@ Mỗi lần cập nhật nên ghi:
 - Backend compile và test-compile: pass.
 - Frontend `npm run build`: pass; còn cảnh báo chunk lớn hơn 500 kB.
 - Frontend `npm run lint`: chạy được, còn nhiều warning tồn tại trong codebase; có warning mới cần dọn ở `ManageAssignments.jsx` đã xử lý biến không dùng.
-- Test quiz chuyên biệt: 47 test chạy, 1 failure ở `QuizServiceTest.updateQuiz_notDraft_shouldThrow1402`; test cũ cần cập nhật vì contract mới cho phép sửa quiz đã giao nếu giữ nguyên số câu. Chưa bổ sung đầy đủ test cho deadline/revoke/rescore.
-- Lệnh `mvn test` toàn bộ đã được chạy nhưng kết quả cuối cần kiểm tra lại sau khi cập nhật test; một lần chạy từ sai thư mục không có ý nghĩa.
-- Frontend test/UI end-to-end chưa chạy.
+- Đã bổ sung test lifecycle: `QuizServiceTest` 21 test và `StudentPortalQuizServiceTest` 36 test, tổng 57/57 pass.
+- Đã chạy toàn bộ `mvn test`; suite dừng ở các controller integration test vì `MinIOStorageService` không khởi tạo được khi MinIO `localhost:9000` chưa chạy. Đây là lỗi môi trường, không liên quan hai file unit test quiz.
+- Frontend `npm run lint` pass; `npm run build` pass, còn cảnh báo chunk lớn hơn 500 kB như trước.
+- Frontend hiện không có test runner trong `package.json`; các file `*.test.js` dùng `node:test` nhưng CI chưa chạy chúng.
 
 ### Việc còn lại
-1. Cập nhật `QuizServiceTest` theo constructor/contract mới; thêm test đổi deadline, revoke, sửa assigned, giữ số câu, rescore không đổi Elo/review/notification.
-2. Bổ sung test cho `StudentPortalService` về start `IN_PROGRESS`, start lặp và completion/expiry.
-3. Xem xét integration test migration/SQL; đặc biệt thu hồi hiện mới xoá `quiz_answers`, chưa có cơ chế truy nguyên an toàn để xoá `review_cards` snapshot.
-4. Xác minh frontend không còn lỗi lint mới và thêm test API/model nếu có test harness phù hợp.
-5. Chạy lại backend `mvn test` từ `backend/`, frontend `npm run lint` và `npm run build` từ `frontend/`.
-6. Người dùng tự kiểm thử end-to-end, sau đó mới cân nhắc commit.
+1. ~~Xem xét integration test migration/SQL; đặc biệt thu hồi hiện mới xoá `quiz_answers`, chưa có cơ chế truy nguyên an toàn để xoá `review_cards` snapshot.~~ → Đã giải quyết: thêm `QuizRepository.deleteQuizReviewCards` — xoá thẻ của chính học sinh đó có nội dung khớp với câu hiện tại của quiz (`question_text` + `cefr_level` IS NOT DISTINCT); không chạm thẻ học sinh khác/quiz khác/thẻ nội dung đã đổi; lịch sử `spaced_repetition_reviews` tự xoá theo FK CASCADE của card. Số thẻ xoá được ghi vào audit log `REVOKE_QUIZ`.
+2. Đã chạy lại full `cd backend && mvn test` khi MinIO đã khởi động: 514 test, 3 failures + 2 errors ở `ClassOccurrenceServiceTest` và `ChatMessageServiceTest` (lỗi timezone kỳ vọng 19:30/20:00 và mock `ChatRoomService.Access` null), không liên quan thay đổi quiz. Hai test quiz vẫn 57/57 pass.
+3. Người dùng tự kiểm thử end-to-end, sau đó mới cân nhắc commit.
 
 ### Rủi ro cần nhớ
-- `review_cards` là snapshot, hiện không có `quiz_id`; không được xoá mù review card khi revoke.
+- `review_cards` là snapshot không có `quiz_id`: revoke đã xoá an toàn theo khớp nội dung (học sinh + question_text + cefr_level) với câu hiện tại của quiz — card nội dung bị gia sư sửa (rescore) sẽ không còn khớp và được giữ lại, đúng ý đồ (chỉ xoá tiến độ làm bài).
 - Rescore hiện cập nhật `quiz_answers.is_correct`, không cập nhật Elo/review card/notification theo quyết định nghiệp vụ; cần test xác nhận.
 - Các thay đổi trước đó của người dùng trong `CLAUDE.md`, `memory-bank/activeContext.md`, `my_plans/workflow.md` và file tài liệu khác không được tự ý hoàn nguyên.

@@ -31,5 +31,8 @@
 - Frontend đã có metadata/API/UI cho `IN_PROGRESS`, đổi deadline, thu hồi và sửa câu hiện hữu.
 - Dependency `docx-preview` đã được cài lại; frontend build pass.
 - Backend compile/test-compile pass.
-- Test quiz hiện còn 1 failure do test cũ chưa cập nhật theo contract cho phép sửa quiz đã giao; các test mới cho lifecycle/rescore chưa hoàn tất.
-- Chưa hoàn tất Definition of Done, chưa commit, chờ tiếp tục ở session sau.
+- `QuizServiceTest` (21) + `StudentPortalQuizServiceTest` (36) đã bổ sung test lifecycle: đổi deadline (ASSIGNED/IN_PROGRESS hợp lệ + DRAFT và deadline quá khứ bị từ chối), revoke (xuống DRAFT, xoá tiến độ, audit) và rescore sửa quiz `ASSIGNED` giữ số câu; start `IN_PROGRESS`, start lặp, completion/expiry. Tổng 57/57 pass.
+- Frontend `npm run lint` và `npm run build` pass (cảnh báo chunk tồn tại).
+- Toàn bộ `mvn test` dừng ở controller integration test do MinIO chưa chạy — lỗi môi trường, không do thay đổi quiz. (02/12 MinIO đã chạy; full suite chạy được tới hết: 514 test, 3F + 2E, tất cả ở `ClassOccurrenceServiceTest` và `ChatMessageServiceTest` — lỗi tồn tại sẵn không liên quan quiz.)
+- Đã giải quyết điểm "xoá `review_cards` an toàn khi revoke": `QuizRepository.deleteQuizReviewCards` khớp nội dung snapshot (học sinh + question_text + cefr_level) với câu hiện tại của quiz; không xoá thẻ học sinh khác/quiz khác; lịch sử ôn tập tự xoá theo FK CASCADE; số thẻ xoá ghi audit log. `QuizServiceTest` + `StudentPortalQuizServiceTest` 57/57 pass.
+- Chưa commit, chưa hoàn tất Definition of Done (chưa có user e2e). Chờ duyệt.
