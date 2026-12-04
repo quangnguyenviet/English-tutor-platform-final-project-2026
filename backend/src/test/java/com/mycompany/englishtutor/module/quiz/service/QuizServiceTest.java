@@ -11,7 +11,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,7 +29,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
-import com.mycompany.englishtutor.module.quiz.api.request.AssignQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.CreateQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.QuizQuestionRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.UpdateQuizRequest;
@@ -51,7 +49,7 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * Nghiệp vụ quiz bài giảng (V16: quiz gắn lessons, không gắn buổi học).
  * Tầng service, Mockito — không Spring/DB: quyền sở hữu bài giảng,
- * validation câu hỏi, DRAFT/ASSIGNED, deadline, audit và notification giao bài.
+ * validation câu hỏi, DRAFT/ASSIGNED, audit và notification giao bài.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -69,11 +67,10 @@ class QuizServiceTest {
             new LessonOwnershipRow(LESSON_ID, 99L, 99L, 30L);
 
     private static final QuizOwnershipRow DRAFT_QUIZ =
-            new QuizOwnershipRow(QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "DRAFT", "Quiz A", null, 1);
+            new QuizOwnershipRow(QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "DRAFT", "Quiz A", 1);
     private static final QuizOwnershipRow ASSIGNED_QUIZ =
             new QuizOwnershipRow(
-                    QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "ASSIGNED", "Quiz A",
-                    OffsetDateTime.now().plusDays(1), 1);
+                    QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "ASSIGNED", "Quiz A", 1);
 
     @Mock
     QuizRepository quizRepository;
@@ -145,10 +142,6 @@ class QuizServiceTest {
                 .build();
     }
 
-    private AssignQuizRequest assignRequest(OffsetDateTime deadline) {
-        return AssignQuizRequest.builder().deadline(deadline).build();
-    }
-
     private static void assertErrorCode(Runnable action, ErrorCode expected) {
         AppException ex = assertThrows(AppException.class, action::run);
         assertEquals(expected, ex.getErrorCode());
@@ -167,7 +160,7 @@ class QuizServiceTest {
         when(quizRepository.insertQuiz(eq(LESSON_ID), eq("Quiz ôn tập Past Simple"), eq("IMPORTED"), eq(2)))
                 .thenReturn(QUIZ_ID);
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz ôn tập Past Simple", "DRAFT", null, LESSON_ID, 2)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz ôn tập Past Simple", "DRAFT", LESSON_ID, 2)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
 
         QuizDetailResponse result = quizService.createQuizForLesson(LESSON_ID, createRequest(), httpRequest);
@@ -227,7 +220,7 @@ class QuizServiceTest {
     void listLessonQuizzes_owner_returnsList() {
         when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OWNED_LESSON));
         when(quizRepository.findLessonQuizzes(LESSON_ID))
-                .thenReturn(List.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", null, LESSON_ID, 2)));
+                .thenReturn(List.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", LESSON_ID, 2)));
 
         var result = quizService.listLessonQuizzes(LESSON_ID, httpRequest);
 
@@ -246,7 +239,7 @@ class QuizServiceTest {
     @Test
     void getQuizDetail_notOwner_shouldThrow403() {
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", null, LESSON_ID, 2)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", LESSON_ID, 2)));
         when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OTHER_LESSON));
 
         assertErrorCode(() -> quizService.getQuizDetail(QUIZ_ID, httpRequest), ErrorCode.SESSION_NOT_OWNED);
@@ -255,7 +248,7 @@ class QuizServiceTest {
     @Test
     void getQuizDetail_owned_returnsQuestions() {
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "ASSIGNED", null, LESSON_ID, 1)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "ASSIGNED", LESSON_ID, 1)));
         when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OWNED_LESSON));
         when(quizRepository.findQuizQuestions(QUIZ_ID))
                 .thenReturn(
@@ -285,7 +278,7 @@ class QuizServiceTest {
     void updateQuiz_draft_replacesQuestionsAndAudits() {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "DRAFT", null, LESSON_ID, 1)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "DRAFT", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
 
         QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, updateRequest(), httpRequest);
@@ -302,7 +295,7 @@ class QuizServiceTest {
     void updateQuiz_assigned_withSameQuestionCount_updatesExistingQuestionsAndRescores() {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "ASSIGNED", ASSIGNED_QUIZ.deadline(), LESSON_ID, 1)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "ASSIGNED", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of(
                 new QuizQuestionRow(101L, 1, "Câu cũ", "A", "B", "C", "D", "C", null, "A2", null)));
 
@@ -316,27 +309,6 @@ class QuizServiceTest {
         verify(quizRepository, never()).deleteQuizQuestions(anyLong());
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("UPDATE_ASSIGNED_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
-    }
-
-    @Test
-    void updateQuiz_expired_updatesExistingQuestionAndKeepsExpiredStatus() {
-        QuizOwnershipRow expired = new QuizOwnershipRow(
-                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "EXPIRED", "Quiz A",
-                OffsetDateTime.now().minusDays(1), 1);
-        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(expired));
-        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of(
-                new QuizQuestionRow(101L, 1, "Câu cũ", "A", "B", "C", "D", "C", null, "A2", null)));
-        when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz (sửa)", "EXPIRED", expired.deadline(), LESSON_ID, 1)));
-
-        QuizDetailResponse result = quizService.updateQuiz(QUIZ_ID, assignedUpdateRequest(101L), httpRequest);
-
-        assertEquals("EXPIRED", result.getStatus());
-        assertEquals(expired.deadline(), result.getDeadline());
-        verify(quizRepository).updateExistingQuizQuestion(
-                eq(QUIZ_ID), eq(1), any(QuizQuestionRequest.class), eq(null));
-        verify(quizRepository).updateAnsweredResults(QUIZ_ID, STUDENT_ID);
-        verify(quizRepository, never()).deleteQuizQuestions(anyLong());
     }
 
     @Test
@@ -366,7 +338,7 @@ class QuizServiceTest {
     @Test
     void updateQuiz_notOwner_shouldThrow1401() {
         QuizOwnershipRow other =
-                new QuizOwnershipRow(QUIZ_ID, LESSON_ID, 99L, 99L, 30L, "DRAFT", "Quiz B", null, 1);
+                new QuizOwnershipRow(QUIZ_ID, LESSON_ID, 99L, 99L, 30L, "DRAFT", "Quiz B", 1);
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(other));
 
         assertErrorCode(
@@ -377,52 +349,10 @@ class QuizServiceTest {
     // ------------------------------------------------------------- LIFECYCLE
 
     @Test
-    void changeDeadline_inProgress_updatesDeadlineAndAudits() {
-        OffsetDateTime oldDeadline = OffsetDateTime.now().plusDays(1);
-        OffsetDateTime newDeadline = OffsetDateTime.now().plusDays(3);
-        QuizOwnershipRow quiz = new QuizOwnershipRow(
-                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "IN_PROGRESS", "Quiz A", oldDeadline, 1);
-        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(quiz));
-        when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "IN_PROGRESS", newDeadline, LESSON_ID, 1)));
-        when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
-
-        QuizDetailResponse result = quizService.changeDeadline(QUIZ_ID, assignRequest(newDeadline), httpRequest);
-
-        assertEquals(newDeadline, result.getDeadline());
-        verify(quizRepository).updateQuizDeadline(QUIZ_ID, newDeadline);
-        verify(auditLogService).log(
-                eq(TUTOR_ID), eq("CHANGE_QUIZ_DEADLINE"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
-    }
-
-    @Test
-    void changeDeadline_draft_shouldThrowInvalidState() {
-        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
-
-        assertErrorCode(
-                () -> quizService.changeDeadline(QUIZ_ID, assignRequest(OffsetDateTime.now().plusDays(1)), httpRequest),
-                ErrorCode.QUIZ_INVALID_STATE);
-        verify(quizRepository, never()).updateQuizDeadline(anyLong(), any());
-    }
-
-    @Test
-    void changeDeadline_pastDeadline_shouldThrowDeadlineInvalid() {
+    void revokeQuiz_assigned_deletesAnswersResetsQuizAndAudits() {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
-
-        assertErrorCode(
-                () -> quizService.changeDeadline(QUIZ_ID, assignRequest(OffsetDateTime.now().minusMinutes(1)), httpRequest),
-                ErrorCode.QUIZ_DEADLINE_INVALID);
-        verify(quizRepository, never()).updateQuizDeadline(anyLong(), any());
-    }
-
-    @Test
-    void revokeQuiz_completed_deletesAnswersResetsQuizAndAudits() {
-        QuizOwnershipRow quiz = new QuizOwnershipRow(
-                QUIZ_ID, LESSON_ID, CLASS_ID, TUTOR_ID, STUDENT_ID, "COMPLETED", "Quiz A",
-                OffsetDateTime.now().minusDays(1), 1);
-        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(quiz));
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", null, LESSON_ID, 1)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
 
         QuizDetailResponse result = quizService.revokeQuiz(QUIZ_ID, httpRequest);
@@ -451,30 +381,18 @@ class QuizServiceTest {
 
     @Test
     void assignQuiz_success_updatesStatusAndNotifiesStudent() {
-        OffsetDateTime deadline = OffsetDateTime.now().plusDays(2);
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
         when(quizRepository.findQuiz(QUIZ_ID))
-                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "ASSIGNED", deadline, LESSON_ID, 1)));
+                .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "ASSIGNED", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
 
-        QuizDetailResponse result = quizService.assignQuiz(QUIZ_ID, assignRequest(deadline), httpRequest);
+        QuizDetailResponse result = quizService.assignQuiz(QUIZ_ID, httpRequest);
 
         assertEquals("ASSIGNED", result.getStatus());
-        verify(quizRepository).markQuizAssigned(QUIZ_ID, deadline);
-        verify(quizRepository).insertQuizAssignedNotification(eq(STUDENT_ID), eq("Quiz A"), eq(deadline), eq(CLASS_ID));
+        verify(quizRepository).markQuizAssigned(QUIZ_ID);
+        verify(quizRepository).insertQuizAssignedNotification(STUDENT_ID, "Quiz A", CLASS_ID);
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("ASSIGN_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
-    }
-
-    @Test
-    void assignQuiz_deadlineInPast_shouldThrow1403() {
-        when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(DRAFT_QUIZ));
-
-        assertErrorCode(
-                () -> quizService.assignQuiz(
-                        QUIZ_ID, assignRequest(OffsetDateTime.now().minusDays(1)), httpRequest),
-                ErrorCode.QUIZ_DEADLINE_INVALID);
-        verify(quizRepository, never()).markQuizAssigned(anyLong(), any());
     }
 
     @Test
@@ -482,11 +400,10 @@ class QuizServiceTest {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
 
         assertErrorCode(
-                () ->
-                        quizService.assignQuiz(QUIZ_ID, assignRequest(OffsetDateTime.now().plusDays(1)), httpRequest),
+                () -> quizService.assignQuiz(QUIZ_ID, httpRequest),
                 ErrorCode.QUIZ_INVALID_STATE);
-        verify(quizRepository, never()).markQuizAssigned(anyLong(), any());
+        verify(quizRepository, never()).markQuizAssigned(anyLong());
         verify(quizRepository, never())
-                .insertQuizAssignedNotification(anyLong(), anyString(), any(), anyLong());
+                .insertQuizAssignedNotification(anyLong(), anyString(), anyLong());
     }
 }

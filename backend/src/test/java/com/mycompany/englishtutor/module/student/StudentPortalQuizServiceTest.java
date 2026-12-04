@@ -55,7 +55,6 @@ import com.mycompany.englishtutor.module.student.repository.StudentPortalReposit
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewDeckRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.StoredAnswerRow;
 import com.mycompany.englishtutor.module.student.service.EloCalculator;
-import com.mycompany.englishtutor.module.student.service.QuizExpiryService;
 import com.mycompany.englishtutor.module.student.service.SpacedRepetitionScheduler;
 import com.mycompany.englishtutor.module.student.service.StudentPortalService;
 import com.mycompany.englishtutor.module.user.domain.User;
@@ -85,9 +84,6 @@ class StudentPortalQuizServiceTest {
     @Mock
     ClassOccurrenceService occurrenceService;
 
-    @Mock
-    QuizExpiryService quizExpiryService;
-
     @Spy
     EloCalculator eloCalculator = new EloCalculator(new EloProperties());
 
@@ -103,7 +99,7 @@ class StudentPortalQuizServiceTest {
                 .setAuthentication(new UsernamePasswordAuthenticationToken("hs1", "x", List.of()));
         when(userRepository.findByUsername("hs1"))
                 .thenReturn(Optional.of(User.builder().id(STUDENT_ID).username("hs1").build()));
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
         when(repository.findQuestion(QUIZ_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new QuestionRow(QUESTION_ID, QUIZ_ID, "C", "Giải thích", "A2")));
         when(repository.countQuestions(QUIZ_ID)).thenReturn(2);
@@ -116,9 +112,8 @@ class StudentPortalQuizServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    private static QuizAccessRow quiz(String status, Long studentId, int days) {
-        return new QuizAccessRow(
-                QUIZ_ID, "Quiz A", status, OffsetDateTime.now().plusDays(days), 2, studentId, 10L, 42L);
+    private static QuizAccessRow quiz(String status, Long studentId) {
+        return new QuizAccessRow(QUIZ_ID, "Quiz A", status, 2, studentId, 10L, 42L);
     }
 
     @Test
@@ -139,9 +134,8 @@ class StudentPortalQuizServiceTest {
         assertFalse(result.completed());
         assertFalse(result.inReview());
         verify(repository).updateElo(STUDENT_ID, 1016);
-        // Chưa đủ 2 câu → không đóng attempt, không đổi trạng thái quiz.
+        // Chưa đủ 2 câu → không đóng attempt.
         verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(repository, never()).markQuizCompleted(anyLong());
         // Trả lời đúng không sinh thẻ ôn tập
         verify(repository, never()).insertReviewCardSnapshot(anyLong(), anyLong(), anyLong());
     }
@@ -200,7 +194,6 @@ class StudentPortalQuizServiceTest {
         assertFalse(result.isCorrect());
         assertFalse(result.completed());
         verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(repository, never()).markQuizCompleted(anyLong());
     }
 
     @Test
@@ -214,7 +207,6 @@ class StudentPortalQuizServiceTest {
         assertTrue(result.completed());
         assertEquals(1, result.answeredCount());
         verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(1), eq(2), eq(16));
-        verify(repository).markQuizCompleted(QUIZ_ID);
     }
 
     @Test
@@ -260,20 +252,7 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_pastDeadline_marksExpiredAndThrows() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, -1)));
-        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
-        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
-
-        AppException ex = assertThrows(AppException.class, () -> service.answer(QUIZ_ID, QUESTION_ID, "C"));
-
-        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
-        verify(quizExpiryService).markExpired(QUIZ_ID);
-        verify(repository, never()).updateElo(anyLong(), anyInt());
-    }
-
-    @Test
-    void startAttempt_assigned_createsActiveAttemptAndMarksInProgress() {
+    void startAttempt_assigned_createsActiveAttempt() {
         var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
         when(repository.createAttempt(QUIZ_ID, STUDENT_ID, 2)).thenReturn(ATTEMPT_ID);
@@ -282,7 +261,6 @@ class StudentPortalQuizServiceTest {
 
         var result = service.startAttempt(QUIZ_ID);
 
-        verify(repository).markQuizInProgress(QUIZ_ID);
         assertFalse(result.completed());
         assertEquals(ATTEMPT_ID, result.attemptId());
         assertEquals(QUESTION_ID, result.nextQuestion().id());
@@ -298,14 +276,13 @@ class StudentPortalQuizServiceTest {
         var result = service.startAttempt(QUIZ_ID);
 
         assertEquals(ATTEMPT_ID, result.attemptId());
-        // Resume lượt cũ (quiz đã IN_PROGRESS): không tạo lượt mới, không gọi lại markQuizInProgress.
+        // Resume lượt đang làm: không tạo lượt mới.
         verify(repository, never()).createAttempt(anyLong(), anyLong(), anyInt());
-        verify(repository, never()).markQuizInProgress(anyLong());
     }
 
     @Test
     void startAttempt_allAnswered_waitsForManualSubmit() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.countAttemptAnswers(ATTEMPT_ID)).thenReturn(2);
         when(repository.findNextQuestion(QUIZ_ID, ATTEMPT_ID)).thenReturn(Optional.empty());
@@ -316,14 +293,12 @@ class StudentPortalQuizServiceTest {
         assertFalse(result.completed());
         assertEquals(2, result.answeredCount());
         verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(repository, never()).markQuizCompleted(anyLong());
-        verify(repository, never()).markQuizInProgress(anyLong());
     }
 
     @Test
     void startAttempt_afterCompleted_createsRetake() {
-        // Quiz COMPLETED còn hạn: tạo lượt mới, lịch sử lượt trước vẫn giữ.
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("COMPLETED", STUDENT_ID, 1)));
+        // Không còn lượt đang làm: tạo lượt mới, lịch sử lượt trước vẫn giữ.
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
         var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
         when(repository.createAttempt(QUIZ_ID, STUDENT_ID, 2)).thenReturn(ATTEMPT_ID + 1);
@@ -334,12 +309,11 @@ class StudentPortalQuizServiceTest {
 
         assertEquals(ATTEMPT_ID + 1, result.attemptId());
         verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(repository, never()).markQuizInProgress(anyLong());
     }
 
     @Test
-    void answer_lastQuestion_fromInProgress_waitsForManualSubmit() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("IN_PROGRESS", STUDENT_ID, 1)));
+    void answer_lastQuestionCorrect_waitsForManualSubmit() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
@@ -352,36 +326,11 @@ class StudentPortalQuizServiceTest {
         assertTrue(result.isCorrect());
         assertFalse(result.completed());
         verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(repository, never()).markQuizCompleted(anyLong());
-    }
-
-    @Test
-    void startAttempt_pastDeadline_marksExpiredAndThrows() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, -1)));
-        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
-
-        AppException ex = assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID));
-
-        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
-        verify(quizExpiryService).markExpired(QUIZ_ID);
-        verify(repository, never()).createAttempt(anyLong(), anyLong(), anyInt());
-    }
-
-    @Test
-    void startAttempt_completedPastDeadline_marksExpiredAndDoesNotCreateRetake() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("COMPLETED", STUDENT_ID, -1)));
-        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
-
-        AppException ex = assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID));
-
-        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
-        verify(quizExpiryService).markExpired(QUIZ_ID);
-        verify(repository, never()).createAttempt(anyLong(), anyLong(), anyInt());
     }
 
     @Test
     void quizOfAnotherStudent_isHidden() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
 
         assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE,
                 assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID)).getErrorCode());
@@ -393,7 +342,7 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void draftQuiz_isHiddenFromStudent() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("DRAFT", STUDENT_ID, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("DRAFT", STUDENT_ID)));
 
         assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE,
                 assertThrows(AppException.class, () -> service.getQuizDetail(QUIZ_ID)).getErrorCode());
@@ -436,7 +385,7 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void getAttempts_otherStudentQuiz_isRejected() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
 
         AppException ex = assertThrows(AppException.class, () -> service.getAttempts(QUIZ_ID));
 
@@ -704,7 +653,7 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_otherStudentQuiz_isRejected() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
 
         AppException ex = assertThrows(
                 AppException.class,
