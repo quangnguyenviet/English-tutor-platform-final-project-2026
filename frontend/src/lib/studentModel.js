@@ -168,8 +168,8 @@ export function classLabel(item) {
 }
 
 export const QUIZ_STATUS_META = {
-  ASSIGNED: { label: "Cần làm", tone: "blue" },
-  COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
+  DRAFT: { label: "Nháp", tone: "amber" },
+  ASSIGNED: { label: "Đã giao", tone: "blue" },
 };
 
 export const QUIZ_WORK_STATE_META = {
@@ -178,10 +178,10 @@ export const QUIZ_WORK_STATE_META = {
   COMPLETED: { label: "Đã làm", tone: "emerald" },
 };
 
-/** Tách quiz ASSIGNED thành chưa bắt đầu và đang làm để hiển thị badge số lượng. */
+/** Suy ra tiến độ học sinh từ attempt mới nhất, không dùng quiz.status. */
 export function quizWorkState(quiz) {
-  if (quiz?.status === "COMPLETED") return "COMPLETED";
-  if (quiz?.status === "ASSIGNED" && Number(quiz?.answeredCount || 0) > 0) return "IN_PROGRESS";
+  if (quiz?.latestAttemptStatus === "ACTIVE") return "IN_PROGRESS";
+  if (quiz?.latestAttemptStatus === "COMPLETED") return "COMPLETED";
   return "NOT_STARTED";
 }
 

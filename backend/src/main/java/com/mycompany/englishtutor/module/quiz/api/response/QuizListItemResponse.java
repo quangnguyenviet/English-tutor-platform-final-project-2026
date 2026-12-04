@@ -22,7 +22,7 @@ public class QuizListItemResponse {
     @Schema(example = "Quiz ôn tập Past Simple")
     String title;
 
-    @Schema(description = "DRAFT | ASSIGNED | IN_PROGRESS | COMPLETED", example = "DRAFT")
+    @Schema(description = "DRAFT | ASSIGNED", example = "DRAFT")
     String status;
 
     @Schema(example = "5")

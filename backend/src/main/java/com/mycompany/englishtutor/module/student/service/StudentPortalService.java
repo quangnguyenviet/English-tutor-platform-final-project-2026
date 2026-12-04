@@ -358,15 +358,11 @@ public class StudentPortalService {
             return buildAttemptState(quiz, total, active.get());
         }
 
-        if ("COMPLETED".equals(quiz.status())) {
-            // Đã làm xong ít nhất một lượt → retake tạo lượt mới.
+        if ("ASSIGNED".equals(quiz.status())) {
+            // Quiz luôn giữ ASSIGNED; tiến độ thuộc về attempt ACTIVE/COMPLETED.
             return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
         }
-        if ("ASSIGNED".equals(quiz.status())) {
-            repository.markQuizInProgress(quizId);
-            quiz = repository.findQuizAccess(quizId).orElse(quiz);
-        }
-        return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
+        throw new AppException(ErrorCode.QUIZ_NOT_AVAILABLE);
     }
 
     /** State của một attempt (active vừa resume hoặc vừa tạo): câu kế tiếp hoặc đã xong. */
@@ -390,7 +386,6 @@ public class StudentPortalService {
         int total = repository.countQuestions(quizId);
         int[] summary = repository.summarizeAttempt(attemptId);
         repository.completeAttempt(attemptId, summary[0], total, summary[1]);
-        repository.markQuizCompleted(quizId);
         return new AttemptStateResponse(quizId, attemptId, quiz.title(), total, summary[2], true, null);
     }
 

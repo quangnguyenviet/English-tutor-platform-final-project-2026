@@ -1,7 +1,6 @@
 package com.mycompany.englishtutor.module.quiz.repository;
 
 import java.sql.ResultSet;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,7 +46,6 @@ public class QuizRepository {
             Long quizId,
             String title,
             String status,
-            OffsetDateTime startedAt,
             Long lessonId,
             Integer totalQuestions) {}
 
@@ -138,7 +136,7 @@ public class QuizRepository {
     public Optional<QuizRow> findQuiz(Long quizId) {
         return jdbcTemplate.query(
                         """
-                        SELECT id, title, status, started_at, lesson_id, total_questions
+                        SELECT id, title, status, lesson_id, total_questions
                         FROM quizzes
                         WHERE id = ?
                         """,
@@ -147,7 +145,6 @@ public class QuizRepository {
                                         rs.getLong("id"),
                                         rs.getString("title"),
                                         rs.getString("status"),
-                                        rs.getObject("started_at", OffsetDateTime.class),
                                         rs.getLong("lesson_id"),
                                         rs.getObject("total_questions", Integer.class)),
                         quizId)
@@ -161,7 +158,7 @@ public class QuizRepository {
     public List<QuizRow> findLessonQuizzes(Long lessonId) {
         return jdbcTemplate.query(
                         """
-                        SELECT id, title, status, started_at, lesson_id, total_questions, created_at
+                        SELECT id, title, status, lesson_id, total_questions, created_at
                         FROM quizzes
                         WHERE lesson_id = ?
                         ORDER BY id
@@ -171,7 +168,6 @@ public class QuizRepository {
                                         rs.getLong("id"),
                                         rs.getString("title"),
                                         rs.getString("status"),
-                                        rs.getObject("started_at", OffsetDateTime.class),
                                         rs.getLong("lesson_id"),
                                         rs.getObject("total_questions", Integer.class)),
                         lessonId)
@@ -364,15 +360,7 @@ public class QuizRepository {
 
     public void revokeQuiz(Long quizId) {
         jdbcTemplate.update(
-                "UPDATE quizzes SET status = 'DRAFT', started_at = NULL, updated_at = NOW() WHERE id = ?",
-                quizId);
-    }
-
-    /** Đánh dấu học sinh bắt đầu làm; chỉ request đầu tiên được ghi thời điểm. */
-    public void markQuizInProgress(Long quizId) {
-        jdbcTemplate.update(
-                "UPDATE quizzes SET status = 'IN_PROGRESS', started_at = COALESCE(started_at, NOW()), updated_at = NOW() "
-                        + "WHERE id = ? AND status = 'ASSIGNED'",
+                "UPDATE quizzes SET status = 'DRAFT', updated_at = NOW() WHERE id = ?",
                 quizId);
     }
 

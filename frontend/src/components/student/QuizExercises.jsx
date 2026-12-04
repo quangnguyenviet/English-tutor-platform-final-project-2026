@@ -2,18 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { History, X } from "lucide-react";
 import { apiGetQuizAttempts } from "../../lib/studentApi";
-import { eloChangeTone, formatEloChange, quizProgressPercent } from "../../lib/studentModel";
+import { eloChangeTone, formatEloChange, quizProgressPercent, quizWorkState, QUIZ_WORK_STATE_META } from "../../lib/studentModel";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../ui/Badge";
 import Card from "../ui/Card";
 import ProgressBar from "../ui/ProgressBar";
 import { EmptyState, ErrorBox, SkeletonRows } from "./AsyncBlock";
-
-const STATUS_META = {
-  ASSIGNED: { label: "Chưa làm", tone: "blue" },
-  IN_PROGRESS: { label: "Đang làm", tone: "amber" },
-  COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
-};
 
 const ATTEMPT_STATUS_META = {
   ACTIVE: { label: "Đang làm", tone: "amber" },
@@ -117,7 +111,8 @@ export function AttemptHistory({ quiz, onClose }) {
  */
 export function QuizExerciseCard({ quiz, onHistory }) {
   const navigate = useNavigate();
-  const meta = STATUS_META[quiz.status] ?? { label: quiz.status || "Cần làm", tone: "blue" };
+  const workState = quizWorkState(quiz);
+  const meta = QUIZ_WORK_STATE_META[workState] ?? { label: "Chưa làm", tone: "blue" };
   const total = quiz.totalQuestions ?? 0;
   const answered = quiz.answeredCount ?? 0;
   function openQuiz() {

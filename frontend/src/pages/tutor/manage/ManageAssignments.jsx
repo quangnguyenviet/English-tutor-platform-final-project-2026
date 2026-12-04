@@ -29,7 +29,7 @@ const TABS = [
 
 function inTab(quiz, tab) {
   if (tab === "assigned") {
-    return ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(quiz.status);
+    return quiz.status === "ASSIGNED";
   }
   if (tab === "draft") return quiz.status === "DRAFT";
   return false;
@@ -257,7 +257,7 @@ export default function ManageAssignments({ token, classId, basePath }) {
                         >
                           <Pencil size={15} /> {quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Sửa"}
                         </Link>
-                        {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
+                        {quiz.status === "ASSIGNED" && (
                           <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleRevoke(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
                             <X size={15} /> Thu hồi
                           </button>

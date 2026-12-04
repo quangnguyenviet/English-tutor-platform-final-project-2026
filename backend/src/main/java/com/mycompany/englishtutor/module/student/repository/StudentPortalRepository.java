@@ -620,9 +620,9 @@ public class StudentPortalRepository {
     // ------------------------------------------------------------------- QUIZZES
 
     /**
-     * Quiz học sinh nhìn thấy (ASSIGNED/IN_PROGRESS/COMPLETED).
+     * Quiz học sinh nhìn thấy (chỉ quiz ASSIGNED).
      * {@code status}, {@code lessonId} (vẫn nhận dưới tên tham số sessionId cho ổn định API) lọc tùy chọn;
-     * {@code answeredCount} đếm bài làm của chính học sinh.
+     * {@code latestAttemptStatus} và {@code answeredCount} mô tả lượt làm mới nhất của chính học sinh.
      */
     public List<StudentQuizItem> findQuizzes(Long studentId, String status, Long sessionId) {
         return findQuizzes(studentId, status, sessionId, null);
@@ -635,6 +635,9 @@ public class StudentPortalRepository {
                     SELECT q.id, q.title, q.total_questions, q.lesson_id,
                            l.title AS session_title, t.full_name AS tutor_name, c.id AS class_id,
                            q.status AS eff_status,
+                           (SELECT ta.status FROM quiz_attempts ta
+                            WHERE ta.quiz_id = q.id AND ta.student_id = c.student_id
+                            ORDER BY ta.started_at DESC, ta.id DESC LIMIT 1) AS latest_attempt_status,
                            COALESCE((SELECT COUNT(*) FROM quiz_answers a
                                       WHERE a.attempt_id = (SELECT ta.id FROM quiz_attempts ta
                                                              WHERE ta.quiz_id = q.id
@@ -658,6 +661,7 @@ public class StudentPortalRepository {
                         rs.getLong("id"),
                         rs.getString("title"),
                         rs.getString("eff_status"),
+                        rs.getString("latest_attempt_status"),
                         rs.getObject("total_questions", Integer.class),
                         rs.getInt("answered"),
                         rs.getLong("lesson_id"),
@@ -1182,19 +1186,6 @@ public class StudentPortalRepository {
                 """,
                 studentId,
                 autoReviewWrong);
-    }
-
-    public void markQuizInProgress(Long quizId) {
-        jdbc.update(
-                "UPDATE quizzes SET status = 'IN_PROGRESS', started_at = COALESCE(started_at, NOW()), updated_at = NOW() "
-                        + "WHERE id = ? AND status = 'ASSIGNED'",
-                quizId);
-    }
-
-    public void markQuizCompleted(Long quizId) {
-        jdbc.update(
-                "UPDATE quizzes SET status = 'COMPLETED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
-                quizId);
     }
 
     /** Tổng hợp kết quả: [số đúng, tổng thay đổi Elo]. */

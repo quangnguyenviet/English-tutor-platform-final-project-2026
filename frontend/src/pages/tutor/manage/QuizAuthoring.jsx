@@ -237,7 +237,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   }, [token, classId]);
 
   const isDraft = !existing || existing.status === "DRAFT";
-  const isAssignedQuiz = ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(existing?.status);
+  const isAssignedQuiz = existing?.status === "ASSIGNED";
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 

@@ -122,6 +122,7 @@ public final class StudentPortalResponses {
             Long id,
             String title,
             String status,
+            String latestAttemptStatus,
             Integer totalQuestions,
             Integer answeredCount,
             Long sessionId,

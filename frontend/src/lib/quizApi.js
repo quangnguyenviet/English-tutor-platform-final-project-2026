@@ -167,6 +167,4 @@ export function apiGetSkillProfile(token, classId) {
 export const QUIZ_STATUS_META = {
   DRAFT: { label: "Nháp", tone: "amber" },
   ASSIGNED: { label: "Đã giao", tone: "blue" },
-  IN_PROGRESS: { label: "Đang làm", tone: "teal" },
-  COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
 };

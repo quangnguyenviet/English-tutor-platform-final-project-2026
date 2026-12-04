@@ -199,7 +199,7 @@ export default function ExerciseTaking() {
         title: detail?.title ?? "",
         totalQuestions: detail?.totalQuestions ?? nextQuestions.length,
         answeredCount: detail?.answeredCount ?? 0,
-        completed: detail?.status === "COMPLETED",
+        completed: false,
         attemptId: null,
       };
 

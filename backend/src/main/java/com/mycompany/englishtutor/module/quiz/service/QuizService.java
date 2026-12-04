@@ -159,7 +159,7 @@ public class QuizService {
         List<Long> skillIds = resolveSkillIds(request.getQuestions());
 
         if (!STATUS_DRAFT.equals(quiz.status())) {
-            if (!List.of("ASSIGNED", "IN_PROGRESS", "COMPLETED").contains(quiz.status())
+            if (!"ASSIGNED".equals(quiz.status())
                     || !Integer.valueOf(request.getQuestions().size()).equals(quiz.totalQuestions())) {
                 throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
             }
@@ -296,7 +296,6 @@ public class QuizService {
                 .quizId(quiz.quizId())
                 .title(quiz.title())
                 .status(quiz.status())
-                .startedAt(quiz.startedAt())
                 .lessonId(quiz.lessonId())
                 .questions(questions)
                 .build();
