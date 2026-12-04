@@ -57,7 +57,7 @@ public class User {
     @ColumnDefault("NOW()")
     java.time.OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false, insertable = false)
+    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     @ColumnDefault("NOW()")
     java.time.OffsetDateTime updatedAt;
 }

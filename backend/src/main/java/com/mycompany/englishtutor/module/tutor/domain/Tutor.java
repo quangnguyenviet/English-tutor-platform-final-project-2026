@@ -91,7 +91,7 @@ public class Tutor {
     @Column(name = "storage_tier_expires_at")
     java.time.OffsetDateTime storageTierExpiresAt;
 
-    @Column(name = "updated_at", nullable = false, insertable = false)
+    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
     @ColumnDefault("NOW()")
     java.time.OffsetDateTime updatedAt;
 
