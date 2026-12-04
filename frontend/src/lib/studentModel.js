@@ -170,20 +170,17 @@ export function classLabel(item) {
 export const QUIZ_STATUS_META = {
   ASSIGNED: { label: "Cần làm", tone: "blue" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
-  EXPIRED: { label: "Quá hạn", tone: "rose" },
 };
 
 export const QUIZ_WORK_STATE_META = {
   NOT_STARTED: { label: "Chưa làm", tone: "blue" },
   IN_PROGRESS: { label: "Đang làm", tone: "amber" },
   COMPLETED: { label: "Đã làm", tone: "emerald" },
-  EXPIRED: { label: "Quá hạn", tone: "rose" },
 };
 
 /** Tách quiz ASSIGNED thành chưa bắt đầu và đang làm để hiển thị badge số lượng. */
 export function quizWorkState(quiz) {
   if (quiz?.status === "COMPLETED") return "COMPLETED";
-  if (quiz?.status === "EXPIRED") return "EXPIRED";
   if (quiz?.status === "ASSIGNED" && Number(quiz?.answeredCount || 0) > 0) return "IN_PROGRESS";
   return "NOT_STARTED";
 }
@@ -195,7 +192,7 @@ export function countQuizzesByWorkState(quizzes = []) {
       counts[state] += 1;
       return counts;
     },
-    { NOT_STARTED: 0, IN_PROGRESS: 0, COMPLETED: 0, EXPIRED: 0 },
+    { NOT_STARTED: 0, IN_PROGRESS: 0, COMPLETED: 0 },
   );
 }
 
@@ -219,28 +216,6 @@ export function eloChangeTone(change) {
   if (value > 0) return "emerald";
   if (value < 0) return "rose";
   return "slate";
-}
-
-/** Hạn nộp còn bao lâu: trả { label, overdue } để tô màu cảnh báo. */
-export function deadlineInfo(deadline, now = Date.now()) {
-  if (!deadline) return { label: "Không có hạn nộp", overdue: false };
-  const time = Date.parse(deadline);
-  if (Number.isNaN(time)) return { label: "Không có hạn nộp", overdue: false };
-  const diffMs = time - now;
-  if (diffMs < 0) return { label: "Đã quá hạn", overdue: true };
-  const hours = Math.floor(diffMs / 3600000);
-  if (hours < 1) return { label: "Còn dưới 1 giờ", overdue: false };
-  if (hours < 24) return { label: `Còn ${hours} giờ`, overdue: false };
-  return { label: `Còn ${Math.floor(hours / 24)} ngày`, overdue: false };
-}
-
-/** Sắp bài cần làm: hạn gần nhất trước, bài không hạn xuống cuối. */
-export function sortQuizzesByDeadline(quizzes = []) {
-  const key = (q) => {
-    const time = Date.parse(q?.deadline);
-    return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
-  };
-  return [...(quizzes || [])].sort((a, b) => key(a) - key(b));
 }
 
 /**

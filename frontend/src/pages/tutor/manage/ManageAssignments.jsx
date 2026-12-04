@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
-  CalendarClock,
   EllipsisVertical,
   FileQuestion,
   History,
@@ -15,11 +14,8 @@ import { apiGetClassLessons } from "../../../lib/classroomApi";
 import {
   QUIZ_STATUS_META,
   apiGetLessonQuizzes,
-  apiChangeQuizDeadline,
   apiGetTutorQuizAttempts,
   apiRevokeQuiz,
-  formatDeadlineInput,
-  formatDeadlineLabel,
 } from "../../../lib/quizApi";
 import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
@@ -27,13 +23,13 @@ import Card from "../../../components/ui/Card";
 import { ErrorBox, SkeletonRows } from "../../../components/student/AsyncBlock";
 
 const TABS = [
-  { id: "assigned", label: "Đã giao", icon: CalendarClock },
+  { id: "assigned", label: "Đã giao", icon: BookOpen },
   { id: "draft", label: "Bản nháp", icon: Pencil },
 ];
 
 function inTab(quiz, tab) {
   if (tab === "assigned") {
-    return ["ASSIGNED", "IN_PROGRESS", "EXPIRED", "COMPLETED"].includes(quiz.status);
+    return ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(quiz.status);
   }
   if (tab === "draft") return quiz.status === "DRAFT";
   return false;
@@ -110,19 +106,6 @@ export default function ManageAssignments({ token, classId, basePath }) {
   const visible = useMemo(() => quizzes.filter((quiz) => inTab(quiz, tab)), [quizzes, tab]);
   const countFor = (tabId) => quizzes.filter((quiz) => inTab(quiz, tabId)).length;
 
-  async function handleDeadline(quiz) {
-    const value = window.prompt("Nhập thời hạn mới (YYYY-MM-DDTHH:mm):", formatDeadlineInput(quiz.deadline));
-    if (!value) return;
-    setActionBusy(true);
-    try {
-      const updated = await apiChangeQuizDeadline(token, quiz.quizId, new Date(value).toISOString());
-      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated } : item));
-    } catch (err) {
-      setPartialError(err.message || "Không thể đổi thời hạn quiz.");
-    } finally {
-      setActionBusy(false);
-    }
-  }
 
   async function handleHistory(quiz) {
     setHistoryQuiz({ ...quiz, loading: true, error: "", attempts: [] });
@@ -143,7 +126,7 @@ export default function ManageAssignments({ token, classId, basePath }) {
     setActionBusy(true);
     try {
       const updated = await apiRevokeQuiz(token, quiz.quizId);
-      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated, status: "DRAFT", deadline: null } : item));
+      setQuizzes((items) => items.map((item) => item.quizId === quiz.quizId ? { ...item, ...updated, status: "DRAFT" } : item));
     } catch (err) {
       setPartialError(err.message || "Không thể thu hồi quiz.");
     } finally {
@@ -230,7 +213,6 @@ export default function ManageAssignments({ token, classId, basePath }) {
                     <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"><BookOpen size={13} />{quiz.lessonTitle}</p>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                       <span>{quiz.totalQuestions ?? 0} câu hỏi</span>
-                      <span>{quiz.deadline ? `Hạn ${formatDeadlineLabel(quiz.deadline)}` : "Chưa đặt hạn"}</span>
                     </div>
                   </div>
                   <div className="relative self-end sm:self-center" data-quiz-menu={quiz.quizId}>
@@ -276,14 +258,9 @@ export default function ManageAssignments({ token, classId, basePath }) {
                           <Pencil size={15} /> {quiz.status === "DRAFT" ? "Tiếp tục soạn" : "Sửa"}
                         </Link>
                         {(quiz.status === "ASSIGNED" || quiz.status === "IN_PROGRESS") && (
-                          <>
-                            <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleDeadline(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800">
-                              <CalendarClock size={15} /> Đổi hạn
-                            </button>
-                            <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleRevoke(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
-                              <X size={15} /> Thu hồi
-                            </button>
-                          </>
+                          <button type="button" role="menuitem" onClick={() => { setOpenMenuQuizId(null); handleRevoke(quiz); }} disabled={actionBusy} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+                            <X size={15} /> Thu hồi
+                          </button>
                         )}
                       </div>
                     )}
@@ -314,8 +291,8 @@ export default function ManageAssignments({ token, classId, basePath }) {
               {!historyQuiz.loading && !historyQuiz.error && historyQuiz.attempts.map((attempt, index) => (
                 <div key={attempt.id ?? index} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone={attempt.status === "COMPLETED" ? "emerald" : attempt.status === "EXPIRED" ? "rose" : "amber"}>
-                      {attempt.status === "COMPLETED" ? "Đã hoàn thành" : attempt.status === "EXPIRED" ? "Quá hạn" : "Đang làm"}
+                    <Badge tone={attempt.status === "COMPLETED" ? "emerald" : "amber"}>
+                      {attempt.status === "COMPLETED" ? "Đã hoàn thành" : "Đang làm"}
                     </Badge>
                     <span className="font-mono text-xs text-slate-500 dark:text-slate-400">Lượt {historyQuiz.attempts.length - index}</span>
                   </div>

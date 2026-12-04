@@ -40,7 +40,6 @@ public class QuizRepository {
             Long studentId,
             String status,
             String title,
-            OffsetDateTime deadline,
             Integer totalQuestions) {}
 
     /** Chi tiết quiz kèm câu hỏi (gia sư view). */
@@ -48,15 +47,9 @@ public class QuizRepository {
             Long quizId,
             String title,
             String status,
-            OffsetDateTime deadline,
             OffsetDateTime startedAt,
             Long lessonId,
-            Integer totalQuestions) {
-        public QuizRow(Long quizId, String title, String status, OffsetDateTime deadline,
-                Long lessonId, Integer totalQuestions) {
-            this(quizId, title, status, deadline, null, lessonId, totalQuestions);
-        }
-    }
+            Integer totalQuestions) {}
 
     /** Một câu hỏi kèm tên kỹ năng (JOIN LEFT, skill null = câu không gắn kỹ năng). */
     public record QuizQuestionRow(
@@ -118,7 +111,7 @@ public class QuizRepository {
     public Optional<QuizOwnershipRow> lockQuiz(Long quizId) {
         return jdbcTemplate.query(
                         """
-                        SELECT q.id, q.lesson_id, q.status, q.title, q.deadline, q.started_at, q.total_questions,
+                        SELECT q.id, q.lesson_id, q.status, q.title, q.total_questions,
                                l.class_id, c.tutor_id, c.student_id
                         FROM quizzes q
                         JOIN lessons l ON l.id = q.lesson_id
@@ -135,7 +128,6 @@ public class QuizRepository {
                                         rs.getLong("student_id"),
                                         rs.getString("status"),
                                         rs.getString("title"),
-                                        rs.getObject("deadline", OffsetDateTime.class),
                                         rs.getObject("total_questions", Integer.class)),
                         quizId)
                 .stream()
@@ -146,7 +138,7 @@ public class QuizRepository {
     public Optional<QuizRow> findQuiz(Long quizId) {
         return jdbcTemplate.query(
                         """
-                        SELECT id, title, status, deadline, started_at, lesson_id, total_questions
+                        SELECT id, title, status, started_at, lesson_id, total_questions
                         FROM quizzes
                         WHERE id = ?
                         """,
@@ -155,7 +147,6 @@ public class QuizRepository {
                                         rs.getLong("id"),
                                         rs.getString("title"),
                                         rs.getString("status"),
-                                        rs.getObject("deadline", OffsetDateTime.class),
                                         rs.getObject("started_at", OffsetDateTime.class),
                                         rs.getLong("lesson_id"),
                                         rs.getObject("total_questions", Integer.class)),
@@ -170,7 +161,7 @@ public class QuizRepository {
     public List<QuizRow> findLessonQuizzes(Long lessonId) {
         return jdbcTemplate.query(
                         """
-                        SELECT id, title, status, deadline, started_at, lesson_id, total_questions, created_at
+                        SELECT id, title, status, started_at, lesson_id, total_questions, created_at
                         FROM quizzes
                         WHERE lesson_id = ?
                         ORDER BY id
@@ -180,7 +171,6 @@ public class QuizRepository {
                                         rs.getLong("id"),
                                         rs.getString("title"),
                                         rs.getString("status"),
-                                        rs.getObject("deadline", OffsetDateTime.class),
                                         rs.getObject("started_at", OffsetDateTime.class),
                                         rs.getLong("lesson_id"),
                                         rs.getObject("total_questions", Integer.class)),
@@ -317,22 +307,11 @@ public class QuizRepository {
                 quizId);
     }
 
-    /** DRAFT → ASSIGNED + đặt thời hạn (gọi trong transaction, sau khi lock). */
-    public void markQuizAssigned(Long quizId, OffsetDateTime deadline) {
+    /** DRAFT → ASSIGNED (gọi trong transaction, sau khi lock). */
+    public void markQuizAssigned(Long quizId) {
         jdbcTemplate.update(
-                """
-                UPDATE quizzes
-                SET status = 'ASSIGNED', deadline = ?, updated_at = NOW()
-                WHERE id = ?
-                """,
-                deadline,
+                "UPDATE quizzes SET status = 'ASSIGNED', updated_at = NOW() WHERE id = ?",
                 quizId);
-    }
-
-    public void updateQuizDeadline(Long quizId, OffsetDateTime deadline) {
-        jdbcTemplate.update(
-                "UPDATE quizzes SET deadline = ?, updated_at = NOW() WHERE id = ?",
-                deadline, quizId);
     }
 
     public void updateAnsweredResults(Long quizId, Long studentId) {
@@ -385,7 +364,7 @@ public class QuizRepository {
 
     public void revokeQuiz(Long quizId) {
         jdbcTemplate.update(
-                "UPDATE quizzes SET status = 'DRAFT', deadline = NULL, started_at = NULL, updated_at = NOW() WHERE id = ?",
+                "UPDATE quizzes SET status = 'DRAFT', started_at = NULL, updated_at = NOW() WHERE id = ?",
                 quizId);
     }
 
@@ -397,9 +376,9 @@ public class QuizRepository {
                 quizId);
     }
 
-    /** Bản tạm T8-A1 (giống module classroom): thông báo học sinh khi giao quiz. */
+    /** Thông báo học sinh khi gia sư giao quiz. */
     public void insertQuizAssignedNotification(
-            Long studentId, String quizTitle, OffsetDateTime deadline, Long classId) {
+            Long studentId, String quizTitle, Long classId) {
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
@@ -407,7 +386,7 @@ public class QuizRepository {
                 """,
                 studentId,
                 "Quiz mới được giao",
-                "Quiz " + quizTitle + " đã được giao, hoàn thành trước " + deadline,
+                "Quiz " + quizTitle + " đã được giao",
                 classId);
     }
 

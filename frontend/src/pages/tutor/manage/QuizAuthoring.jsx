@@ -35,8 +35,6 @@ import {
   apiGetSkills,
   apiUpdateQuiz,
   QUIZ_STATUS_META,
-  formatDeadlineInput,
-  formatDeadlineLabel,
 } from "../../../lib/quizApi";
 
 /** Câu hỏi trắc nghiệm A–D trong form (UI): 4 lựa chọn + radio đáp án đúng. */
@@ -97,9 +95,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const [questionErrors, setQuestionErrors] = useState({});
 
   const [showAssign, setShowAssign] = useState(false);
-  const [deadline, setDeadline] = useState(formatDeadlineInput(new Date(Date.now() + 7 * 86400000)));
   const [assigning, setAssigning] = useState(false);
-  const deadlineInputRef = useRef(null);
   // Nút "Nhảy tới câu": popover danh sách chip — đặt ở footer cột phải
   // (desktop) và trong thanh hành động dưới (mobile) → luôn thấy khi cuộn.
   const [navOpen, setNavOpen] = useState(false);
@@ -241,7 +237,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   }, [token, classId]);
 
   const isDraft = !existing || existing.status === "DRAFT";
-  const isAssignedQuiz = ["ASSIGNED", "IN_PROGRESS", "COMPLETED", "EXPIRED"].includes(existing?.status);
+  const isAssignedQuiz = ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(existing?.status);
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 
@@ -449,13 +445,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
 
   const handleSave = () => persist(false);
 
-  /** Lưu nội dung đang có trên form rồi giao bài theo thời hạn đã chọn. */
+  /** Lưu nội dung đang có trên form rồi giao bài. */
   const handleConfirmAssign = async () => {
-    const iso = toIso(deadline);
-    if (!iso) {
-      setFormError("Vui lòng chọn thời hạn làm quiz.");
-      return;
-    }
     setAssigning(true);
     setFormError("");
     try {
@@ -465,7 +456,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         setAssigning(false);
         return;
       }
-      await apiAssignQuiz(token, id, iso);
+      await apiAssignQuiz(token, id);
       setShowAssign(false);
       toast.success("Đã giao quiz cho học sinh.");
       navigate(returnTo);
@@ -701,7 +692,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     );
   }
 
-  // Modal giao bài: đóng bằng phím Escape + focus ô thời hạn khi mở.
+  // Modal giao bài: đóng bằng phím Escape khi mở.
   useEffect(() => {
     if (!showAssign) return;
     const onKey = (e) => {
@@ -711,9 +702,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     return () => window.removeEventListener("keydown", onKey);
   }, [showAssign]);
 
-  useEffect(() => {
-    if (showAssign) deadlineInputRef.current?.focus();
-  }, [showAssign]);
 
   return (
     <div
@@ -816,19 +804,12 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   </Badge>
                 )}
               </div>
-              {(detail?.title || existing?.deadline) && (
+              {detail?.title && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {detail?.title ? `Bài giảng: ${detail.title}` : ""}
-                  {detail?.title && existing?.deadline ? " · " : ""}
-                  {existing?.deadline ? `Hạn làm ${formatDeadlineLabel(existing.deadline)}` : ""}
+                  Bài giảng: {detail.title}
                 </p>
               )}
-              {!isDraft && existing?.status === "EXPIRED" && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Quiz đã hết hạn nhưng vẫn được chỉnh sửa nội dung các câu hiện có. Không thêm/xóa câu và việc chỉnh sửa không mở lại hạn làm bài.
-                </p>
-              )}
-              {!isDraft && existing?.status !== "EXPIRED" && (
+              {!isDraft && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
                   Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — có thể sửa nội dung các câu hiện có, không thêm/xóa câu và không giao lại.
                 </p>
@@ -1177,7 +1158,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       {/* Popover "Nhảy tới câu" — render 1 lần ở cấp trang (portal). */}
       {renderNavPopover()}
 
-      {/* Modal giao bài (deadline) */}
+      {/* Modal xác nhận giao bài */}
       {showAssign && (        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
@@ -1195,25 +1176,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
               </button>
             </div>
 
-            <div>
-              <label
-                htmlFor="assign-deadline"
-                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
-              >
-                Thời hạn làm quiz
-              </label>
-              <input
-                ref={deadlineInputRef}
-                id="assign-deadline"
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className={inputClass}
-              />
-              <p className="mt-1 text-[11px] text-slate-400">
-                Học sinh hoàn thành trước thời điểm này; quá hạn quiz chuyển trạng thái hết hạn.
-              </p>
-            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Học sinh sẽ nhận được thông báo và có thể làm bài bất cứ lúc nào.
+            </p>
 
             {formError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">

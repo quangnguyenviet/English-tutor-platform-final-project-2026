@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
-import { apiGetQuiz, QUIZ_STATUS_META, formatDeadlineLabel } from "../../lib/quizApi";
+import { apiGetQuiz, QUIZ_STATUS_META } from "../../lib/quizApi";
 
 export default function TutorQuizDetail() {
   const { classId, quizId } = useParams();
@@ -49,7 +49,6 @@ export default function TutorQuizDetail() {
       <Card>
         <div className="grid gap-3 text-sm sm:grid-cols-3">
           <div><p className="text-xs text-slate-500 dark:text-slate-400">Số câu hỏi</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{quiz.questions?.length ?? quiz.totalQuestions ?? 0}</p></div>
-          <div><p className="text-xs text-slate-500 dark:text-slate-400">Hạn làm bài</p><p className="mt-1 font-semibold text-slate-900 dark:text-white">{quiz.deadline ? formatDeadlineLabel(quiz.deadline) : "Chưa đặt hạn"}</p></div>
           <div><p className="text-xs text-slate-500 dark:text-slate-400">Bài giảng</p><p className="mt-1 inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-white"><BookOpen size={14} /> {quiz.lessonTitle || `Bài giảng ${quiz.lessonId || ""}`}</p></div>
         </div>
       </Card>

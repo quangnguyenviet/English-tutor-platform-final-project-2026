@@ -200,17 +200,8 @@ export default function ExerciseTaking() {
         totalQuestions: detail?.totalQuestions ?? nextQuestions.length,
         answeredCount: detail?.answeredCount ?? 0,
         completed: detail?.status === "COMPLETED",
-        expired: detail?.status === "EXPIRED",
         attemptId: null,
       };
-
-      // Quá hạn → chỉ xem thông báo, không tạo lượt mới.
-      if (detail?.status === "EXPIRED") {
-        setAttempt(base);
-        setCurrentIndex(0);
-        setPhase("summary");
-        return;
-      }
 
       // Chưa hoàn thành thì làm tiếp; đã hoàn thành thì bắt đầu lượt retake mới.
       const state = await apiStartAttempt(token, quizId);
@@ -242,11 +233,7 @@ export default function ExerciseTaking() {
       setCurrentIndex(nextIndex >= 0 ? nextIndex : Math.max(0, firstUnanswered));
       setPhase("question");
     } catch (err) {
-      setError(
-        err.code === 1410 || err.status === 410
-          ? "Bài quiz này đã quá hạn nên không thể làm tiếp."
-          : err.message,
-      );
+      setError(err.message);
       setPhase("error");
     }
   }, [token, quizId, loadResult]);
@@ -278,11 +265,7 @@ export default function ExerciseTaking() {
       setCurrentIndex(nextIndex >= 0 ? nextIndex : 0);
       setPhase("question");
     } catch (err) {
-      setError(
-        err.code === 1410 || err.status === 410
-          ? "Bài quiz này đã quá hạn nên không thể làm lại."
-          : err.message,
-      );
+      setError(err.message);
       setPhase("error");
     }
   }, [token, quizId]);
@@ -449,7 +432,7 @@ export default function ExerciseTaking() {
         <ResultSummary
           result={result}
           run={run}
-          canRetake={attempt?.expired !== true}
+          canRetake
           onReview={() => {
             setRun((previous) => ({ ...previous, freshId: null }));
             setCurrentIndex(0);

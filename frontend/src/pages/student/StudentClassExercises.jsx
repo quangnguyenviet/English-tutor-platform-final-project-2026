@@ -2,7 +2,6 @@ import { useOutletContext } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { apiGetMyQuizzes } from "../../lib/studentApi";
-import { sortQuizzesByDeadline } from "../../lib/studentModel";
 import { useStudentData } from "../../hooks/useStudentData";
 import { EmptyState, ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
 import { AttemptHistory, QuizExerciseCard } from "../../components/student/QuizExercises";
@@ -12,7 +11,7 @@ export default function StudentClassExercises() {
   const [selectedHistory, setSelectedHistory] = useState(null);
   const { data, loading, error, retry } = useStudentData((token) => apiGetMyQuizzes(token, null, classId), [classId]);
   const quizzes = useMemo(
-    () => sortQuizzesByDeadline(Array.isArray(data) ? data : data?.content ?? []),
+    () => (Array.isArray(data) ? data : data?.content ?? []),
     [data],
   );
 

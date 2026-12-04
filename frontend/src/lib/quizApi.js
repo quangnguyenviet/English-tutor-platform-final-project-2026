@@ -89,18 +89,6 @@ export function apiUpdateQuiz(token, quizId, payload) {
   });
 }
 
-/**
- * Giao bài (DRAFT → ASSIGNED): đặt thời hạn làm quiz, hệ thống thông báo
- * học sinh của lớp.
- * @param {string} deadline - ISO datetime, ví dụ "2026-11-02T23:59:00+07:00"
- */
-export function apiChangeQuizDeadline(token, quizId, deadline) {
-  return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/deadline`, {
-    method: "PUT",
-    body: JSON.stringify({ deadline }),
-  });
-}
-
 export function apiRevokeQuiz(token, quizId) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/revoke`, {
     method: "POST",
@@ -116,10 +104,9 @@ export function apiGetTutorQuizAttemptDetail(token, quizId, attemptId) {
   return request(token, `/api/v1/tutor/quizzes/${encodeURIComponent(quizId)}/attempts/${encodeURIComponent(attemptId)}`);
 }
 
-export function apiAssignQuiz(token, quizId, deadline) {
+export function apiAssignQuiz(token, quizId) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/assign`, {
     method: "POST",
-    body: JSON.stringify({ deadline }),
   });
 }
 
@@ -182,23 +169,4 @@ export const QUIZ_STATUS_META = {
   ASSIGNED: { label: "Đã giao", tone: "blue" },
   IN_PROGRESS: { label: "Đang làm", tone: "teal" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
-  EXPIRED: { label: "Hết hạn", tone: "slate" },
 };
-
-/** Trừ đi phần chèn (timezone offset) để "YYYY-MM-DDTHH:mm" hợp lệ cho <input datetime-local>. */
-export function formatDeadlineInput(value) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** Nhãn "HH:mm dd/MM/yyyy" cho deadline hiển thị. */
-export function formatDeadlineLabel(value) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-}

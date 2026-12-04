@@ -25,11 +25,8 @@ public class QuizDetailResponse {
     @Schema(example = "Quiz ôn tập Past Simple")
     String title;
 
-    @Schema(description = "DRAFT | ASSIGNED | COMPLETED | EXPIRED", example = "DRAFT")
+    @Schema(description = "DRAFT | ASSIGNED | IN_PROGRESS | COMPLETED", example = "DRAFT")
     String status;
-
-    @Schema(description = "Thời hạn (null khi chưa giao)", example = "2026-11-02T23:59:00+07:00")
-    OffsetDateTime deadline;
 
     @Schema(description = "Thời điểm học sinh bắt đầu làm quiz")
     OffsetDateTime startedAt;

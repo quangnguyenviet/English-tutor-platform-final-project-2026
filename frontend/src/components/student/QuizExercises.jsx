@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, History, X } from "lucide-react";
+import { History, X } from "lucide-react";
 import { apiGetQuizAttempts } from "../../lib/studentApi";
-import { deadlineInfo, eloChangeTone, formatEloChange, quizProgressPercent } from "../../lib/studentModel";
-import { formatSessionDate } from "../../lib/classroomApi";
+import { eloChangeTone, formatEloChange, quizProgressPercent } from "../../lib/studentModel";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../ui/Badge";
 import Card from "../ui/Card";
@@ -14,13 +13,11 @@ const STATUS_META = {
   ASSIGNED: { label: "Chưa làm", tone: "blue" },
   IN_PROGRESS: { label: "Đang làm", tone: "amber" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
-  EXPIRED: { label: "Quá hạn", tone: "rose" },
 };
 
 const ATTEMPT_STATUS_META = {
   ACTIVE: { label: "Đang làm", tone: "amber" },
   COMPLETED: { label: "Đã hoàn thành", tone: "emerald" },
-  EXPIRED: { label: "Quá hạn", tone: "rose" },
 };
 
 function formatAttemptTime(value) {
@@ -114,7 +111,7 @@ export function AttemptHistory({ quiz, onClose }) {
 }
 
 /**
- * Thẻ một bài tập (quiz): trạng thái, hạn nộp, tiến độ; nhấp vào card để
+ * Thẻ một bài tập (quiz): trạng thái, tiến độ; nhấp vào card để
  * bắt đầu, làm tiếp hoặc làm lại và nút xem lịch sử. Trùng nội dung với màn bài tập cũ,
  * dùng chung cho trang Bài tập và tab bài tập trong chi tiết lớp.
  */
@@ -123,27 +120,24 @@ export function QuizExerciseCard({ quiz, onHistory }) {
   const meta = STATUS_META[quiz.status] ?? { label: quiz.status || "Cần làm", tone: "blue" };
   const total = quiz.totalQuestions ?? 0;
   const answered = quiz.answeredCount ?? 0;
-  const deadline = deadlineInfo(quiz.deadline);
-  const overdue = quiz.status !== "COMPLETED" && deadline.overdue;
-
   function openQuiz() {
-    if (!overdue) navigate(`/student/exercises/${quiz.id}`);
+    navigate(`/student/exercises/${quiz.id}`);
   }
 
   return (
     <Card
       className={`p-4 transition-colors hover:border-blue-300 dark:hover:border-blue-800 ${
-        !overdue ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" : ""
+        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       }`}
       onClick={openQuiz}
       onKeyDown={(event) => {
-        if (!overdue && (event.key === "Enter" || event.key === " ")) {
+        if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           openQuiz();
         }
       }}
-      role={!overdue ? "link" : undefined}
-      tabIndex={!overdue ? 0 : undefined}
+      role="link"
+      tabIndex={0}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-2">
@@ -154,16 +148,6 @@ export function QuizExerciseCard({ quiz, onHistory }) {
           <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">{quiz.title}</h2>
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {[quiz.tutorName, quiz.sessionTitle].filter(Boolean).join(" · ")}
-          </p>
-          <p
-            className={`flex items-center gap-1.5 text-xs ${
-              overdue ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"
-            }`}
-          >
-            <CalendarClock size={14} />
-            {quiz.deadline
-              ? `Hạn nộp ${formatSessionDate(String(quiz.deadline).slice(0, 10))} · ${deadline.label}`
-              : "Không có hạn nộp"}
           </p>
           {total > 0 && (
             <div className="max-w-xs space-y-1">
