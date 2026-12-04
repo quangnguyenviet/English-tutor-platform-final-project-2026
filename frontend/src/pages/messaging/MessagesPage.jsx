@@ -6,6 +6,7 @@ import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import PageHeader from "../../components/ui/PageHeader";
 import ChatPolicyModal from "../../components/messaging/ChatPolicyModal";
+import { classCode } from "../../components/messaging/ClassInfoModal";
 import ChatRoom from "../../components/messaging/ChatRoom";
 import { useAuth } from "../../context/AuthContext";
 import { isChatPolicyDue, saveChatPolicyAck } from "../../lib/chatPolicy";
@@ -115,7 +116,7 @@ export default function MessagesPage({ viewer, basePath }) {
                       <span className="shrink-0 font-mono text-[11px] text-slate-400">{formatWhen(room.lastMessageAt)}</span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{room.roomType === "APPLICATION" ? "Ứng viên từ tin đăng" : "Trực tiếp"}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Trực tiếp"}</span>
                       {room.pendingProposals > 0 && <Badge tone="amber" size="xs">Có đề xuất chờ</Badge>}
                       {room.disabled && <Badge tone="rose" size="xs">Đã bị vô hiệu</Badge>}
                       {!room.disabled && !room.writable && <Badge tone="slate" size="xs">Đã khóa</Badge>}

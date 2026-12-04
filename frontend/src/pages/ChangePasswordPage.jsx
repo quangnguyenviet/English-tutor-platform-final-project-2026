@@ -9,7 +9,7 @@ import { validateNewPassword } from "../lib/studentModel";
 const inputClass =
   "w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40";
 
-/** Màn bắt buộc đổi mật khẩu ở lần đăng nhập đầu của học sinh và nhân sự (API_DESIGN 3.1). */
+/** Màn bắt buộc đổi mật khẩu ở lần đăng nhập đầu của phụ huynh, học sinh và nhân sự (API_DESIGN 3.1). */
 export default function ChangePasswordPage() {
   const { session, changePassword } = useAuth();
   const navigate = useNavigate();
@@ -20,14 +20,15 @@ export default function ChangePasswordPage() {
   const [loading, setLoading] = useState(false);
 
   const homePath = ROLE_ROUTES[session?.role] ?? "/";
-  const purpose = session?.role === "student" ? "bắt đầu học" : "bắt đầu làm việc";
+  const freeChoice = session?.role === "student" || session?.role === "parent";
+  const purpose = session?.role === "student" ? "bắt đầu học" : session?.role === "parent" ? "tiếp tục sử dụng" : "bắt đầu làm việc";
 
   // Đã đổi rồi (hoặc vào nhầm) thì không giữ ở màn này
   if (session && !session.mustChangePassword) return <Navigate to={homePath} replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const invalid = validateNewPassword({ oldPassword, newPassword, confirm });
+    const invalid = validateNewPassword({ oldPassword, newPassword, confirm }, { strict: !freeChoice });
     if (invalid) {
       setError(invalid);
       return;
@@ -91,7 +92,7 @@ export default function ChangePasswordPage() {
                 className={inputClass}
               />
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số.
+                {freeChoice ? "Đặt mật khẩu tùy ý, dễ nhớ với bạn." : "Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số."}
               </span>
             </label>
             <label className="block space-y-1.5">

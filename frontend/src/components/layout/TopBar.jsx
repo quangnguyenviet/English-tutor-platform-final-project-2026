@@ -5,6 +5,7 @@ import { useStudentMatching } from "../../context/StudentMatchingContext";
 import ThemeSwitcher from "../ui/ThemeSwitcher";
 import Avatar from "../ui/Avatar";
 import StudentNotificationBell from "../student/StudentNotificationBell";
+import NotificationBell from "../notifications/NotificationBell";
 
 import { ROLE_LABELS } from "../../lib/authRoutes";
 
@@ -218,6 +219,7 @@ export default function TopBar({ onMenuToggle }) {
 
         {/* Notification bell — students only (UC-ST-17) */}
         {isStudent && <StudentNotificationBell />}
+        {(isTutor || session?.role === "receptionist") && <NotificationBell />}
 
         {/* Theme switcher */}
         <ThemeSwitcher />

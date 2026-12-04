@@ -53,6 +53,25 @@ public class UpdateClassRequest {
     @Schema(description = "Trường học hiện tại", example = "THPT Chuyên Chu Văn An")
     String school;
 
+    @Pattern(regexp = "^(MALE|FEMALE|ANY)$", message = "Yêu cầu giới tính không hợp lệ")
+    String genderRequirement;
+
+    @Pattern(regexp = "^(SHORT_TERM|REGULAR)$", message = "Loại lớp không hợp lệ")
+    String durationType;
+
+    @Size(max = 100, message = "Tỉnh/thành tối đa 100 ký tự")
+    String province;
+
+    @Size(max = 100, message = "Phường/xã tối đa 100 ký tự")
+    String ward;
+
+    @Size(max = 255, message = "Địa chỉ học tối đa 255 ký tự")
+    String address;
+
+    /** Chỉ áp dụng cho yêu cầu tư vấn chưa gắn phụ huynh. */
+    @Size(max = 20, message = "Số điện thoại không hợp lệ")
+    String contactPhone;
+
     @Schema(description = "Mục tiêu học tập", example = "Đạt IELTS 6.5 trong 6 tháng")
     String learningGoal;
 

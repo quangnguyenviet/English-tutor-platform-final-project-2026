@@ -68,15 +68,23 @@ public class StaffClassRequestQueryRepository {
                    cr.cancel_reason,
                    cr.created_at,
                    cr.updated_at,
-                   p.full_name   AS parent_name,
-                   p.phone       AS parent_phone,
+                   COALESCE(p.full_name, cr.contact_name) AS parent_name,
+                   COALESCE(p.phone, cr.contact_phone)    AS parent_phone,
+                   cr.parent_id,
+                   cr.source,
+                   cr.contact_name,
+                   cr.province,
+                   cr.ward,
+                   cr.address,
+                   cr.gender_requirement,
+                   cr.duration_type,
                    p.email       AS parent_email,
                    p.address     AS parent_address,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
                    su.username   AS student_username,
                    COALESCE(s.grade, cr.student_grade) AS grade,
                    COALESCE(s.school, cr.student_school) AS school,
-                   COALESCE(s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                    tu.full_name  AS tutor_name,
                    tu.email      AS tutor_email,
                    tu.phone      AS tutor_phone,
@@ -94,7 +102,7 @@ public class StaffClassRequestQueryRepository {
                    c.tutor_id    AS last_tutor_id,
                    lu.full_name  AS last_tutor_name
             FROM class_requests cr
-            JOIN parents p ON p.id = cr.parent_id
+            LEFT JOIN parents p ON p.id = cr.parent_id
             LEFT JOIN students s ON s.id = cr.student_id
             LEFT JOIN users su ON su.id = s.id
             LEFT JOIN users hu ON hu.id = cr.handled_by
@@ -132,7 +140,7 @@ public class StaffClassRequestQueryRepository {
         applyKeywordFilter(where, keyword, params);
 
         String countSql = "SELECT COUNT(*) FROM class_requests cr "
-                + " JOIN parents p ON p.id = cr.parent_id "
+                + " LEFT JOIN parents p ON p.id = cr.parent_id "
                 + " LEFT JOIN students s ON s.id = cr.student_id "
                 + " LEFT JOIN users su ON su.id = s.id "
                 + LATEST_CLASS_JOIN
@@ -235,8 +243,8 @@ public class StaffClassRequestQueryRepository {
         }
         String pattern = "%" + keyword.trim().toLowerCase() + "%";
         where.append("""
-                 AND (LOWER(p.full_name) LIKE ?
-                      OR p.phone LIKE ?
+                 AND (LOWER(COALESCE(p.full_name, cr.contact_name, '')) LIKE ?
+                      OR COALESCE(p.phone, cr.contact_phone, '') LIKE ?
                       OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
                       OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(cr.class_requirement, '')) LIKE ?
@@ -306,6 +314,7 @@ public class StaffClassRequestQueryRepository {
                     .requestCode(requestCode(id, createdAt))
                     .status(status)
                     .tab(status.toLowerCase())
+                    .source(rs.getString("source"))
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))
                     .studentName(rs.getString("student_name"))
@@ -351,6 +360,14 @@ public class StaffClassRequestQueryRepository {
                     .tab(status.toLowerCase())
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))
+                    .source(rs.getString("source"))
+                    .parentId(nullableLong(rs, "parent_id"))
+                    .contactName(rs.getString("contact_name"))
+                    .province(rs.getString("province"))
+                    .ward(rs.getString("ward"))
+                    .address(rs.getString("address"))
+                    .genderRequirement(rs.getString("gender_requirement"))
+                    .durationType(rs.getString("duration_type"))
                     .parentEmail(rs.getString("parent_email"))
                     .parentAddress(rs.getString("parent_address"))
                     .studentName(rs.getString("student_name"))

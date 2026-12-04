@@ -4,12 +4,9 @@ import {
   BookOpen,
   MapPin,
   Calendar,
-  Users,
-  Home,
   CheckCircle2,
   ShieldCheck,
   ArrowLeft,
-  Clock,
   Info,
   UserCheck,
   LogIn,
@@ -17,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetPublicClass, mapPublicClass } from "../../lib/publicClassApi";
+import ClassFormDetails from "../../components/classes/ClassFormDetails";
 
 export default function GuestClassDetailPage() {
   const { classId } = useParams();
@@ -169,78 +167,7 @@ export default function GuestClassDetailPage() {
                 </p>
               </div>
 
-              {/* Highlight Stats Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-muted/40 border border-border/70">
-                <div className="space-y-0.5">
-                  <span className="text-[11px] font-medium text-muted-foreground">Học phí / buổi:</span>
-                  <p className="text-base sm:text-lg font-bold text-primary">{listing.feePerSession ? `${formattedFee} đ` : formattedFee}</p>
-                </div>
-                <div className="space-y-0.5">
-                  <span className="text-[11px] font-medium text-muted-foreground">Hình thức dạy:</span>
-                  <p className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-1">
-                    {listing.teachingMode}
-                  </p>
-                </div>
-              </div>
-
-              {/* Specifications List */}
-              <div className="space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-2">
-                  Thông tin lớp học &amp; Yêu cầu
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  <div className="flex items-start gap-3">
-                    <Clock className="w-4 h-4 text-primary shrink-0 mt-1" />
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Lịch học yêu cầu:</span>
-                      <strong className="text-foreground">{listing.schedule}</strong>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <Users className="w-4 h-4 text-primary shrink-0 mt-1" />
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Yêu cầu gia sư:</span>
-                      <strong className="text-foreground">
-                        {listing.teacherRequirement}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <BookOpen className="w-4 h-4 text-primary shrink-0 mt-1" />
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Cấp học / Trình độ:</span>
-                      <strong className="text-foreground">{listing.gradeLevel || "Theo yêu cầu môn"}</strong>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <Home className="w-4 h-4 text-primary shrink-0 mt-1" />
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Địa điểm học tập:</span>
-                      <strong className="text-foreground">{listing.address}</strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Student Situation & Goals */}
-              <div className="space-y-3 pt-2">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-2">
-                  Tình trạng học sinh &amp; Mục tiêu
-                </h3>
-
-                <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/25 space-y-2 text-xs sm:text-sm">
-                  <p className="text-sky-950 dark:text-sky-200 leading-relaxed">
-                    <strong>Tình hình học viên:</strong> {listing.studentInfo}
-                  </p>
-                  <p className="text-sky-950 dark:text-sky-200 leading-relaxed">
-                    <strong>Mục tiêu học tập:</strong> {listing.learningGoal}
-                  </p>
-                </div>
-              </div>
+              <ClassFormDetails info={listing.raw} />
 
               {/* Center Notes */}
               {listing.notes && (

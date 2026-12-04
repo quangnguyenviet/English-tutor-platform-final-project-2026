@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +21,7 @@ import com.mycompany.englishtutor.module.messaging.api.ParentProfileResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantsResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CancelPostingRequest;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CreatePostingRequest;
+import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.PostingItem;
 import com.mycompany.englishtutor.module.messaging.service.ParentPostingService;
 import com.mycompany.englishtutor.module.messaging.service.ParentProfileService;
@@ -54,10 +56,16 @@ public class ParentController {
     }
 
     @PutMapping("/parents/me/profile")
-    @Operation(summary = "Lưu wizard: SĐT, họ tên, mục đích, khu vực", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Lưu hồ sơ: SĐT, họ tên, khu vực, địa chỉ", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<ParentProfileResponse> saveProfile(@Valid @RequestBody ParentProfileRequest request, HttpServletRequest http) {
         return ApiResponse.<ParentProfileResponse>builder()
                 .message("Đã lưu thông tin phụ huynh").result(profileService.saveProfile(request, http)).build();
+    }
+
+    @GetMapping("/parent/children")
+    @Operation(summary = "Hồ sơ các con để chọn khi đăng tin", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<List<ChildItem>> children() {
+        return ApiResponse.<List<ChildItem>>builder().result(postingService.listChildren()).build();
     }
 
     @PostMapping("/parent/postings")
@@ -86,6 +94,13 @@ public class ParentController {
             @PathVariable Long postingId, @Valid @RequestBody(required = false) CancelPostingRequest request, HttpServletRequest http) {
         return ApiResponse.<PostingItem>builder()
                 .result(postingService.cancel(postingId, request == null ? null : request.reason(), http)).build();
+    }
+
+    @DeleteMapping("/parent/postings/{postingId}")
+    @Operation(summary = "Xóa tin khỏi danh sách của tôi", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> delete(@PathVariable Long postingId, HttpServletRequest http) {
+        postingService.delete(postingId, http);
+        return ApiResponse.<Void>builder().message("Đã xóa tin").build();
     }
 
     @ExceptionHandler(PiiBlockedException.class)

@@ -26,7 +26,7 @@ export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pending
       icon: Megaphone,
       badge: pendingMatchCount,
       collapsible: true,
-      children: classRequestChildren("/admin/class-requests"),
+      children: classRequestChildren("/admin/class-requests", pendingMatchCount),
     },
     { to: "/admin/payments", label: "Phí nhận lớp", icon: Banknote },
     { to: "/admin/payment-transactions", label: "Giao dịch thanh toán", icon: CreditCard },

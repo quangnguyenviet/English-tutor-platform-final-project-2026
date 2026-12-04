@@ -31,6 +31,7 @@ import com.mycompany.englishtutor.module.user.domain.UserRole;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
+import com.mycompany.englishtutor.shared.util.PhoneNumbers;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -85,9 +86,10 @@ public class AuthenticationService {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
         var user = userRepository
                 .findByUsername(request.getUsername())
+                .or(() -> userRepository.findParentLoginByPhone(PhoneNumbers.normalize(request.getUsername())))
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        if (user.getPasswordHash() == null || UserRole.PARENT.name().equals(user.getRole())) {
+        if (user.getPasswordHash() == null) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
 
@@ -110,7 +112,7 @@ public class AuthenticationService {
     }
 
     /**
-     * Đổi mật khẩu (API_DESIGN 3.1): xác minh mật khẩu cũ, mật khẩu mới phải khác mật khẩu cũ,
+     * Đổi mật khẩu (API_DESIGN 3.1): xác minh mật khẩu cũ. Trừ phụ huynh và học sinh, mật khẩu mới phải khác mật khẩu cũ,
      * khác mật khẩu mặc định và đủ mạnh (≥ 8 ký tự, có chữ hoa, chữ thường, số).
      * Thành công thì gỡ cờ {@code must_change_password}.
      */
@@ -120,7 +122,7 @@ public class AuthenticationService {
                 .findByUsername(username)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        if (user.getPasswordHash() == null || UserRole.PARENT.name().equals(user.getRole())) {
+        if (user.getPasswordHash() == null) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
 
@@ -128,11 +130,16 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.OLD_PASSWORD_INCORRECT);
         }
         String next = request.getNewPassword();
-        if (next.equals(request.getOldPassword()) || DEFAULT_PASSWORD.equals(next)) {
-            throw new AppException(ErrorCode.NEW_PASSWORD_REUSED);
-        }
-        if (!isStrongPassword(next)) {
-            throw new AppException(ErrorCode.NEW_PASSWORD_WEAK);
+        // Phụ huynh và học sinh được đặt mật khẩu tùy ý; các vai trò còn lại giữ quy tắc mật khẩu mạnh.
+        boolean freeChoice = UserRole.PARENT.name().equals(user.getRole())
+                || UserRole.STUDENT.name().equals(user.getRole());
+        if (!freeChoice) {
+            if (next.equals(request.getOldPassword()) || DEFAULT_PASSWORD.equals(next)) {
+                throw new AppException(ErrorCode.NEW_PASSWORD_REUSED);
+            }
+            if (!isStrongPassword(next)) {
+                throw new AppException(ErrorCode.NEW_PASSWORD_WEAK);
+            }
         }
 
         user.setPasswordHash(passwordEncoder.encode(next));

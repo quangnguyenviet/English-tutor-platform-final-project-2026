@@ -10,11 +10,8 @@ import {
   ShieldAlert,
   FileText,
   Clock,
-  UserCheck,
   Building,
-  MapPin,
   Calendar,
-  BookOpen,
   Loader2,
   PauseCircle,
 } from "lucide-react";
@@ -30,6 +27,7 @@ import {
   apiWithdrawApplication,
   mapTutorOpenClass,
 } from "../../lib/tutorClassApi";
+import ClassFormDetails from "../../components/classes/ClassFormDetails";
 
 function formatFee(value) {
   return value ? `${Number(value).toLocaleString("vi-VN")} ₫/buổi` : "Thỏa thuận";
@@ -534,89 +532,10 @@ export default function AvailableClassDetail() {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card className="space-y-4 border-slate-200/80 p-6 dark:border-slate-800">
-            <h2 className="flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold uppercase tracking-wider text-slate-900 dark:border-slate-800 dark:text-slate-100">
-              <MapPin size={16} className="text-blue-600" />
-              Địa điểm & lịch học dự kiến
-            </h2>
-            <div className="grid gap-4 text-xs text-slate-700 dark:text-slate-300 sm:grid-cols-2">
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">Khu vực</span>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">{clsData.address}</p>
-              </div>
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">Hình thức học</span>
-                <p className="font-semibold text-blue-600 dark:text-blue-400">
-                  {clsData.teachingMode}
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <span className="mb-0.5 block text-[11px] text-slate-400">Lịch học mong muốn</span>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">{clsData.schedule}</p>
-              </div>
-              <p className="text-[11px] italic text-slate-400 sm:col-span-2">
-                Thông tin liên hệ và địa chỉ cụ thể của phụ huynh sẽ do trung tâm mở sau khi ghép lớp.
-              </p>
-            </div>
-          </Card>
-
-          <Card className="space-y-4 border-slate-200/80 p-6 dark:border-slate-800">
-            <h2 className="flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold uppercase tracking-wider text-slate-900 dark:border-slate-800 dark:text-slate-100">
-              <UserCheck size={16} className="text-blue-600" />
-              Thông tin học sinh & mục tiêu
-            </h2>
-            <div className="grid gap-4 text-xs text-slate-700 dark:text-slate-300 sm:grid-cols-2">
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">Giới tính</span>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  {clsData.studentGender || "Đang cập nhật"}
-                </p>
-              </div>
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">Cấp lớp</span>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  {clsData.gradeLevel || "Đang cập nhật"}
-                </p>
-              </div>
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">Trường</span>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  {clsData.school || "Đang cập nhật"}
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <span className="mb-0.5 block text-[11px] text-slate-400">Mục tiêu học tập</span>
-                <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 font-semibold leading-relaxed text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-                  {clsData.learningGoal || "Trao đổi thêm với trung tâm"}
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="space-y-4 border-slate-200/80 p-6 dark:border-slate-800">
-            <h2 className="flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold uppercase tracking-wider text-slate-900 dark:border-slate-800 dark:text-slate-100">
-              <BookOpen size={16} className="text-blue-600" />
-              Yêu cầu đối với gia sư
-            </h2>
-            <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">
-                  Yêu cầu về năng lực & kinh nghiệm
-                </span>
-                <p className="font-medium leading-relaxed text-slate-800 dark:text-slate-200">
-                  {clsData.teacherRequirement || "Không có yêu cầu riêng"}
-                </p>
-              </div>
-              <div>
-                <span className="mb-0.5 block text-[11px] text-slate-400">
-                  Nội dung lớp / yêu cầu của phụ huynh
-                </span>
-                <p className="font-medium leading-relaxed text-slate-800 dark:text-slate-200">
-                  {clsData.subject || "Đang cập nhật"}
-                </p>
-              </div>
-            </div>
-          </Card>
+          <ClassFormDetails info={clsData.raw} />
+          <p className="text-xs italic text-slate-500 dark:text-slate-400">
+            Thông tin liên hệ và địa chỉ cụ thể của phụ huynh sẽ do trung tâm mở sau khi ghép lớp.
+          </p>
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-6">

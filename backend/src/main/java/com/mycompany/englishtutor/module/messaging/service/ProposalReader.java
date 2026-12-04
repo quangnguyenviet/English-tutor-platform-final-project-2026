@@ -35,7 +35,8 @@ public class ProposalReader {
                    COALESCE(tc.trial_date, p.trial_date) AS trial_date,
                    COALESCE(tc.trial_start_time, p.trial_time_from) AS trial_time_from,
                    COALESCE(tc.trial_end_time, p.trial_time_to) AS trial_time_to,
-                   NULLIF(concat_ws(', ', NULLIF(par.ward, ''), NULLIF(par.province, '')), '') AS learning_area,
+                   COALESCE(NULLIF(concat_ws(', ', NULLIF(lr.ward, ''), NULLIF(lr.province, '')), ''),
+                            NULLIF(concat_ws(', ', NULLIF(par.ward, ''), NULLIF(par.province, '')), '')) AS learning_area,
                    p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
                    CASE WHEN p.status = 'ACCEPTED' THEN par.phone END AS parent_phone,
                    tc.id AS class_id,
@@ -51,6 +52,8 @@ public class ProposalReader {
             LEFT JOIN students s ON s.id = p.student_id
             LEFT JOIN users su ON su.id = s.id
             LEFT JOIN classes tc ON tc.proposal_id = p.id
+            LEFT JOIN class_applications lca ON lca.id = cr.class_application_id
+            LEFT JOIN class_requests lr ON lr.id = lca.class_request_id
             """;
 
     private final JdbcTemplate jdbcTemplate;

@@ -76,7 +76,7 @@ public class StaffMessagingService {
         jdbcTemplate.update("UPDATE class_requests SET status = 'OPEN', handled_by = ?, updated_at = NOW() WHERE id = ?", userId, id);
         Long parentUserId = jdbcTemplate.queryForObject(
                 "SELECT user_id FROM parents WHERE id = ?", Long.class, rows.get(0).get("parent_id"));
-        outbox.notifyUser(parentUserId, "Tin đăng đã được duyệt",
+        outbox.notifyUser(parentUserId, "Lớp của bạn đã được duyệt",
                 "Tin tìm gia sư của bạn đã được đăng. Gia sư có thể bắt đầu ứng tuyển.", "CLASS_REQUEST", id);
         auditLogService.log(userId, "APPROVE_POSTING", "CLASS_REQUEST", id, Map.of("status", "OPEN"), http);
     }

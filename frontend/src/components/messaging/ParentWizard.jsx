@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Loader2, Pencil } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import Button from "../ui/Button";
-import PurposeHints from "./PurposeHints";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import { apiSaveParentProfile } from "../../lib/messagingApi";
 
@@ -13,10 +12,8 @@ const inputClass =
   "focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 
 /**
- * Form hồ sơ phụ huynh (một màn hình, 4 nhóm thông tin): họ tên (mặc định theo tài khoản Google, bấm Sửa để đổi),
- * SĐT, mục đích học, khu vực + địa chỉ nhà (địa chỉ mặc định khi học tại nhà).
- * Không có bước chọn con: học sinh được gia sư khai trong đề xuất.
- * {@code allowEmpty} (trang cá nhân): được xóa SĐT, mục đích học, khu vực, địa chỉ rồi lưu; mặc định phải điền đủ mới đi tiếp.
+ * Form hồ sơ phụ huynh: họ tên (mặc định theo tài khoản, bấm Sửa để đổi), SĐT (bắt buộc), khu vực và địa chỉ (tùy chọn).
+ * {@code allowEmpty} (trang cá nhân): được xóa cả SĐT rồi lưu; mặc định phải có SĐT mới đi tiếp.
  */
 export default function ParentWizard({ initial, token, onDone, onCancel, submitLabel = "Lưu và tiếp tục", cancelLabel = "Để sau", allowEmpty = false }) {
   const { session } = useAuth();
@@ -24,7 +21,6 @@ export default function ParentWizard({ initial, token, onDone, onCancel, submitL
   const [form, setForm] = useState({
     phone: initial?.phone || "",
     fullName: defaultName,
-    purpose: initial?.purpose || "",
     province: initial?.province || "",
     ward: initial?.ward || "",
     address: initial?.address || "",
@@ -35,15 +31,13 @@ export default function ParentWizard({ initial, token, onDone, onCancel, submitL
 
   const phoneClean = form.phone.replace(/[\s.\-()]/g, "");
   const phoneValid = PHONE_PATTERN.test(phoneClean);
-  // Ô được phép để trống thì chỉ kiểm tra định dạng khi có nhập.
-  const accepts = (value, valid) => (value ? valid : allowEmpty);
+  // Khu vực và địa chỉ là tùy chọn, có nhập thì phải đủ độ dài tối thiểu.
+  const optional = (value, minLength) => !value || value.length >= minLength;
   const allValid =
-    accepts(phoneClean, phoneValid) &&
+    (phoneClean ? phoneValid : allowEmpty) &&
     form.fullName.trim().length >= 2 &&
-    accepts(form.purpose.trim(), true) &&
-    accepts(form.province, true) &&
-    accepts(form.ward.trim(), form.ward.trim().length >= 2) &&
-    accepts(form.address.trim(), form.address.trim().length >= 5);
+    optional(form.ward.trim(), 2) &&
+    optional(form.address.trim(), 5);
 
   async function finish(event) {
     event.preventDefault();
@@ -52,7 +46,7 @@ export default function ParentWizard({ initial, token, onDone, onCancel, submitL
     setError("");
     try {
       const profile = await apiSaveParentProfile(
-        { ...form, phone: phoneClean, fullName: form.fullName.trim(), purpose: form.purpose.trim(), ward: form.ward.trim(), address: form.address.trim() }, token);
+        { ...form, phone: phoneClean, fullName: form.fullName.trim(), ward: form.ward.trim(), address: form.address.trim() }, token);
       onDone(profile);
     } catch (e) {
       setError(e.message || "Không thể lưu thông tin");
@@ -88,16 +82,9 @@ export default function ParentWizard({ initial, token, onDone, onCancel, submitL
         {form.phone && !phoneValid && <p className="text-xs text-rose-600 dark:text-rose-400">Số điện thoại chưa đúng định dạng (10 số, đầu 03/05/07/08/09).</p>}
       </div>
 
-      <div className="space-y-1.5">
-        <label className={labelClass} htmlFor="wz-purpose">Mục đích học của con</label>
-        <input id="wz-purpose" className={inputClass} maxLength={255}
-          value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
-        <PurposeHints value={form.purpose} onSelect={(purpose) => setForm({ ...form, purpose })} />
-      </div>
-
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className={labelClass} htmlFor="wz-province">Tỉnh / Thành phố</label>
+          <label className={labelClass} htmlFor="wz-province">Tỉnh / Thành phố (tùy chọn)</label>
           <select id="wz-province" className={inputClass} value={form.province}
             onChange={(e) => setForm({ ...form, province: e.target.value })}>
             <option value="">Chọn tỉnh / thành phố</option>
@@ -105,14 +92,14 @@ export default function ParentWizard({ initial, token, onDone, onCancel, submitL
           </select>
         </div>
         <div className="space-y-1.5">
-          <label className={labelClass} htmlFor="wz-ward">Phường / Xã</label>
+          <label className={labelClass} htmlFor="wz-ward">Phường / Xã (tùy chọn)</label>
           <input id="wz-ward" className={inputClass} maxLength={100} value={form.ward}
             onChange={(e) => setForm({ ...form, ward: e.target.value })} />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label className={labelClass} htmlFor="wz-address">Địa chỉ chi tiết (số nhà, đường)</label>
+        <label className={labelClass} htmlFor="wz-address">Địa chỉ chi tiết (tùy chọn)</label>
         <input id="wz-address" className={inputClass} maxLength={500} value={form.address}
           onChange={(e) => setForm({ ...form, address: e.target.value })} />
       </div>

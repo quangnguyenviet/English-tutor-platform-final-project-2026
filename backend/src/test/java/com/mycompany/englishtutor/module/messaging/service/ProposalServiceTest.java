@@ -3,6 +3,8 @@ package com.mycompany.englishtutor.module.messaging.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -97,6 +99,17 @@ class ProposalServiceTest {
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, r, null));
 
         assertEquals(ErrorCode.PROPOSAL_STUDENT_BUSY, ex.getErrorCode());
+    }
+
+    @Test
+    void create_studentAlreadyHasClassWithTutor_isRejectedBeforeAnyWrite() {
+        when(jdbc.queryForObject(contains("FROM classes c"), eq(Integer.class), eq(4L), eq(2L), isNull(), eq("Lê Hoàng Nam")))
+                .thenReturn(1);
+
+        AppException ex = assertThrows(AppException.class, () -> service.create(5L, request(null), null));
+
+        assertEquals(ErrorCode.PROPOSAL_STUDENT_ALREADY_WITH_TUTOR, ex.getErrorCode());
+        verify(jdbc, never()).queryForObject(eq("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE"), eq(Long.class), any(Object.class));
     }
 
     @Test
