@@ -197,7 +197,7 @@ export function buildUpsertPayload(form) {
     gender: form.gender || null,
     hometown: form.hometown || null,
     university: form.university || null,
-    phone: form.phone,
+    phone: String(form.phone || "").replace(/\s/g, ""),
     avatarUrl: form.avatarUrl,
     address: form.address,
     educationStatus: form.educationStatus,
@@ -206,8 +206,9 @@ export function buildUpsertPayload(form) {
     videoUrl: form.videoUrl,
 
     // 5 mảng con — luôn gửi đủ, kể cả []
-    serviceAreas: Array.isArray(form.serviceAreas) ? form.serviceAreas : [],
-    specialties: Array.isArray(form.specialties) ? form.specialties : [],
+    // Dòng bỏ trống (bấm thêm rồi không điền) không được gửi đi.
+    serviceAreas: Array.isArray(form.serviceAreas) ? form.serviceAreas.filter((a) => a?.province) : [],
+    specialties: Array.isArray(form.specialties) ? form.specialties.filter((s) => s?.specialty?.trim()) : [],
     prices: Array.isArray(form.prices) ? form.prices : [],
     availabilities: Array.isArray(form.availabilities)
       ? form.availabilities
@@ -262,6 +263,14 @@ export function validate(form, profileStatus) {
   }
 
   // ---- Trường luôn bắt buộc (có thể sửa ở mọi chế độ chỉnh sửa) ----
+  // Backend yêu cầu các trường này cả khi hồ sơ đã duyệt.
+  if (!form.address?.trim()) setError("address", "Địa chỉ là bắt buộc");
+  if (!form.educationStatus) setError("educationStatus", "Trạng thái học vấn là bắt buộc");
+  if (!form.bio?.trim()) setError("bio", "Giới thiệu là bắt buộc");
+  if (String(form.address || "").length > 500) setError("address", "Địa chỉ tối đa 500 ký tự");
+  if (String(form.videoUrl || "").length > 500) setError("videoUrl", "Đường dẫn video tối đa 500 ký tự");
+  if (Number(form.experienceYears) > 60) setError("experienceYears", "Số năm kinh nghiệm tối đa 60");
+
   const rawPhone = String(form.phone || "").replace(/\s/g, "");
   if (!rawPhone) {
     setError("phone", "Số điện thoại là bắt buộc");
@@ -279,6 +288,22 @@ export function validate(form, profileStatus) {
   return errors;
 }
 
+/** Giá trị từng dòng, áp dụng cho mọi chế độ chỉnh sửa. */
+export function validateRows(form) {
+  const errors = [];
+  const rows = (list) => (Array.isArray(list) ? list : []);
+  const tooLong = (value, max) => String(value || "").length > max;
+
+  if (rows(form.prices).some((p) => !p.teachingMode)) errors.push("Vui lòng chọn hình thức dạy cho từng dòng học phí.");
+  if (rows(form.prices).some((p) => !(Number(p.pricePerSession) > 0))) errors.push("Học phí mỗi buổi phải lớn hơn 0.");
+  if (rows(form.prices).some((p) => Number(p.pricePerSession) > 2_000_000_000)) errors.push("Học phí mỗi buổi quá lớn.");
+  if (rows(form.prices).some((p) => tooLong(p.program, 100))) errors.push("Tên chương trình tối đa 100 ký tự.");
+  if (rows(form.specialties).some((s) => tooLong(s.specialty, 100))) errors.push("Tên chuyên môn tối đa 100 ký tự.");
+  if (rows(form.credentials).some((c) => tooLong(c.title, 200))) errors.push("Tên chứng chỉ tối đa 200 ký tự.");
+  if (rows(form.credentials).some((c) => tooLong(c.score, 20))) errors.push("Điểm số chứng chỉ tối đa 20 ký tự.");
+  return errors;
+}
+
 /**
  * Validate các mảng con (khu vực dạy, chuyên môn, lịch rảnh, chứng chỉ)
  * trước khi lưu hồ sơ ở chế độ tạo mới / chỉnh sửa đầy đủ.
@@ -289,7 +314,7 @@ export function validate(form, profileStatus) {
  * @returns {string[]} Danh sách thông điệp lỗi, rỗng nếu hợp lệ
  */
 export function validateCollections(form) {
-  const errors = [];
+  const errors = [...validateRows(form)];
 
   const serviceAreas = Array.isArray(form.serviceAreas) ? form.serviceAreas : [];
   if (!serviceAreas.some((area) => area?.province)) {

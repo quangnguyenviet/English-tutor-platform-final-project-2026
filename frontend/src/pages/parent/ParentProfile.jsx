@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Mail, MapPin, Pencil, Phone, Target, User, Users } from "lucide-react";
+import { CheckCircle2, Mail, MapPin, Pencil, Phone, User, Users } from "lucide-react";
 import Avatar from "../../components/ui/Avatar";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -80,7 +80,6 @@ export default function ParentProfile() {
             <dl className="grid gap-4 border-t border-slate-200 pt-4 dark:border-slate-800 sm:grid-cols-2">
               <Field icon={Mail} label="Email đăng nhập Google" value={session?.email} />
               <Field icon={Phone} label="Số điện thoại" value={profile.phone} />
-              <Field icon={Target} label="Mục đích học của con" value={profile.purpose} />
               <Field icon={MapPin} label="Khu vực" value={[profile.ward, profile.province].filter(Boolean).join(", ")} />
               <Field icon={MapPin} label="Địa chỉ chi tiết (gia sư không nhìn thấy)" value={profile.address} className="sm:col-span-2" />
             </dl>

@@ -23,7 +23,8 @@ async function request(path, { method = "GET", body, token } = {}, fallbackMessa
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...bearerHeader(token) },
+      // API công khai gọi khi chưa đăng nhập: không gửi "Bearer null" (backend sẽ trả 401).
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...(token ? bearerHeader(token) : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -52,9 +53,15 @@ export const apiGetParentProfile = (token) => request("/api/v1/parents/me", { to
 export const apiSaveParentProfile = (payload, token) =>
   request("/api/v1/parents/me/profile", { method: "PUT", body: payload, token }, "Không thể lưu thông tin");
 
+export const apiSubmitConsultation = (payload, token) =>
+  request("/api/v1/public/consultations", { method: "POST", body: payload, token }, "Không thể gửi yêu cầu tư vấn");
+export const apiGetMyChildren = (token) =>
+  request("/api/v1/parent/children", { token }, "Không thể tải hồ sơ học sinh");
 export const apiGetMyPostings = (token) => request("/api/v1/parent/postings", { token }, "Không thể tải tin đăng");
 export const apiCreatePosting = (payload, token) =>
   request("/api/v1/parent/postings", { method: "POST", body: payload, token }, "Không thể đăng tin");
+export const apiDeletePosting = (postingId, token) =>
+  request(`/api/v1/parent/postings/${postingId}`, { method: "DELETE", token }, "Không thể xóa tin");
 export const apiGetPostingApplicants = (postingId, token) =>
   request(`/api/v1/parent/postings/${postingId}/applicants`, { token }, "Không thể tải danh sách ứng viên");
 export const apiCancelPosting = (postingId, reason, token) =>
@@ -229,7 +236,8 @@ export const CHAT_ROOM_NOT_FOUND = 1704;
 
 export const purposeLabel = (value) => value || "Chưa nhập";
 
-export const CLASS_TYPE_LABEL = { SHORT_TERM: "Lớp ngắn hạn (1 tháng)", REGULAR: "Lớp thông thường" };
+// Cùng nhãn với "Loại lớp học" trong form phụ huynh (lib/postingOptions).
+export const CLASS_TYPE_LABEL = { SHORT_TERM: "Lớp ngắn hạn (dưới 3 tháng)", REGULAR: "Lớp thông thường (trên 3 tháng)" };
 export const CLASS_MODE_LABEL = { ONLINE: "Online", AT_HOME: "Tại nhà" };
 export const DAY_LABEL = { 1: "T2", 2: "T3", 3: "T4", 4: "T5", 5: "T6", 6: "T7", 7: "CN" };
 

@@ -469,6 +469,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
           roomId={roomId}
           token={token}
           childrenOfParent={parentInfo?.children || []}
+          defaultClassType={detail.classInfo?.durationType}
           onClose={() => setShowProposalForm(false)}
           onCreated={() => {
             setShowProposalForm(false);

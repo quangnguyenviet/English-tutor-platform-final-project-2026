@@ -83,6 +83,11 @@ export async function apiUpdateClassRequest(id, payload, token) {
   return request(`/api/v1/class-requests/${id}`, { method: "PUT", body: payload, token }, "Không thể cập nhật lớp cần gia sư");
 }
 
+/** Tỷ lệ phí mặc định theo loại lớp — GET /api/v1/class-requests/fee-rates */
+export async function apiGetFeeRates(token) {
+  return request("/api/v1/class-requests/fee-rates", { token }, "Không thể tải tỷ lệ phí");
+}
+
 /** Đăng lớp (NEW → OPEN) — POST /api/v1/class-requests/{id}/publish */
 export async function apiPublishClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/publish`, { method: "POST", token }, "Không thể đăng tuyển lớp");

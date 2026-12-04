@@ -175,6 +175,7 @@ class TutorClassRequestServiceTest {
         assertEquals("APPLIED", response.getStatus());
         assertEquals("Em nhận lớp được", response.getMessage());
         verify(applicationRepository).notifyReceptionists(REQUEST_ID, "Phạm Ngọc Gia Sư");
+        verify(applicationRepository).notifyParentNewApplicant(REQUEST_ID, "Phạm Ngọc Gia Sư");
     }
 
     @Test

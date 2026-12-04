@@ -57,6 +57,7 @@ export function mapPublicClass(item) {
   return {
     id: String(item.id),
     code: item.requestCode,
+    raw: item,
     subject: item.classRequirement,
     gradeLevel: grade,
     studentGender: gender,

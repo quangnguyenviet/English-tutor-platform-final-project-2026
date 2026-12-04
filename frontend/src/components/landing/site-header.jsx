@@ -3,6 +3,7 @@ import { GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "../theme-toggle";
 import ParentMenu from "./parent-menu";
+import NotificationBell from "../notifications/NotificationBell";
 import { ROLE_LABELS, ROLE_ROUTES } from "../../lib/authRoutes";
 
 const PUBLIC_LINKS = [
@@ -51,6 +52,7 @@ export function SiteHeader() {
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           <ThemeToggle />
+          {isParent && <NotificationBell />}
           {session ? (
             <>
               <Link

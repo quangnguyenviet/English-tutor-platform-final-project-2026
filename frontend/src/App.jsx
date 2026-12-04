@@ -168,6 +168,15 @@ export default function App() {
           {/* Tutor Registration Route (Public - onboarding flow) */}
           <Route path="/tutor/register" element={<TutorRegisterPage />} />
 
+          <Route
+            path="/parent/change-password"
+            element={
+              <RequireRole role="parent">
+                <ChangePasswordPage />
+              </RequireRole>
+            }
+          />
+
           {/* Phụ huynh cũ vào /parent/* được chuyển sang các trang trong khung khách */}
           <Route path="/parent" element={<Navigate to="/parent/messages" replace />} />
           <Route path="/parent/explore" element={<Navigate to="/tutors" replace />} />

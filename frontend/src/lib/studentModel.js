@@ -3,10 +3,11 @@
  * Khớp backend/API_DESIGN.md mục 3.1, 3.6, 3.7.
  */
 
-/** Mật khẩu mặc định do hệ thống cấp, không được dùng lại làm mật khẩu mới. */
-export function validateNewPassword({ oldPassword, newPassword, confirm }) {
+/** {@code strict = false} (phụ huynh, học sinh): mật khẩu mới tùy ý, chỉ cần nhập lại khớp. */
+export function validateNewPassword({ oldPassword, newPassword, confirm }, { strict = true } = {}) {
   if (!oldPassword) return "Vui lòng nhập mật khẩu hiện tại";
   if (!newPassword) return "Vui lòng nhập mật khẩu mới";
+  if (!strict) return newPassword === confirm ? "" : "Mật khẩu nhập lại không khớp";
   if (newPassword.length < 8) return "Mật khẩu mới phải có tối thiểu 8 ký tự";
   if (!/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
     return "Mật khẩu mới phải gồm chữ hoa, chữ thường và số";

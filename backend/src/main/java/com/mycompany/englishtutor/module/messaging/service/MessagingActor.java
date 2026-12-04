@@ -23,11 +23,11 @@ public class MessagingActor {
 
     /** Hồ sơ phụ huynh của tài khoản PARENT đang đăng nhập. */
     public record ParentRef(
-            Long parentId, Long userId, String fullName, String phone, String purpose, String province, String ward,
+            Long parentId, Long userId, String fullName, String phone, String province, String ward,
             String address) {
         public boolean profileComplete() {
-            return phone != null && purpose != null && province != null && ward != null
-                    && address != null && !address.isBlank();
+            // Đăng tin và nhắn tin chỉ cần số điện thoại; khu vực và địa chỉ là tùy chọn.
+            return phone != null && !phone.isBlank();
         }
     }
 
@@ -72,7 +72,7 @@ public class MessagingActor {
 
     public ParentRef parentOfUser(Long userId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, full_name, phone, purpose, province, ward, address FROM parents WHERE user_id = ?", userId);
+                "SELECT id, full_name, phone, province, ward, address FROM parents WHERE user_id = ?", userId);
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.CHAT_PARENT_ONLY);
         }
@@ -82,7 +82,6 @@ public class MessagingActor {
                 userId,
                 (String) r.get("full_name"),
                 (String) r.get("phone"),
-                (String) r.get("purpose"),
                 (String) r.get("province"),
                 (String) r.get("ward"),
                 (String) r.get("address"));

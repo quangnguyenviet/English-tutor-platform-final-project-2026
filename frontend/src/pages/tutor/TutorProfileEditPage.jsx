@@ -16,6 +16,7 @@ import {
   emptyForm,
   getEditMode,
   validateCollections,
+  validateRows,
 } from "../../lib/tutorProfileModel";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
@@ -82,12 +83,10 @@ export default function TutorProfileEditPage() {
     const isFullEdit = getEditMode(status) === "full";
 
     // Kiểm tra mảng con (khu vực dạy, chuyên môn, lịch rảnh, chứng chỉ)
-    if (isFullEdit) {
-      const collectionErrors = validateCollections(form);
-      if (collectionErrors.length > 0) {
-        toast.error(collectionErrors[0]);
-        return;
-      }
+    const collectionErrors = isFullEdit ? validateCollections(form) : validateRows(form);
+    if (collectionErrors.length > 0) {
+      toast.error(collectionErrors[0]);
+      return;
     }
 
     // 1. Upload avatar mới (nếu có)

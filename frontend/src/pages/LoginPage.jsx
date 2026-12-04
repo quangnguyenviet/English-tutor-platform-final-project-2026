@@ -39,7 +39,7 @@ export default function LoginPage() {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setError("Vui lòng nhập tên đăng nhập và mật khẩu");
+      setError(accountType === "parent" ? "Vui lòng nhập số điện thoại và mật khẩu" : "Vui lòng nhập tên đăng nhập và mật khẩu");
       return;
     }
     setLoading(true);
@@ -57,7 +57,10 @@ export default function LoginPage() {
       }
       // Gia sư chưa có hồ sơ hoàn chỉnh (hoặc bị từ chối) phải tạo/sửa hồ sơ trước
       const needsProfile = role === "tutor" && TUTOR_PROFILE_ACTIONABLE.includes(profileStatus);
-      navigate(needsProfile ? "/tutor/profile" : (ROLE_ROUTES[role] ?? "/"), { replace: true });
+      // Phụ huynh quay lại đúng trang đang xem trước khi đăng nhập (chỉ nhận đường dẫn nội bộ).
+      const returnTo = searchParams.get("returnTo");
+      const parentTarget = role === "parent" && returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+      navigate(parentTarget ?? (needsProfile ? "/tutor/profile" : (ROLE_ROUTES[role] ?? "/")), { replace: true });
     } catch (err) {
       setError(err.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
     } finally {
@@ -114,12 +117,11 @@ export default function LoginPage() {
           )}
 
           {/* Form */}
-          {accountType !== "parent" && (
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-primary" />
-                Tên đăng nhập
+                {accountType === "parent" ? "Số điện thoại" : "Tên đăng nhập"}
               </label>
               <input
                 id="login-username"
@@ -128,7 +130,7 @@ export default function LoginPage() {
                 disabled={loading}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Nhập tên đăng nhập"
+                placeholder={accountType === "parent" ? "Nhập số điện thoại" : "Nhập tên đăng nhập"}
                 autoComplete="username"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
               />
@@ -171,17 +173,14 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-          )}
 
           {(accountType === "parent" || accountType === "tutor") && (
             <>
-              {accountType === "tutor" && (
-                <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" />
-                  hoặc
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-              )}
+              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                hoặc
+                <span className="h-px flex-1 bg-border" />
+              </div>
               <button
                 type="button"
                 onClick={handleGoogleLogin}
@@ -193,7 +192,7 @@ export default function LoginPage() {
               </button>
               <p className="text-xs text-center text-muted-foreground">
                 {accountType === "parent"
-                  ? "Phụ huynh chỉ đăng nhập qua Google, không cần tạo mật khẩu riêng."
+                  ? "Tài khoản đăng nhập bằng số điện thoại do trung tâm cấp. Bạn cũng có thể đăng nhập bằng Google."
                   : "Dùng email Google trùng với email đăng ký gia sư để liên kết tài khoản. Chưa có tài khoản thì hệ thống tạo hồ sơ gia sư mới."}
               </p>
             </>

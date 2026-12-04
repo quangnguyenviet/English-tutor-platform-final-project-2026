@@ -1,8 +1,10 @@
 package com.mycompany.englishtutor.module.matching.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import com.mycompany.englishtutor.module.matching.service.ParentAccountService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,6 +49,7 @@ import lombok.RequiredArgsConstructor;
 public class StaffClassRequestController {
 
     private final StaffClassRequestService classRequestService;
+    private final ParentAccountService parentAccountService;
 
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
@@ -59,6 +62,12 @@ public class StaffClassRequestController {
         return ResponseEntity.ok(ApiResponse.<PageResponse<ClassRequestSummaryResponse>>builder()
                 .result(classRequestService.getClassRequests(tab, keyword, sort, page, size))
                 .build());
+    }
+
+    @GetMapping("/fee-rates")
+    @Operation(summary = "Tỷ lệ phí nhận lớp mặc định theo loại lớp")
+    public ApiResponse<Map<String, BigDecimal>> feeRates() {
+        return ApiResponse.<Map<String, BigDecimal>>builder().result(parentAccountService.feeRates()).build();
     }
 
     @GetMapping("/counts")

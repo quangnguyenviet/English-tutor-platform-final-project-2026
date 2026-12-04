@@ -91,6 +91,23 @@ public class ClassApplicationRepository {
                 classRequestId);
     }
 
+    /** Báo phụ huynh ngay mỗi khi có gia sư ứng tuyển. */
+    public void notifyParentNewApplicant(Long classRequestId, String tutorName) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
+                SELECT p.user_id, 'Có gia sư ứng tuyển',
+                       'Gia sư ' || ? || ' vừa ứng tuyển lớp của bạn. Hiện có '
+                           || (SELECT COUNT(*) FROM class_applications ca
+                                WHERE ca.class_request_id = cr.id AND ca.status = 'APPLIED')
+                           || ' gia sư ứng tuyển, bấm để xem.',
+                       'CLASS_REQUEST', cr.id
+                FROM class_requests cr JOIN parents p ON p.id = cr.parent_id
+                WHERE cr.id = ? AND p.user_id IS NOT NULL
+                """,
+                tutorName, classRequestId);
+    }
+
     private static String requestCode(long id) {
         return "LOP-ENG-" + String.format("%04d", id);
     }

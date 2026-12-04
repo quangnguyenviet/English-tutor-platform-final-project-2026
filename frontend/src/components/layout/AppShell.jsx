@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useState, useEffect } from "react";
 import { apiGetClassRequestCounts } from "../../lib/staffClassRequestApi";
+import { apiGetUnreadCount } from "../../lib/notificationApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import {
   BookOpenCheck,
@@ -67,7 +68,12 @@ function NavGroup({ item, onNavigate }) {
                 )
               }
             >
-              {child.label}
+              <span className="flex-1">{child.label}</span>
+              {child.badge > 0 && (
+                <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+                  {child.badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </div>
@@ -176,11 +182,27 @@ function AppShellInner() {
     };
   }, [isAdmin, isReceptionist, isAccountant, location.pathname]);
 
+  // Lễ tân dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
+  const [receptionistUnread, setReceptionistUnread] = useState(0);
+  useEffect(() => {
+    if (!isReceptionist) return undefined;
+    const load = () => apiGetUnreadCount(currentToken).then((n) => setReceptionistUnread(Number(n) || 0)).catch(() => {});
+    load();
+    const interval = setInterval(load, 20000);
+    window.addEventListener("notifications-changed", load);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("notifications-changed", load);
+    };
+  }, [isReceptionist, currentToken]);
+
   // Build dynamic nav items
   const pendingMatchCount = realPendingMatchCount !== null
     ? realPendingMatchCount
     : (matchRequestList?.filter((r) => r.status === "pending").length || 0);
-  const unreadNotifCount = notificationList?.filter((n) => !n.read).length || 0;
+  const unreadNotifCount = isReceptionist
+    ? receptionistUnread
+    : notificationList?.filter((n) => !n.read).length || 0;
   const items = buildNavItems(session?.role, {
     pendingMatchCount,
     pendingComplaintCount,

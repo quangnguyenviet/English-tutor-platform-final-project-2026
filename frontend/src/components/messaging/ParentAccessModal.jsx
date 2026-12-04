@@ -8,7 +8,7 @@ import ParentWizard from "./ParentWizard";
 
 /**
  * Cổng vào các tính năng cần đăng nhập Google của phụ huynh (Nhắn tin, Đăng tin):
- * chưa đăng nhập → mời đăng nhập; đã đăng nhập nhưng chưa có hồ sơ → wizard 4 bước; đủ hồ sơ → gọi onReady.
+ * chưa đăng nhập → mời đăng nhập; chưa có SĐT → thông báo và form cập nhật ngay trong popup; có SĐT → gọi onReady.
  */
 export default function ParentAccessModal({ isOpen, onClose, title, description, onReady }) {
   const { session, token } = useAuth();
@@ -58,11 +58,11 @@ export default function ParentAccessModal({ isOpen, onClose, title, description,
           {!isParent && (
             <div className="space-y-4">
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Phụ huynh đăng nhập bằng tài khoản Google để trao đổi với gia sư và đăng tin tìm gia sư.
+                Phụ huynh đăng nhập bằng Google hoặc số điện thoại để trao đổi với gia sư và đăng tin tìm gia sư.
               </p>
               <Button className="w-full cursor-pointer"
                 onClick={() => navigate(`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`)}>
-                <LogIn size={16} /> Đăng nhập bằng Google
+                <LogIn size={16} /> Đăng nhập
               </Button>
             </div>
           )}
@@ -70,7 +70,12 @@ export default function ParentAccessModal({ isOpen, onClose, title, description,
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang kiểm tra hồ sơ...</div>
           )}
           {isParent && state === "wizard" && (
-            <ParentWizard initial={profile} token={token} onCancel={onClose} onDone={(result) => onReady(result)} />
+            <div className="space-y-4">
+              <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
+                Vui lòng cập nhật số điện thoại trong thông tin cá nhân để tiếp tục.
+              </p>
+              <ParentWizard initial={profile} token={token} onCancel={onClose} onDone={(result) => onReady(result)} />
+            </div>
           )}
           {isParent && state === "error" && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
         </div>

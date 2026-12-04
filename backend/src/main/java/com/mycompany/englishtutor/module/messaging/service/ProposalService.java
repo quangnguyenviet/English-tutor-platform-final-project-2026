@@ -66,7 +66,7 @@ public class ProposalService {
         com.mycompany.englishtutor.module.messaging.service.MessagingActor.ParentRef parent = actor.requireParent();
         var rows = jdbcTemplate.queryForList(
                 """
-                SELECT u.full_name, u.username, u.must_change_password
+                SELECT u.full_name, u.username, u.must_change_password, u.password_hash
                 FROM proposal_messages p
                 JOIN chat_rooms r ON r.id = p.room_id
                 JOIN classes c ON c.proposal_id = p.id
@@ -81,8 +81,16 @@ public class ProposalService {
         boolean mustChange = Boolean.TRUE.equals(row.get("must_change_password"));
         return new com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentAccountInfo(
                 (String) row.get("full_name"), (String) row.get("username"),
-                mustChange ? com.mycompany.englishtutor.module.matching.service.StudentAccountService.DEFAULT_STUDENT_PASSWORD : null,
+                mustChange ? defaultPasswordOf((String) row.get("password_hash")) : null,
                 !mustChange);
+    }
+
+    /** Học sinh tạo trước khi đổi mật khẩu mặc định vẫn đang dùng mật khẩu cũ. */
+    private static String defaultPasswordOf(String hash) {
+        var legacy = com.mycompany.englishtutor.module.matching.service.StudentAccountService.LEGACY_STUDENT_PASSWORD;
+        return hash != null && hash.startsWith("$2") && org.springframework.security.crypto.bcrypt.BCrypt.checkpw(legacy, hash)
+                ? legacy
+                : com.mycompany.englishtutor.module.matching.service.StudentAccountService.DEFAULT_STUDENT_PASSWORD;
     }
 
     @Transactional
@@ -100,7 +108,8 @@ public class ProposalService {
         }
 
         Parsed parsed = validate(request, access.room().parentId());
-        String learningAddress = "AT_HOME".equals(request.classMode()) ? homeAddress(access.room().parentId()) : null;
+        requireNoCurrentClass(tutorId, access.room().parentId(), request);
+        String learningAddress = "AT_HOME".equals(request.classMode()) ? postingAddress(access.room().classRequestId()) : null;
         scanForContactInfo(request);
         TrialSession trial = parsed.trial();
         ProposalConflictChecker.Slot slot = new ProposalConflictChecker.Slot(parsed.slots(), trial.date(),
@@ -223,6 +232,25 @@ public class ProposalService {
     /** {@code slots} đã sắp theo thứ trong tuần. */
     record Parsed(List<WeeklySlot> slots, LocalDate startDate, TrialSession trial) {}
 
+    /**
+     * Học sinh đang học thử hoặc đang học với gia sư này thì không đề xuất thêm lớp. Học sinh nhập tên được đối chiếu
+     * theo họ tên trong cùng phụ huynh, giống cách nhận lại hồ sơ khi đồng ý đề xuất.
+     */
+    private void requireNoCurrentClass(Long tutorId, Long parentId, ProposalRequest r) {
+        Integer current = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM classes c
+                JOIN students s ON s.id = c.student_id
+                JOIN users u ON u.id = s.id
+                WHERE c.tutor_id = ? AND s.parent_id = ? AND c.status IN ('TRIAL', 'ACTIVE')
+                  AND (s.id = ?::bigint OR LOWER(u.full_name) = LOWER(?::text))
+                """,
+                Integer.class, tutorId, parentId, r.studentId(), r.studentId() == null ? trim(r.studentName()) : null);
+        if (current != null && current > 0) {
+            throw new AppException(ErrorCode.PROPOSAL_STUDENT_ALREADY_WITH_TUTOR);
+        }
+    }
+
     private Parsed validate(ProposalRequest r, Long parentId) {
         if (!List.of("SHORT_TERM", "REGULAR").contains(r.classType())
                 || !List.of("AT_HOME", "ONLINE").contains(r.classMode())) {
@@ -311,7 +339,7 @@ public class ProposalService {
         String student = r.studentId() == null
                 ? trim(r.studentName())
                 : jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, r.studentId());
-        String type = "SHORT_TERM".equals(r.classType()) ? "Lớp ngắn hạn (1 tháng)" : "Lớp thông thường";
+        String type = "SHORT_TERM".equals(r.classType()) ? "Lớp ngắn hạn (dưới 3 tháng)" : "Lớp thông thường (trên 3 tháng)";
         String schedule = p.slots().stream()
                 .map(s -> dayLabel(s.dayOfWeek()) + " (" + s.start() + "–" + s.end() + ")")
                 .collect(Collectors.joining(", "));
@@ -322,14 +350,26 @@ public class ProposalService {
                 + ". Buổi học thử dự kiến: " + p.trial().date().format(dateFormat) + ".";
     }
 
-    /** Địa chỉ học tại nhà luôn là địa chỉ mặc định trong hồ sơ phụ huynh, gia sư không nhập và không xem được. */
-    private String homeAddress(Long parentId) {
-        String address = jdbcTemplate.queryForObject("SELECT address FROM parents WHERE id = ?", String.class, parentId);
-        if (address == null || address.isBlank()) {
-            throw new AppException(ErrorCode.PROPOSAL_INVALID_SCHEDULE,
-                    "Phụ huynh chưa cập nhật địa chỉ nhà nên chưa thể đề xuất dạy tại nhà");
+    /**
+     * Địa chỉ học tại nhà lấy theo tin đăng mà gia sư đã ứng tuyển, không liên quan địa chỉ trong hồ sơ phụ huynh.
+     * Phòng nhắn trực tiếp (hoặc tin không ghi địa chỉ) thì để trống, không chặn tạo đề xuất.
+     */
+    private String postingAddress(Long classRequestId) {
+        if (classRequestId == null) {
+            return null;
         }
-        return address.strip();
+        return jdbcTemplate
+                .queryForList(
+                        """
+                        SELECT NULLIF(CONCAT_WS(', ', NULLIF(address, ''), NULLIF(ward, ''), NULLIF(province, '')), '')
+                        FROM class_requests WHERE id = ?
+                        """,
+                        String.class, classRequestId)
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .map(value -> value.length() <= 500 ? value : value.substring(0, 500))
+                .orElse(null);
     }
 
     private static String trim(String s) {

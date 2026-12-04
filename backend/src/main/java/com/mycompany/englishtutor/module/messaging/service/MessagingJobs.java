@@ -93,7 +93,7 @@ public class MessagingJobs {
                 """);
         for (Map<String, Object> d : done) {
             outbox.notifyUser(((Number) d.get("tutor_id")).longValue(), "Lớp ngắn hạn đã kết thúc",
-                    "Lớp ngắn hạn đã hoàn thành sau 1 tháng.", "CLASS", ((Number) d.get("id")).longValue());
+                    "Lớp ngắn hạn đã hoàn thành sau 3 tháng.", "CLASS", ((Number) d.get("id")).longValue());
         }
         return done.size();
     }

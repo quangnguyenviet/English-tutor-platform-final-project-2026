@@ -16,6 +16,7 @@ import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Counterpart;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ParentInfo;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Participant;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ClassInfo;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomDetail;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomSummary;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.TutorInfo;
@@ -298,9 +299,9 @@ public class ChatRoomService {
                 : unreadOf(room, access.viewer(), access.userId(), subscriptionsSafe(access.userId()));
         RoomSummary summary = toSummary(room, parentSide, unread);
         if (access.viewer() == Viewer.PARENT) {
-            return new RoomDetail(summary, null, tutorInfo(room.tutorId()));
+            return new RoomDetail(summary, null, tutorInfo(room.tutorId()), classInfo(room.classRequestId()));
         }
-        return new RoomDetail(summary, parentInfo(room), null);
+        return new RoomDetail(summary, parentInfo(room), null, classInfo(room.classRequestId()));
     }
 
     /** Phụ huynh, gia sư và lễ tân phụ trách (nếu đã gán) kèm trạng thái online. */
@@ -390,9 +391,49 @@ public class ChatRoomService {
     }
 
     /** Phone Gate: SĐT chỉ có trong payload khi phòng đã có đề xuất ACCEPTED. */
+    private ClassInfo classInfo(Long classRequestId) {
+        if (classRequestId == null) {
+            return null;
+        }
+        return jdbcTemplate
+                .query(
+                        """
+                        SELECT COALESCE(u.full_name, cr.student_name) AS student_name,
+                               COALESCE(s.grade, cr.student_grade) AS grade,
+                               COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                               cr.sessions_per_week, cr.gender_requirement, cr.tutor_requirement, cr.teaching_mode,
+                               cr.duration_type, cr.price_per_session, cr.preferred_schedule, cr.class_requirement,
+                               CONCAT_WS(', ',
+                                   NULLIF(CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END, ''),
+                                   NULLIF(COALESCE(cr.province, p.province), '')) AS location
+                        FROM class_requests cr
+                        LEFT JOIN students s ON s.id = cr.student_id
+                        LEFT JOIN users u ON u.id = cr.student_id
+                        LEFT JOIN parents p ON p.id = cr.parent_id
+                        WHERE cr.id = ?
+                        """,
+                        (rs, i) -> new ClassInfo(
+                                rs.getString("student_name"),
+                                rs.getString("grade"),
+                                rs.getString("learning_goal"),
+                                rs.getObject("sessions_per_week") == null ? null : rs.getInt("sessions_per_week"),
+                                rs.getString("gender_requirement"),
+                                rs.getString("tutor_requirement"),
+                                rs.getString("teaching_mode"),
+                                rs.getString("duration_type"),
+                                rs.getBigDecimal("price_per_session"),
+                                rs.getString("preferred_schedule"),
+                                rs.getString("location"),
+                                rs.getString("class_requirement")),
+                        classRequestId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
     private ParentInfo parentInfo(Room room) {
         Map<String, Object> p = jdbcTemplate.queryForMap(
-                "SELECT full_name, phone, purpose, province, ward FROM parents WHERE id = ?", room.parentId());
+                "SELECT full_name, phone, province, ward FROM parents WHERE id = ?", room.parentId());
         List<java.sql.Timestamp> unlocked = jdbcTemplate.queryForList(
                 "SELECT MIN(decided_at) FROM proposal_messages WHERE room_id = ? AND status = 'ACCEPTED'",
                 java.sql.Timestamp.class, room.id());
@@ -402,7 +443,7 @@ public class ChatRoomService {
                 "SELECT s.id, u.full_name, s.grade FROM students s JOIN users u ON u.id = s.id WHERE s.parent_id = ? ORDER BY u.full_name",
                 (rs, i) -> new ChildItem(rs.getLong("id"), rs.getString("full_name"), rs.getString("grade")),
                 room.parentId());
-        return new ParentInfo((String) p.get("full_name"), (String) p.get("purpose"), (String) p.get("province"),
+        return new ParentInfo((String) p.get("full_name"), (String) p.get("province"),
                 (String) p.get("ward"), phoneUnlocked ? (String) p.get("phone") : null, phoneUnlocked,
                 phoneUnlocked ? unlockedAt.toInstant().toString() : null, children);
     }
