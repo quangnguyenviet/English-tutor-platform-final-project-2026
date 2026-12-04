@@ -6,10 +6,10 @@ import Button from "../ui/Button";
 import { apiStaffAssignRoom, apiStaffGetReceptionists, initialsOf } from "../../lib/messagingApi";
 
 /**
- * Admin gán đoạn chat cho lễ tân: bấm nút để mở danh sách nhỏ, xếp từ lễ tân giữ ít đoạn chat nhất đến nhiều nhất
+ * Admin gán đoạn chat (hoặc tin đăng, qua {@code onAssign}) cho lễ tân: bấm nút để mở danh sách nhỏ, xếp từ lễ tân giữ ít đoạn chat nhất đến nhiều nhất
  * (backend đã sắp xếp), bấm một người để gán ngay.
  */
-export default function AssignStaffMenu({ room, token, onAssigned }) {
+export default function AssignStaffMenu({ room, token, onAssigned, onAssign = apiStaffAssignRoom }) {
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState(null);
   const [error, setError] = useState("");
@@ -40,7 +40,7 @@ export default function AssignStaffMenu({ room, token, onAssigned }) {
     setBusyId(option.id);
     setError("");
     try {
-      await apiStaffAssignRoom(room.id, option.id, token);
+      await onAssign(room.id, option.id, token);
       setOpen(false);
       onAssigned({ assignedStaffId: option.id, assignedStaffName: option.fullName });
     } catch (err) {

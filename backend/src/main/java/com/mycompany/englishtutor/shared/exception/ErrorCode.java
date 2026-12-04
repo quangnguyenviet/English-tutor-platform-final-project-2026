@@ -303,6 +303,7 @@ public enum ErrorCode {
     CHAT_ROOM_NOT_FOUND(1704, "Phòng chat không tồn tại hoặc bạn không có quyền truy cập", HttpStatus.NOT_FOUND),
     CHAT_ROOM_CLOSED(1705, "Phòng chat đang bị khóa, bạn chỉ có thể xem lại nội dung", HttpStatus.CONFLICT),
     CHAT_STAFF_NOT_ASSIGNED(1713, "Chỉ lễ tân phụ trách hoặc Quản trị viên mới được thao tác hội thoại này", HttpStatus.FORBIDDEN),
+    POSTING_NOT_OWNER(1757, "Chỉ lễ tân phụ trách tin hoặc Quản trị viên mới được thao tác", HttpStatus.FORBIDDEN),
     CHAT_AUDIENCE_INVALID(1714, "Người nhận tin nhắn không hợp lệ", HttpStatus.BAD_REQUEST),
     CHAT_ROOM_DISABLED(1715, "Đoạn chat đã bị trung tâm vô hiệu", HttpStatus.CONFLICT),
     CHAT_ROOM_INVALID_STATE(1716, "Trạng thái đoạn chat đã thay đổi, vui lòng tải lại", HttpStatus.CONFLICT),

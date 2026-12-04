@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.mycompany.englishtutor.module.matching.service.ParentAccountService;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
+import com.mycompany.englishtutor.module.messaging.service.PostingOwnerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -50,6 +52,7 @@ public class StaffClassRequestController {
 
     private final StaffClassRequestService classRequestService;
     private final ParentAccountService parentAccountService;
+    private final PostingOwnerService postingOwnerService;
 
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
@@ -172,6 +175,17 @@ public class StaffClassRequestController {
         classRequestService.cancel(id, request, httpRequest);
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .message("Đã hủy lớp cần gia sư")
+                .build());
+    }
+
+    @PostMapping("/{id}/assign")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin đổi lễ tân phụ trách tin đăng, các đoạn chat của tin đi theo", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> assign(
+            @PathVariable Long id, @Valid @RequestBody AssignRoomRequest request, HttpServletRequest httpRequest) {
+        postingOwnerService.transfer(id, request.staffId(), httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder()
+                .message("Đã đổi lễ tân phụ trách tin")
                 .build());
     }
 }

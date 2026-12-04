@@ -140,7 +140,8 @@ public class ChatRoomService {
             requireNotDisabled(existing.get());
             return existing.get();
         }
-        return createRoom("DIRECT", parent, tutorId, null, "ep-direct-" + parent.parentId() + "-" + tutorId);
+        return createRoom("DIRECT", parent, tutorId, null, "ep-direct-" + parent.parentId() + "-" + tutorId,
+                assignment.pickReceptionist());
     }
 
     @Transactional
@@ -150,7 +151,8 @@ public class ChatRoomService {
 
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT ca.tutor_id, ca.status AS app_status, cr.parent_id, cr.status AS request_status, cr.source
+                SELECT ca.tutor_id, ca.status AS app_status, cr.parent_id, cr.status AS request_status, cr.source,
+                       cr.assigned_staff_id
                 FROM class_applications ca JOIN class_requests cr ON cr.id = ca.class_request_id
                 WHERE ca.id = ?
                 """,
@@ -176,14 +178,19 @@ public class ChatRoomService {
             throw new AppException(ErrorCode.CHAT_APPLICATION_NOT_AVAILABLE);
         }
         requireActiveTutor(tutorId);
-        return createRoom("APPLICATION", parent, tutorId, applicationId, "ep-app-" + applicationId);
+        // Đoạn chat của tin thuộc về người phụ trách tin; tin chưa có người phụ trách thì chọn như chat trực tiếp.
+        Number owner = (Number) row.get("assigned_staff_id");
+        Optional<Long> staffId = owner != null && assignment.isActiveReceptionist(owner.longValue())
+                ? Optional.of(owner.longValue())
+                : assignment.pickReceptionist();
+        return createRoom("APPLICATION", parent, tutorId, applicationId, "ep-app-" + applicationId, staffId);
     }
 
-    private Long createRoom(String type, ParentRef parent, Long tutorId, Long applicationId, String roomName) {
+    private Long createRoom(String type, ParentRef parent, Long tutorId, Long applicationId, String roomName,
+            Optional<Long> staffId) {
         RocketChatAccountService.RocketAccount parentAccount = accounts.ensureAccount(parent.userId());
         RocketChatAccountService.RocketAccount tutorAccount = accounts.ensureAccount(tutorId);
         List<String> members = new ArrayList<>(List.of(parentAccount.username(), tutorAccount.username()));
-        Optional<Long> staffId = assignment.pickReceptionist();
         staffId.ifPresent(id -> members.add(accounts.ensureAccount(id).username()));
         String rocketRoomId = client.createPrivateRoom(roomName, members);
         Long roomId = jdbcTemplate.queryForObject(

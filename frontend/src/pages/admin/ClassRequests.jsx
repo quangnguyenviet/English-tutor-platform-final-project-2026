@@ -30,7 +30,8 @@ import {
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import PurposeHints from "../../components/messaging/PurposeHints";
-import { CLASS_MODE_LABEL } from "../../lib/messagingApi";
+import { CLASS_MODE_LABEL, apiStaffAssignPosting } from "../../lib/messagingApi";
+import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
 import {
   DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, labelOf, parseAvailableTime,
 } from "../../lib/postingOptions";
@@ -821,8 +822,32 @@ export function ClassRequestManagement() {
 
   const activeCount = counts[statusFilter] ?? 0;
 
+  const isAdmin = session?.role === "admin";
+
+  /** Người phụ trách tin phụ huynh đăng; Quản trị viên được gán hoặc đổi. */
+  const renderOwner = (req) => {
+    if (req.source !== "POSTING") return null;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>Lễ tân phụ trách: <strong className="text-slate-900 dark:text-white">{req.assignedStaffName || "Chưa phân công"}</strong></span>
+        {isAdmin && (
+          <AssignStaffMenu room={req} token={currentToken} onAssign={apiStaffAssignPosting}
+            onAssigned={(owner) => {
+              setDetailModalItem((current) => (current?.id === req.id ? { ...current, ...owner } : current));
+              loadData();
+            }} />
+        )}
+      </div>
+    );
+  };
+
   /** Nút thao tác theo trạng thái lớp, dùng chung cho thẻ lớp và modal chi tiết. */
   const renderActions = (req, widthClass = "") => {
+    if (!req.canOperate) {
+      return req.status
+        ? <p className={`${widthClass} text-xs text-slate-500 dark:text-slate-400`}>Chỉ xem: tin do lễ tân khác phụ trách.</p>
+        : null;
+    }
     const run = (handler) => () => {
       setDetailModalItem(null);
       handler(req);
@@ -1162,6 +1187,8 @@ export function ClassRequestManagement() {
                         </p>
                       </div>
                     )}
+
+                    {renderOwner(req)}
 
                     {req.status === "CANCELLED" && req.cancelReason && (
                       <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 space-y-1">
@@ -1918,6 +1945,8 @@ export function ClassRequestManagement() {
                   </div>
                   {detailModalItem.source === "CONSULT" && <ParentAccountNotice detail={detailModalItem} />}
                 </div>
+
+                {renderOwner(detailModalItem)}
 
                 {requestSections(detailModalItem).map(([title, fields]) => (
                   <div key={title} className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
