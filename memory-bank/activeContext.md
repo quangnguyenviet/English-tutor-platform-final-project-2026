@@ -12,6 +12,17 @@
 - Chưa có task triển khai cụ thể được ghi nhận trong Memory Bank.
 - Working tree lúc khởi tạo có thay đổi từ trước: `my_plans/workflow.md` và thư mục `my_plans/tutor_quiz_assignment/`; không tự ý chỉnh sửa các thay đổi này.
 
+## Phiên bổ sung đặc tả use case quiz gia sư — 04/12/2026
+
+- Đã tạo tài liệu nghiệp vụ [UC-T-06: Gia sư soạn và giao quiz cho học sinh](../docs/Usecase/UC-T-06_Soan-va-giao-quiz.md).
+- Tài liệu mô tả luồng soạn thủ công, hỗ trợ Trợ lý AI, nhập JSON, lưu bản nháp, giao bài, chỉnh sửa quiz đã giao, thu hồi quiz và các ngoại lệ E1–E4.
+- Nội dung đã đối chiếu với quy ước tại `docs/Usecase/README.md` và lifecycle quiz hiện tại: quiz chỉ có trạng thái `DRAFT`/`ASSIGNED`, không đưa deadline hoặc `EXPIRED` vào đặc tả.
+- Chưa commit; chờ người dùng xem và duyệt tài liệu.
+
+## Công việc đang mở
+- Chưa có task triển khai cụ thể được ghi nhận trong Memory Bank.
+- Working tree lúc khởi tạo có thay đổi từ trước: `my_plans/workflow.md` và thư mục `my_plans/tutor_quiz_assignment/`; không tự ý chỉnh sửa các thay đổi này.
+
 ## Cách cập nhật sau này
 Mỗi lần cập nhật nên ghi:
 1. Task/nhánh hiện tại.

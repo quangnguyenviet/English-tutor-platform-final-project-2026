@@ -16,6 +16,7 @@ Preconditions:
 Postconditions:
 Main Flow
 Alternative Flow
+Exception
 ```
 
 Có thể trình bày bằng tiêu đề Markdown tương ứng:
@@ -101,9 +102,16 @@ Ghi những kết quả đạt được sau khi luồng chính hoàn tất. Tậ
 ### Alternative Flow
 
 - Mỗi trường hợp bắt đầu bằng mã như `A1`, `A2`, `A3`.
+- Dùng cho trường hợp người dùng chọn hướng xử lý khác với luồng chính, ví dụ làm tiếp, làm lại hoặc nộp thiếu.
 - Nêu điều kiện xảy ra, cách hệ thống xử lý và kết quả cuối cùng.
-- Chỉ thêm các ngoại lệ quan trọng như làm dở, dữ liệu chưa đủ, hủy thao tác, lỗi kết nối hoặc chức năng không còn khả dụng.
 - Không biến Alternative Flow thành danh sách mọi lỗi kỹ thuật có thể xảy ra.
+
+### Exception
+
+- Dùng cho trường hợp bất thường hoặc lỗi khiến luồng chính không thể tiếp tục bình thường.
+- Mỗi trường hợp bắt đầu bằng mã như `E1`, `E2`, `E3`.
+- Chỉ ghi các ngoại lệ nghiệp vụ quan trọng, ví dụ quiz không còn khả dụng, dữ liệu không hợp lệ, lỗi kết nối hoặc phiên đăng nhập hết hạn.
+- Nêu rõ thông báo hoặc hướng xử lý dành cho người dùng.
 
 ## 6. Độ dài khuyến nghị
 
@@ -112,17 +120,19 @@ Ghi những kết quả đạt được sau khi luồng chính hoàn tất. Tậ
 - Preconditions: khoảng 3–6 ý.
 - Postconditions: khoảng 3–6 ý.
 - Main Flow: khoảng 6–12 bước.
-- Alternative Flow: khoảng 2–5 trường hợp, mỗi trường hợp 2–4 bước.
+- Alternative Flow: khoảng 1–4 trường hợp, mỗi trường hợp 2–4 bước.
+- Exception: khoảng 1–4 trường hợp, mỗi trường hợp 1–3 bước.
 
 Nếu nghiệp vụ đơn giản hơn, ưu tiên viết ngắn hơn; không cố kéo dài tài liệu.
 
 ## 7. Checklist trước khi hoàn tất
 
-- [ ] Có đủ 7 phần bắt buộc.
+- [ ] Có đủ 8 phần bắt buộc.
 - [ ] Viết hoàn toàn bằng tiếng Việt.
 - [ ] Nội dung tập trung vào nghiệp vụ.
 - [ ] Không có API, database hoặc chi tiết code.
 - [ ] Main Flow được đánh số tuần tự.
 - [ ] Alternative Flow có mã A1, A2...
+- [ ] Exception có mã E1, E2...
 - [ ] Actor và hệ thống được phân biệt rõ.
 - [ ] Nội dung đủ ngắn để người đọc nghiệp vụ dễ sử dụng.

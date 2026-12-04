@@ -58,14 +58,22 @@ Học sinh mở quiz, trả lời từng câu hỏi trắc nghiệm và nhận k
 2. Hệ thống mở một lần làm mới từ đầu.
 3. Kết quả lần làm trước vẫn được lưu trong lịch sử.
 
-### A4. Quiz không còn khả dụng
+## Exception
+
+### E1. Quiz không còn khả dụng
 
 1. Hệ thống thông báo quiz đã bị thu hồi hoặc không còn khả dụng.
 2. Học sinh không thể bắt đầu hoặc làm lại quiz.
 3. Học sinh quay lại danh sách bài tập.
 
-### A5. Lỗi khi làm bài
+### E2. Lỗi khi làm bài
 
 1. Hệ thống thông báo không thể lưu câu trả lời hoặc nộp bài.
 2. Học sinh chọn **Thử lại**.
 3. Các câu trả lời đã lưu trước đó không bị mất.
+
+### E3. Phiên đăng nhập hết hạn
+
+1. Hệ thống yêu cầu học sinh đăng nhập lại.
+2. Các câu trả lời đã lưu trước đó vẫn được bảo toàn.
+3. Sau khi đăng nhập lại, học sinh có thể tiếp tục bài đang làm.
