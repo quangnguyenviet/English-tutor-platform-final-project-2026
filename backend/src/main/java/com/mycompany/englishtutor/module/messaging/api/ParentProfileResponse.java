@@ -7,7 +7,6 @@ public record ParentProfileResponse(
         Long parentId,
         String fullName,
         String phone,
-        String purpose,
         String province,
         String ward,
         String address,

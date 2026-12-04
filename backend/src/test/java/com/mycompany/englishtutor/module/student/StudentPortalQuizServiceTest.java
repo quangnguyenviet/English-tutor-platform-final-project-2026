@@ -44,6 +44,8 @@ import com.mycompany.englishtutor.module.student.api.ReviewRating;
 import com.mycompany.englishtutor.module.student.api.ReviewSettingsRequest;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizDetailResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizQuestion;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
 import com.mycompany.englishtutor.module.student.config.EloProperties;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.QuestionRow;
@@ -53,7 +55,6 @@ import com.mycompany.englishtutor.module.student.repository.StudentPortalReposit
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewDeckRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.StoredAnswerRow;
 import com.mycompany.englishtutor.module.student.service.EloCalculator;
-import com.mycompany.englishtutor.module.student.service.QuizExpiryService;
 import com.mycompany.englishtutor.module.student.service.SpacedRepetitionScheduler;
 import com.mycompany.englishtutor.module.student.service.StudentPortalService;
 import com.mycompany.englishtutor.module.user.domain.User;
@@ -72,6 +73,7 @@ class StudentPortalQuizServiceTest {
     private static final Long CARD_ID = 55L;
     private static final Long DECK_ID = 90L;
     private static final Long OTHER_DECK_ID = 91L;
+    private static final Long ATTEMPT_ID = 500L;
 
     @Mock
     StudentPortalRepository repository;
@@ -81,9 +83,6 @@ class StudentPortalQuizServiceTest {
 
     @Mock
     ClassOccurrenceService occurrenceService;
-
-    @Mock
-    QuizExpiryService quizExpiryService;
 
     @Spy
     EloCalculator eloCalculator = new EloCalculator(new EloProperties());
@@ -100,7 +99,7 @@ class StudentPortalQuizServiceTest {
                 .setAuthentication(new UsernamePasswordAuthenticationToken("hs1", "x", List.of()));
         when(userRepository.findByUsername("hs1"))
                 .thenReturn(Optional.of(User.builder().id(STUDENT_ID).username("hs1").build()));
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
         when(repository.findQuestion(QUIZ_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new QuestionRow(QUESTION_ID, QUIZ_ID, "C", "Giải thích", "A2")));
         when(repository.countQuestions(QUIZ_ID)).thenReturn(2);
@@ -113,18 +112,18 @@ class StudentPortalQuizServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    private static QuizAccessRow quiz(String status, Long studentId, int days) {
-        return new QuizAccessRow(
-                QUIZ_ID, "Quiz A", status, OffsetDateTime.now().plusDays(days), 2, studentId, 10L, 42L);
+    private static QuizAccessRow quiz(String status, Long studentId) {
+        return new QuizAccessRow(QUIZ_ID, "Quiz A", status, 2, studentId, 10L, 42L);
     }
 
     @Test
     void answer_correct_updatesEloAndStoresAnswer() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
-        when(repository.insertAnswer(eq(STUDENT_ID), eq(QUESTION_ID), eq("C"), eq(true), eq(1000), eq(1016), eq(16)))
-                .thenReturn(1);
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(1);
+        when(repository.insertAnswer(eq(ATTEMPT_ID), eq(STUDENT_ID), eq(QUESTION_ID), eq("C"), eq(true),
+                eq(1000), eq(1016), eq(16))).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 16, 1});
         when(repository.existsReviewCardForQuestion(STUDENT_ID, QUESTION_ID)).thenReturn(false);
 
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "c");
@@ -135,18 +134,20 @@ class StudentPortalQuizServiceTest {
         assertFalse(result.completed());
         assertFalse(result.inReview());
         verify(repository).updateElo(STUDENT_ID, 1016);
-        verify(repository, never()).markQuizCompleted(anyLong());
+        // Chưa đủ 2 câu → không đóng attempt.
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
         // Trả lời đúng không sinh thẻ ôn tập
         verify(repository, never()).insertReviewCardSnapshot(anyLong(), anyLong(), anyLong());
     }
 
     @Test
     void answer_wrong_generatesReviewCardSnapshot() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
-        when(repository.insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(1);
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(1);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                anyInt(), anyInt(), anyInt())).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {0, -16, 1});
         when(repository.findDefaultDeckId(STUDENT_ID)).thenReturn(Optional.of(DECK_ID));
         when(repository.existsReviewCardForQuestion(STUDENT_ID, QUESTION_ID)).thenReturn(true);
 
@@ -161,11 +162,12 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void answer_wrong_settingDisabled_noReviewCardGenerated() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
-        when(repository.insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(1);
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(1);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                anyInt(), anyInt(), anyInt())).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {0, -16, 1});
         when(repository.findAutoReviewWrongSetting(STUDENT_ID)).thenReturn(false);
         when(repository.existsReviewCardForQuestion(STUDENT_ID, QUESTION_ID)).thenReturn(false);
 
@@ -178,26 +180,41 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_lastQuestion_completesQuiz() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+    void answer_lastQuestion_waitsForManualSubmit() {
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
         when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
-        when(repository.insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(1);
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(2);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                anyInt(), anyInt(), anyInt())).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {0, -16, 2});
         when(repository.findDefaultDeckId(STUDENT_ID)).thenReturn(Optional.of(DECK_ID));
 
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "A");
 
         assertFalse(result.isCorrect());
+        assertFalse(result.completed());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void submitAttempt_completesActiveAttempt() {
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.countQuestions(QUIZ_ID)).thenReturn(2);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 16, 1});
+
+        var result = service.submitAttempt(QUIZ_ID);
+
         assertTrue(result.completed());
-        verify(repository).markQuizCompleted(QUIZ_ID);
+        assertEquals(1, result.answeredCount());
+        verify(repository).completeAttempt(eq(ATTEMPT_ID), eq(1), eq(2), eq(16));
     }
 
     @Test
     void answer_alreadyAnswered_replaysWithoutChangingElo() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new StoredAnswerRow("C", true, 1000, 1016, 16)));
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 16, 1});
 
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "D");
 
@@ -205,20 +222,22 @@ class StudentPortalQuizServiceTest {
         assertEquals(16, result.eloChange());
         verify(repository, never()).lockElo(anyLong());
         verify(repository, never())
-                .insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt());
+                .insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                        anyInt(), anyInt(), anyInt());
         verify(repository, never()).updateElo(anyLong(), anyInt());
     }
 
     @Test
     void answer_concurrentInsertLost_replaysWinnerAndKeepsEloUntouched() {
-        // Request song song đã ghi trước: insert không thêm dòng nào (ON CONFLICT DO NOTHING)
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        // Request song song đã ghi trước trong cùng attempt: insert không thêm dòng nào (ON CONFLICT DO NOTHING).
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(new StoredAnswerRow("C", true, 1000, 1016, 16)));
         when(repository.lockElo(STUDENT_ID)).thenReturn(1016);
-        when(repository.insertAnswer(anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(0);
-        when(repository.countAnswers(QUIZ_ID, STUDENT_ID)).thenReturn(1);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                anyInt(), anyInt(), anyInt())).thenReturn(0);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 16, 1});
 
         AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "C");
 
@@ -233,30 +252,85 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_pastDeadline_marksExpiredAndThrows() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, -1)));
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+    void startAttempt_assigned_createsActiveAttempt() {
+        var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
+        when(repository.createAttempt(QUIZ_ID, STUDENT_ID, 2)).thenReturn(ATTEMPT_ID);
+        when(repository.countAttemptAnswers(ATTEMPT_ID)).thenReturn(0);
+        when(repository.findNextQuestion(QUIZ_ID, ATTEMPT_ID)).thenReturn(Optional.of(next));
 
-        AppException ex = assertThrows(AppException.class, () -> service.answer(QUIZ_ID, QUESTION_ID, "C"));
+        var result = service.startAttempt(QUIZ_ID);
 
-        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
-        verify(quizExpiryService).markExpired(QUIZ_ID);
-        verify(repository, never()).updateElo(anyLong(), anyInt());
+        assertFalse(result.completed());
+        assertEquals(ATTEMPT_ID, result.attemptId());
+        assertEquals(QUESTION_ID, result.nextQuestion().id());
     }
 
     @Test
-    void startAttempt_pastDeadline_marksExpiredAndThrows() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID, -1)));
+    void startAttempt_existingActiveAttempt_resumesWithoutCreatingNew() {
+        var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.countAttemptAnswers(ATTEMPT_ID)).thenReturn(0);
+        when(repository.findNextQuestion(QUIZ_ID, ATTEMPT_ID)).thenReturn(Optional.of(next));
 
-        AppException ex = assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID));
+        var result = service.startAttempt(QUIZ_ID);
 
-        assertEquals(ErrorCode.QUIZ_EXPIRED, ex.getErrorCode());
-        verify(quizExpiryService).markExpired(QUIZ_ID);
+        assertEquals(ATTEMPT_ID, result.attemptId());
+        // Resume lượt đang làm: không tạo lượt mới.
+        verify(repository, never()).createAttempt(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void startAttempt_allAnswered_waitsForManualSubmit() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.countAttemptAnswers(ATTEMPT_ID)).thenReturn(2);
+        when(repository.findNextQuestion(QUIZ_ID, ATTEMPT_ID)).thenReturn(Optional.empty());
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {2, 32, 2});
+
+        var result = service.startAttempt(QUIZ_ID);
+
+        assertFalse(result.completed());
+        assertEquals(2, result.answeredCount());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void startAttempt_afterCompleted_createsRetake() {
+        // Không còn lượt đang làm: tạo lượt mới, lịch sử lượt trước vẫn giữ.
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
+        var next = new QuizQuestionForStudent(QUESTION_ID, 1, "Q1", "a", "b", "c", "d", null, "A2");
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.empty());
+        when(repository.createAttempt(QUIZ_ID, STUDENT_ID, 2)).thenReturn(ATTEMPT_ID + 1);
+        when(repository.countAttemptAnswers(ATTEMPT_ID + 1)).thenReturn(0);
+        when(repository.findNextQuestion(QUIZ_ID, ATTEMPT_ID + 1)).thenReturn(Optional.of(next));
+
+        var result = service.startAttempt(QUIZ_ID);
+
+        assertEquals(ATTEMPT_ID + 1, result.attemptId());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void answer_lastQuestionCorrect_waitsForManualSubmit() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", STUDENT_ID)));
+        when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
+        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
+                anyInt(), anyInt(), anyInt())).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {2, 32, 2});
+
+        AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "C");
+
+        assertTrue(result.isCorrect());
+        assertFalse(result.completed());
+        verify(repository, never()).completeAttempt(anyLong(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
     void quizOfAnotherStudent_isHidden() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
 
         assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE,
                 assertThrows(AppException.class, () -> service.startAttempt(QUIZ_ID)).getErrorCode());
@@ -268,7 +342,7 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void draftQuiz_isHiddenFromStudent() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("DRAFT", STUDENT_ID, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("DRAFT", STUDENT_ID)));
 
         assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE,
                 assertThrows(AppException.class, () -> service.getQuizDetail(QUIZ_ID)).getErrorCode());
@@ -280,7 +354,9 @@ class StudentPortalQuizServiceTest {
                 1L, 1, "Q1", "a", "b", "c", "d", null, "A2", true, "A", false, "C", "Giải thích");
         var pending = new StudentQuizQuestion(
                 2L, 2, "Q2", "a", "b", "c", "d", null, "A2", false, null, null, null, null);
-        when(repository.findQuestionsForStudent(QUIZ_ID, STUDENT_ID)).thenReturn(List.of(answered, pending));
+        // Chi tiết luôn gắn với lượt mới nhất (lượt đang làm, chưa phải lượt COMPLETED cũ).
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findQuestionsForStudent(QUIZ_ID, ATTEMPT_ID)).thenReturn(List.of(answered, pending));
 
         StudentQuizDetailResponse detail = service.getQuizDetail(QUIZ_ID);
 
@@ -289,6 +365,32 @@ class StudentPortalQuizServiceTest {
         assertNull(detail.questions().get(1).correctAnswer());
         assertNull(detail.questions().get(1).explanation());
         assertEquals("C", detail.questions().get(0).correctAnswer());
+    }
+
+    @Test
+    void getAttempts_returnsHistoryNewestFirst() {
+        var first = new QuizAttemptSummary(
+                501L, QUIZ_ID, OffsetDateTime.now().minusDays(1), OffsetDateTime.now().minusDays(1),
+                "COMPLETED", 1, 2, 16);
+        var second = new QuizAttemptSummary(
+                502L, QUIZ_ID, OffsetDateTime.now().minusMinutes(1), OffsetDateTime.now(),
+                "COMPLETED", 2, 2, 32);
+        when(repository.findAttempts(QUIZ_ID, STUDENT_ID)).thenReturn(List.of(second, first));
+
+        List<QuizAttemptSummary> attempts = service.getAttempts(QUIZ_ID);
+
+        assertEquals(List.of(second, first), attempts);
+        verify(repository).findAttempts(QUIZ_ID, STUDENT_ID);
+    }
+
+    @Test
+    void getAttempts_otherStudentQuiz_isRejected() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
+
+        AppException ex = assertThrows(AppException.class, () -> service.getAttempts(QUIZ_ID));
+
+        assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE, ex.getErrorCode());
+        verify(repository, never()).findAttempts(anyLong(), anyLong());
     }
 
     @Test
@@ -470,7 +572,8 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_answeredQuestionCreatesSnapshot() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new StoredAnswerRow("C", true, 1000, 1016, 16)));
         when(repository.findDefaultDeckId(STUDENT_ID)).thenReturn(Optional.of(DECK_ID));
         when(repository.existsReviewCardInDeck(STUDENT_ID, QUESTION_ID, DECK_ID)).thenReturn(false);
@@ -485,7 +588,8 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_explicitDeck_usesThatDeck() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new StoredAnswerRow("C", true, 1000, 1016, 16)));
         when(repository.findReviewDeck(STUDENT_ID, OTHER_DECK_ID))
                 .thenReturn(Optional.of(new ReviewDeckRow(OTHER_DECK_ID, "Từ vựng", false, 0, 0)));
@@ -504,7 +608,8 @@ class StudentPortalQuizServiceTest {
     @Test
     void addReviewCard_sameQuestionInOtherDeck_isAllowed() {
         // Cùng câu đã có thẻ ở deck mặc định nhưng thêm vào deck khác → vẫn tạo thẻ mới (lịch riêng).
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new StoredAnswerRow("C", false, 1000, 984, -16)));
         when(repository.findReviewDeck(STUDENT_ID, OTHER_DECK_ID))
                 .thenReturn(Optional.of(new ReviewDeckRow(OTHER_DECK_ID, "Từ vựng", false, 1, 0)));
@@ -520,7 +625,8 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_existingCardInDeckIsNoOpWithoutTouchingSchedule() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID))
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new StoredAnswerRow("C", false, 1000, 984, -16)));
         when(repository.findDefaultDeckId(STUDENT_ID)).thenReturn(Optional.of(DECK_ID));
         when(repository.existsReviewCardInDeck(STUDENT_ID, QUESTION_ID, DECK_ID)).thenReturn(true);
@@ -534,7 +640,8 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_notAnsweredYet_isRejected() {
-        when(repository.findStoredAnswer(STUDENT_ID, QUESTION_ID)).thenReturn(Optional.empty());
+        when(repository.findLatestAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
+        when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
 
         AppException ex = assertThrows(
                 AppException.class,
@@ -546,7 +653,7 @@ class StudentPortalQuizServiceTest {
 
     @Test
     void addReviewCard_otherStudentQuiz_isRejected() {
-        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L, 1)));
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
 
         AppException ex = assertThrows(
                 AppException.class,

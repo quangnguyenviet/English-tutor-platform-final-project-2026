@@ -22,6 +22,15 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ClassRequestSummaryResponse {
 
+    @Schema(description = "Lễ tân phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    Long assignedStaffId;
+
+    @Schema(description = "Họ tên lễ tân phụ trách tin")
+    String assignedStaffName;
+
+    @Schema(description = "Người đang xem có được thao tác trên tin không")
+    boolean canOperate;
+
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
@@ -33,6 +42,9 @@ public class ClassRequestSummaryResponse {
 
     @Schema(description = "Tab giao diện: new, open, trial, matched, rematch, cancelled")
     String tab;
+
+    @Schema(description = "Nguồn đơn: STAFF, POSTING, CONSULT")
+    String source;
 
     @Schema(description = "Họ tên phụ huynh (chưa công khai với gia sư)")
     String parentName;

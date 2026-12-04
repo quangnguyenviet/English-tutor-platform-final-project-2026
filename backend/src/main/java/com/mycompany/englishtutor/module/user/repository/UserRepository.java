@@ -23,6 +23,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmailIgnoreCase(String email);
 
+    /** Phụ huynh đăng nhập bằng SĐT: chỉ tài khoản có mật khẩu (tài khoản Google thuần không có). */
+    @Query(value = """
+            SELECT u.* FROM users u JOIN parents p ON p.user_id = u.id
+            WHERE p.phone = :phone AND u.password_hash IS NOT NULL
+            """, nativeQuery = true)
+    Optional<User> findParentLoginByPhone(@Param("phone") String phone);
+
     /**
      * Trạng thái hiện tại của tài khoản, đọc từ DB ở mỗi request vì JWT không phản ánh được
      * thay đổi giữa phiên (Admin khóa tài khoản, nhân sự vừa đổi mật khẩu).

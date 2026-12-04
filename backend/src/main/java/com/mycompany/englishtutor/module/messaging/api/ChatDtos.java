@@ -27,14 +27,14 @@ public final class ChatDtos {
             int unread,
             String lastMessageAt,
             int pendingProposals,
-            Long assignedStaffId) {}
+            Long assignedStaffId,
+            boolean disabled) {}
 
     public record ChildItem(Long studentId, String fullName, String grade) {}
 
     /** Thông tin phụ huynh phía gia sư; {@code phone} chỉ có sau khi một đề xuất được đồng ý (Phone Gate). */
     public record ParentInfo(
             String fullName,
-            String purpose,
             String province,
             String ward,
             String phone,
@@ -44,7 +44,25 @@ public final class ChatDtos {
 
     public record TutorInfo(String university, Integer experienceYears, String bio) {}
 
-    public record RoomDetail(RoomSummary room, ParentInfo parent, TutorInfo tutor) {}
+    /** Lớp cần gia sư mà gia sư đã ứng tuyển (phòng APPLICATION): không có SĐT và địa chỉ chi tiết. */
+    public record ClassInfo(
+            String studentName,
+            String gradeLevel,
+            String learningGoal,
+            Integer sessionsPerWeek,
+            String genderRequirement,
+            String tutorRequirement,
+            String teachingMode,
+            String durationType,
+            BigDecimal pricePerSession,
+            String preferredSchedule,
+            String generalLocation,
+            String classRequirement) {}
+
+    public record RoomDetail(RoomSummary room, ParentInfo parent, TutorInfo tutor, ClassInfo classInfo) {}
+
+    /** Thành viên hiển thị ở đầu phòng chat; role: PARENT | TUTOR | STAFF. */
+    public record Participant(Long userId, String fullName, String avatarUrl, String role, boolean online) {}
 
     public record StudentInfo(Long studentId, String name, String grade, String school, String learningGoal, boolean isNew) {}
 
@@ -58,7 +76,7 @@ public final class ChatDtos {
             @NotBlank(message = "Vui lòng nhập giờ kết thúc") String endTime) {}
 
     /**
-     * {@code learningAddress}: địa chỉ học tại nhà lấy theo hồ sơ phụ huynh; gia sư chỉ nhận phường/xã, tỉnh/thành.
+     * {@code learningAddress}: địa chỉ học tại nhà lấy theo tin đăng (nhắn trực tiếp thì trống); gia sư chỉ nhận phường/xã, tỉnh/thành.
      * {@code parentPhone}:
      * chỉ có khi đề xuất đã được đồng ý (Phone Gate), null ở mọi trạng thái khác.
      */
@@ -87,7 +105,10 @@ public final class ChatDtos {
             String learningAddress,
             String parentPhone) {}
 
-    /** type: TEXT | SYSTEM | PROPOSAL. */
+    /**
+     * type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
+     * blocked: tin chứa thông tin liên hệ, đã bị ẩn với bên kia (người gửi chỉ thấy chữ thay thế).
+     */
     public record MessageItem(
             String id,
             String type,
@@ -97,14 +118,17 @@ public final class ChatDtos {
             String senderName,
             boolean mine,
             String createdAt,
-            ProposalItem proposal) {}
+            ProposalItem proposal,
+            int audience,
+            boolean blocked) {}
 
     public record MessagePage(List<MessageItem> items, String nextCursor) {}
 
     public record SendMessageRequest(
             @NotBlank(message = "Nội dung tin nhắn không được để trống")
                     @Size(max = 2000, message = "Tin nhắn tối đa 2.000 ký tự")
-                    String text) {}
+                    String text,
+            Integer audience) {}
 
     public record PiiViolationItem(String type, int start, int end) {}
 

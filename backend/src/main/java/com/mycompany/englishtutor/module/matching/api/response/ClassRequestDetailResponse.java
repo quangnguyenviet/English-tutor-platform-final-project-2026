@@ -26,6 +26,15 @@ public class ClassRequestDetailResponse {
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
+    @Schema(description = "Lễ tân phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    Long assignedStaffId;
+
+    @Schema(description = "Họ tên lễ tân phụ trách tin")
+    String assignedStaffName;
+
+    @Schema(description = "Người đang xem có được thao tác trên tin không")
+    boolean canOperate;
+
     @Schema(description = "Mã yêu cầu (REQ-yyyyMMdd-id)", example = "REQ-20261106-17")
     String requestCode;
 
@@ -163,4 +172,40 @@ public class ClassRequestDetailResponse {
 
     @Schema(description = "Thời điểm gia sư gửi báo cáo dạy thử mới nhất")
     OffsetDateTime trialReportAt;
+
+    @Schema(description = "Nguồn đơn: STAFF, POSTING, CONSULT")
+    String source;
+
+    @Schema(description = "ID hồ sơ phụ huynh; null khi yêu cầu tư vấn chưa gắn phụ huynh")
+    Long parentId;
+
+    @Schema(description = "Họ tên khách nhập ở form tư vấn")
+    String contactName;
+
+    String province;
+
+    String ward;
+
+    @Schema(description = "Địa chỉ học")
+    String address;
+
+    @Schema(description = "MALE, FEMALE, ANY")
+    String genderRequirement;
+
+    @Schema(description = "SHORT_TERM, REGULAR")
+    String durationType;
+
+    @Schema(description = "HAS_ACCOUNT, NO_ACCOUNT, NEW theo SĐT phụ huynh")
+    String accountStatus;
+
+    @Schema(description = "Họ tên trên hồ sơ phụ huynh đang giữ SĐT này")
+    String accountParentName;
+
+    Integer accountChildCount;
+
+    @Schema(description = "Họ tên các con đã có hồ sơ của phụ huynh giữ SĐT này")
+    List<String> accountChildNames;
+
+    @Schema(description = "Mật khẩu mặc định của tài khoản phụ huynh hệ thống tạo, khi chưa đổi")
+    String parentInitialPassword;
 }

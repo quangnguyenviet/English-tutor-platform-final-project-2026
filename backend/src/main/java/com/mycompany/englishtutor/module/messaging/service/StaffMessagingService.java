@@ -27,19 +27,37 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StaffMessagingService {
 
+    /** Lần vi phạm tính cờ: tin bị chặn do phụ huynh hoặc gia sư của phòng gửi (không tính nhân viên). */
+    /** Lễ tân chỉ thấy đoạn chat được gán cho mình; Quản trị viên thấy tất cả (tham số: là Admin, id người xem). */
+    private static final String SCOPE = "(? OR r.assigned_staff_id = ?)";
+
+    private static final String VIOLATION = "e.type = 'PII_BLOCKED' AND e.user_id IN (p.user_id, r.tutor_id)";
+
     private final JdbcTemplate jdbcTemplate;
     private final MessagingActor actor;
     private final AuditLogService auditLogService;
     private final ChatMessageService messages;
     private final ProposalReader proposalReader;
     private final ChatOutboxService outbox;
+    private final ChatRoomService rooms;
+    private final StaffAssignmentService assignment;
+    private final PostingOwnerService postingOwner;
 
     // ------------------------------------------------------------ tin đăng
 
     @Transactional(readOnly = true)
     public List<PostingStaffItem> listPostings(String status) {
         String filter = status == null || status.isBlank() ? "cr.status IN ('NEW', 'OPEN')" : "cr.status = ?";
-        Object[] args = status == null || status.isBlank() ? new Object[0] : new Object[] {status};
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>();
+        if (status != null && !status.isBlank()) {
+            args.add(status);
+        }
+        // Tin chờ duyệt chỉ người phụ trách và Quản trị viên thấy.
+        Long viewerId = postingOwner.restrictedViewerId();
+        if (viewerId != null) {
+            filter += " AND (cr.status <> 'NEW' OR cr.assigned_staff_id IS NULL OR cr.assigned_staff_id = ?)";
+            args.add(viewerId);
+        }
         return jdbcTemplate.query(
                 """
                 SELECT cr.id, cr.status, p.full_name, p.phone, cr.purpose, cr.province, cr.ward, cr.class_requirement,
@@ -50,7 +68,7 @@ public class StaffMessagingService {
                 (rs, i) -> new PostingStaffItem(rs.getLong("id"), rs.getString("status"), rs.getString("full_name"),
                         rs.getString("phone"), rs.getString("purpose"), rs.getString("province"), rs.getString("ward"),
                         rs.getString("class_requirement"), rs.getInt("cnt"), rs.getTimestamp("created_at").toInstant().toString()),
-                args);
+                args.toArray());
     }
 
     /** Duyệt tin: NEW → OPEN để gia sư ứng tuyển. */
@@ -64,11 +82,12 @@ public class StaffMessagingService {
         if (!"NEW".equals(rows.get(0).get("status"))) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
+        postingOwner.requireCanOperate(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update("UPDATE class_requests SET status = 'OPEN', handled_by = ?, updated_at = NOW() WHERE id = ?", userId, id);
         Long parentUserId = jdbcTemplate.queryForObject(
                 "SELECT user_id FROM parents WHERE id = ?", Long.class, rows.get(0).get("parent_id"));
-        outbox.notifyUser(parentUserId, "Tin đăng đã được duyệt",
+        outbox.notifyUser(parentUserId, "Lớp của bạn đã được duyệt",
                 "Tin tìm gia sư của bạn đã được đăng. Gia sư có thể bắt đầu ứng tuyển.", "CLASS_REQUEST", id);
         auditLogService.log(userId, "APPROVE_POSTING", "CLASS_REQUEST", id, Map.of("status", "OPEN"), http);
     }
@@ -85,6 +104,7 @@ public class StaffMessagingService {
         if (!"NEW".equals(status) && !"OPEN".equals(status)) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
+        postingOwner.requireCanOperate(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'CANCELLED', cancel_reason = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",
@@ -100,17 +120,20 @@ public class StaffMessagingService {
     // ------------------------------------------------------------ phòng chat
 
     @Transactional(readOnly = true)
-    public StaffRoomPage listRooms(String roomType, Boolean hasPending, String search, int page, int size) {
+    public StaffRoomPage listRooms(String roomType, Boolean hasPending, Boolean flagged, String search, int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
-        StringBuilder where = new StringBuilder(" WHERE TRUE ");
-        java.util.ArrayList<Object> args = new java.util.ArrayList<>();
+        StringBuilder where = new StringBuilder(" WHERE " + SCOPE + " ");
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>(scopeArgs());
         if (roomType != null && !roomType.isBlank()) {
             where.append(" AND r.room_type = ? ");
             args.add("APPLICATION".equals(roomType) ? "APPLICATION" : "DIRECT");
         }
         if (Boolean.TRUE.equals(hasPending)) {
             where.append(" AND EXISTS (SELECT 1 FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') ");
+        }
+        if (Boolean.TRUE.equals(flagged)) {
+            where.append(" AND EXISTS (SELECT 1 FROM chat_pii_events e WHERE e.room_id = r.id AND " + VIOLATION + ") ");
         }
         if (search != null && !search.isBlank()) {
             where.append(" AND (LOWER(pu.full_name) LIKE LOWER(?) OR LOWER(tu.full_name) LIKE LOWER(?)) ");
@@ -124,19 +147,27 @@ public class StaffMessagingService {
         java.util.ArrayList<Object> listArgs = new java.util.ArrayList<>(args);
         listArgs.add(safeSize);
         listArgs.add(safePage * safeSize);
-        List<StaffRoomItem> items = jdbcTemplate.query(from + where + " ORDER BY COALESCE(r.last_message_at, r.created_at) DESC LIMIT ? OFFSET ?",
+        List<StaffRoomItem> items = jdbcTemplate.query(from + where + " ORDER BY blocked DESC, COALESCE(r.last_message_at, r.created_at) DESC LIMIT ? OFFSET ?",
                 (rs, i) -> mapRoom(rs), listArgs.toArray());
         PageResponse<StaffRoomItem> response = PageResponse.of(items, safePage, safeSize, total);
-        int pending = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM proposal_messages WHERE status = 'PENDING'", Integer.class);
-        int classes = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM chat_rooms WHERE status = 'ACTIVE'", Integer.class);
-        int blocked = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM chat_pii_events WHERE type = 'PII_BLOCKED' AND reviewed_at IS NULL", Integer.class);
-        return new StaffRoomPage(response, pending, classes, blocked);
+        int pending = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM proposal_messages x JOIN chat_rooms r ON r.id = x.room_id "
+                        + "WHERE x.status = 'PENDING' AND " + SCOPE,
+                Integer.class, scopeArgs().toArray());
+        int classes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM chat_rooms r WHERE r.status = 'ACTIVE' AND " + SCOPE,
+                Integer.class, scopeArgs().toArray());
+        int flaggedRooms = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM chat_rooms r JOIN parents p ON p.id = r.parent_id WHERE " + SCOPE + " AND EXISTS "
+                        + "(SELECT 1 FROM chat_pii_events e WHERE e.room_id = r.id AND " + VIOLATION + ")",
+                Integer.class, scopeArgs().toArray());
+        return new StaffRoomPage(response, pending, classes, flaggedRooms);
     }
 
     @Transactional
     public Transcript transcript(Long roomId, String before, Integer limit) {
         StaffRoomItem room = jdbcTemplate
-                .query(roomSelect() + " WHERE r.id = ?", (rs, i) -> mapRoom(rs), roomId)
+                .query(roomSelect() + " WHERE r.id = ? AND " + SCOPE, (rs, i) -> mapRoom(rs), withScope(roomId))
                 .stream().findFirst()
                 .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
         MessagePage page = messages.history(roomId, before, limit);
@@ -144,28 +175,95 @@ public class StaffMessagingService {
         return new Transcript(room, page, proposalReader.findByRoom(roomId, ChatRoomService.Viewer.STAFF), listPiiEvents(roomId, null));
     }
 
+    // ------------------------------------------------------------ vô hiệu / mở lại đoạn chat
+
+    /** Chỉ khóa phòng này; đề xuất đang chờ hết hiệu lực và không được khôi phục khi mở lại. */
     @Transactional
-    public void assignRoom(Long roomId, HttpServletRequest http) {
-        Long staffId = actor.currentUserId();
-        jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
-        Long previous = jdbcTemplate.queryForObject("SELECT assigned_staff_id FROM chat_rooms WHERE id = ?", Long.class, roomId);
-        String action = previous == null ? "ASSIGNED" : "REASSIGNED";
-        jdbcTemplate.update("UPDATE chat_rooms SET assigned_staff_id = ?, assigned_at = NOW(), assigned_by = ?, updated_at = NOW() WHERE id = ?",
-                staffId, staffId, roomId);
-        jdbcTemplate.update("INSERT INTO chat_room_assignments(room_id, staff_id, assigned_by, action) VALUES (?, ?, ?, ?)",
-                roomId, staffId, staffId, action);
-        auditLogService.log(staffId, action.equals("ASSIGNED") ? "ASSIGN_CHAT_ROOM" : "REASSIGN_CHAT_ROOM", "CHAT_ROOM", roomId, null, http);
+    public void disableRoom(Long roomId, String reason, HttpServletRequest http) {
+        Long userId = actor.currentUserId();
+        ChatRoomService.Room room = lockManageableRoom(roomId, userId);
+        if (room.disabled()) {
+            throw new AppException(ErrorCode.CHAT_ROOM_INVALID_STATE);
+        }
+        jdbcTemplate.update(
+                """
+                UPDATE chat_rooms SET disabled_at = NOW(), disabled_by = ?, disabled_reason = ?, updated_at = NOW()
+                WHERE id = ?
+                """,
+                userId, reason.strip(), roomId);
+        jdbcTemplate.update(
+                "UPDATE proposal_messages SET status = 'EXPIRED', decided_at = NOW() WHERE room_id = ? AND status = 'PENDING'",
+                roomId);
+        auditLogService.log(userId, "DISABLE_CHAT_ROOM", "CHAT_ROOM", roomId, Map.of("reason", reason.strip()), http);
+        publishStatus(room);
     }
 
     @Transactional
-    public void releaseRoom(Long roomId, String reason, HttpServletRequest http) {
-        Long staffId = actor.currentUserId();
-        jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? AND assigned_staff_id = ? FOR UPDATE", Long.class, roomId, staffId);
-        jdbcTemplate.update("UPDATE chat_rooms SET assigned_staff_id = NULL, assigned_at = NULL, assigned_by = ?, updated_at = NOW() WHERE id = ?",
-                staffId, roomId);
-        jdbcTemplate.update("INSERT INTO chat_room_assignments(room_id, staff_id, assigned_by, action, reason) VALUES (?, ?, ?, 'RELEASED', ?)",
-                roomId, staffId, staffId, reason);
-        auditLogService.log(staffId, "RELEASE_CHAT_ROOM", "CHAT_ROOM", roomId, null, http);
+    public void enableRoom(Long roomId, HttpServletRequest http) {
+        Long userId = actor.currentUserId();
+        ChatRoomService.Room room = lockManageableRoom(roomId, userId);
+        if (!room.disabled()) {
+            throw new AppException(ErrorCode.CHAT_ROOM_INVALID_STATE);
+        }
+        Boolean byAdmin = jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM chat_rooms r JOIN users u ON u.id = r.disabled_by WHERE r.id = ? AND u.role = 'ADMIN')",
+                Boolean.class, roomId);
+        if (Boolean.TRUE.equals(byAdmin) && !actor.hasRole("ADMIN")) {
+            throw new AppException(ErrorCode.CHAT_ENABLE_ADMIN_ONLY);
+        }
+        jdbcTemplate.update(
+                """
+                UPDATE chat_rooms SET disabled_at = NULL, disabled_by = NULL, disabled_reason = NULL, updated_at = NOW()
+                WHERE id = ?
+                """,
+                roomId);
+        auditLogService.log(userId, "ENABLE_CHAT_ROOM", "CHAT_ROOM", roomId, null, http);
+        publishStatus(room);
+    }
+
+    /** Quản trị viên gán (hoặc chuyển) đoạn chat cho một lễ tân đang hoạt động. */
+    @Transactional
+    public void assignRoom(Long roomId, Long staffId, HttpServletRequest http) {
+        Long adminId = actor.currentUserId();
+        jdbcTemplate.queryForList("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
+        ChatRoomService.Room room = rooms.find(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
+        if (!assignment.isActiveReceptionist(staffId)) {
+            throw new AppException(ErrorCode.CHAT_ASSIGN_STAFF_INVALID);
+        }
+        Long previous = room.assignedStaffId();
+        if (staffId.equals(previous)) {
+            return;
+        }
+        assignment.invite(room.rocketRoomId(), staffId);
+        assignment.record(roomId, staffId, adminId, previous == null ? "ASSIGNED" : "REASSIGNED");
+        auditLogService.log(adminId, previous == null ? "ASSIGN_CHAT_ROOM" : "REASSIGN_CHAT_ROOM", "CHAT_ROOM", roomId,
+                Map.of("staffId", staffId, "previousStaffId", String.valueOf(previous)), http);
+        // Người cũ cũng cần biết để đóng đoạn chat vừa mất quyền xem.
+        List<Long> userIds = new java.util.ArrayList<>(room.participantUserIds());
+        userIds.addAll(assignment.supervisorsOf(roomId));
+        userIds.add(staffId);
+        if (previous != null) {
+            userIds.add(previous);
+        }
+        outbox.publishAfterCommit(userIds.stream().distinct().toList(), "room_status", Map.of("roomId", roomId));
+    }
+
+    private ChatRoomService.Room lockManageableRoom(Long roomId, Long userId) {
+        jdbcTemplate.queryForList("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
+        ChatRoomService.Room room = rooms.find(roomId)
+                .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
+        if (!rooms.canManage(room, userId)) {
+            throw new AppException(ErrorCode.CHAT_STAFF_NOT_ASSIGNED);
+        }
+        return room;
+    }
+
+    /** Báo cho các phòng đang mở trên trình duyệt tải lại trạng thái. */
+    private void publishStatus(ChatRoomService.Room room) {
+        List<Long> userIds = new java.util.ArrayList<>(room.participantUserIds());
+        userIds.addAll(assignment.supervisorsOf(room.id()));
+        outbox.publishAfterCommit(userIds.stream().distinct().toList(), "room_status", Map.of("roomId", room.id()));
     }
 
     // ------------------------------------------------------------ log kiểm duyệt
@@ -174,6 +272,9 @@ public class StaffMessagingService {
     public List<PiiEventItem> listPiiEvents(Long roomId, String type) {
         StringBuilder where = new StringBuilder(" WHERE TRUE ");
         java.util.ArrayList<Object> args = new java.util.ArrayList<>();
+        // Lễ tân chỉ thấy sự kiện của đoạn chat được gán cho mình.
+        where.append(" AND " + SCOPE + " ");
+        args.addAll(scopeArgs());
         if (roomId != null) {
             where.append(" AND e.room_id = ? ");
             args.add(roomId);
@@ -184,15 +285,17 @@ public class StaffMessagingService {
         }
         return jdbcTemplate.query(
                 """
-                SELECT e.id, e.room_id, e.type, su.full_name AS sender_name, e.detail::text AS detail, e.blocked_text,
+                SELECT e.id, e.room_id, e.type, su.full_name AS sender_name, e.detail::text AS detail,
+                       e.blocked_text, e.rc_message_id,
                        ru.full_name AS reviewer_name, e.reviewed_at, e.review_note, e.created_at
                 FROM chat_pii_events e
+                JOIN chat_rooms r ON r.id = e.room_id
                 LEFT JOIN users su ON su.id = e.user_id
                 LEFT JOIN users ru ON ru.id = e.reviewed_by
                 """ + where + " ORDER BY e.id DESC LIMIT 200",
                 (rs, i) -> new PiiEventItem(rs.getLong("id"), rs.getLong("room_id"), rs.getString("type"),
                         rs.getString("sender_name"), rs.getString("detail"), rs.getString("blocked_text"),
-                        rs.getString("reviewer_name"),
+                        rs.getString("rc_message_id"), rs.getString("reviewer_name"),
                         rs.getTimestamp("reviewed_at") == null ? null : rs.getTimestamp("reviewed_at").toInstant().toString(),
                         rs.getString("review_note"), rs.getTimestamp("created_at").toInstant().toString()),
                 args.toArray());
@@ -234,6 +337,17 @@ public class StaffMessagingService {
                         rs.getObject("class_request_id") == null ? null : rs.getLong("class_request_id")));
     }
 
+    private List<Object> scopeArgs() {
+        return List.of(actor.hasRole("ADMIN"), actor.currentUserId());
+    }
+
+    private Object[] withScope(Object first) {
+        List<Object> args = new java.util.ArrayList<>();
+        args.add(first);
+        args.addAll(scopeArgs());
+        return args.toArray();
+    }
+
     private static String roomSelect() {
         return """
                 SELECT r.id, r.room_type, r.status, pu.full_name AS parent_name, tu.full_name AS tutor_name,
@@ -241,15 +355,17 @@ public class StaffMessagingService {
                        NULL AS last_message,
                        (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') AS pending,
                        (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'ACCEPTED') AS accepted,
-                       (SELECT COUNT(*) FROM chat_pii_events e WHERE e.room_id = r.id AND e.type = 'PII_BLOCKED') AS blocked,
-                       r.assigned_staff_id, ast.full_name AS assigned_staff_name
+                       (SELECT COUNT(*) FROM chat_pii_events e WHERE e.room_id = r.id AND %s) AS blocked,
+                       r.assigned_staff_id, ast.full_name AS assigned_staff_name,
+                       r.disabled_at, du.full_name AS disabled_by_name, du.role AS disabled_by_role, r.disabled_reason
                 FROM chat_rooms r
                 LEFT JOIN users ast ON ast.id = r.assigned_staff_id
+                LEFT JOIN users du ON du.id = r.disabled_by
                 JOIN parents p ON p.id = r.parent_id
                 JOIN users pu ON pu.id = p.user_id
                 JOIN users tu ON tu.id = r.tutor_id
                 LEFT JOIN class_applications ca ON ca.id = r.class_application_id
-                """;
+                """.formatted(VIOLATION);
     }
 
     private static StaffRoomItem mapRoom(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -262,6 +378,9 @@ public class StaffMessagingService {
                 rs.getTimestamp("last_message_at") == null ? null : rs.getTimestamp("last_message_at").toInstant().toString(),
                 rs.getTimestamp("created_at").toInstant().toString(),
                 rs.getObject("assigned_staff_id") == null ? null : rs.getLong("assigned_staff_id"),
-                rs.getString("assigned_staff_name"));
+                rs.getString("assigned_staff_name"),
+                rs.getTimestamp("disabled_at") == null ? null : rs.getTimestamp("disabled_at").toInstant().toString(),
+                rs.getString("disabled_by_name"), "ADMIN".equals(rs.getString("disabled_by_role")),
+                rs.getString("disabled_reason"));
     }
 }

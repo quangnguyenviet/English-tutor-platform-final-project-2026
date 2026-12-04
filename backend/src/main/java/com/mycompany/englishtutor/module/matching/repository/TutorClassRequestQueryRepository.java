@@ -46,8 +46,12 @@ public class TutorClassRequestQueryRepository {
                    cr.status AS request_status,
                    COALESCE(s.grade, cr.student_grade) AS grade,
                    COALESCE(s.school, cr.student_school) AS school,
-                   COALESCE(s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   cr.sessions_per_week,
+                   cr.gender_requirement,
+                   cr.duration_type,
                    u.gender,
+                   COALESCE(u.full_name, cr.student_name) AS student_name,
                    CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END AS area_ward,
                    COALESCE(cr.province, p.province) AS area_province,
                    p.address,
@@ -85,7 +89,10 @@ public class TutorClassRequestQueryRepository {
                    cr.created_at AS request_created_at,
                    COALESCE(s.grade, cr.student_grade) AS grade,
                    COALESCE(s.school, cr.student_school) AS school,
-                   COALESCE(s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   cr.sessions_per_week,
+                   cr.gender_requirement,
+                   cr.duration_type,
                    u.gender,
                    CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END AS area_ward,
                    COALESCE(cr.province, p.province) AS area_province,
@@ -218,6 +225,11 @@ public class TutorClassRequestQueryRepository {
                     .preferredSchedule(resultSet.getString("preferred_schedule"))
                     .tutorRequirement(resultSet.getString("tutor_requirement"))
                     .learningGoal(resultSet.getString("learning_goal"))
+                    .sessionsPerWeek((Integer) (resultSet.getObject("sessions_per_week") == null
+                            ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
+                    .genderRequirement(resultSet.getString("gender_requirement"))
+                    .durationType(resultSet.getString("duration_type"))
+                    .studentName(resultSet.getString("student_name"))
                     .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .requestStatus(publicStatus(resultSet.getString("request_status")))

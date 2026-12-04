@@ -11,13 +11,13 @@ const inputClass =
   "focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 
 /** Form tạo đề xuất của gia sư: học sinh (có sẵn hoặc mới), loại lớp, giá và lịch học (buổi đầu tiên từ ngày bắt đầu là buổi học thử). */
-export default function ProposalForm({ roomId, childrenOfParent = [], token, onClose, onCreated }) {
+export default function ProposalForm({ roomId, childrenOfParent = [], defaultClassType, token, onClose, onCreated }) {
   const [studentMode, setStudentMode] = useState(childrenOfParent.length > 0 ? "existing" : "new");
   const [form, setForm] = useState({
     studentId: childrenOfParent[0]?.studentId ?? "",
     studentName: "",
     studentGrade: "",
-    classType: "REGULAR",
+    classType: defaultClassType || "REGULAR",
     pricePerSession: "",
     scheduleSlots: [],
     startDate: "",

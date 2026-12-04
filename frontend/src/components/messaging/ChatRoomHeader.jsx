@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Briefcase, Eye, FilePlus2, FileText, GraduationCap, Lock, MapPin, Phone, ShieldCheck, Users } from "lucide-react";
+import { BookOpen, Briefcase, FilePlus2, FileText, GraduationCap, Lock, MapPin, Phone, Users } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
-import { initialsOf, purposeLabel } from "../../lib/messagingApi";
+import ParticipantAvatars from "./ParticipantAvatars";
+import ClassInfoModal, { classCode } from "./ClassInfoModal";
+import { initialsOf } from "../../lib/messagingApi";
 
-const infoBoxClass = "mt-3 flex flex-wrap gap-x-5 gap-y-1.5 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/50 dark:text-slate-200";
+// Giới hạn chiều cao (cuộn được) để phần đầu không lấn hết chỗ của tin nhắn và ô nhập, nhất là trên màn hình thấp.
+const infoBoxClass = "mt-3 flex max-h-24 flex-wrap gap-x-5 gap-y-1.5 overflow-y-auto overscroll-contain rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/50 dark:text-slate-200 [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:max-h-14 [@media(max-height:820px)]:py-2";
 
 function InfoItem({ icon: Icon, children }) {
   return (
@@ -16,10 +20,10 @@ function InfoItem({ icon: Icon, children }) {
 }
 
 /** Phần đầu phòng chat, luôn nằm trên cùng: đối phương, thông tin liên quan và các nút thao tác đề xuất. */
-export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onShowProposals }) {
-  const { room, parent, tutor } = detail;
+export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals }) {
+  const { room, parent, tutor, classInfo } = detail;
+  const [showClass, setShowClass] = useState(false);
   const counterpart = room.counterpart;
-  const readOnly = false;
   const profilePath = viewer === "PARENT" ? `/tutors/${counterpart.userId}` : null;
 
   const identity = (
@@ -30,7 +34,7 @@ export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onSho
           {counterpart.fullName}
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          {room.roomType === "APPLICATION" ? "Ứng viên từ tin đăng" : "Nhắn tin trực tiếp"}
+          {room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Nhắn tin trực tiếp"}
           {profilePath && " · Xem hồ sơ gia sư"}
         </p>
       </div>
@@ -43,15 +47,19 @@ export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onSho
         {profilePath
           ? <Link to={profilePath} className="group flex min-w-0 items-center gap-3">{identity}</Link>
           : <div className="flex min-w-0 items-center gap-3">{identity}</div>}
-        <div className="flex items-center gap-2">
-          {readOnly && <Badge tone="violet"><Eye size={12} /> Chỉ xem</Badge>}
-          {!readOnly && !room.writable && <Badge tone="rose"><Lock size={12} /> Phòng đã khóa</Badge>}
-          {!readOnly && (
-            <Button variant="outline" size="sm" className="cursor-pointer" onClick={onShowProposals}>
-              <FileText size={15} /> Xem đề xuất
-              {room.pendingProposals > 0 && <Badge tone="amber" size="xs">{room.pendingProposals} chờ</Badge>}
+        <div className="flex flex-wrap items-center gap-3">
+          <ParticipantAvatars participants={participants} />
+          {room.disabled && <Badge tone="rose"><Lock size={12} /> Đã bị vô hiệu</Badge>}
+          {!room.disabled && !room.writable && <Badge tone="rose"><Lock size={12} /> Phòng đã khóa</Badge>}
+          {classInfo && (
+            <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setShowClass(true)}>
+              <BookOpen size={15} /> Xem thông tin lớp
             </Button>
           )}
+          <Button variant="outline" size="sm" className="cursor-pointer" onClick={onShowProposals}>
+            <FileText size={15} /> Xem đề xuất
+            {room.pendingProposals > 0 && <Badge tone="amber" size="xs">{room.pendingProposals} chờ</Badge>}
+          </Button>
           {room.writable && viewer === "TUTOR" && (
             <Button size="sm" className="cursor-pointer" onClick={onCreateProposal}>
               <FilePlus2 size={15} /> Tạo đề xuất
@@ -73,7 +81,6 @@ export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onSho
 
       {parent && (
         <div className={infoBoxClass}>
-          <InfoItem icon={ShieldCheck}>Mục đích: {purposeLabel(parent.purpose)}</InfoItem>
           <InfoItem icon={MapPin}>{[parent.ward, parent.province].filter(Boolean).join(", ") || "Chưa cập nhật khu vực"}</InfoItem>
           <InfoItem icon={Phone}>
             {parent.phoneUnlocked ? (
@@ -89,6 +96,7 @@ export default function ChatRoomHeader({ detail, viewer, onCreateProposal, onSho
           )}
         </div>
       )}
+      {showClass && <ClassInfoModal classRequestId={room.classRequestId} info={classInfo} onClose={() => setShowClass(false)} />}
     </header>
   );
 }

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.messaging.service.PostingOwnerService;
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
@@ -70,31 +71,44 @@ public class StaffClassRequestService {
     MatchingLifecycleSupport lifecycle;
     ParentResolver parentResolver;
     StudentAccountService studentAccountService;
+    ParentAccountService parentAccountService;
+    PostingOwnerService postingOwner;
 
     // ------------------------------------------------------------------ READ
 
     @Transactional(readOnly = true)
     public PageResponse<ClassRequestSummaryResponse> getClassRequests(
             String tab, String keyword, String sort, Integer page, Integer size) {
-        return queryRepository.findClassRequests(tab, keyword, sort, page, size);
+        PageResponse<ClassRequestSummaryResponse> result = queryRepository.findClassRequests(
+                tab, keyword, sort, page, size, postingOwner.restrictedViewerId());
+        result.getItems().forEach(item -> item.setCanOperate(postingOwner.canOperate(item.getAssignedStaffId())));
+        return result;
     }
 
     @Transactional(readOnly = true)
     public ClassRequestDetailResponse getClassRequest(Long id) {
-        ClassRequestDetailResponse detail = loadDetail(id);
-        detail.setInitialPassword(findUnchangedDefaultPassword(id));
+        ClassRequestDetailResponse detail = loadVisibleDetail(id);
+        detail.setCanOperate(postingOwner.canOperate(detail.getAssignedStaffId()));
+        // Người chỉ được xem thì không nhận mật khẩu khởi tạo của gia đình.
+        if (detail.isCanOperate()) {
+            detail.setInitialPassword(findUnchangedDefaultPassword(id));
+        }
+        applyParentAccount(detail);
+        if (!detail.isCanOperate()) {
+            detail.setParentInitialPassword(null);
+        }
         return detail;
     }
 
     @Transactional(readOnly = true)
     public List<ClassApplicationResponse> getApplications(Long id) {
-        loadDetail(id);
+        loadVisibleDetail(id);
         return queryRepository.findApplications(id);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> getTabCounts() {
-        return queryRepository.getTabCounts();
+        return queryRepository.getTabCounts(postingOwner.restrictedViewerId());
     }
 
     /** Lễ tân kiểm tra SĐT trong lúc nhập form: SĐT đã có của phụ huynh nào, họ tên có khớp không. */
@@ -161,6 +175,7 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse update(Long id, UpdateClassRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         String status = (String) row.get("status");
         boolean rematch = "REMATCH".equalsIgnoreCase(status);
         if (!rematch && !"NEW".equalsIgnoreCase(status)) {
@@ -180,6 +195,12 @@ public class StaffClassRequestService {
                     preferred_schedule = COALESCE(?, preferred_schedule),
                     tutor_requirement  = COALESCE(?, tutor_requirement),
                     fee_percentage     = COALESCE(?, fee_percentage),
+                    gender_requirement = COALESCE(?, gender_requirement),
+                    duration_type      = COALESCE(?, duration_type),
+                    province           = COALESCE(?, province),
+                    ward               = COALESCE(?, ward),
+                    address            = COALESCE(?, address),
+                    purpose            = COALESCE(?, purpose),
                     updated_at         = NOW()
                 WHERE id = ?
                 """,
@@ -190,6 +211,12 @@ public class StaffClassRequestService {
                 trimToNull(request.getPreferredSchedule()),
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
+                request.getGenderRequirement(),
+                request.getDurationType(),
+                trimToNull(request.getProvince()),
+                trimToNull(request.getWard()),
+                trimToNull(request.getAddress()),
+                limit(trimToNull(request.getLearningGoal()), 255),
                 id);
         updateParentAndStudentInfo(row, request);
 
@@ -204,6 +231,7 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse publish(Long id, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         if (!"NEW".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_NEW);
         }
@@ -216,9 +244,17 @@ public class StaffClassRequestService {
         }
 
         Long currentUserId = getCurrentUserId();
+        Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
+        if (parentId == null) {
+            // Yêu cầu tư vấn: lễ tân đã gọi xác nhận SĐT, gắn vào hồ sơ sẵn có hoặc tạo tài khoản mới.
+            parentId = parentAccountService.ensureParent(
+                    (String) row.get("contact_name"), (String) row.get("contact_phone"));
+        }
         jdbcTemplate.update(
-                "UPDATE class_requests SET status = 'OPEN', handled_by = ?, updated_at = NOW() WHERE id = ?",
-                currentUserId, id);
+                "UPDATE class_requests SET status = 'OPEN', parent_id = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",
+                parentId, currentUserId, id);
+        notifyParent(parentId, "Lớp của bạn đã được duyệt",
+                "Trung tâm đã đăng lớp của bạn. Gia sư có thể bắt đầu ứng tuyển.", id);
 
         auditLogService.log(currentUserId, "PUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("status", "OPEN"), httpRequest);
@@ -229,6 +265,7 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse selectTutor(Long id, SelectTutorRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         String requestStatus = (String) row.get("status");
         if (!"OPEN".equalsIgnoreCase(requestStatus) && !"REMATCH".equalsIgnoreCase(requestStatus)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_SELECTABLE);
@@ -355,6 +392,7 @@ public class StaffClassRequestService {
     public ClassRequestDetailResponse complete(
             Long id, CompleteMatchRequest body, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
@@ -499,7 +537,7 @@ public class StaffClassRequestService {
                 """
                 UPDATE classes SET status = 'ACTIVE', active_from = COALESCE(active_from, CURRENT_DATE),
                     end_date = CASE WHEN class_type = 'SHORT_TERM'
-                                    THEN (COALESCE(active_from, CURRENT_DATE) + INTERVAL '1 month')::date END,
+                                    THEN (COALESCE(active_from, CURRENT_DATE) + INTERVAL '3 months')::date END,
                     updated_at = NOW()
                 WHERE id = ?
                 """,
@@ -557,6 +595,7 @@ public class StaffClassRequestService {
     public void rematchClass(
             Long id, String reason, boolean allowActive, boolean skipStatusGuard, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         String status = (String) row.get("status");
         if ("CANCELLED".equalsIgnoreCase(status)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
@@ -618,6 +657,7 @@ public class StaffClassRequestService {
     @Transactional
     public void cancel(Long id, CancelClassRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
+        postingOwner.requireCanOperate(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
@@ -659,12 +699,21 @@ public class StaffClassRequestService {
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND));
     }
 
+    /** Tin đang chờ duyệt của người khác thì coi như không tồn tại. */
+    private ClassRequestDetailResponse loadVisibleDetail(Long id) {
+        ClassRequestDetailResponse detail = loadDetail(id);
+        if ("NEW".equalsIgnoreCase(detail.getStatus()) && !postingOwner.canOperate(detail.getAssignedStaffId())) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
+        }
+        return detail;
+    }
+
     private Map<String, Object> lockRequest(Long id) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT id, parent_id, student_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_name, student_grade, student_school, student_learning_goal
+                       student_name, student_grade, student_school, student_learning_goal, contact_name, contact_phone
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -688,6 +737,12 @@ public class StaffClassRequestService {
                 || notBlank(request.getStudentName())
                 || notBlank(request.getGrade())
                 || notBlank(request.getSchool())
+                || notBlank(request.getContactPhone())
+                || notBlank(request.getGenderRequirement())
+                || notBlank(request.getDurationType())
+                || notBlank(request.getProvince())
+                || notBlank(request.getWard())
+                || notBlank(request.getAddress())
                 || notBlank(request.getTeachingMode())
                 || notBlank(request.getPreferredSchedule())
                 || request.getSessionsPerWeek() != null
@@ -697,9 +752,16 @@ public class StaffClassRequestService {
     /** Học sinh chưa có tài khoản thì lưu tạm trên đơn, đã có thì cập nhật hồ sơ học sinh. */
     private void updateParentAndStudentInfo(Map<String, Object> row, UpdateClassRequest request) {
         Long requestId = ((Number) row.get("id")).longValue();
-        Long parentId = ((Number) row.get("parent_id")).longValue();
+        Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
         Long studentId = row.get("student_id") != null ? ((Number) row.get("student_id")).longValue() : null;
 
+        if (trimToNull(request.getContactPhone()) != null) {
+            updatePhone(requestId, parentId, request.getContactPhone());
+        }
+        if (parentId == null && trimToNull(request.getParentName()) != null) {
+            jdbcTemplate.update("UPDATE class_requests SET contact_name = ? WHERE id = ?",
+                    trimToNull(request.getParentName()), requestId);
+        }
         jdbcTemplate.update(
                 """
                 UPDATE parents SET
@@ -769,10 +831,15 @@ public class StaffClassRequestService {
         Map<String, Object> row = rows.get(0);
         boolean mustChange = Boolean.TRUE.equals(row.get("must_change_password"));
         String hash = (String) row.get("password_hash");
-        if (!mustChange || hash == null || !passwordEncoder.matches(DEFAULT_STUDENT_PASSWORD, hash)) {
+        if (!mustChange || hash == null) {
             return null;
         }
-        return DEFAULT_STUDENT_PASSWORD;
+        if (passwordEncoder.matches(DEFAULT_STUDENT_PASSWORD, hash)) {
+            return DEFAULT_STUDENT_PASSWORD;
+        }
+        return passwordEncoder.matches(StudentAccountService.LEGACY_STUDENT_PASSWORD, hash)
+                ? StudentAccountService.LEGACY_STUDENT_PASSWORD
+                : null;
     }
 
     private Long getCurrentUserId() {
@@ -797,6 +864,52 @@ public class StaffClassRequestService {
         return fees.isEmpty() ? null : fees.get(0);
     }
 
+    private void updatePhone(Long requestId, Long parentId, String rawPhone) {
+        String phone = PhoneNumbers.normalize(rawPhone);
+        if (phone == null || !ConsultationService.VN_PHONE.matcher(phone).matches()) {
+            throw new AppException(ErrorCode.CHAT_INVALID_PHONE);
+        }
+        if (parentId == null) {
+            jdbcTemplate.update("UPDATE class_requests SET contact_phone = ? WHERE id = ?", phone, requestId);
+            return;
+        }
+        Integer taken = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM parents WHERE phone = ? AND id <> ?", Integer.class, phone, parentId);
+        if (taken != null && taken > 0) {
+            throw new AppException(ErrorCode.PARENT_PHONE_ALREADY_REGISTERED);
+        }
+        jdbcTemplate.update("UPDATE parents SET phone = ?, updated_at = NOW() WHERE id = ?", phone, parentId);
+    }
+
+    private void applyParentAccount(ClassRequestDetailResponse detail) {
+        if (detail.getParentPhone() == null) {
+            return;
+        }
+        ParentAccountService.PhoneStatus status = parentAccountService.lookup(detail.getParentPhone());
+        if (status == null) {
+            return;
+        }
+        detail.setAccountStatus(status.status());
+        detail.setAccountParentName(status.parentName());
+        detail.setAccountChildCount(status.childCount());
+        if (status.parentId() != null) {
+            detail.setAccountChildNames(parentAccountService.childNames(status.parentId()));
+        }
+        if (detail.getParentId() != null) {
+            detail.setParentInitialPassword(parentAccountService.unchangedDefaultPassword(detail.getParentId()));
+        }
+    }
+
+    /** Thông báo cho phụ huynh nếu hồ sơ đã có tài khoản. */
+    private void notifyParent(Long parentId, String title, String content, Long classRequestId) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
+                SELECT user_id, ?, ?, 'CLASS_REQUEST', ? FROM parents WHERE id = ? AND user_id IS NOT NULL
+                """,
+                title, content, classRequestId, parentId);
+    }
+
     /** Thông báo cho các gia sư đang ứng tuyển lớp. */
     private void notifyApplicants(Long classRequestId, String title, String content) {
         jdbcTemplate.update(
@@ -819,6 +932,10 @@ public class StaffClassRequestService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String limit(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
     private static String safe(String value) {

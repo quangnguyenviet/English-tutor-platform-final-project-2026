@@ -122,7 +122,7 @@ public final class StudentPortalResponses {
             Long id,
             String title,
             String status,
-            OffsetDateTime deadline,
+            String latestAttemptStatus,
             Integer totalQuestions,
             Integer answeredCount,
             Long sessionId,
@@ -152,11 +152,23 @@ public final class StudentPortalResponses {
 
     public record AttemptStateResponse(
             Long quizId,
+            Long attemptId,
             String title,
             Integer totalQuestions,
             Integer answeredCount,
             Boolean completed,
             QuizQuestionForStudent nextQuestion) {}
+
+    /** Tóm tắt một lượt làm bài để hiển thị lịch sử (không kèm đáp án từng câu). */
+    public record QuizAttemptSummary(
+            Long id,
+            Long quizId,
+            OffsetDateTime startedAt,
+            OffsetDateTime completedAt,
+            String status,
+            Integer correctCount,
+            Integer totalQuestions,
+            Integer eloChange) {}
 
     public record AnswerResultResponse(
             Boolean isCorrect,
@@ -179,6 +191,34 @@ public final class StudentPortalResponses {
             Integer wrongCount,
             Integer totalEloChange,
             Integer currentElo) {}
+
+    public record TutorAttemptQuestion(
+            Long id,
+            Integer orderNo,
+            String content,
+            String optionA,
+            String optionB,
+            String optionC,
+            String optionD,
+            String skillName,
+            String cefrLevel,
+            Boolean answered,
+            String selectedAnswer,
+            Boolean isCorrect,
+            String correctAnswer,
+            String explanation) {}
+
+    public record TutorAttemptDetail(
+            Long quizId,
+            Long attemptId,
+            String title,
+            String status,
+            OffsetDateTime startedAt,
+            OffsetDateTime completedAt,
+            Integer correctCount,
+            Integer totalQuestions,
+            Integer eloChange,
+            List<TutorAttemptQuestion> questions) {}
 
     public record ReviewItem(
             Long cardId,
@@ -263,7 +303,6 @@ public final class StudentPortalResponses {
             Long quizId,
             String title,
             String status,
-            OffsetDateTime deadline,
             Long sessionId,
             Integer totalQuestions,
             Integer answeredCount,

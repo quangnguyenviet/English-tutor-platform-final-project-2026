@@ -23,6 +23,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Atte
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloInfo;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizAttemptSummary;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewDeckResponse;
@@ -44,6 +45,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Stud
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizDetailResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.TutorAttemptDetail;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentScheduleResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentSessionItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentTutorItem;
@@ -78,7 +80,6 @@ public class StudentPortalService {
     UserRepository userRepository;
     ClassOccurrenceService occurrenceService;
     EloCalculator eloCalculator;
-    QuizExpiryService quizExpiryService;
     SpacedRepetitionScheduler spacedRepetitionScheduler;
 
     private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM");
@@ -328,40 +329,67 @@ public class StudentPortalService {
         return repository.findQuizzes(studentId, normalized, sessionId, classId);
     }
 
-    /** Chi tiết quiz cho học sinh sở hữu: đáp án đúng và giải thích chỉ có ở câu đã trả lời. */
+    /** Chi tiết quiz cho học sinh sở hữu: đáp án đúng và giải thích chỉ có ở câu đã trả lời (lượt mới nhất). */
     @Transactional(readOnly = true)
     public StudentQuizDetailResponse getQuizDetail(Long quizId) {
         Long studentId = currentUserId();
         QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
-        var questions = repository.findQuestionsForStudent(quizId, studentId);
+        Long attemptId = repository.findLatestAttemptId(quizId, studentId).orElse(null);
+        var questions = repository.findQuestionsForStudent(quizId, attemptId);
         int answered = (int) questions.stream().filter(q -> Boolean.TRUE.equals(q.answered())).count();
         return new StudentQuizDetailResponse(
-                quizId, quiz.title(), quiz.status(), quiz.deadline(), quiz.sessionId(), questions.size(), answered,
+                quizId, quiz.title(), quiz.status(), quiz.sessionId(), questions.size(), answered,
                 questions);
     }
 
-    /** Bắt đầu hoặc làm tiếp: trả câu chưa trả lời kế tiếp + tiến độ. */
+    /**
+     * Bắt đầu hoặc làm tiếp một lượt: có active thì resume; chưa có hoặc đã COMPLETED
+     * thì tạo lượt mới (retake), giữ nguyên lịch sử các lượt trước. {@code attemptId}
+     * trong phản hồi để các thao tác sau (answer/detail) gắn đúng lượt.
+     */
     @Transactional
     public AttemptStateResponse startAttempt(Long quizId) {
         Long studentId = currentUserId();
         QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
         int total = repository.countQuestions(quizId);
-        int answered = repository.countAnswers(quizId, studentId);
 
-        if ("COMPLETED".equals(quiz.status())) {
-            return new AttemptStateResponse(quizId, quiz.title(), total, answered, true, null);
+        var active = repository.findActiveAttemptId(quizId, studentId);
+        if (active.isPresent()) {
+            return buildAttemptState(quiz, total, active.get());
         }
-        requireNotExpired(quiz);
 
-        var next = repository.findNextQuestion(quizId, studentId);
-        if (next.isEmpty()) {
-            repository.markQuizCompleted(quizId);
-            return new AttemptStateResponse(quizId, quiz.title(), total, answered, true, null);
+        if ("ASSIGNED".equals(quiz.status())) {
+            // Quiz luôn giữ ASSIGNED; tiến độ thuộc về attempt ACTIVE/COMPLETED.
+            return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
         }
-        return new AttemptStateResponse(quizId, quiz.title(), total, answered, false, next.get());
+        throw new AppException(ErrorCode.QUIZ_NOT_AVAILABLE);
     }
 
-    /** Chấm ngay và cập nhật Elo. Gọi lại cùng câu trả lại kết quả cũ (idempotent). */
+    /** State của một attempt (active vừa resume hoặc vừa tạo): câu kế tiếp hoặc đã xong. */
+    private AttemptStateResponse buildAttemptState(QuizAccessRow quiz, int total, Long attemptId) {
+        int answered = repository.countAttemptAnswers(attemptId);
+        var next = repository.findNextQuestion(quiz.quizId(), attemptId);
+        if (next.isEmpty()) {
+            // Đã trả lời đủ nhưng vẫn chờ học sinh bấm “Nộp bài”.
+            return new AttemptStateResponse(quiz.quizId(), attemptId, quiz.title(), total, answered, false, null);
+        }
+        return new AttemptStateResponse(quiz.quizId(), attemptId, quiz.title(), total, answered, false, next.get());
+    }
+
+    /** Chốt lượt ACTIVE khi học sinh chủ động bấm “Nộp bài”. */
+    @Transactional
+    public AttemptStateResponse submitAttempt(Long quizId) {
+        Long studentId = currentUserId();
+        QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
+        Long attemptId = repository.findActiveAttemptId(quizId, studentId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_AVAILABLE));
+        int total = repository.countQuestions(quizId);
+        int[] summary = repository.summarizeAttempt(attemptId);
+        repository.completeAttempt(attemptId, summary[0], total, summary[1]);
+        return new AttemptStateResponse(quizId, attemptId, quiz.title(), total, summary[2], true, null);
+    }
+
+    /** Chấm ngay trong lượt ACTIVE; gọi lại cùng câu trong cùng lượt vẫn idempotent. */
     @Transactional
     public AnswerResultResponse answer(Long quizId, Long questionId, String selectedAnswer) {
         Long studentId = currentUserId();
@@ -371,65 +399,91 @@ public class StudentPortalService {
         }
 
         QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
-        var question = repository
-                .findQuestion(quizId, questionId)
+        Long attemptId = repository.findActiveAttemptId(quizId, studentId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_AVAILABLE));
+        var question = repository.findQuestion(quizId, questionId)
                 .orElseThrow(() -> new AppException(ErrorCode.QUESTION_NOT_FOUND));
         int total = repository.countQuestions(quizId);
 
-        var stored = repository.findStoredAnswer(studentId, questionId);
+        var stored = repository.findStoredAnswer(attemptId, questionId);
         if (stored.isPresent()) {
-            return replay(stored.get(), question.correctAnswer(), question.explanation(),
-                    repository.countAnswers(quizId, studentId), total, studentId, questionId);
+            int[] summary = repository.summarizeAttempt(attemptId);
+            return replay(stored.get(), question.correctAnswer(), question.explanation(), summary[2], total, studentId, questionId);
         }
-        requireNotExpired(quiz);
-
         int currentElo = repository.lockElo(studentId);
         boolean correct = selected.equals(question.correctAnswer());
         EloCalculator.Result elo = eloCalculator.apply(currentElo, question.cefrLevel(), correct);
 
         int inserted = repository.insertAnswer(
-                studentId, questionId, selected, correct, elo.before(), elo.after(), elo.change());
+                attemptId, studentId, questionId, selected, correct, elo.before(), elo.after(), elo.change());
         if (inserted == 0) {
-            // Hai request đồng thời: giữ kết quả của request ghi trước
-            var again = repository.findStoredAnswer(studentId, questionId).orElseThrow();
-            return replay(again, question.correctAnswer(), question.explanation(),
-                    repository.countAnswers(quizId, studentId), total, studentId, questionId);
+            var again = repository.findStoredAnswer(attemptId, questionId).orElseThrow();
+            int[] summary = repository.summarizeAttempt(attemptId);
+            return replay(again, question.correctAnswer(), question.explanation(), summary[2], total, studentId, questionId);
         }
         repository.updateElo(studentId, elo.after());
         if (!correct && repository.findAutoReviewWrongSetting(studentId)) {
-            // Sinh thẻ ôn (snapshot) khi học sinh bật tính năng; tắt thì chỉ lưu quiz_answers.
-            // Câu sai tự động luôn rơi vào deck mặc định của học sinh.
-            Long defaultDeckId =
-                    repository.findDefaultDeckId(studentId).orElseThrow(
-                            () -> new AppException(ErrorCode.REVIEW_DECK_NOT_FOUND));
+            Long defaultDeckId = repository.findDefaultDeckId(studentId)
+                    .orElseThrow(() -> new AppException(ErrorCode.REVIEW_DECK_NOT_FOUND));
             repository.insertReviewCardSnapshot(studentId, questionId, defaultDeckId);
         }
 
-        int answered = repository.countAnswers(quizId, studentId);
-        boolean completed = total > 0 && answered >= total;
-        if (completed) {
-            repository.markQuizCompleted(quizId);
-        }
+        int[] summary = repository.summarizeAttempt(attemptId);
+        boolean completed = false;
         boolean inReview = repository.existsReviewCardForQuestion(studentId, questionId);
         return new AnswerResultResponse(
                 correct, selected, question.correctAnswer(), question.explanation(),
-                elo.before(), elo.after(), elo.change(), answered, total, completed, inReview);
+                elo.before(), elo.after(), elo.change(), summary[2], total, completed, inReview);
     }
 
-    /** Tổng kết: học sinh làm bài hoặc gia sư sở hữu lớp. */
+    @Transactional(readOnly = true)
+    public List<QuizAttemptSummary> getAttempts(Long quizId) {
+        Long studentId = currentUserId();
+        requireOwnedQuiz(quizId, studentId);
+        return repository.findAttempts(quizId, studentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<QuizAttemptSummary> getTutorAttempts(Long quizId) {
+        Long tutorId = currentUserId();
+        QuizAccessRow quiz = repository.findQuizAccess(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        if (!tutorId.equals(quiz.tutorId()) || "DRAFT".equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
+        }
+        return repository.findAttempts(quizId, quiz.studentId());
+    }
+
+    @Transactional(readOnly = true)
+    public TutorAttemptDetail getTutorAttemptDetail(Long quizId, Long attemptId) {
+        Long tutorId = currentUserId();
+        QuizAccessRow quiz = repository.findQuizAccess(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        if (!tutorId.equals(quiz.tutorId()) || "DRAFT".equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
+        }
+        QuizAttemptSummary attempt = repository.findAttempt(quizId, attemptId, quiz.studentId())
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_OWNED));
+        return new TutorAttemptDetail(
+                quizId, attempt.id(), quiz.title(), attempt.status(), attempt.startedAt(), attempt.completedAt(),
+                attempt.correctCount(), attempt.totalQuestions(), attempt.eloChange(),
+                repository.findQuestionsForTutor(quizId, attemptId));
+    }
+
+    /** Tổng kết của lượt mới nhất: học sinh làm bài hoặc gia sư sở hữu lớp. */
     @Transactional(readOnly = true)
     public QuizResultResponse getResult(Long quizId) {
         Long userId = currentUserId();
-        QuizAccessRow quiz =
-                repository.findQuizAccess(quizId).orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        QuizAccessRow quiz = repository.findQuizAccess(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
         if (!userId.equals(quiz.studentId()) && !userId.equals(quiz.tutorId())) {
             throw new AppException(ErrorCode.QUIZ_NOT_OWNED);
         }
         int total = repository.countQuestions(quizId);
-        int[] summary = repository.summarize(quizId, quiz.studentId());
-        int answered = repository.countAnswers(quizId, quiz.studentId());
+        Long attemptId = repository.findLatestAttemptId(quizId, quiz.studentId()).orElse(null);
+        int[] summary = attemptId == null ? new int[] {0, 0, 0} : repository.summarizeAttempt(attemptId);
         return new QuizResultResponse(
-                quizId, quiz.title(), total, summary[0], Math.max(0, answered - summary[0]), summary[1],
+                quizId, quiz.title(), total, summary[0], Math.max(0, summary[2] - summary[0]), summary[1],
                 repository.findElo(quiz.studentId()));
     }
 
@@ -557,7 +611,9 @@ public class StudentPortalService {
         requireOwnedQuiz(request.quizId(), studentId);
         repository.findQuestion(request.quizId(), request.questionId())
                 .orElseThrow(() -> new AppException(ErrorCode.QUESTION_NOT_FOUND));
-        repository.findStoredAnswer(studentId, request.questionId())
+        Long attemptId = repository.findLatestAttemptId(request.quizId(), studentId)
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_CARD_ANSWER_REQUIRED));
+        repository.findStoredAnswer(attemptId, request.questionId())
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_CARD_ANSWER_REQUIRED));
 
         // deckId trống = deck mặc định; có deckId thì phải là deck của chính học sinh.
@@ -649,14 +705,6 @@ public class StudentPortalService {
             throw new AppException(ErrorCode.QUIZ_NOT_AVAILABLE);
         }
         return quiz;
-    }
-
-    private void requireNotExpired(QuizAccessRow quiz) {
-        boolean pastDeadline = quiz.deadline() != null && quiz.deadline().isBefore(java.time.OffsetDateTime.now());
-        if ("EXPIRED".equals(quiz.status()) || ("ASSIGNED".equals(quiz.status()) && pastDeadline)) {
-            quizExpiryService.markExpired(quiz.quizId());
-            throw new AppException(ErrorCode.QUIZ_EXPIRED);
-        }
     }
 
     private AnswerResultResponse replay(

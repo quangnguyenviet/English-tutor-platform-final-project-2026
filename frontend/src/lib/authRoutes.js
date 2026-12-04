@@ -24,6 +24,7 @@ export const ROLE_LABELS = {
  */
 export const FORCE_PASSWORD_PATHS = {
   student: "/student/change-password",
+  parent: "/parent/change-password",
   receptionist: "/change-password",
   accountant: "/change-password",
 };

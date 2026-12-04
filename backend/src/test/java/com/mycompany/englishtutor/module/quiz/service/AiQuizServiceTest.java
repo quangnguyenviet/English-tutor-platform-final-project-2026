@@ -201,7 +201,7 @@ class AiQuizServiceTest {
         when(quizRepository.findQuiz(QUIZ_ID))
                 .thenReturn(
                         Optional.of(
-                                new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", null, LESSON_ID, 1)));
+                                new QuizRow(QUIZ_ID, "Quiz A", "DRAFT", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID))
                 .thenReturn(
                         List.of(

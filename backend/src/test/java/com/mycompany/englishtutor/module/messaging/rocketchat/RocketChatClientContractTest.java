@@ -99,11 +99,11 @@ class RocketChatClientContractTest {
 
     @Test
     void unreadByRoom_usesAlertWhenUnreadCounterIsZero() {
-        Map<String, Integer> unread = client.unreadByRoom(new Auth("u", "t"));
+        var unread = client.subscriptions(new Auth("u", "t"));
 
-        assertEquals(3, unread.get("room42"));
-        assertEquals(1, unread.get("room43"));
-        assertEquals(0, unread.get("room44"));
+        assertEquals(3, unread.get("room42").unread());
+        assertEquals(1, unread.get("room43").unread());
+        assertEquals(0, unread.get("room44").unread());
     }
 
     @Test

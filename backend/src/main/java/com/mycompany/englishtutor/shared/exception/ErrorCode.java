@@ -211,8 +211,6 @@ public enum ErrorCode {
     QUIZ_INVALID_STATE(
             1402, "Chỉ có thể thực hiện thao tác này khi quiz còn ở trạng thái nháp (DRAFT)",
             HttpStatus.CONFLICT),
-    QUIZ_DEADLINE_INVALID(
-            1403, "Thời hạn làm quiz phải ở thời điểm hiện tại hoặc sau", HttpStatus.BAD_REQUEST),
     QUIZ_QUESTION_INVALID(
             1404, "Danh sách câu hỏi không hợp lệ (thiếu nội dung, lựa chọn A–D hoặc đáp án đúng)",
             HttpStatus.BAD_REQUEST),
@@ -221,7 +219,6 @@ public enum ErrorCode {
     QUIZ_NOT_AVAILABLE(1406, "Bài quiz chưa được giao hoặc không thuộc về bạn", HttpStatus.NOT_FOUND),
     QUESTION_NOT_FOUND(1407, "Câu hỏi không tồn tại trong quiz này", HttpStatus.NOT_FOUND),
     QUIZ_ANSWER_INVALID(1408, "Đáp án phải là một trong A, B, C, D", HttpStatus.BAD_REQUEST),
-    QUIZ_EXPIRED(1410, "Bài quiz đã quá hạn nên không thể làm tiếp", HttpStatus.GONE),
     OLD_PASSWORD_INCORRECT(1411, "Mật khẩu hiện tại không đúng", HttpStatus.BAD_REQUEST),
     NEW_PASSWORD_REUSED(1412, "Mật khẩu mới không được trùng mật khẩu cũ hoặc mật khẩu mặc định", HttpStatus.BAD_REQUEST),
     NEW_PASSWORD_WEAK(1413, "Mật khẩu mới phải có tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số", HttpStatus.BAD_REQUEST),
@@ -300,12 +297,18 @@ public enum ErrorCode {
     // --- Nhắn tin & đề xuất lớp học MSG (1700 – 1799) ---
     CHAT_UNAVAILABLE(1700, "Dịch vụ nhắn tin tạm thời không khả dụng, vui lòng thử lại sau", HttpStatus.SERVICE_UNAVAILABLE),
     CHAT_PARENT_PROFILE_INCOMPLETE(
-            1701, "Vui lòng hoàn tất thông tin phụ huynh (số điện thoại, mục đích học, khu vực, địa chỉ) trước khi tiếp tục", HttpStatus.CONFLICT),
+            1701, "Vui lòng cập nhật số điện thoại trước khi tiếp tục", HttpStatus.CONFLICT),
     CHAT_PARENT_ONLY(1702, "Chỉ phụ huynh mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_TUTOR_ONLY(1703, "Chỉ gia sư mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_ROOM_NOT_FOUND(1704, "Phòng chat không tồn tại hoặc bạn không có quyền truy cập", HttpStatus.NOT_FOUND),
     CHAT_ROOM_CLOSED(1705, "Phòng chat đang bị khóa, bạn chỉ có thể xem lại nội dung", HttpStatus.CONFLICT),
-    CHAT_STAFF_NOT_ASSIGNED(1713, "Bạn cần nhận phụ trách hội thoại trước khi gửi tin nhắn", HttpStatus.FORBIDDEN),
+    CHAT_STAFF_NOT_ASSIGNED(1713, "Chỉ lễ tân phụ trách hoặc Quản trị viên mới được thao tác hội thoại này", HttpStatus.FORBIDDEN),
+    POSTING_NOT_OWNER(1757, "Chỉ lễ tân phụ trách tin hoặc Quản trị viên mới được thao tác", HttpStatus.FORBIDDEN),
+    CHAT_AUDIENCE_INVALID(1714, "Người nhận tin nhắn không hợp lệ", HttpStatus.BAD_REQUEST),
+    CHAT_ROOM_DISABLED(1715, "Đoạn chat đã bị trung tâm vô hiệu", HttpStatus.CONFLICT),
+    CHAT_ROOM_INVALID_STATE(1716, "Trạng thái đoạn chat đã thay đổi, vui lòng tải lại", HttpStatus.CONFLICT),
+    CHAT_ENABLE_ADMIN_ONLY(1717, "Đoạn chat do Quản trị viên vô hiệu, chỉ Quản trị viên được mở lại", HttpStatus.FORBIDDEN),
+    CHAT_ASSIGN_STAFF_INVALID(1718, "Chỉ gán được lễ tân đang hoạt động cho đoạn chat", HttpStatus.BAD_REQUEST),
     CHAT_TUTOR_NOT_ACTIVE(1706, "Gia sư hiện không nhận trò chuyện", HttpStatus.CONFLICT),
     CHAT_APPLICATION_NOT_AVAILABLE(
             1707, "Ứng viên này không còn khả dụng hoặc tin đăng không còn nhận ứng tuyển", HttpStatus.CONFLICT),
@@ -332,11 +335,16 @@ public enum ErrorCode {
     PROPOSAL_WITHDRAW_REASON_REQUIRED(1730, "Vui lòng nhập lý do rút đề xuất (ít nhất 5 ký tự)", HttpStatus.BAD_REQUEST),
     PROPOSAL_STUDENT_BUSY(1731, "Khung giờ trong đề xuất trùng lịch học hiện có của học sinh", HttpStatus.CONFLICT),
     FEE_POLICY_NOT_FOUND(1740, "Chưa cấu hình tỷ lệ phí cho loại lớp này", HttpStatus.INTERNAL_SERVER_ERROR),
-    POSTING_LIMIT_REACHED(1750, "Bạn đang có một tin đăng chưa kết thúc, vui lòng đóng tin cũ trước khi tạo tin mới", HttpStatus.CONFLICT),
+    POSTING_ADDRESS_REQUIRED(1750, "Vui lòng nhập địa chỉ chi tiết khi học tại nhà", HttpStatus.BAD_REQUEST),
+    POSTING_STUDENT_NOT_FOUND(1756, "Hồ sơ học sinh không thuộc phụ huynh này", HttpStatus.BAD_REQUEST),
     POSTING_NOT_FOUND(1751, "Tin đăng không tồn tại", HttpStatus.NOT_FOUND),
     POSTING_INVALID_STATE(1752, "Tin đăng không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
     PARENT_PHONE_REQUIRED(
             1753, "Chưa có số điện thoại phụ huynh. Vui lòng bổ sung số điện thoại ở trang cá nhân rồi thử lại", HttpStatus.CONFLICT),
+    PARENT_PHONE_ALREADY_REGISTERED(
+            1754, "Số điện thoại đã được đăng ký tại trung tâm. Vui lòng đăng nhập bằng số điện thoại hoặc liên hệ trung tâm", HttpStatus.CONFLICT),
+    PARENT_PHONE_REQUIRED_FOR_LOGIN(
+            1755, "Tài khoản đăng nhập bằng số điện thoại nên không thể xóa số điện thoại", HttpStatus.BAD_REQUEST),
     PII_REVIEW_NOT_FOUND(1760, "Không tìm thấy bản ghi kiểm duyệt", HttpStatus.NOT_FOUND),
     INTERNAL_SIGNATURE_INVALID(1761, "Chữ ký yêu cầu nội bộ không hợp lệ", HttpStatus.UNAUTHORIZED),
     ;

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertCircle, ChevronLeft, ChevronRight, Inbox, RotateCcw, Search } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Flag, Inbox, RotateCcw, Search } from "lucide-react";
 import clsx from "clsx";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -23,8 +23,11 @@ function RoomListSkeleton() {
   );
 }
 import ChatRoom from "../../components/messaging/ChatRoom";
+import FlagBadge from "../../components/messaging/FlagBadge";
+import FlagBanner from "../../components/messaging/FlagBanner";
+import RoomStatusBar from "../../components/messaging/RoomStatusBar";
 import { useAuth } from "../../context/AuthContext";
-import { apiStaffAssignRoom, apiStaffGetRooms } from "../../lib/messagingApi";
+import { apiStaffGetRooms, subscribeChatEvents } from "../../lib/messagingApi";
 
 const dateTime = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : "");
 
@@ -32,21 +35,35 @@ function RoomsTab({ token, session }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const roomType = searchParams.get("type") || "";
   const [pendingOnly, setPendingOnly] = useState(false);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selected, setSelected] = useState(null);
+  // Tin bị chặn cần mở lại trong đoạn chat; nonce đổi để bấm lại cùng một tin vẫn cuộn tới.
+  const [focus, setFocus] = useState(null);
+  const [version, setVersion] = useState(0);
+  const [tick, setTick] = useState({ roomId: null, count: 0 });
+  const lastFilter = useRef("");
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    apiStaffGetRooms(token, { roomType, hasPending: pendingOnly, search, page })
+    const filter = JSON.stringify([roomType, pendingOnly, flaggedOnly, search, page]);
+    // Chỉ hiện khung chờ khi đổi bộ lọc; làm mới theo sự kiện realtime thì giữ nguyên danh sách.
+    const refreshOnly = lastFilter.current === filter;
+    if (!refreshOnly) setLoading(true);
+    apiStaffGetRooms(token, { roomType, hasPending: pendingOnly, flagged: flaggedOnly, search, page })
       .then((result) => {
         if (!active) return;
+        lastFilter.current = filter;
         setData(result);
         setError("");
+        const items = result?.rooms?.items || [];
+        // Danh sách xếp lại theo số vi phạm nên phòng đang mở có thể sang trang khác: không tự nhảy phòng.
+        setSelected((previous) => items.find((room) => room.id === previous?.id)
+          || (refreshOnly && previous) || items[0] || null);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -57,21 +74,37 @@ function RoomsTab({ token, session }) {
     return () => {
       active = false;
     };
-  }, [token, roomType, pendingOnly, search, page]);
+  }, [token, roomType, pendingOnly, flaggedOnly, search, page, version]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    const refresh = (roomId) => {
+      setVersion((value) => value + 1);
+      setTick((value) => ({ roomId, count: value.count + 1 }));
+    };
+    return subscribeChatEvents(token, {
+      onEvent: (event) => refresh(event.data?.roomId ?? null),
+      onReconnect: () => refresh(null),
+    });
+  }, [token]);
 
   const rooms = data?.rooms?.items || [];
   const pageInfo = data?.rooms || {};
-  const selected = rooms.find((room) => room.id === selectedId) || rooms[0];
   const currentUserId = token ? Number(session?.userId) : null;
-  const assignSelected = async () => {
-    if (!selected) return;
-    await apiStaffAssignRoom(selected.id, token);
-    setData((previous) => previous ? { ...previous, rooms: { ...previous.rooms, items: previous.rooms.items.map((room) => room.id === selected.id ? { ...room, assignedStaffId: currentUserId, assignedStaffName: session?.name } : room) } } : previous);
+  const isAdmin = session?.role === "admin";
+  const canManage = Boolean(selected && (isAdmin || selected.assignedStaffId === currentUserId));
+  const refreshTick = tick.roomId === null || tick.roomId === selected?.id ? tick.count : 0;
+  // Phòng không còn truy cập được (vừa chuyển cho lễ tân khác): bỏ chọn và tải lại danh sách.
+  const roomUnavailable = () => {
+    setSelected(null);
+    setVersion((value) => value + 1);
   };
-
-  useEffect(() => {
-    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
-  }, [selected, selectedId]);
+  const roomChanged = (patch) => {
+    const roomId = selected?.id;
+    if (patch) setSelected((previous) => (previous?.id === roomId ? { ...previous, ...patch } : previous));
+    setVersion((value) => value + 1);
+    setTick((value) => ({ roomId, count: value.count + 1 }));
+  };
 
   const resetPage = () => setPage(0);
   const updateRoomType = (value) => {
@@ -81,11 +114,12 @@ function RoomsTab({ token, session }) {
     setSearchParams(next);
     resetPage();
   };
-  const hasFilters = Boolean(search || roomType || pendingOnly);
+  const hasFilters = Boolean(search || roomType || pendingOnly || flaggedOnly);
   const clearFilters = () => {
     setSearch("");
     updateRoomType("");
     setPendingOnly(false);
+    setFlaggedOnly(false);
     resetPage();
   };
 
@@ -112,6 +146,18 @@ function RoomsTab({ token, session }) {
               />
               {hasFilters && <button type="button" onClick={clearFilters} aria-label="Xóa bộ lọc" className="cursor-pointer text-slate-400 hover:text-blue-600"><RotateCcw size={14} /></button>}
             </div>
+            <button type="button" aria-pressed={flaggedOnly}
+              onClick={() => {
+                setFlaggedOnly((value) => !value);
+                resetPage();
+              }}
+              className={clsx(
+                "mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all active:scale-[0.98]",
+                flaggedOnly
+                  ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400"
+                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800")}>
+              <Flag size={12} /> Bị gắn cờ{data ? ` (${data.blockedCount})` : ""}
+            </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
           {loading && <RoomListSkeleton />}
@@ -119,7 +165,7 @@ function RoomsTab({ token, session }) {
             <div className="p-6 text-center" role="alert">
               <AlertCircle size={28} className="mx-auto mb-3 text-rose-500 dark:text-rose-400" />
               <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
-              <Button size="sm" variant="outline" className="mt-3 cursor-pointer" onClick={() => setPage((value) => value)}>Thử lại</Button>
+              <Button size="sm" variant="outline" className="mt-3 cursor-pointer" onClick={() => setVersion((value) => value + 1)}>Thử lại</Button>
             </div>
           )}
           {!loading && !error && rooms.length === 0 && (
@@ -128,7 +174,9 @@ function RoomsTab({ token, session }) {
                 <Inbox size={22} className="text-slate-400 dark:text-slate-500" />
               </div>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Chưa có hội thoại phù hợp</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Đã thử lại bộ lọc nhưng không tìm được kết quả nào.</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {hasFilters || isAdmin ? "Đã thử lại bộ lọc nhưng không tìm được kết quả nào." : "Hiện chưa có đoạn chat nào được gán cho bạn."}
+              </p>
               {hasFilters && <Button variant="ghost" size="sm" className="mt-3 cursor-pointer text-blue-600 dark:text-blue-400" onClick={clearFilters}>Xóa bộ lọc</Button>}
             </div>
           )}
@@ -138,7 +186,7 @@ function RoomsTab({ token, session }) {
                 <li key={room.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(room.id)}
+                    onClick={() => setSelected(room)}
                     className={clsx(
                       "w-full cursor-pointer p-4 text-left transition-colors",
                       selected?.id === room.id ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
@@ -157,7 +205,9 @@ function RoomsTab({ token, session }) {
                         <div className="mt-2 flex flex-wrap gap-1">
                           {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} đề xuất</Badge>}
                           {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
-                          {room.piiBlockedCount > 0 && <Badge tone="rose">{room.piiBlockedCount} PII</Badge>}
+                          <FlagBadge count={room.piiBlockedCount} />
+                          {room.disabledAt && <Badge tone="slate">Đã vô hiệu</Badge>}
+                          {!room.assignedStaffId && <Badge tone="amber">Chưa gán lễ tân</Badge>}
                         </div>
                       </div>
                     </div>
@@ -183,11 +233,16 @@ function RoomsTab({ token, session }) {
         <section className="flex h-full min-h-0 flex-col overflow-hidden">
           {selected ? (
             <>
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 text-xs dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Phụ trách: {selected.assignedStaffName || "Chưa phân công"}</span>
-                {selected.assignedStaffId !== currentUserId && <Button size="sm" className="cursor-pointer" onClick={assignSelected}>Nhận xử lý</Button>}
+              <RoomStatusBar key={`status-${selected.id}`} room={selected} token={token} isAdmin={isAdmin}
+                canManage={canManage} onChanged={roomChanged} />
+              <FlagBanner key={`flag-${selected.id}`} roomId={selected.id} count={selected.piiBlockedCount}
+                token={token} refreshTick={refreshTick}
+                onFocusMessage={(messageId) => setFocus({ roomId: selected.id, messageId, nonce: Date.now() })} />
+              <div className="min-h-0 flex-1">
+                <ChatRoom key={selected.id} roomId={selected.id} viewer="STAFF" token={token} canPost={canManage}
+                  refreshTick={refreshTick} onChanged={roomChanged} onUnavailable={roomUnavailable}
+                  focusMessage={focus?.roomId === selected.id ? focus : null} />
               </div>
-              <ChatRoom roomId={selected.id} viewer="STAFF" token={token} currentUserId={currentUserId} />
             </>
           ) : (
             <div className="flex h-full items-center justify-center p-6 text-sm text-slate-500 dark:text-slate-400">Chọn một hội thoại để xem transcript.</div>

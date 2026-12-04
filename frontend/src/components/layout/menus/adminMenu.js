@@ -15,11 +15,19 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { classManagementChildren, classRequestChildren } from "./subMenus";
 
 export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pendingRefundCount, unreadNotifCount }) {
   return [
     { to: "/admin", label: "Tổng quan", icon: LayoutDashboard, end: true },
-    { to: "/admin/class-requests", label: "Quản lý lớp cần gia sư", icon: Megaphone, badge: pendingMatchCount },
+    {
+      to: "/admin/class-requests",
+      label: "Quản lý lớp cần gia sư",
+      icon: Megaphone,
+      badge: pendingMatchCount,
+      collapsible: true,
+      children: classRequestChildren("/admin/class-requests", pendingMatchCount),
+    },
     { to: "/admin/payments", label: "Phí nhận lớp", icon: Banknote },
     { to: "/admin/payment-transactions", label: "Giao dịch thanh toán", icon: CreditCard },
     {
@@ -35,7 +43,13 @@ export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pending
     { to: "/admin/tutors", label: "Quản lý gia sư", icon: UserCog },
     { to: "/admin/students", label: "Quản lý học sinh", icon: Users },
     { to: "/admin/lessons", label: "Theo dõi buổi học", icon: BookOpenCheck },
-    { to: "/admin/class-management", label: "Quản lý lớp học", icon: Users },
+    {
+      to: "/admin/class-management",
+      label: "Quản lý lớp học",
+      icon: Users,
+      collapsible: true,
+      children: classManagementChildren("/admin/class-management"),
+    },
     { to: "/admin/staff", label: "Quản lý nhân sự", icon: IdCard },
     { to: "/admin/complaints", label: "Xử lý khiếu nại", icon: FileWarning, badge: pendingComplaintCount },
     { to: "/admin/refunds", label: "Hoàn tiền", icon: Wallet, badge: pendingRefundCount },

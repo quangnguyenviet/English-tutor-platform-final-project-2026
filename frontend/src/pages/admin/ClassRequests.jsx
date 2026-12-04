@@ -27,7 +27,14 @@ import {
   UserX,
   Hourglass,
 } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { provincesAndDistricts } from "../../data/vietnamLocations";
+import PurposeHints from "../../components/messaging/PurposeHints";
+import { CLASS_MODE_LABEL, apiStaffAssignPosting } from "../../lib/messagingApi";
+import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
+import {
+  DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, labelOf, parseAvailableTime,
+} from "../../lib/postingOptions";
 import { useAuth } from "../../context/AuthContext";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
@@ -54,7 +61,9 @@ import {
   apiRematchClassRequest,
   apiCancelClassRequest,
   apiCheckParent,
+  apiGetFeeRates,
 } from "../../lib/staffClassRequestApi";
+import { defaultFee, initialFee } from "../../lib/feeDefaults";
 
 const statusMeta = {
   NEW: { label: "Chờ xử lý", tone: "amber", icon: Clock },
@@ -66,7 +75,15 @@ const statusMeta = {
 };
 
 const EMPTY_COUNTS = { new: 0, open: 0, trial: 0, matched: 0, rematch: 0, cancelled: 0, total: 0 };
-const TAB_KEYS = ["all", "new", "open", "trial", "matched", "rematch", "cancelled"];
+const TAB_KEYS = ["new", "open", "trial", "matched", "rematch", "cancelled"];
+const TAB_TITLES = {
+  open: "Lớp đã đăng",
+  new: "Lớp chờ xử lý",
+  trial: "Lớp đang dạy thử",
+  matched: "Lớp ghép thành công",
+  rematch: "Lớp đang ghép lại",
+  cancelled: "Lớp đã hủy",
+};
 
 // Lớp đang nhận ứng tuyển: đã đăng hoặc đang ghép lại.
 const isRecruiting = (req) => req.status === "OPEN" || req.status === "REMATCH";
@@ -107,7 +124,6 @@ function CancelCountdown({ req }) {
   );
 }
 
-const GRADES = ["Lớp 6", "Lớp 7", "Lớp 8", "Lớp 9", "Lớp 10", "Lớp 11", "Lớp 12", "Đại học", "Người đi làm"];
 
 const fmtVND = (n) => (n ? Number(n).toLocaleString("vi-VN") + "₫" : "0₫");
 const teachingLabel = (m) => (m ? (m === "ONLINE" ? "Trực tuyến (Online)" : "Tại nhà (Offline)") : "Chưa xác định");
@@ -135,7 +151,6 @@ const INITIAL_FORM = {
   parentAddress: "",
   studentName: "",
   grade: "Lớp 10",
-  school: "",
   learningGoal: "",
   classRequirement: "",
   sessionsPerWeek: 2,
@@ -144,7 +159,70 @@ const INITIAL_FORM = {
   feePercentage: 40,
   preferredSchedule: "",
   tutorRequirement: "",
+  genderRequirement: "",
+  durationType: "",
+  province: "",
+  ward: "",
+  address: "",
 };
+
+/** Các mục trong chi tiết đơn, đúng thứ tự 4 bước của form phụ huynh; chưa có thì vẫn hiện để lễ tân hỏi lại. */
+const requestSections = (d) => [
+  ["Thông tin con", [
+    ["Họ tên học sinh", d.studentName],
+    ["Khối lớp", d.grade],
+    ["Mục đích học", d.learningGoal, true],
+  ]],
+  ["Yêu cầu gia sư", [
+    ["Số buổi / tuần", d.sessionsPerWeek && `${d.sessionsPerWeek} buổi`],
+    ["Giới tính gia sư", d.genderRequirement && labelOf(GENDER_OPTIONS, d.genderRequirement)],
+    ["Yêu cầu gia sư", d.tutorRequirement && labelOf(TUTOR_OPTIONS, d.tutorRequirement), true],
+  ]],
+  ["Lớp học", [
+    ["Hình thức học", d.teachingMode && teachingLabel(d.teachingMode)],
+    ["Loại lớp học", d.durationType && labelOf(DURATION_OPTIONS, d.durationType)],
+    ["Học phí / buổi", d.pricePerSession && fmtVND(d.pricePerSession)],
+    ["Tỷ lệ phí", `${d.feePercentage ?? 40}%`],
+    ["Thời gian có thể học", d.preferredSchedule, true],
+  ]],
+  ["Địa điểm và mô tả", [
+    ["Tỉnh / Thành phố", d.province],
+    ["Phường / Xã", d.ward],
+    ["Địa chỉ chi tiết", d.address, true],
+    ["Mô tả", d.classRequirement, true],
+  ]],
+];
+
+const ACCOUNT_STATUS = {
+  HAS_ACCOUNT: { label: "Đã có tài khoản", tone: "emerald" },
+  NO_ACCOUNT: { label: "Có hồ sơ, chưa có tài khoản", tone: "amber" },
+  NEW: { label: "Số điện thoại mới", tone: "blue" },
+};
+
+/** Cho lễ tân biết phụ huynh đã từng dùng dịch vụ chưa để xác nhận khi gọi lại. */
+function ParentAccountNotice({ detail }) {
+  const meta = ACCOUNT_STATUS[detail.accountStatus];
+  if (!meta) return null;
+  const name = detail.accountParentName;
+  return (
+    <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      <Badge tone={meta.tone}>{meta.label}</Badge>
+      {detail.accountStatus !== "NEW" && (
+        <p>
+          Số này thuộc phụ huynh <strong>{name}</strong>
+          {detail.accountChildCount > 0 ? `, đã có ${detail.accountChildCount} học sinh` : ""}. Hãy xác nhận lại phụ huynh
+          đã từng sử dụng dịch vụ của trung tâm.
+        </p>
+      )}
+      {detail.parentInitialPassword && (
+        <p>
+          Đăng nhập bằng SĐT <strong className="font-mono">{detail.parentPhone}</strong>, mật khẩu mặc định{" "}
+          <strong className="font-mono">{detail.parentInitialPassword}</strong>.
+        </p>
+      )}
+    </div>
+  );
+}
 
 const inputClass =
   "w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
@@ -152,18 +230,41 @@ const inputClass =
 const PHONE_PATTERN = /^(0|\+84|84)(3|5|7|8|9)\d{8}$/;
 const cleanPhone = (phone) => phone.replace(/[\s.\-()]/g, "");
 
+/** Cho lễ tân biết học sinh đã có hồ sơ hay là học sinh mới (khớp theo họ tên, như lúc tạo tài khoản). */
+function StudentRecordHint({ detail, name }) {
+  const normalize = (value) => (value || "").trim().toLocaleLowerCase("vi");
+  const children = detail.accountChildNames || [];
+  const typed = normalize(name);
+  const existing = detail.studentAccountCreated || children.some((child) => normalize(child) === typed);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      {typed && <Badge tone={existing ? "emerald" : "blue"}>{existing ? "Hồ sơ cũ" : "Học sinh mới"}</Badge>}
+      {children.length > 0 && <span>Con đã có hồ sơ: {children.join(", ")}</span>}
+    </div>
+  );
+}
+
+function FormSection({ title, children }) {
+  return (
+    <fieldset className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <legend className="px-1 text-[11px] font-bold uppercase tracking-wider text-foreground">{title}</legend>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>
+    </fieldset>
+  );
+}
+
 export function ClassRequestManagement() {
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
-  const [searchParams] = useSearchParams();
-  const initialTab = TAB_KEYS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "all";
+  const { tab } = useParams();
+  const navigate = useNavigate();
+  const statusFilter = TAB_KEYS.includes(tab) ? tab : "new";
 
   const [requests, setRequests] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(0);
@@ -238,6 +339,12 @@ export function ClassRequestManagement() {
     };
   }, [formModal?.mode, formData.phone, formData.parentName, currentToken]);
 
+  // Đổi menu con (đổi tab) thì quay về trang đầu và xóa ô tìm kiếm.
+  useEffect(() => {
+    setPage(0);
+    setSearchQuery("");
+  }, [statusFilter]);
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -269,8 +376,13 @@ export function ClassRequestManagement() {
   };
 
   // ── Tạo mới / sửa thông tin lớp ───────────────────────────────────────────
+  const [feeRates, setFeeRates] = useState({});
+  useEffect(() => {
+    apiGetFeeRates(currentToken).then((rates) => setFeeRates(rates || {})).catch(() => {});
+  }, [currentToken]);
+
   const handleOpenCreate = () => {
-    setFormData(INITIAL_FORM);
+    setFormData({ ...INITIAL_FORM, feePercentage: initialFee(null, feeRates, "") });
     setFormError("");
     setFormModal({ mode: "create" });
   };
@@ -292,29 +404,36 @@ export function ClassRequestManagement() {
       parentAddress: item.parentAddress || "",
       studentName: item.studentName || "",
       grade: item.grade || "",
-      school: item.school || "",
       learningGoal: item.learningGoal || "",
       classRequirement: item.classRequirement || "",
       sessionsPerWeek: item.sessionsPerWeek || "",
       teachingMode: item.teachingMode || "",
       pricePerSession: item.pricePerSession || "",
-      feePercentage: item.feePercentage ?? 40,
+      // Chỉ đơn chờ xử lý mới lấy mức mặc định; lớp đã đăng giữ nguyên phí đã chốt.
+      feePercentage: item.status === "NEW" ? initialFee(item.feePercentage, feeRates, item.durationType) : item.feePercentage ?? 40,
       preferredSchedule: item.preferredSchedule || "",
       tutorRequirement: item.tutorRequirement || "",
+      genderRequirement: item.genderRequirement || "",
+      durationType: item.durationType || "",
+      province: item.province || "",
+      ward: item.ward || "",
+      address: item.address || "",
     });
     setFormModal({ mode: req.status === "REMATCH" ? "rematch" : "edit", item, next });
   };
 
   const validateForm = (mode, next = null) => {
-    if (!formData.pricePerSession) return "Vui lòng nhập học phí mỗi buổi.";
-    if (Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
+    const draft = mode === "edit" && next !== "publish";
+    if (!draft && !formData.pricePerSession) return "Vui lòng nhập học phí mỗi buổi.";
+    if (formData.pricePerSession && Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
     if (mode === "rematch") return "";
     if (!formData.parentName.trim()) return "Vui lòng nhập họ tên phụ huynh.";
-    if (!formData.studentName.trim()) return "Vui lòng nhập họ tên học sinh.";
+    if (!draft && !formData.studentName.trim()) return "Vui lòng nhập họ tên học sinh.";
+    if (mode === "edit" && formData.phone !== formModal.item.parentPhone && !PHONE_PATTERN.test(cleanPhone(formData.phone)))
+      return "Số điện thoại chưa đúng định dạng.";
     if (formData.parentEmail.trim() && !/^\S+@\S+\.\S+$/.test(formData.parentEmail.trim()))
       return "Email phụ huynh không hợp lệ.";
     if (next === "publish") {
-      if (!formData.classRequirement.trim()) return "Vui lòng nhập yêu cầu lớp học trước khi đăng lớp.";
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học trước khi đăng lớp.";
     }
     if (mode === "create") {
@@ -380,13 +499,13 @@ export function ClassRequestManagement() {
             await apiCreateClassRequest(
               {
                 ...buildPayload([
-                  "parentName", "studentName", "grade", "school", "learningGoal", "classRequirement",
+                  "parentName", "studentName", "grade", "learningGoal", "classRequirement",
                   "teachingMode", "preferredSchedule", "tutorRequirement",
                 ]),
                 phone: cleanPhone(formData.phone),
                 sessionsPerWeek: Number(formData.sessionsPerWeek) || null,
                 pricePerSession: Number(formData.pricePerSession),
-                feePercentage: Number(formData.feePercentage) || 40,
+                feePercentage: Number(formData.feePercentage) || defaultFee(feeRates, "") || 40,
               },
               currentToken
             );
@@ -398,16 +517,30 @@ export function ClassRequestManagement() {
             showToast("Đã cập nhật thông tin lớp, gia sư đang ứng tuyển sẽ nhận được thông báo.");
           } else {
             const payload = buildPayload([
-              "parentName", "parentEmail", "parentAddress", "studentName", "grade", "school", "learningGoal",
+              "parentName", "parentEmail", "parentAddress", "studentName", "grade", "learningGoal",
               "classRequirement", "teachingMode", "preferredSchedule", "tutorRequirement",
+              "genderRequirement", "durationType", "province", "ward", "address",
             ]);
+            const { item } = formModal;
+            if (formData.phone && cleanPhone(formData.phone) !== item.parentPhone) {
+              payload.contactPhone = cleanPhone(formData.phone);
+            }
+            if (next === "publish" && !payload.classRequirement) {
+              payload.classRequirement = `Tìm gia sư tiếng Anh 1 kèm 1 - ${payload.learningGoal || payload.studentName}`;
+            }
             if (formData.pricePerSession) payload.pricePerSession = Number(formData.pricePerSession);
             if (formData.sessionsPerWeek) payload.sessionsPerWeek = Number(formData.sessionsPerWeek);
             if (formData.feePercentage !== "") payload.feePercentage = Number(formData.feePercentage);
             await apiUpdateClassRequest(formModal.item.id, payload, currentToken);
             if (next === "publish") {
-              await apiPublishClassRequest(formModal.item.id, currentToken);
-              showToast("Đã lưu thông tin và đăng lớp lên trang gia sư.");
+              const published = await apiPublishClassRequest(formModal.item.id, currentToken);
+              if (formModal.item.source === "CONSULT" && !formModal.item.parentId && published?.parentInitialPassword) {
+                setSuccessPopup(
+                  `Đã đăng lớp. Tài khoản phụ huynh: đăng nhập bằng số điện thoại "${published.parentPhone}", mật khẩu mặc định "${published.parentInitialPassword}". Vui lòng báo cho phụ huynh, lần đăng nhập đầu tiên sẽ phải đổi mật khẩu.`
+                );
+              } else {
+                showToast("Đã lưu thông tin và đăng lớp lên trang gia sư.");
+              }
             } else {
               showToast("Đã lưu thông tin lớp.");
             }
@@ -582,7 +715,7 @@ export function ClassRequestManagement() {
         try {
           await apiRematchClassRequest(item.id, reason, currentToken);
           setRematchModalItem(null);
-          setStatusFilter("rematch");
+          navigate("../rematch", { relative: "path" });
           setPage(0);
           setSuccessPopup(
             `Lớp của học sinh ${item.studentName || item.parentName} đã chuyển sang "Đang ghép lại" và mở lại cho gia sư khác ứng tuyển.`
@@ -634,12 +767,43 @@ export function ClassRequestManagement() {
   };
 
   // ── Xem chi tiết ──────────────────────────────────────────────────────────
+  const setField = (key, value) => setFormData((current) => ({ ...current, [key]: value }));
+  const requiredMark = <span className="text-rose-500"> *</span>;
+  const textField = (key, label, { required, ...props } = {}) => (
+    <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+      <span>{label}{required && requiredMark}</span>
+      <input type="text" {...props} value={formData[key]} onChange={(e) => setField(key, e.target.value)} className={inputClass} />
+    </label>
+  );
+  // Giá trị cũ không nằm trong danh sách vẫn được giữ làm một lựa chọn.
+  const selectField = (key, label, options, onPick) => {
+    const current = String(formData[key] ?? "");
+    const all = !current || options.some((o) => o.value === current) ? options : [...options, { value: current, label: current }];
+    return (
+      <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+        <span>{label}</span>
+        <select value={current} onChange={(e) => { setField(key, e.target.value); onPick?.(e.target.value); }} className={inputClass}>
+          <option value="">Chưa chọn</option>
+          {all.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+    );
+  };
+
   const handleViewDetail = async (req) => {
+    if (req.status === "NEW") {
+      handleOpenEdit(req, "publish");
+      return;
+    }
     setDetailModalItem(req);
     setIsDetailLoading(true);
     try {
       const detail = await apiGetClassRequestDetail(req.id, currentToken);
-      if (detail) setDetailModalItem(detail);
+      if (detail?.status === "NEW") {
+        // Mở từ thông báo chỉ biết id: biết trạng thái rồi mới chuyển sang form.
+        setDetailModalItem(null);
+        handleOpenEdit(detail, "publish");
+      } else if (detail) setDetailModalItem(detail);
     } catch {
       // Dùng dữ liệu summary sẵn có
     } finally {
@@ -647,18 +811,43 @@ export function ClassRequestManagement() {
     }
   };
 
-  const tabs = [
-    { key: "all", label: "Tất cả", count: counts.total },
-    { key: "new", label: "Chờ xử lý", count: counts.new },
-    { key: "open", label: "Đã đăng", count: counts.open },
-    { key: "trial", label: "Đang dạy thử", count: counts.trial },
-    { key: "matched", label: "Ghép thành công", count: counts.matched },
-    { key: "rematch", label: "Đang ghép lại", count: counts.rematch ?? 0 },
-    { key: "cancelled", label: "Đã hủy", count: counts.cancelled },
-  ];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestId = Number(searchParams.get("requestId")) || null;
+  useEffect(() => {
+    if (!requestId) return;
+    handleViewDetail({ id: requestId });
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
+
+  const activeCount = counts[statusFilter] ?? 0;
+
+  const isAdmin = session?.role === "admin";
+
+  /** Người phụ trách tin phụ huynh đăng; Quản trị viên được gán hoặc đổi. */
+  const renderOwner = (req) => {
+    if (req.source !== "POSTING") return null;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>Lễ tân phụ trách: <strong className="text-slate-900 dark:text-white">{req.assignedStaffName || "Chưa phân công"}</strong></span>
+        {isAdmin && (
+          <AssignStaffMenu room={req} token={currentToken} onAssign={apiStaffAssignPosting}
+            onAssigned={(owner) => {
+              setDetailModalItem((current) => (current?.id === req.id ? { ...current, ...owner } : current));
+              loadData();
+            }} />
+        )}
+      </div>
+    );
+  };
 
   /** Nút thao tác theo trạng thái lớp, dùng chung cho thẻ lớp và modal chi tiết. */
   const renderActions = (req, widthClass = "") => {
+    if (!req.canOperate) {
+      return req.status
+        ? <p className={`${widthClass} text-xs text-slate-500 dark:text-slate-400`}>Chỉ xem: tin do lễ tân khác phụ trách.</p>
+        : null;
+    }
     const run = (handler) => () => {
       setDetailModalItem(null);
       handler(req);
@@ -797,7 +986,8 @@ export function ClassRequestManagement() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <PageHeader
-            title="Quản lý Lớp cần gia sư"
+            eyebrow="Quản lý lớp cần gia sư"
+            title={TAB_TITLES[statusFilter]}
             description="Tiếp nhận yêu cầu của phụ huynh, chỉ định hoặc đăng tuyển gia sư, theo dõi dạy thử và ghép lớp."
             className="mb-3"
           />
@@ -811,47 +1001,25 @@ export function ClassRequestManagement() {
         </div>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={ClipboardList} label="Tổng số lớp" value={counts.total} hint="Toàn bộ lịch sử" tone="blue" />
-        <StatCard icon={Clock} label="Chờ xử lý" value={counts.new} hint="Cần gọi lại phụ huynh" tone="amber" />
-        <StatCard icon={Megaphone} label="Đã đăng" value={counts.open} hint="Gia sư đang ứng tuyển" tone="blue" />
-        <StatCard icon={BookOpen} label="Đang dạy thử" value={counts.trial} hint="Gia sư đang dạy thử" tone="blue" />
-        <StatCard icon={CheckCircle2} label="Ghép thành công" value={counts.matched} hint="Đã chính thức" tone="emerald" />
-        <StatCard icon={RefreshCcw} label="Đang ghép lại" value={counts.rematch ?? 0} hint="Dạy thử chưa thành công" tone="violet" />
-        <StatCard icon={XCircle} label="Đã hủy" value={counts.cancelled} hint="Phụ huynh hủy / không ghép" tone="slate" />
-      </div>
+      {(() => {
+        const meta = statusMeta[statusFilter.toUpperCase()];
+        const hints = {
+          new: "Cần gọi lại phụ huynh",
+          open: "Gia sư đang ứng tuyển",
+          trial: "Gia sư đang dạy thử",
+          matched: "Đã chính thức",
+          rematch: "Dạy thử chưa thành công",
+          cancelled: "Phụ huynh hủy / không ghép",
+        };
+        return (
+          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+            <StatCard icon={meta.icon} label={meta.label} value={activeCount} hint={hints[statusFilter]} tone={meta.tone} />
+          </div>
+        );
+      })()}
 
       <Card padded={false} className="p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(tab.key);
-                  setPage(0);
-                }}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.98] cursor-pointer ${
-                  statusFilter === tab.key
-                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                    : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    statusFilter === tab.key
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
           <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
             <select
               value={sort}
@@ -949,13 +1117,14 @@ export function ClassRequestManagement() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs pt-1">
+                    <div className={`grid grid-cols-1 sm:grid-cols-2 ${hasClass ? "xl:grid-cols-4" : "xl:grid-cols-3"} gap-3 text-xs pt-1`}>
                       <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
                         <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
                           <Phone size={13} className="text-primary shrink-0" />
                           <span>Phụ huynh:</span>
                         </div>
                         <div className="font-bold text-foreground truncate">{req.parentName}</div>
+                        {req.source === "CONSULT" && <Badge tone="violet">Yêu cầu tư vấn</Badge>}
                         <div className="text-muted-foreground font-mono">{req.parentPhone}</div>
                       </div>
                       <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
@@ -966,20 +1135,20 @@ export function ClassRequestManagement() {
                         <div className="font-bold text-foreground truncate">{req.studentName || "Chưa cập nhật"}</div>
                         <div className="text-muted-foreground">{req.grade || "Chưa chọn khối"}</div>
                       </div>
+                      {hasClass && (
                       <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
                         <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
                           <UserCheck size={13} className="text-primary shrink-0" />
-                          <span>{hasClass ? "Gia sư phụ trách:" : "Gia sư chỉ định:"}</span>
+                          <span>Gia sư phụ trách:</span>
                         </div>
                         <div className="font-bold text-foreground truncate">
-                          {req.tutorName || (hasClass && req.lastTutorName) || "Không"}
+                          {req.tutorName || req.lastTutorName || "Không"}
                         </div>
                         <div className="text-muted-foreground">
-                          {req.tutorId || (hasClass && req.lastTutorId)
-                            ? `ID: #${req.tutorId || req.lastTutorId}`
-                            : "Đăng tuyển gia sư"}
+                          {(req.tutorId || req.lastTutorId) && `ID: #${req.tutorId || req.lastTutorId}`}
                         </div>
                       </div>
+                      )}
                       <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
                         <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
                           <MapPin size={13} className="text-emerald-500 shrink-0" />
@@ -1018,6 +1187,8 @@ export function ClassRequestManagement() {
                         </p>
                       </div>
                     )}
+
+                    {renderOwner(req)}
 
                     {req.status === "CANCELLED" && req.cancelReason && (
                       <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 space-y-1">
@@ -1084,7 +1255,7 @@ export function ClassRequestManagement() {
                   ? "Tạo mới Lớp cần gia sư"
                   : formModal.mode === "edit"
                     ? formModal.next === "publish"
-                      ? "Bổ sung thông tin và đăng lớp"
+                      ? "Tiếp nhận và xác nhận đơn"
                       : formModal.next === "confirm"
                         ? "Bổ sung thông tin và xác nhận đơn"
                         : "Bổ sung thông tin lớp"
@@ -1093,249 +1264,135 @@ export function ClassRequestManagement() {
               <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                 {formModal.mode === "rematch"
                   ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
-                  : "Thông tin phụ huynh và học sinh không công khai với gia sư. Tài khoản học sinh được tạo khi lớp chuyển sang Đang dạy thử."}
+                  : formModal.mode === "edit"
+                    ? `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`
+                    : "Thông tin phụ huynh và học sinh không công khai với gia sư."}
               </p>
             </div>
 
-            <form onSubmit={handleFormSubmit} className="space-y-4">
+            <form onSubmit={handleFormSubmit} className="space-y-5">
               {formModal.mode !== "rematch" && (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">
-                        Họ tên phụ huynh <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.parentName}
-                        onChange={(e) => setFormData({ ...formData, parentName: e.target.value })}
-                        placeholder="VD: Nguyễn Văn Toàn"
-                        className={inputClass}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">
-                        Số điện thoại <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="tel"
-                        value={formData.phone}
-                        disabled={formModal.mode !== "create"}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="VD: 0987654321"
-                        className={inputClass}
-                      />
-                    </div>
-                    {formModal.mode === "edit" && (
-                      <>
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-foreground">Email phụ huynh</label>
-                          <input
-                            type="email"
-                            value={formData.parentEmail}
-                            onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
-                            placeholder="VD: lan.tran@gmail.com"
-                            className={inputClass}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-foreground">Địa chỉ liên hệ</label>
-                          <input
-                            type="text"
-                            value={formData.parentAddress}
-                            onChange={(e) => setFormData({ ...formData, parentAddress: e.target.value })}
-                            placeholder="VD: 12 Nguyễn Trãi, Thanh Xuân, Hà Nội"
-                            className={inputClass}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {formModal.mode === "edit" && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Đổi họ tên hoặc liên hệ của phụ huynh sẽ áp dụng cho mọi lớp của phụ huynh này.
+                <FormSection title="Phụ huynh">
+                  {textField("parentName", "Họ tên phụ huynh", { required: true, maxLength: 100 })}
+                  {textField("phone", "Số điện thoại", { type: "tel", required: true })}
+                  {formModal.mode === "edit" && formModal.item.parentId && formData.phone !== formModal.item.parentPhone && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400 sm:col-span-2">
+                      Số này cũng là số đăng nhập của phụ huynh. Lưu xong, phụ huynh đăng nhập bằng số mới.
                     </p>
                   )}
-
-                  {phoneOwner && (
-                    <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
-                      <div className="flex items-start gap-2">
-                        <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                        <span>
-                          Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
-                          huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setFormData({ ...formData, parentName: phoneOwner });
-                          setPhoneOwner(null);
-                        }}
-                        className="cursor-pointer active:scale-[0.98]"
-                      >
-                        <UserCheck size={15} />
-                        <span>Dùng phụ huynh {phoneOwner}</span>
-                      </Button>
-                    </div>
+                  {formModal.mode === "edit" && !(formModal.item.source === "CONSULT" && !formModal.item.parentId) && (
+                    <>
+                      {textField("parentEmail", "Email phụ huynh", { type: "email" })}
+                      {textField("parentAddress", "Địa chỉ liên hệ")}
+                    </>
                   )}
+                  {formModal.mode === "edit" && formModal.item.source === "CONSULT" && (
+                    <div className="sm:col-span-2"><ParentAccountNotice detail={formModal.item} /></div>
+                  )}
+                </FormSection>
+              )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="space-y-1.5 sm:col-span-2">
-                      <label className="text-xs font-semibold text-foreground">
-                        Họ tên học sinh <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.studentName}
-                        onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}
-                        placeholder="VD: Nguyễn Minh Khôi"
-                        className={inputClass}
-                      />
-                    </div>
+              {phoneOwner && (
+                <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                    <span>
+                      Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
+                      huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setFormData({ ...formData, parentName: phoneOwner });
+                      setPhoneOwner(null);
+                    }}
+                    className="cursor-pointer active:scale-[0.98]"
+                  >
+                    <UserCheck size={15} />
+                    <span>Dùng phụ huynh {phoneOwner}</span>
+                  </Button>
+                </div>
+              )}
+
+              <FormSection title="Thông tin con">
+                {formModal.mode !== "rematch" && (
+                  <>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-foreground">Khối lớp</label>
-                      <select
-                        value={formData.grade}
-                        onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
-                        className={inputClass}
-                      >
-                        <option value="">Chưa chọn</option>
-                        {GRADES.map((g) => (
-                          <option key={g} value={g}>
-                            {g}
-                          </option>
-                        ))}
+                      {textField("studentName", "Họ tên học sinh", { required: true, maxLength: 100 })}
+                      {formModal.mode === "edit" && <StudentRecordHint detail={formModal.item} name={formData.studentName} />}
+                    </div>
+                    {selectField("grade", "Khối lớp", GRADE_OPTIONS.map((g) => ({ value: g, label: g })))}
+                  </>
+                )}
+                <div className="space-y-1.5 sm:col-span-2">
+                  {textField("learningGoal", "Mục đích học", { maxLength: 255 })}
+                  <PurposeHints value={formData.learningGoal} onSelect={(v) => setField("learningGoal", v)} />
+                </div>
+              </FormSection>
+
+              <FormSection title="Yêu cầu gia sư">
+                {formModal.mode !== "rematch" &&
+                  selectField("sessionsPerWeek", "Số buổi / tuần", [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} buổi` })))}
+                {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
+                {selectField("tutorRequirement", "Yêu cầu gia sư", TUTOR_OPTIONS)}
+              </FormSection>
+
+              <FormSection title="Lớp học">
+                {formModal.mode !== "rematch" &&
+                  selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })))}
+                {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
+                  const rate = defaultFee(feeRates, value);
+                  if (rate != null) setField("feePercentage", Number(rate));
+                })}
+                {textField("pricePerSession", "Học phí / buổi (VNĐ)", { type: "number", min: 10000, step: 10000, required: true })}
+                {formModal.mode !== "rematch" && textField("feePercentage", "Tỷ lệ phí nhận lớp (%)", { type: "number", min: 0, max: 50, step: 0.5 })}
+                {formModal.mode !== "rematch" && (
+                  <div className="space-y-2 sm:col-span-2">
+                    {textField("preferredSchedule", "Thời gian có thể học", { maxLength: 255 })}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {DAYS.map((day) => {
+                        const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                        const on = days.includes(day);
+                        const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
+                        return (
+                          <button key={day} type="button" aria-pressed={on}
+                            onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
+                            className={"cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors active:scale-[0.98] " + (on
+                              ? "border-blue-600 bg-blue-600 text-white"
+                              : "border-border text-muted-foreground hover:border-blue-300")}>
+                            {day}
+                          </button>
+                        );
+                      })}
+                      <select aria-label="Buổi trong ngày" className={`${inputClass} sm:!w-auto`}
+                        value={parseAvailableTime(formData.preferredSchedule).shift}
+                        onChange={(e) => setField("preferredSchedule",
+                          availableTimeText(parseAvailableTime(formData.preferredSchedule).days, e.target.value) || "")}>
+                        <option value="">Buổi trong ngày</option>
+                        {SHIFTS.map((x) => <option key={x} value={x}>{x}</option>)}
                       </select>
                     </div>
                   </div>
+                )}
+              </FormSection>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Trường học</label>
-                    <input
-                      type="text"
-                      value={formData.school}
-                      onChange={(e) => setFormData({ ...formData, school: e.target.value })}
-                      placeholder="VD: THPT Chuyên Chu Văn An"
-                      className={inputClass}
-                    />
-                  </div>
-
-                </>
-              )}
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">
-                  Yêu cầu lớp học {formModal.mode === "create" && <span className="text-rose-500">*</span>}
+              <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"}>
+                {formModal.mode === "edit" && (
+                  <>
+                    {selectField("province", "Tỉnh / Thành phố", provincesAndDistricts.map((x) => ({ value: x.province, label: x.province })))}
+                    {textField("ward", "Phường / Xã", { maxLength: 100 })}
+                    <div className="sm:col-span-2">{textField("address", "Địa chỉ chi tiết", { maxLength: 255 })}</div>
+                  </>
+                )}
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
+                  <span>Mô tả {formModal.mode === "create" && <span className="text-rose-500">*</span>}</span>
+                  <textarea rows={3} value={formData.classRequirement}
+                    onChange={(e) => setField("classRequirement", e.target.value)} className={inputClass} />
                 </label>
-                <textarea
-                  rows={2}
-                  value={formData.classRequirement}
-                  onChange={(e) => setFormData({ ...formData, classRequirement: e.target.value })}
-                  placeholder="VD: Luyện IELTS từ 5.0 lên 6.5, tập trung Speaking và Grammar"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Mục tiêu học tập</label>
-                <textarea
-                  rows={2}
-                  value={formData.learningGoal}
-                  onChange={(e) => setFormData({ ...formData, learningGoal: e.target.value })}
-                  placeholder="VD: Đạt IELTS 6.5 trong 6 tháng"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {formModal.mode !== "rematch" && (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Hình thức học</label>
-                    <select
-                      value={formData.teachingMode}
-                      onChange={(e) => setFormData({ ...formData, teachingMode: e.target.value })}
-                      className={inputClass}
-                    >
-                      {formModal.mode === "edit" && <option value="">Chưa xác định</option>}
-                      <option value="ONLINE">Trực tuyến (Online)</option>
-                      <option value="AT_HOME">Tại nhà (Offline)</option>
-                    </select>
-                  </div>
-                )}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">
-                    Học phí / buổi (VNĐ) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step={10000}
-                    min={10000}
-                    value={formData.pricePerSession}
-                    onChange={(e) => setFormData({ ...formData, pricePerSession: e.target.value })}
-                    className={inputClass}
-                  />
-                </div>
-                {formModal.mode !== "rematch" && (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Số buổi / tuần</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={formData.sessionsPerWeek}
-                      onChange={(e) => setFormData({ ...formData, sessionsPerWeek: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                )}
-                {formModal.mode !== "rematch" && (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <Percent size={13} className="text-primary" />
-                      Tỷ lệ phí nhận lớp (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={50}
-                      step={0.5}
-                      value={formData.feePercentage}
-                      onChange={(e) => setFormData({ ...formData, feePercentage: e.target.value })}
-                      className={inputClass}
-                    />
-                    <p className="text-[11px] text-muted-foreground">
-                      Dải 0–50, mặc định 40. Phí = tỷ lệ × số buổi/tuần × 4 × học phí/buổi.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {formModal.mode !== "rematch" && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">Lịch học mong muốn</label>
-                  <input
-                    type="text"
-                    value={formData.preferredSchedule}
-                    onChange={(e) => setFormData({ ...formData, preferredSchedule: e.target.value })}
-                    placeholder="VD: 2 buổi/tuần, tối Thứ 3 và Thứ 6 (19:30 - 21:00)"
-                    className={inputClass}
-                  />
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Yêu cầu đối với gia sư</label>
-                <textarea
-                  rows={2}
-                  value={formData.tutorRequirement}
-                  onChange={(e) => setFormData({ ...formData, tutorRequirement: e.target.value })}
-                  placeholder="VD: Gia sư IELTS 7.5 trở lên, có kinh nghiệm dạy THPT"
-                  className={inputClass}
-                />
-              </div>
+              </FormSection>
 
               {formError && (
                 <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
@@ -1343,9 +1400,17 @@ export function ClassRequestManagement() {
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border">
+                {formModal.mode === "edit" && (
+                  <Button type="button" variant="outline" disabled={isSubmitting}
+                    onClick={() => { const { item } = formModal; setFormModal(null); handleOpenCancel(item); }}
+                    className="mr-auto cursor-pointer text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40 active:scale-[0.98]">
+                    <XCircle size={15} />
+                    <span>Hủy đơn</span>
+                  </Button>
+                )}
                 <Button type="button" variant="outline" onClick={() => setFormModal(null)} disabled={isSubmitting} className="cursor-pointer">
-                  Hủy
+                  Đóng
                 </Button>
                 {nextActionOf(formModal.mode, false) && (
                   <Button
@@ -1856,6 +1921,7 @@ export function ClassRequestManagement() {
                 <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
                   {detailModalItem.requestCode}
                 </span>
+                {detailModalItem.source === "CONSULT" && <Badge tone="violet">Yêu cầu tư vấn</Badge>}
                 <Badge tone={statusMeta[detailModalItem.status]?.tone || "slate"}>
                   {statusMeta[detailModalItem.status]?.label || detailModalItem.status}
                 </Badge>
@@ -1869,7 +1935,7 @@ export function ClassRequestManagement() {
               <div className="space-y-4 text-xs">
                 <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
                   <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Phone size={13} className="text-primary" /> Phụ huynh (không công khai)
+                    <Phone size={13} className="text-primary" /> Phụ huynh
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-muted-foreground">
                     <div>Họ tên: <strong className="text-foreground">{detailModalItem.parentName}</strong></div>
@@ -1877,35 +1943,48 @@ export function ClassRequestManagement() {
                     {detailModalItem.parentEmail && <div className="col-span-2">Email: <span className="text-foreground">{detailModalItem.parentEmail}</span></div>}
                     {detailModalItem.parentAddress && <div className="col-span-2">Địa chỉ: <span className="text-foreground">{detailModalItem.parentAddress}</span></div>}
                   </div>
+                  {detailModalItem.source === "CONSULT" && <ParentAccountNotice detail={detailModalItem} />}
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                  <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <GraduationCap size={13} className="text-primary" /> Học sinh
+                {renderOwner(detailModalItem)}
+
+                {requestSections(detailModalItem).map(([title, fields]) => (
+                  <div key={title} className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
+                    <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">{title}</div>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {fields.map(([label, value, wide]) => (
+                        <div key={label} className={wide ? "sm:col-span-2" : ""}>
+                          <dt className="inline text-muted-foreground">{label}: </dt>
+                          <dd className={`inline break-words ${value ? "font-semibold text-foreground" : "italic text-muted-foreground"}`}>
+                            {value || "Chưa có"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-                    <div>Họ tên: <strong className="text-foreground">{detailModalItem.studentName || "Chưa có"}</strong></div>
-                    <div>Khối lớp: <strong className="text-foreground">{detailModalItem.grade || "Chưa cập nhật"}</strong></div>
-                    {detailModalItem.school && <div className="col-span-2">Trường: <span className="text-foreground">{detailModalItem.school}</span></div>}
-                    {detailModalItem.learningGoal && <div className="col-span-2">Mục tiêu: <span className="text-foreground">{detailModalItem.learningGoal}</span></div>}
-                    <div className="col-span-2">
-                      Tài khoản học sinh:{" "}
-                      <strong className="text-foreground font-mono">
-                        {detailModalItem.studentUsername || "Sẽ được tạo khi chuyển sang dạy thử"}
-                      </strong>
-                    </div>
+                ))}
+
+                {(detailModalItem.studentUsername || detailModalItem.classId) && (
+                  <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2 text-muted-foreground">
+                    {detailModalItem.studentUsername && (
+                      <div>Tài khoản học sinh: <strong className="text-foreground font-mono">{detailModalItem.studentUsername}</strong></div>
+                    )}
                     {detailModalItem.initialPassword && (
-                      <div className="col-span-2">
-                        Mật khẩu mặc định: <strong className="text-foreground font-mono">{detailModalItem.initialPassword}</strong>
+                      <div>Mật khẩu mặc định: <strong className="text-foreground font-mono">{detailModalItem.initialPassword}</strong></div>
+                    )}
+                    {detailModalItem.classId && (
+                      <div className="text-blue-600 dark:text-blue-400 font-semibold">
+                        Lớp học đã tạo: Mã #{detailModalItem.classId} (Trạng thái: {detailModalItem.classStatus})
                       </div>
                     )}
                   </div>
-                </div>
+                )}
 
+                {["TRIAL", "MATCHED", "REMATCH"].includes(detailModalItem.status) && (
                 <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
                   <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                     <UserCheck size={13} className="text-primary" />{" "}
-                    {detailModalItem.status === "TRIAL" || detailModalItem.status === "MATCHED" ? "Gia sư phụ trách" : "Gia sư chỉ định"}
+                    Gia sư phụ trách
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-muted-foreground">
                     <div>
@@ -1924,25 +2003,9 @@ export function ClassRequestManagement() {
                     )}
                   </div>
                 </div>
+                )}
 
-                <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                  <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Calendar size={13} className="text-primary" /> Yêu cầu & Chi phí
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-                    <div>Hình thức: <strong className="text-foreground">{teachingLabel(detailModalItem.teachingMode)}</strong></div>
-                    <div>Học phí: <strong className="text-primary font-bold">{fmtVND(detailModalItem.pricePerSession)}</strong>/buổi</div>
-                    <div>Tỷ lệ phí: <strong className="text-foreground">{detailModalItem.feePercentage != null ? detailModalItem.feePercentage + "%" : "40% (mặc định)"}</strong></div>
-                    {detailModalItem.preferredSchedule && <div className="col-span-2">Lịch mong muốn: <span className="text-foreground">{detailModalItem.preferredSchedule}</span></div>}
-                    {detailModalItem.tutorRequirement && <div className="col-span-2">Yêu cầu gia sư: <span className="text-foreground">{detailModalItem.tutorRequirement}</span></div>}
-                    {detailModalItem.classId && (
-                      <div className="col-span-2 text-blue-600 dark:text-blue-400 font-semibold">
-                        Lớp học đã tạo: Mã #{detailModalItem.classId} (Trạng thái: {detailModalItem.classStatus})
-                      </div>
-                    )}
-                  </div>
-                </div>
-
+                {detailModalItem.status !== "NEW" && (
                 <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
                   <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                     <Users size={13} className="text-primary" /> Gia sư ứng tuyển ({detailModalItem.applications?.length || 0})
@@ -1960,6 +2023,7 @@ export function ClassRequestManagement() {
                     <p className="text-muted-foreground">Chưa có gia sư ứng tuyển.</p>
                   )}
                 </div>
+                )}
 
                 <CancelCountdown req={detailModalItem} />
 

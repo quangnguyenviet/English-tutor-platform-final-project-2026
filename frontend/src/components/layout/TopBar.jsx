@@ -5,6 +5,7 @@ import { useStudentMatching } from "../../context/StudentMatchingContext";
 import ThemeSwitcher from "../ui/ThemeSwitcher";
 import Avatar from "../ui/Avatar";
 import StudentNotificationBell from "../student/StudentNotificationBell";
+import NotificationBell from "../notifications/NotificationBell";
 
 import { ROLE_LABELS } from "../../lib/authRoutes";
 
@@ -14,7 +15,16 @@ const routeMeta = {
   admin: {
     "/admin": { label: "Tổng quan" },
     "/admin/class-requests": { label: "Quản lý lớp cần gia sư" },
+    "/admin/class-requests/open": { label: "Đã đăng" },
+    "/admin/class-requests/new": { label: "Chờ xử lý" },
+    "/admin/class-requests/trial": { label: "Đang dạy thử" },
+    "/admin/class-requests/matched": { label: "Ghép thành công" },
+    "/admin/class-requests/rematch": { label: "Đang ghép lại" },
+    "/admin/class-requests/cancelled": { label: "Đã hủy" },
     "/admin/class-management": { label: "Quản lý lớp học" },
+    "/admin/class-management/trial": { label: "Lớp đang dạy thử" },
+    "/admin/class-management/active": { label: "Lớp học chính thức" },
+    "/admin/class-management/failed": { label: "Dạy thử thất bại cần xử lý" },
     "/admin/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
     "/admin/tutors": { label: "Quản lý gia sư" },
     "/admin/settings": { label: "Cài đặt" },
@@ -22,7 +32,16 @@ const routeMeta = {
   receptionist: {
     "/receptionist": { label: "Tổng quan" },
     "/receptionist/class-requests": { label: "Quản lý lớp cần gia sư" },
+    "/receptionist/class-requests/open": { label: "Đã đăng" },
+    "/receptionist/class-requests/new": { label: "Chờ xử lý" },
+    "/receptionist/class-requests/trial": { label: "Đang dạy thử" },
+    "/receptionist/class-requests/matched": { label: "Ghép thành công" },
+    "/receptionist/class-requests/rematch": { label: "Đang ghép lại" },
+    "/receptionist/class-requests/cancelled": { label: "Đã hủy" },
     "/receptionist/class-management": { label: "Quản lý lớp học" },
+    "/receptionist/class-management/trial": { label: "Lớp đang dạy thử" },
+    "/receptionist/class-management/active": { label: "Lớp học chính thức" },
+    "/receptionist/class-management/failed": { label: "Dạy thử thất bại cần xử lý" },
     "/receptionist/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
   },
   tutor: {
@@ -200,6 +219,7 @@ export default function TopBar({ onMenuToggle }) {
 
         {/* Notification bell — students only (UC-ST-17) */}
         {isStudent && <StudentNotificationBell />}
+        {(isTutor || session?.role === "receptionist") && <NotificationBell />}
 
         {/* Theme switcher */}
         <ThemeSwitcher />

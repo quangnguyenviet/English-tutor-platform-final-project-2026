@@ -16,7 +16,7 @@ import {
   apiGetMyTutors,
 } from "../../lib/studentApi";
 import { formatSessionDate, SESSION_STATUS_META } from "../../lib/classroomApi";
-import { sortSessionsDesc } from "../../lib/studentModel";
+import { quizWorkState, sortSessionsDesc } from "../../lib/studentModel";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -117,7 +117,7 @@ export default function StudentProgress() {
 
   // Quizzes đã hoàn thành
   const completedQuizzes = useMemo(
-    () => quizzesData.filter((q) => q.status === "COMPLETED"),
+    () => quizzesData.filter((q) => quizWorkState(q) === "COMPLETED"),
     [quizzesData]
   );
 

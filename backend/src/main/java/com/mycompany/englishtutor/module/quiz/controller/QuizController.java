@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.quiz.api.request.AiChatQuizRequest;
-import com.mycompany.englishtutor.module.quiz.api.request.AssignQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.CreateQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.UpdateQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.response.AiChatQuizResponse;
@@ -97,7 +96,7 @@ public class QuizController {
 
     @PutMapping("/quizzes/{id}")
     @Operation(
-            summary = "Sửa tiêu đề + ghi đè câu hỏi (chỉ khi DRAFT)",
+            summary = "Sửa tiêu đề; quiz đã giao chỉ sửa các câu hiện có, không thêm hoặc xóa câu",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<QuizDetailResponse>> updateQuiz(
             @PathVariable Long id,
@@ -109,17 +108,24 @@ public class QuizController {
                         .build());
     }
 
+    @PostMapping("/quizzes/{id}/revoke")
+    @Operation(summary = "Thu hồi quiz và đưa về bản nháp", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<QuizDetailResponse>> revokeQuiz(
+            @PathVariable Long id, HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(ApiResponse.<QuizDetailResponse>builder()
+                .result(quizService.revokeQuiz(id, httpRequest)).build());
+    }
+
     @PostMapping("/quizzes/{id}/assign")
     @Operation(
-            summary = "Giao bài (DRAFT → ASSIGNED) kèm thời hạn, thông báo học sinh",
+            summary = "Giao bài (DRAFT → ASSIGNED), thông báo học sinh",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<QuizDetailResponse>> assignQuiz(
             @PathVariable Long id,
-            @Valid @RequestBody AssignQuizRequest request,
             HttpServletRequest httpRequest) {
         return ResponseEntity.ok(
                 ApiResponse.<QuizDetailResponse>builder()
-                        .result(quizService.assignQuiz(id, request, httpRequest))
+                        .result(quizService.assignQuiz(id, httpRequest))
                         .build());
     }
 

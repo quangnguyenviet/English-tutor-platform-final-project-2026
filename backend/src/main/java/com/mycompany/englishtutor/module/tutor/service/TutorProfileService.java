@@ -100,7 +100,7 @@ public class TutorProfileService {
             user.setGender(request.getGender());
         }
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            changePhone(user, request.getPhone());
         }
         if (request.getAvatarUrl() != null) {
             user.setAvatarUrl(request.getAvatarUrl());
@@ -145,6 +145,14 @@ public class TutorProfileService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /** Số điện thoại là duy nhất: báo rõ thay vì để lỗi ràng buộc của database lọt ra. */
+    private void changePhone(User user, String phone) {
+        if (!phone.equals(user.getPhone()) && userRepository.existsByPhone(phone)) {
+            throw new AppException(ErrorCode.PHONE_EXISTED);
+        }
+        user.setPhone(phone);
+    }
+
     /**
      * Cập nhật chỉ những trường được phép khi hồ sơ đã {@code ACTIVE}.
      * Các trường quan trọng (fullName, dateOfBirth, gender, hometown, university)
@@ -154,7 +162,7 @@ public class TutorProfileService {
             Tutor tutor, User user, TutorProfileUpsertRequest request) {
         // User fields cho phép sửa
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            changePhone(user, request.getPhone());
         }
         if (request.getAvatarUrl() != null) {
             user.setAvatarUrl(request.getAvatarUrl());

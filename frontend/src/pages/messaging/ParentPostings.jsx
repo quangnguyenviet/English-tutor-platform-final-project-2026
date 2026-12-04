@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, Loader2, MapPin, MessageCircle, Plus, Users, X } from "lucide-react";
+import { Clock, GraduationCap, Loader2, MapPin, MessageCircle, Plus, Trash2, Users, X } from "lucide-react";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
-import PurposeHints from "../../components/messaging/PurposeHints";
+import ParentAccessModal from "../../components/messaging/ParentAccessModal";
+import NewPostingModal from "../../components/messaging/NewPostingModal";
 import { useAuth } from "../../context/AuthContext";
-import { provincesAndDistricts } from "../../data/vietnamLocations";
+import { DURATION_OPTIONS, GENDER_OPTIONS, TUTOR_OPTIONS, labelOf } from "../../lib/postingOptions";
 import {
   CLASS_MODE_LABEL,
   apiCancelPosting,
-  apiCreatePosting,
+  apiDeletePosting,
   apiGetMyPostings,
-  apiGetParentProfile,
   apiGetPostingApplicants,
   apiOpenApplicationRoom,
   formatVnd,
@@ -28,190 +28,12 @@ const STATUS = {
   CANCELLED: { label: "Đã hủy", tone: "rose" },
 };
 
-const GENDER_OPTIONS = [
-  { value: "ANY", label: "Không yêu cầu" },
-  { value: "FEMALE", label: "Nữ" },
-  { value: "MALE", label: "Nam" },
-];
-const TUTOR_OPTIONS = [
-  { value: "ANY", label: "Không yêu cầu" },
-  { value: "STUDENT", label: "Sinh viên" },
-  { value: "TEACHER", label: "Giáo viên" },
-];
-const DURATION_OPTIONS = [
-  { value: "SHORT_TERM", label: "Lớp ngắn hạn (dưới 3 tháng)" },
-  { value: "REGULAR", label: "Lớp thông thường (trên 3 tháng)" },
-];
-const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
-const SHIFTS = ["Sáng", "Chiều", "Tối"];
-const labelOf = (options, value) => options.find((o) => o.value === value)?.label;
-
-const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none " +
-  "focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
-
-function availableTimeText(days, shift) {
-  if (days.length === 0 && !shift) return null;
-  const dayText = days.length ? days.join(", ").toLowerCase().replace("chủ nhật", "Chủ nhật") : "";
-  return [shift, dayText].filter(Boolean).join(" ");
-}
-
-function NewPostingModal({ token, onClose, onCreated }) {
-  const [form, setForm] = useState({ purpose: "", sessionsPerWeek: "", referencePrice: "", teachingMode: "", note: "",
-    province: "", ward: "", address: "", genderRequirement: "", tutorRequirement: "", durationType: "", days: [], shift: "" });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  // Điền sẵn mục đích và địa chỉ theo hồ sơ; ô nào phụ huynh đã gõ trước khi tải xong thì giữ nguyên.
-  useEffect(() => {
-    apiGetParentProfile(token)
-      .then((profile) => setForm((current) => ({
-        ...current,
-        purpose: current.purpose || profile.purpose || "",
-        province: current.province || profile.province || "",
-        ward: current.ward || profile.ward || "",
-        address: current.address || (profile.address || "").slice(0, 255),
-      })))
-      .catch((e) => setError(e.message));
-  }, [token]);
-
-  const provinces = provincesAndDistricts.map((p) => p.province);
-  if (form.province && !provinces.includes(form.province)) provinces.unshift(form.province);
-
-  async function submit(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
-    try {
-      await apiCreatePosting({
-        purpose: form.purpose.trim() || null,
-        sessionsPerWeek: form.sessionsPerWeek ? Number(form.sessionsPerWeek) : null,
-        referencePrice: form.referencePrice ? Number(form.referencePrice) : null,
-        teachingMode: form.teachingMode || null,
-        note: form.note.trim() || null,
-        province: form.province || null,
-        ward: form.ward.trim() || null,
-        address: form.address.trim() || null,
-        genderRequirement: form.genderRequirement || null,
-        tutorRequirement: form.tutorRequirement || null,
-        durationType: form.durationType || null,
-        availableTime: availableTimeText(form.days, form.shift),
-      }, token);
-      onCreated();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <form onSubmit={submit} className="relative max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <button type="button" onClick={onClose} aria-label="Đóng" className="absolute right-4 top-4 cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Đăng tin tìm gia sư</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Trung tâm duyệt tin trong 24 giờ.</p>
-        </div>
-        <div className="space-y-1.5">
-          <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Mục đích học
-            <input className={inputClass} required maxLength={255}
-              value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
-          </label>
-          <PurposeHints value={form.purpose} onSelect={(purpose) => setForm((current) => ({ ...current, purpose }))} />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Số buổi/tuần
-            <select className={inputClass} value={form.sessionsPerWeek} onChange={(e) => setForm({ ...form, sessionsPerWeek: e.target.value })}>
-              <option value="">Chưa rõ</option>
-              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Hình thức
-            <select className={inputClass} value={form.teachingMode} onChange={(e) => setForm({ ...form, teachingMode: e.target.value })}>
-              <option value="">Chưa rõ</option>
-              {Object.entries(CLASS_MODE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Phí tham khảo/buổi
-            <input className={inputClass} inputMode="numeric" value={form.referencePrice}
-              onChange={(e) => setForm({ ...form, referencePrice: e.target.value.replace(/\D/g, "") })} />
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Tỉnh / Thành phố
-            <select className={inputClass} required value={form.province}
-              onChange={(e) => setForm({ ...form, province: e.target.value, ward: "" })}>
-              <option value="">Chọn tỉnh / thành phố</option>
-              {provinces.map((province) => <option key={province} value={province}>{province}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Phường / Xã
-            <input className={inputClass} required maxLength={100} value={form.ward} onChange={(e) => setForm({ ...form, ward: e.target.value })} />
-          </label>
-        </div>
-        <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Địa chỉ chi tiết
-          <input className={inputClass} maxLength={255} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Yêu cầu giới tính
-            <select className={inputClass} value={form.genderRequirement} onChange={(e) => setForm({ ...form, genderRequirement: e.target.value })}>
-              <option value="">Chọn</option>
-              {GENDER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Yêu cầu gia sư
-            <select className={inputClass} value={form.tutorRequirement} onChange={(e) => setForm({ ...form, tutorRequirement: e.target.value })}>
-              <option value="">Chọn</option>
-              {TUTOR_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Loại lớp học
-            <select className={inputClass} value={form.durationType} onChange={(e) => setForm({ ...form, durationType: e.target.value })}>
-              <option value="">Chọn</option>
-              {DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-900 dark:text-white">Thời gian có thể học</legend>
-          <div className="flex flex-wrap gap-2">
-            {DAYS.map((d) => {
-              const on = form.days.includes(d);
-              return (
-                <button key={d} type="button" aria-pressed={on}
-                  onClick={() => setForm({ ...form, days: on ? form.days.filter((x) => x !== d) : [...form.days, d] })}
-                  className={"cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors " + (on
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-slate-200 text-slate-600 hover:border-blue-300 dark:border-slate-700 dark:text-slate-300")}>
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-          <select className={inputClass} value={form.shift} onChange={(e) => setForm({ ...form, shift: e.target.value })} aria-label="Buổi trong ngày">
-            <option value="">Buổi trong ngày</option>
-            {SHIFTS.map((x) => <option key={x} value={x}>{x}</option>)}
-          </select>
-        </fieldset>
-        <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">Mô tả yêu cầu
-          <textarea rows={4} maxLength={1000} className={inputClass} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-        </label>
-        {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" className="cursor-pointer" onClick={onClose} disabled={saving}>Hủy</Button>
-          <Button type="submit" className="cursor-pointer" disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} Gửi tin</Button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
 function ApplicantsModal({ posting, token, onClose }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [pendingChat, setPendingChat] = useState(null);
 
   useEffect(() => {
     apiGetPostingApplicants(posting.id, token).then(setData).catch((e) => setError(e.message));
@@ -251,7 +73,7 @@ function ApplicantsModal({ posting, token, onClose }) {
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   {a.status === "SELECTED" && <Badge tone="emerald">Đã chọn</Badge>}
-                  <Button size="sm" className="cursor-pointer" onClick={() => chat(a)} disabled={busyId === a.applicationId}>
+                  <Button size="sm" className="cursor-pointer" onClick={() => (a.roomId ? chat(a) : setPendingChat(a))} disabled={busyId === a.applicationId}>
                     {busyId === a.applicationId ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />} Nhắn tin
                   </Button>
                   <Link to={`/tutors/${a.tutorId}`} className="text-xs text-blue-600 hover:underline dark:text-blue-400">Xem hồ sơ</Link>
@@ -261,6 +83,8 @@ function ApplicantsModal({ posting, token, onClose }) {
           ))}
         </ul>
       </div>
+      <ParentAccessModal isOpen={pendingChat !== null} title="Nhắn tin với gia sư" onClose={() => setPendingChat(null)}
+        onReady={() => { const applicant = pendingChat; setPendingChat(null); chat(applicant); }} />
     </div>
   );
 }
@@ -273,7 +97,6 @@ export default function ParentPostings() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showForm, setShowForm] = useState(params.get("new") === "1");
   const [applicantsOf, setApplicantsOf] = useState(null);
   const [closingId, setClosingId] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
@@ -293,11 +116,30 @@ export default function ParentPostings() {
     load();
   }, [load]);
 
-  function closeForm() {
-    setShowForm(false);
-    if (params.get("new")) {
-      params.delete("new");
-      setParams(params, { replace: true });
+  const [showForm, setShowForm] = useState(false);
+  const openNewPosting = () => setShowForm(true);
+
+  // Mở từ thông báo (?postingId=): bung chi tiết tin và danh sách ứng viên.
+  const targetId = Number(params.get("postingId")) || null;
+  useEffect(() => {
+    const posting = items.find((item) => item.id === targetId);
+    if (!posting) return;
+    setExpandedId(posting.id);
+    if (["OPEN", "REMATCH", "MATCHED"].includes(posting.status)) setApplicantsOf(posting);
+    setParams({}, { replace: true });
+  }, [targetId, items, setParams]);
+
+  async function remove(posting) {
+    const note = posting.status === "NEW" ? " Tin đang chờ duyệt sẽ được hủy." : "";
+    if (!window.confirm("Xóa tin này khỏi danh sách của bạn?" + note)) return;
+    setClosingId(posting.id);
+    try {
+      await apiDeletePosting(posting.id, authToken);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setClosingId(null);
     }
   }
 
@@ -322,7 +164,7 @@ export default function ParentPostings() {
         description="Theo dõi tin đã đăng, xem gia sư ứng tuyển và nhắn tin với từng ứng viên."
         actions={(
           <div className="flex flex-wrap gap-2">
-            <Button className="cursor-pointer" onClick={() => setShowForm(true)}><Plus size={16} /> Đăng tin mới</Button>
+            <Button className="cursor-pointer" onClick={openNewPosting}><Plus size={16} /> Đăng tin mới</Button>
           </div>
         )}
       />
@@ -346,6 +188,7 @@ export default function ParentPostings() {
               </div>
               <dl className="grid gap-1.5 text-sm text-slate-600 dark:text-slate-300">
                 {p.address && <div className="flex items-start gap-2"><MapPin size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{p.address}</dd></div>}
+                {p.studentName && <div className="flex items-start gap-2"><GraduationCap size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{[p.studentName, p.studentGrade].filter(Boolean).join(" · ")}</dd></div>}
                 {p.durationType && <div className="flex items-start gap-2"><Clock size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{labelOf(DURATION_OPTIONS, p.durationType)}</dd></div>}
               </dl>
               <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-300">{p.note}</p>
@@ -382,13 +225,18 @@ export default function ParentPostings() {
                     {p.status === "NEW" ? "Hủy tin" : "Đóng tin"}
                   </Button>
                 )}
-                {p.status === "CANCELLED" && <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => setShowForm(true)}>Tạo tin mới</Button>}
+                {p.status === "CANCELLED" && <Button size="sm" variant="outline" className="cursor-pointer" onClick={openNewPosting}>Tạo tin mới</Button>}
+                {(p.status === "NEW" || p.status === "CANCELLED") && (
+                  <Button size="sm" variant="ghost" className="cursor-pointer" onClick={() => remove(p)} disabled={closingId === p.id}>
+                    <Trash2 size={15} /> Xóa tin
+                  </Button>
+                )}
               </div>
             </Card>
           );
         })}
       </div>
-      {showForm && <NewPostingModal token={authToken} onClose={closeForm} onCreated={() => { closeForm(); load(); }} />}
+      {showForm && <NewPostingModal onClose={() => setShowForm(false)} onCreated={() => { setShowForm(false); load(); }} />}
       {applicantsOf && <ApplicantsModal posting={applicantsOf} token={authToken} onClose={() => { setApplicantsOf(null); load(); }} />}
     </div>
   );

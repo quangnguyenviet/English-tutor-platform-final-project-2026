@@ -34,6 +34,11 @@ public class TutorOpenClassRequestResponse {
     String preferredSchedule;
     String tutorRequirement;
     String learningGoal;
+    Integer sessionsPerWeek;
+    String genderRequirement;
+    String durationType;
+    /** Chỉ gia sư đăng nhập thấy; trang công khai không trả tên học sinh. */
+    String studentName;
     String school;
     OffsetDateTime createdAt;
 

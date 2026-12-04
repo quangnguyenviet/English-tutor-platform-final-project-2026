@@ -145,6 +145,7 @@ export function EducationSectionEdit({ form, onChange, errors = {}, profileStatu
             fieldId="address"
             label="Địa chỉ"
             required
+            maxLength={500}
             value={form.address}
             onChange={(e) => onChange("address", e.target.value)}
             error={errors.address}

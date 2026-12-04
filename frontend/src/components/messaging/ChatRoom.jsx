@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronUp, Loader2, Send, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowDown, Ban, ChevronUp, EyeOff, Loader2, Lock, Send, ShieldCheck } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
+import Badge from "../ui/Badge";
+import { useToast } from "../../hooks/useToast";
 import ProposalCard from "./ProposalCard";
 import ProposalForm from "./ProposalForm";
 import ProposalListModal from "./ProposalListModal";
 import ChatRoomHeader from "./ChatRoomHeader";
+import AudiencePicker from "./AudiencePicker";
 import {
+  AUDIENCE,
+  CHAT_ROOM_DISABLED,
+  CHAT_ROOM_NOT_FOUND,
+  apiGetParticipants,
   apiAcceptProposal,
   apiCheckMessage,
   apiGetMessages,
@@ -16,6 +23,16 @@ import {
   apiSendMessage,
   apiWithdrawProposal,
 } from "../../lib/messagingApi";
+
+const PRESENCE_REFRESH_MS = 30_000;
+const POLICY_NOTICE = "Tin này sẽ bị chặn theo chính sách bảo mật: không chia sẻ số điện thoại, email hoặc liên kết mạng xã hội.";
+const POLICY_NOTICE_MS = 3000;
+
+/** Nhãn cho tin riêng, theo người đang xem. */
+function privateLabel(audience, viewer) {
+  if (viewer !== "STAFF") return "Riêng tư · chỉ bạn và trung tâm thấy";
+  return audience === AUDIENCE.PARENT ? "Riêng với phụ huynh" : "Riêng với gia sư";
+}
 
 const formatClock = (iso) => (iso ? new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -35,10 +52,13 @@ function highlight(text, violations) {
 }
 
 /**
- * Phòng chat dùng chung cho phụ huynh, gia sư và nhân viên (chỉ đọc).
- * `refreshTick` tăng lên mỗi khi backend báo có tin/đề xuất mới trong phòng này.
+ * Phòng chat dùng chung cho phụ huynh, gia sư và nhân viên. Nơi dùng phải đặt `key={roomId}` để bản nháp và
+ * người nhận không mang sang phòng khác. Nhân viên chỉ nhắn được khi `canPost`
+ * (lễ tân phụ trách hoặc Quản trị viên). `refreshTick` tăng mỗi khi backend báo có thay đổi trong phòng này.
+ * `focusMessage` ({ messageId, nonce }, chỉ nhân viên): mở lại đúng tin đó, thường là tin bị chặn.
  */
-export default function ChatRoom({ roomId, viewer, token, currentUserId, refreshTick = 0, onChanged }) {
+export default function ChatRoom({ roomId, viewer, token, canPost = false, refreshTick = 0, onChanged, onUnavailable, focusMessage = null }) {
+  const toast = useToast();
   const [detail, setDetail] = useState(null);
   const [messages, setMessages] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
@@ -51,14 +71,31 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
   const [sendError, setSendError] = useState("");
   const [showProposalForm, setShowProposalForm] = useState(false);
   const [showProposalList, setShowProposalList] = useState(false);
+  const [participants, setParticipants] = useState([]);
+  const [audience, setAudience] = useState(AUDIENCE.ALL);
+  const [disabledNotice, setDisabledNotice] = useState("");
+  // Đang xem trang quanh một tin cũ (không phải tin mới nhất); khi đó không trộn tin realtime để khỏi hở giữa chừng.
+  const [viewingOld, setViewingOld] = useState(false);
+  const viewingOldRef = useRef(false);
+  const [highlightId, setHighlightId] = useState(null);
+  // Giữ callback trong ref: trang cha tạo hàm mới sau mỗi lần vẽ lại cũng không được làm phòng tải lại từ đầu.
+  const onChangedRef = useRef(onChanged);
+  useEffect(() => {
+    onChangedRef.current = onChanged;
+  });
+  const notifyChanged = useCallback(() => onChangedRef.current?.(), []);
+  const onUnavailableRef = useRef(onUnavailable);
+  useEffect(() => {
+    onUnavailableRef.current = onUnavailable;
+  });
   const listRef = useRef(null);
   const stickToBottom = useRef(true);
 
   const room = detail?.room;
   const readOnly = viewer === "STAFF";
-  const writable = viewer === "STAFF"
-    ? Boolean(room?.writable && room?.assignedStaffId && room?.assignedStaffId === currentUserId)
-    : room?.writable;
+  const writable = viewer === "STAFF" ? Boolean(room?.writable && canPost) : room?.writable;
+  // Phụ huynh/gia sư chỉ thấy lựa chọn trả lời riêng khi đã có tin riêng trong đoạn chat.
+  const showAudience = viewer === "STAFF" || audience !== AUDIENCE.ALL || messages.some((m) => m.audience);
 
   const mergeLatest = useCallback((items) => {
     setMessages((previous) => {
@@ -75,33 +112,68 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
       const items = Array.isArray(page?.items) ? page.items : [];
       setMessages(items);
       setNextCursor(page?.nextCursor || null);
+      viewingOldRef.current = false;
+      setViewingOld(false);
       setError("");
-      if (!readOnly) apiMarkRoomRead(roomId, token).then(() => onChanged?.()).catch(() => {});
+      setDisabledNotice("");
+      if (!readOnly) apiMarkRoomRead(roomId, token).then(() => notifyChanged()).catch(() => {});
     } catch (e) {
-      setError(e.message);
+      if (e.code === CHAT_ROOM_DISABLED) {
+        setDetail(null);
+        setMessages([]);
+        setDisabledNotice(e.message);
+      } else {
+        setError(e.message);
+      }
     } finally {
       setLoading(false);
     }
-  }, [roomId, token, readOnly, onChanged]);
+  }, [roomId, token, readOnly, notifyChanged]);
 
   useEffect(() => {
     setLoading(true);
     setDetail(null);
     setMessages([]);
+    setDisabledNotice("");
     loadAll();
   }, [loadAll]);
+
+  // Trạng thái online của ba người: tải lại định kỳ và khi phòng có thay đổi (ví dụ vừa được gán lễ tân).
+  useEffect(() => {
+    let active = true;
+    const load = () => apiGetParticipants(roomId, token)
+      .then((list) => active && setParticipants(Array.isArray(list) ? list : []))
+      .catch(() => {});
+    load();
+    const timer = setInterval(load, PRESENCE_REFRESH_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [roomId, token, refreshTick]);
 
   // Có sự kiện realtime hoặc vừa kết nối lại: kéo tin mới nhất bằng REST để bắt kịp.
   useEffect(() => {
     if (refreshTick === 0) return;
+    // Phòng vừa được mở lại thì tải toàn bộ như lần đầu.
+    if (disabledNotice) {
+      loadAll();
+      return;
+    }
     Promise.all([apiGetRoom(roomId, token), apiGetMessages(roomId, { token })])
       .then(([roomDetail, page]) => {
         setDetail(roomDetail);
-        mergeLatest(Array.isArray(page?.items) ? page.items : []);
-        if (!readOnly) apiMarkRoomRead(roomId, token).then(() => onChanged?.()).catch(() => {});
+        if (!viewingOldRef.current) mergeLatest(Array.isArray(page?.items) ? page.items : []);
+        if (!readOnly) apiMarkRoomRead(roomId, token).then(() => notifyChanged()).catch(() => {});
       })
-      .catch(() => {});
-  }, [refreshTick, roomId, token, mergeLatest, readOnly, onChanged]);
+      .catch((e) => {
+        if (e.code === CHAT_ROOM_DISABLED) loadAll();
+        // Lễ tân vừa bị chuyển đoạn chat đi: báo cho trang cha đóng phòng này.
+        if (e.code === CHAT_ROOM_NOT_FOUND) onUnavailableRef.current?.();
+      });
+    // Chỉ chạy khi có sự kiện mới; disabledNotice đổi thì không cần tải lại.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTick, roomId, token, mergeLatest, readOnly, notifyChanged]);
 
   // Chỉ cuộn khung tin nhắn; scrollIntoView sẽ kéo theo cả trang làm trôi phần đầu phòng chat.
   useEffect(() => {
@@ -109,9 +181,48 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
   }, [messages, loading]);
 
-  // Kiểm tra PII khi đang gõ để tô đỏ phần vi phạm trước khi gửi.
+  // Mở lại một tin cụ thể: có sẵn trong danh sách thì cuộn tới, chưa có thì tải trang quanh tin đó.
   useEffect(() => {
-    if (!writable || !draft.trim()) {
+    if (!focusMessage?.messageId || loading || !detail) return undefined;
+    let active = true;
+    const target = focusMessage.messageId;
+    const reveal = () => {
+      stickToBottom.current = false;
+      setHighlightId(target);
+      requestAnimationFrame(() => document.getElementById(`msg-${target}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    };
+    if (messages.some((m) => m.id === target)) {
+      reveal();
+    } else {
+      apiGetMessages(roomId, { around: target, token })
+        .then((page) => {
+          if (!active) return;
+          setMessages(Array.isArray(page?.items) ? page.items : []);
+          setNextCursor(page?.nextCursor || null);
+          viewingOldRef.current = true;
+          setViewingOld(true);
+          reveal();
+        })
+        .catch((e) => active && setError(e.message));
+    }
+    const timer = setTimeout(() => active && setHighlightId(null), 4000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+    // Chỉ chạy khi người dùng chọn tin mới (nonce đổi) hoặc phòng vừa tải xong.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMessage?.nonce, loading, Boolean(detail)]);
+
+  function backToLatest() {
+    stickToBottom.current = true;
+    setHighlightId(null);
+    loadAll();
+  }
+
+  // Chỉ nhân viên (tin vi phạm vẫn bị chặn) mới được tô đỏ khi đang gõ; phụ huynh và gia sư chỉ bị kiểm tra lúc bấm gửi.
+  useEffect(() => {
+    if (!writable || viewer !== "STAFF" || !draft.trim()) {
       setViolations([]);
       return undefined;
     }
@@ -121,7 +232,7 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
         .catch(() => {});
     }, 350);
     return () => clearTimeout(timer);
-  }, [draft, roomId, token, writable]);
+  }, [draft, roomId, token, writable, viewer]);
 
   async function loadOlder() {
     if (!nextCursor) return;
@@ -140,19 +251,30 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
 
   async function send(e) {
     e.preventDefault();
-    if (!draft.trim() || sending || violations.length > 0) return;
+    // Tin chứa thông tin liên hệ vẫn gửi được: backend ẩn với bên kia (người gửi thấy "đã bị xóa") và báo lễ tân.
+    // Nhân viên nhắn tin vi phạm thì vẫn bị chặn (422).
+    if (!draft.trim() || sending) return;
     setSending(true);
     setSendError("");
     try {
-      const item = await apiSendMessage(roomId, draft.trim(), token);
+      const item = await apiSendMessage(roomId, draft.trim(), token, audience);
       stickToBottom.current = true;
-      mergeLatest([item]);
+      // Đang xem trang tin cũ thì tải lại từ tin mới nhất để tin vừa gửi không bị hở giữa chừng.
+      if (viewingOldRef.current) await loadAll();
+      else mergeLatest([item]);
       setDraft("");
       setViolations([]);
-      onChanged?.();
+      if (item?.blocked) toast.warning(POLICY_NOTICE, { duration: POLICY_NOTICE_MS });
+      notifyChanged();
     } catch (err) {
-      if (err.status === 422 && Array.isArray(err.result)) setViolations(err.result);
-      setSendError(err.message);
+      if (err.status === 422 && Array.isArray(err.result)) {
+        // Nhân viên gửi tin vi phạm: tô đỏ phần vi phạm và báo bằng popup ngắn.
+        setViolations(err.result);
+        toast.warning(POLICY_NOTICE, { duration: POLICY_NOTICE_MS });
+      } else {
+        setSendError(err.message);
+      }
+      if (err.code === CHAT_ROOM_DISABLED) await loadAll();
     } finally {
       setSending(false);
     }
@@ -162,7 +284,7 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
     try {
       await apiAcceptProposal(proposal.id, token);
       await loadAll();
-      onChanged?.();
+      notifyChanged();
     } catch (err) {
       // Tải lại trước rồi mới báo lỗi, vì tải lại thành công sẽ xóa thông báo lỗi đang hiện.
       await loadAll();
@@ -186,6 +308,17 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
   if (loading) {
     return <div className="flex h-full items-center justify-center text-sm text-slate-500"><Loader2 size={18} className="mr-2 animate-spin" /> Đang tải cuộc trò chuyện...</div>;
   }
+  if (disabledNotice) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center p-6 text-center" role="status">
+        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/40">
+          <Lock size={22} className="text-rose-600 dark:text-rose-400" />
+        </div>
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">{disabledNotice}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Bạn không thể xem hoặc gửi tin trong đoạn chat này.</p>
+      </div>
+    );
+  }
   if (!detail) {
     return <div className="p-6 text-sm text-rose-600 dark:text-rose-400" role="alert">{error || "Không tìm thấy phòng chat."}</div>;
   }
@@ -194,7 +327,7 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ChatRoomHeader detail={detail} viewer={viewer}
+      <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
         onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} />
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
@@ -226,15 +359,35 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
             );
           }
           return (
-            <div key={m.id} className={clsx("flex", fromTutor || fromStaff ? "justify-end" : "justify-start")}>
-              {fromStaff && <span className="mr-2 self-end pb-1 text-[10px] text-slate-400">{m.senderName || "Nhân viên"}</span>}
+            <div key={m.id} id={`msg-${m.id}`} className={clsx("flex rounded-2xl transition-colors duration-700",
+              fromTutor || fromStaff ? "justify-end" : "justify-start",
+              highlightId === m.id && "bg-amber-100/70 ring-2 ring-amber-300 dark:bg-amber-900/20 dark:ring-amber-700/60")}>
+              {fromStaff && <span className="mr-2 self-end pb-1 text-[10px] text-slate-400">{m.senderName || "Nhân viên"} · Trung tâm</span>}
               <div className={clsx("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm",
-                fromStaff
+                m.blocked
+                  ? "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+                  : fromStaff
                   ? "bg-emerald-50 text-slate-900 dark:bg-emerald-950/40 dark:text-slate-100"
                   : fromTutor
                   ? "bg-blue-50 text-slate-900 dark:bg-blue-950/40 dark:text-slate-100"
-                  : "border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100")}>
-                <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                  : "border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100",
+                m.audience > 0 && !m.blocked && "border border-dashed !border-violet-400 dark:!border-violet-600",
+                m.blocked && "border border-rose-300 dark:border-rose-800/60")}>
+                {m.blocked && viewer === "STAFF" && (
+                  <p className="mb-1">
+                    <Badge tone="rose" size="xs"><Ban size={11} /> Đã chặn · {m.senderRole === "PARENT" ? "gia sư" : "phụ huynh"} không thấy tin này</Badge>
+                  </p>
+                )}
+                {m.audience > 0 && !m.blocked && (
+                  <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                    <Lock size={11} /> {privateLabel(m.audience, viewer)}
+                  </p>
+                )}
+                {m.blocked && viewer !== "STAFF" ? (
+                  <p className="flex items-center gap-1.5 italic text-rose-700 dark:text-rose-300"><EyeOff size={14} /> {m.text}</p>
+                ) : (
+                  <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                )}
                 <p className="mt-1 text-right font-mono text-[10px] text-slate-400">{formatClock(m.createdAt)}</p>
               </div>
             </div>
@@ -243,6 +396,14 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
         </div>
       </div>
 
+      {viewingOld && (
+        <div className="flex shrink-0 justify-center border-t border-slate-200 py-2 dark:border-slate-800">
+          <Button variant="outline" size="sm" className="cursor-pointer" onClick={backToLatest}>
+            <ArrowDown size={14} /> Về tin mới nhất
+          </Button>
+        </div>
+      )}
+
       {error && <p role="alert" className="px-4 pb-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
       {writable && (
@@ -250,7 +411,7 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
           {violations.length > 0 && (
             <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-sm dark:border-rose-800/40 dark:bg-rose-950/40" role="alert">
               <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400">
-                <AlertTriangle size={13} /> Bị chặn theo chính sách bảo mật: không chia sẻ số điện thoại, email hoặc liên kết mạng xã hội.
+                <AlertTriangle size={13} /> {POLICY_NOTICE}
               </p>
               <p className="whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200">
                 {parts.map((part, i) => part.bad
@@ -266,6 +427,7 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
               Vì an toàn của gia đình, không chia sẻ số điện thoại hoặc địa chỉ nhà cho gia sư.
             </p>
           )}
+          {showAudience && <AudiencePicker viewer={viewer} value={audience} onChange={setAudience} />}
           <div className="flex items-end gap-2">
             <textarea
               rows={2}
@@ -281,11 +443,19 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
               placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"
               className="min-h-[44px] flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
-            <Button type="submit" className="cursor-pointer" disabled={!draft.trim() || sending || violations.length > 0} aria-label="Gửi tin nhắn">
+            <Button type="submit" className="cursor-pointer" disabled={!draft.trim() || sending} aria-label="Gửi tin nhắn">
               {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
             </Button>
           </div>
         </form>
+      )}
+
+      {viewer === "STAFF" && !room.disabled && !canPost && (
+        <p className="shrink-0 border-t border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          {room.assignedStaffId
+            ? "Chỉ lễ tân phụ trách hoặc Quản trị viên được nhắn và xem tin riêng trong đoạn chat này."
+            : "Đoạn chat chưa có lễ tân phụ trách. Hệ thống sẽ tự gán trong vòng một phút."}
+        </p>
       )}
 
       {showProposalList && (
@@ -299,11 +469,12 @@ export default function ChatRoom({ roomId, viewer, token, currentUserId, refresh
           roomId={roomId}
           token={token}
           childrenOfParent={parentInfo?.children || []}
+          defaultClassType={detail.classInfo?.durationType}
           onClose={() => setShowProposalForm(false)}
           onCreated={() => {
             setShowProposalForm(false);
             loadAll();
-            onChanged?.();
+            notifyChanged();
           }}
         />
       )}

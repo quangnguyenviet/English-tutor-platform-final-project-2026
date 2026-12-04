@@ -113,6 +113,7 @@ public class TutorClassRequestService {
         }
 
         applicationRepository.notifyReceptionists(classRequestId, user.getFullName());
+        applicationRepository.notifyParentNewApplicant(classRequestId, user.getFullName());
         return TutorApplicationResponse.builder()
                 .applicationId(applicationId)
                 .status("APPLIED")

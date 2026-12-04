@@ -4,9 +4,7 @@ import { apiGetMyDashboard } from "../../lib/studentApi";
 import { formatSessionDate, formatSessionTime, relativeDayLabel } from "../../lib/classroomApi";
 import {
   dashboardArea,
-  deadlineInfo,
   sessionLogState,
-  sortQuizzesByDeadline,
 } from "../../lib/studentModel";
 import { useStudentData } from "../../hooks/useStudentData";
 import { useAuth } from "../../context/AuthContext";
@@ -36,7 +34,7 @@ export default function StudentDashboard() {
   const nextSession = dashboardArea(data, "nextSession");
   const lastSession = dashboardArea(data, "lastSession");
   const quizzes = dashboardArea(data, "pendingQuizzes");
-  const pending = sortQuizzesByDeadline(Array.isArray(quizzes.value) ? quizzes.value : []);
+  const pending = Array.isArray(quizzes.value) ? quizzes.value : [];
   const eloValue = elo.value?.current ?? elo.value?.elo ?? elo.value;
   const eloChange = elo.value?.lastChange ?? elo.value?.change;
 
@@ -61,7 +59,7 @@ export default function StudentDashboard() {
         <StudentMetricCard
           to="/student/exercises"
           icon={ClipboardList}
-          tone={pending.some((q) => deadlineInfo(q.deadline).overdue) ? "rose" : "amber"}
+          tone="amber"
           value={loading ? "–" : quizzes.error ? "–" : pending.length}
           label="Bài cần làm"
         />
@@ -100,7 +98,6 @@ export default function StudentDashboard() {
               ) : (
                 <ul className="space-y-2.5">
                   {pending.slice(0, 5).map((quiz) => {
-                    const due = deadlineInfo(quiz.deadline);
                     return (
                       <li
                         key={quiz.id}
@@ -108,23 +105,12 @@ export default function StudentDashboard() {
                       >
                         <div className="min-w-0 space-y-1">
                           <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{quiz.title}</p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge tone={due.overdue ? "rose" : "amber"} size="xs">
-                              {due.label}
-                            </Badge>
-                            {quiz.deadline && (
-                              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                Hạn {formatSessionDate(String(quiz.deadline).slice(0, 10))}
-                              </span>
-                            )}
-                          </div>
+                          <Badge tone="amber" size="xs">Cần làm</Badge>
                         </div>
-                        {!due.overdue && (
-                          <Button as={Link} to={`/student/exercises/${quiz.id}`} size="sm">
-                            Làm bài
-                            <ArrowRight size={14} />
-                          </Button>
-                        )}
+                        <Button as={Link} to={`/student/exercises/${quiz.id}`} size="sm">
+                          Làm bài
+                          <ArrowRight size={14} />
+                        </Button>
                       </li>
                     );
                   })}

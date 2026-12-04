@@ -25,8 +25,11 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class StudentAccountService {
 
-    /** Mật khẩu mặc định cấp cho học sinh mới, học sinh bị ép đổi ở lần đăng nhập đầu. */
-    public static final String DEFAULT_STUDENT_PASSWORD = "EnglishPath@123";
+    /** Mật khẩu mặc định cấp cho học sinh mới (và phụ huynh), bị ép đổi ở lần đăng nhập đầu. */
+    public static final String DEFAULT_STUDENT_PASSWORD = "123456";
+
+    /** Mật khẩu mặc định cũ: học sinh tạo trước đây chưa đổi vẫn dùng. */
+    public static final String LEGACY_STUDENT_PASSWORD = "EnglishPath@123";
 
     JdbcTemplate jdbcTemplate;
     UserRepository userRepository;

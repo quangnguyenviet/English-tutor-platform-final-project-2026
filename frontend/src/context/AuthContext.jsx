@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { tutors, tutor, students, matchRequests, paymentProofs, receptionists, receptionist as receptionistData, studentNotifications as studentNotificationsData } from "../data/mockData";
 import { apiLogin, apiChangePassword, apiLogout, apiIntrospect, apiRegisterTutor, apiRefreshToken } from "../lib/authApi";
+import { apiGetParentProfile, initialsOf } from "../lib/messagingApi";
 import { decodeJwt, scopeToRole, isTokenExpired } from "../lib/jwtDecode";
 import { beginGoogleOAuth, completeGoogleOAuth } from "../lib/googleOAuth";
 
@@ -216,6 +217,18 @@ export function AuthProvider({ children }) {
       userId: payload.uid ?? null,
       mustChangePassword: mustChangePassword === true,
     };
+
+    // Username của phụ huynh là mã nội bộ nên lấy họ tên từ hồ sơ để hiển thị.
+    if (role === "parent") {
+      try {
+        const profile = await apiGetParentProfile(jwt);
+        newSession.name = profile.fullName;
+        newSession.initials = initialsOf(profile.fullName);
+      } catch {
+        newSession.name = "Phụ huynh";
+        newSession.initials = "PH";
+      }
+    }
 
     localStorage.setItem(TOKEN_KEY, jwt);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));

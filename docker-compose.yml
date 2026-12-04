@@ -146,6 +146,14 @@ services:
       OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
       OVERWRITE_SETTING_FileUpload_Enabled: "false"
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
+      # Backend gọi thay cho mọi người dùng từ cùng một địa chỉ IP, mức mặc định 10 lần/phút mỗi API
+      # làm nhắn tin báo "tạm thời không khả dụng".
+      OVERWRITE_SETTING_API_Enable_Rate_Limiter_Limit_Calls_Default: "${ROCKETCHAT_API_RATE_LIMIT:-600}"
+      # Đánh dấu tin của lễ tân và tin riêng: audience 0 = cả phòng, 1 = phụ huynh, 2 = gia sư.
+      # blocked = tin chứa thông tin liên hệ, đã gửi nhưng ẩn với bên kia.
+      OVERWRITE_SETTING_Message_CustomFields_Enabled: "true"
+      OVERWRITE_SETTING_Message_CustomFields: >-
+        {"properties":{"fromStaff":{"type":"boolean"},"audience":{"type":"integer","enum":[0,1,2]},"blocked":{"type":"boolean"}},"required":["audience"]}
     healthcheck:
       test: ["CMD", "nc", "-zv", "-w", "10", "127.0.0.1", "3000"]
       interval: 10s

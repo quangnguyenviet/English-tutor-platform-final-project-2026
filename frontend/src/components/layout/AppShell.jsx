@@ -2,11 +2,13 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useState, useEffect } from "react";
 import { apiGetClassRequestCounts } from "../../lib/staffClassRequestApi";
+import { apiGetUnreadCount } from "../../lib/notificationApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import {
   BookOpenCheck,
   ChevronsLeft,
   ChevronsRight,
+  ChevronDown,
   LogOut,
   Lock,
   Menu,
@@ -20,6 +22,65 @@ import Avatar from "../ui/Avatar";
 import TopBar from "./TopBar";
 import TutorClassSidebar from "./TutorClassSidebar";
 import StudentClassSidebar from "./StudentClassSidebar";
+
+/** Mục menu có menu con xổ ra/thu lại (item.collapsible). */
+function NavGroup({ item, onNavigate }) {
+  const { pathname } = useLocation();
+  const inGroup = pathname.startsWith(item.to);
+  const [open, setOpen] = useState(inGroup);
+  const expanded = open || inGroup;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={expanded}
+        className={clsx(
+          "flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
+          inGroup
+            ? "text-slate-900 dark:text-white"
+            : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        )}
+      >
+        <item.icon size={18} strokeWidth={1.75} />
+        <span className="flex-1 text-left">{item.label}</span>
+        {item.badge && (
+          <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+            {item.badge}
+          </span>
+        )}
+        <ChevronDown size={15} className={clsx("transition-transform", expanded && "rotate-180")} />
+      </button>
+      {expanded && (
+        <div className="ml-5 mt-1 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
+          {item.children.map((child) => (
+            <NavLink
+              key={child.to}
+              to={child.to}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                clsx(
+                  "flex items-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition",
+                  isActive
+                    ? "accent-bg-light accent-text-dark dark:accent-bg-dark dark:accent-text-dark"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                )
+              }
+            >
+              <span className="flex-1">{child.label}</span>
+              {child.badge > 0 && (
+                <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+                  {child.badge}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function AppShell() {
   return (
@@ -121,11 +182,27 @@ function AppShellInner() {
     };
   }, [isAdmin, isReceptionist, isAccountant, location.pathname]);
 
+  // Lễ tân dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
+  const [receptionistUnread, setReceptionistUnread] = useState(0);
+  useEffect(() => {
+    if (!isReceptionist) return undefined;
+    const load = () => apiGetUnreadCount(currentToken).then((n) => setReceptionistUnread(Number(n) || 0)).catch(() => {});
+    load();
+    const interval = setInterval(load, 20000);
+    window.addEventListener("notifications-changed", load);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("notifications-changed", load);
+    };
+  }, [isReceptionist, currentToken]);
+
   // Build dynamic nav items
   const pendingMatchCount = realPendingMatchCount !== null
     ? realPendingMatchCount
     : (matchRequestList?.filter((r) => r.status === "pending").length || 0);
-  const unreadNotifCount = notificationList?.filter((n) => !n.read).length || 0;
+  const unreadNotifCount = isReceptionist
+    ? receptionistUnread
+    : notificationList?.filter((n) => !n.read).length || 0;
   const items = buildNavItems(session?.role, {
     pendingMatchCount,
     pendingComplaintCount,
@@ -245,6 +322,9 @@ function AppShellInner() {
                         {item.locked && <Lock size={12} className="text-amber-500" />}
                       </p>
                     )}
+                    {item.collapsible ? (
+                      <NavGroup item={item} onNavigate={() => setMobileOpen(false)} />
+                    ) : (
                     <NavLink
                       to={item.to}
                       end={item.end}
@@ -271,7 +351,8 @@ function AppShellInner() {
                         )
                       )}
                     </NavLink>
-                    {item.children && (
+                    )}
+                    {!item.collapsible && item.children && (
                       <div className="ml-9 mt-1 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-700">
                         {item.children.map((child) => {
                           const childType = new URLSearchParams(child.to.split("?")[1] || "").get("type") || "";

@@ -92,6 +92,8 @@ export function IntroSectionEdit({ form, onChange, errors = {} }) {
           fieldId="videoUrl"
           type="url"
           label="Link video giới thiệu"
+          maxLength={500}
+          error={errors.videoUrl}
           value={form.videoUrl}
           onChange={(e) => onChange("videoUrl", e.target.value)}
           placeholder="VD: https://www.youtube.com/watch?v=..."

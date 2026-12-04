@@ -91,6 +91,12 @@ class StaffClassRequestServiceTest {
     @Mock
     ParentResolver parentResolver;
 
+    @Mock
+    ParentAccountService parentAccountService;
+
+    @Mock
+    com.mycompany.englishtutor.module.messaging.service.PostingOwnerService postingOwner;
+
     @InjectMocks
     StaffClassRequestService service;
 
@@ -263,8 +269,25 @@ class StaffClassRequestServiceTest {
 
         service.publish(REQUEST_ID, null);
 
-        verify(jdbcTemplate).update(contains("status = 'OPEN'"), any(), eq(REQUEST_ID));
+        verify(jdbcTemplate).update(contains("status = 'OPEN'"), eq(PARENT_ID), any(), eq(REQUEST_ID));
         verify(userRepository, never()).save(any());
+        verify(parentAccountService, never()).ensureParent(anyString(), anyString());
+    }
+
+    @Test
+    void publish_consultWithoutParent_createsParentFromContact() {
+        Map<String, Object> row = givenRequest("NEW", null, null, "Lê Hoàng Nam");
+        row.put("parent_id", null);
+        row.put("contact_name", "Trần Thị Lan");
+        row.put("contact_phone", "0987654321");
+        row.put("class_requirement", "IELTS 6.5");
+        row.put("teaching_mode", "ONLINE");
+        givenDetail();
+        when(parentAccountService.ensureParent("Trần Thị Lan", "0987654321")).thenReturn(PARENT_ID);
+
+        service.publish(REQUEST_ID, null);
+
+        verify(jdbcTemplate).update(contains("status = 'OPEN'"), eq(PARENT_ID), any(), eq(REQUEST_ID));
     }
 
 
@@ -337,7 +360,7 @@ class StaffClassRequestServiceTest {
         service.update(REQUEST_ID, UpdateClassRequest.builder().sessionsPerWeek(3).build(), null);
 
         verify(jdbcTemplate).update(contains("sessions_per_week  = COALESCE"),
-                any(), any(), any(), eq(3), any(), any(), any(), eq(REQUEST_ID));
+                any(), any(), any(), eq(3), any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(REQUEST_ID));
     }
 
     @Test

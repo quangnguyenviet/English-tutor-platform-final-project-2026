@@ -1,6 +1,5 @@
 package com.mycompany.englishtutor.module.quiz.api.response;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,11 +24,8 @@ public class QuizDetailResponse {
     @Schema(example = "Quiz ôn tập Past Simple")
     String title;
 
-    @Schema(description = "DRAFT | ASSIGNED | COMPLETED | EXPIRED", example = "DRAFT")
+    @Schema(description = "DRAFT | ASSIGNED", example = "DRAFT")
     String status;
-
-    @Schema(description = "Thời hạn (null khi chưa giao)", example = "2026-11-02T23:59:00+07:00")
-    OffsetDateTime deadline;
 
     @Schema(description = "Bài giảng quiz gắn với (V16: quiz gắn lesson, không gắn buổi)")
     Long lessonId;

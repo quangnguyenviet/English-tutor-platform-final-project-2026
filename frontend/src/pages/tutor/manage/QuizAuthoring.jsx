@@ -35,8 +35,6 @@ import {
   apiGetSkills,
   apiUpdateQuiz,
   QUIZ_STATUS_META,
-  formatDeadlineInput,
-  formatDeadlineLabel,
 } from "../../../lib/quizApi";
 
 /** Câu hỏi trắc nghiệm A–D trong form (UI): 4 lựa chọn + radio đáp án đúng. */
@@ -70,7 +68,7 @@ function isQuestionComplete(q) {
   return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
 }
 
-export default function QuizAuthoring({ token, classId, basePath, detail }) {
+export default function QuizAuthoring({ token, classId, basePath, detail, hideAssistant = false }) {
   const { lessonId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -97,9 +95,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   const [questionErrors, setQuestionErrors] = useState({});
 
   const [showAssign, setShowAssign] = useState(false);
-  const [deadline, setDeadline] = useState(formatDeadlineInput(new Date(Date.now() + 7 * 86400000)));
   const [assigning, setAssigning] = useState(false);
-  const deadlineInputRef = useRef(null);
   // Nút "Nhảy tới câu": popover danh sách chip — đặt ở footer cột phải
   // (desktop) và trong thanh hành động dưới (mobile) → luôn thấy khi cuộn.
   const [navOpen, setNavOpen] = useState(false);
@@ -213,6 +209,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
         setTitle(q.title || "");
         setQuestions(
           (q.questions || []).map((it) => ({
+            questionId: it.questionId ?? null,
             questionText: it.questionText || "",
             options: [it.optionA || "", it.optionB || "", it.optionC || "", it.optionD || ""],
             correctAnswer: it.correctAnswer || "A",
@@ -240,6 +237,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   }, [token, classId]);
 
   const isDraft = !existing || existing.status === "DRAFT";
+  const isAssignedQuiz = existing?.status === "ASSIGNED";
+  const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
+  const canEditQuestions = isDraft || isAssignedQuiz;
 
   /**
    * AI trả về câu hỏi → GỘP THẲNG vào form (không có bước xem trước).
@@ -251,7 +251,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
   function handleAiDrafts(drafts) {
     if (!Array.isArray(drafts) || drafts.length === 0) return;
     if (!isDraft) {
-      toast.warning("Quiz này đã giao — không thể thêm câu từ AI.");
+      toast.warning("Quiz đã giao chỉ được sửa nội dung câu hiện có, không thể thêm câu từ AI.");
       return;
     }
 
@@ -340,6 +340,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
       title: title.trim(),
       ...(hasAiContent ? { source: "AI_DIRECT" } : {}),
       questions: questions.map((q) => ({
+        ...(q.questionId != null ? { questionId: q.questionId } : {}),
         questionText: q.questionText.trim(),
         optionA: q.options[0].trim(),
         optionB: q.options[1].trim(),
@@ -444,13 +445,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
 
   const handleSave = () => persist(false);
 
-  /** Lưu nội dung đang có trên form rồi giao bài theo thời hạn đã chọn. */
+  /** Lưu nội dung đang có trên form rồi giao bài. */
   const handleConfirmAssign = async () => {
-    const iso = toIso(deadline);
-    if (!iso) {
-      setFormError("Vui lòng chọn thời hạn làm quiz.");
-      return;
-    }
     setAssigning(true);
     setFormError("");
     try {
@@ -460,7 +456,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
         setAssigning(false);
         return;
       }
-      await apiAssignQuiz(token, id, iso);
+      await apiAssignQuiz(token, id);
       setShowAssign(false);
       toast.success("Đã giao quiz cho học sinh.");
       navigate(returnTo);
@@ -665,7 +661,16 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
             <Undo2 size={14} />
           </Button>
         )}
-        {isDraft && (
+        {isEditing && (
+          <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
+            {saving ? "Đang lưu..." : (
+              <>
+                <Save size={14} /> Lưu thay đổi
+              </>
+            )}
+          </Button>
+        )}
+        {!isEditing && isDraft && (
           <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
             {saving ? "Đang lưu..." : (
               <>
@@ -687,7 +692,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
     );
   }
 
-  // Modal giao bài: đóng bằng phím Escape + focus ô thời hạn khi mở.
+  // Modal giao bài: đóng bằng phím Escape khi mở.
   useEffect(() => {
     if (!showAssign) return;
     const onKey = (e) => {
@@ -697,9 +702,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [showAssign]);
 
-  useEffect(() => {
-    if (showAssign) deadlineInputRef.current?.focus();
-  }, [showAssign]);
 
   return (
     <div
@@ -761,11 +763,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
       ) : (
         <div
           className={clsx(
-            "grid gap-5 lg:grid-cols-5",
-            // Split-pane: vùng nội dung chiếm phần dư chiều cao, 2 cột cao
-            // bằng nhau; cột trái cuộn nội bộ, cột phải đứng yên.
-            // Split-pane: vùng nội dung chiếm phần dư chiều cao, 2 cột cao
-            // bằng nhau; cột trái cuộn nội bộ, cột phải đứng yên.
+            "grid gap-5",
+            !shouldHideAssistant && "lg:grid-cols-5",
             pageHeight && "min-h-0 flex-1 grid-rows-1"
           )}
         >
@@ -773,7 +772,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
               nội bộ theo chiều cao đã đo; trang ngoài không cuộn ở desktop. */}
           <div
             className={clsx(
-              "space-y-4 lg:col-span-3",
+              "space-y-4",
+              !shouldHideAssistant && "lg:col-span-3",
               pageHeight && "min-h-0 lg:overflow-y-auto lg:pr-2"
             )}
           >
@@ -804,16 +804,14 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                   </Badge>
                 )}
               </div>
-              {(detail?.title || existing?.deadline) && (
+              {detail?.title && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {detail?.title ? `Bài giảng: ${detail.title}` : ""}
-                  {detail?.title && existing?.deadline ? " · " : ""}
-                  {existing?.deadline ? `Hạn làm ${formatDeadlineLabel(existing.deadline)}` : ""}
+                  Bài giảng: {detail.title}
                 </p>
               )}
               {!isDraft && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — chỉ xem được, không sửa/giao lại.
+                  Quiz đã {previewMeta?.label?.toLowerCase() || "được xử lý"} — có thể sửa nội dung các câu hiện có, không thêm/xóa câu và không giao lại.
                 </p>
               )}
             </div>
@@ -834,7 +832,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     if (formError === TITLE_REQUIRED && e.target.value.trim()) setFormError("");
                   }}
                   placeholder="VD: Quiz ôn tập Past Simple"
-                  disabled={!isDraft}
+                  disabled={!canEditQuestions}
                   aria-invalid={formError === TITLE_REQUIRED}
                   aria-describedby={formError === TITLE_REQUIRED ? "quiz-title-error" : undefined}
                   className={clsx(inputClass, formError === TITLE_REQUIRED && "border-rose-500!")}
@@ -915,7 +913,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                     rows={2}
                     value={q.questionText}
                     onChange={(e) => updateQuestion(i, { questionText: e.target.value })}
-                    disabled={!isDraft}
+                    disabled={!canEditQuestions}
                     placeholder="Nhập nội dung câu hỏi..."
                     aria-label={`Nội dung câu hỏi ${i + 1}`}
                     className={inputClass}
@@ -930,14 +928,14 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                           name={`answer-${i}`}
                           checked={q.correctAnswer === letter}
                           onChange={() => updateQuestion(i, { correctAnswer: letter })}
-                          disabled={!isDraft}
+                          disabled={!canEditQuestions}
                           className="shrink-0 accent-blue-600 dark:accent-cyan-400"
                           aria-label={`Đáp án đúng là ${letter}`}
                         />
                         <input
                           value={q.options[optIdx]}
                           onChange={(e) => updateOption(i, optIdx, e.target.value)}
-                          disabled={!isDraft}
+                          disabled={!canEditQuestions}
                           placeholder={`Lựa chọn ${letter}`}
                           aria-label={`Lựa chọn ${letter} — câu ${i + 1}`}
                           className={inputClass}
@@ -966,7 +964,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                         id={`q-${i}-explanation`}
                         value={q.explanation}
                         onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
-                        disabled={!isDraft}
+                        disabled={!canEditQuestions}
                         placeholder="Lý do đáp án đúng..."
                         className={inputClass}
                       />
@@ -982,7 +980,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                         id={`q-${i}-cefr`}
                         value={q.cefrLevel}
                         onChange={(e) => updateQuestion(i, { cefrLevel: e.target.value })}
-                        disabled={!isDraft}
+                        disabled={!canEditQuestions}
                         className={inputClass}
                       >
                         <option value="">Không xác định</option>
@@ -1005,7 +1003,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                       id={`q-${i}-skill`}
                       value={q.skillCode}
                       onChange={(e) => updateQuestion(i, { skillCode: e.target.value })}
-                      disabled={!isDraft}
+                      disabled={!canEditQuestions}
                       className={inputClass}
                     >
                       <option value="">Không gắn kỹ năng</option>
@@ -1033,13 +1031,13 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 sticky → đứng yên hoàn toàn, không di chuyển khi cuộn.
               - flex-col + flex-1 cho chat → chat chiếm phần dư, tự cuộn nội bộ.
               - Ngoài split-pane (mobile): theo luồng trang, chat cao cố định. */}
-          <div
-            className={clsx(
-              "flex flex-col gap-4 lg:col-span-2",
-              // Split-pane: cột cao đúng vùng nội dung, đứng yên.
-              pageHeight && "min-h-0 lg:h-full"
-            )}
-          >
+          {!shouldHideAssistant && (
+            <div
+              className={clsx(
+                "flex flex-col gap-4 lg:col-span-2",
+                pageHeight && "min-h-0 lg:h-full"
+              )}
+            >
             {/* Khung tab duy nhất của cột phải: "Trợ lý AI" | "Hồ sơ kỹ năng".
                 Cả hai panel cùng nằm trong MỘT khung cao cố định, chuyển tab
                 bằng CSS toggle → không có gì xê dịch, chat không bị reset. */}
@@ -1115,8 +1113,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
                 {renderActions()}
               </div>
             </div>
-
           </div>
+          )}
         </div>
       )}
 
@@ -1160,7 +1158,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
       {/* Popover "Nhảy tới câu" — render 1 lần ở cấp trang (portal). */}
       {renderNavPopover()}
 
-      {/* Modal giao bài (deadline) */}
+      {/* Modal xác nhận giao bài */}
       {showAssign && (        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
@@ -1178,25 +1176,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail }) {
               </button>
             </div>
 
-            <div>
-              <label
-                htmlFor="assign-deadline"
-                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
-              >
-                Thời hạn làm quiz
-              </label>
-              <input
-                ref={deadlineInputRef}
-                id="assign-deadline"
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className={inputClass}
-              />
-              <p className="mt-1 text-[11px] text-slate-400">
-                Học sinh hoàn thành trước thời điểm này; quá hạn quiz chuyển trạng thái hết hạn.
-              </p>
-            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Học sinh sẽ nhận được thông báo và có thể làm bài bất cứ lúc nào.
+            </p>
 
             {formError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">

@@ -1,6 +1,5 @@
 package com.mycompany.englishtutor.module.quiz.service;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -9,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
-import com.mycompany.englishtutor.module.quiz.api.request.AssignQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.CreateQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.QuizQuestionRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.UpdateQuizRequest;
@@ -35,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Nghiệp vụ quiz cho gia sư — lát cắt nhập THỦ CÔNG (API_DESIGN §3.7, FR-13):
- * tạo bản nháp, sửa, giao bài (đặt hạn, thông báo học sinh), xem chi tiết,
+ * tạo bản nháp, sửa, giao bài (thông báo học sinh), xem chi tiết,
  * đọc catalog kỹ năng.
  *
  * <p>V16: quiz gắn bài giảng (quizzes.lesson_id), không gắn buổi học. Sở hữu
@@ -158,15 +156,39 @@ public class QuizService {
                         .lockQuiz(quizId)
                         .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
         requireOwnedQuiz(quiz);
-        requireDraft(quiz);
-
         List<Long> skillIds = resolveSkillIds(request.getQuestions());
+
+        if (!STATUS_DRAFT.equals(quiz.status())) {
+            if (!"ASSIGNED".equals(quiz.status())
+                    || !Integer.valueOf(request.getQuestions().size()).equals(quiz.totalQuestions())) {
+                throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+            }
+            List<QuizQuestionRow> currentQuestions = quizRepository.findQuizQuestions(quizId);
+            if (currentQuestions.size() != request.getQuestions().size()) {
+                throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+            }
+            for (int i = 0; i < request.getQuestions().size(); i++) {
+                QuizQuestionRequest question = request.getQuestions().get(i);
+                QuizQuestionRow current = currentQuestions.get(i);
+                if (question.getQuestionId() == null || !question.getQuestionId().equals(current.questionId())) {
+                    throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+                }
+                quizRepository.updateExistingQuizQuestion(quizId, i + 1, question, skillIds.get(i));
+            }
+            quizRepository.updateQuizTitle(quizId, request.getTitle().trim(), request.getQuestions().size());
+            quizRepository.updateAnsweredResults(quizId, quiz.studentId());
+            auditLogService.log(getCurrentUserId(), "UPDATE_ASSIGNED_QUIZ", "QUIZ", quizId,
+                    Map.of("lessonId", quiz.lessonId(), "totalQuestions", request.getQuestions().size(), "status", quiz.status()), httpRequest);
+            return findDetail(quizId);
+        }
+
+        List<Long> draftSkillIds = skillIds;
 
         quizRepository.deleteQuizQuestions(quizId);
         quizRepository.updateQuizTitle(quizId, request.getTitle().trim(), request.getQuestions().size());
 
         for (int i = 0; i < request.getQuestions().size(); i++) {
-            quizRepository.insertQuizQuestion(quizId, i + 1, request.getQuestions().get(i), skillIds.get(i));
+            quizRepository.insertQuizQuestion(quizId, i + 1, request.getQuestions().get(i), draftSkillIds.get(i));
         }
 
         auditLogService.log(
@@ -180,29 +202,48 @@ public class QuizService {
         return findDetail(quizId);
     }
 
+    // ============================================================= LIFECYCLE
+
+    @Transactional
+    public QuizDetailResponse revokeQuiz(Long quizId, HttpServletRequest httpRequest) {
+        QuizOwnershipRow quiz = quizRepository.lockQuiz(quizId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        requireOwnedQuiz(quiz);
+        if (STATUS_DRAFT.equals(quiz.status())) {
+            throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
+        }
+        quizRepository.deleteQuizAnswers(quizId, quiz.studentId());
+        quizRepository.deleteQuizAttempts(quizId, quiz.studentId());
+        int removedReviewCards = quizRepository.deleteQuizReviewCards(quizId, quiz.studentId());
+        quizRepository.revokeQuiz(quizId);
+        auditLogService.log(getCurrentUserId(), "REVOKE_QUIZ", "QUIZ", quizId,
+                Map.of("previousStatus", quiz.status(), "removedReviewCards", removedReviewCards),
+                httpRequest);
+        return findDetail(quizId);
+    }
+
     // ============================================================= ASSIGN (giao bài)
 
     @Transactional
     public QuizDetailResponse assignQuiz(
-            Long quizId, AssignQuizRequest request, HttpServletRequest httpRequest) {
+            Long quizId, HttpServletRequest httpRequest) {
         QuizOwnershipRow quiz =
                 quizRepository
                         .lockQuiz(quizId)
                         .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
         requireOwnedQuiz(quiz);
         requireDraft(quiz);
-        requireFutureDeadline(request.getDeadline());
 
-        quizRepository.markQuizAssigned(quizId, request.getDeadline());
+        quizRepository.markQuizAssigned(quizId);
         quizRepository.insertQuizAssignedNotification(
-                quiz.studentId(), quiz.title(), request.getDeadline(), quiz.classId());
+                quiz.studentId(), quiz.title(), quiz.classId());
 
         auditLogService.log(
                 getCurrentUserId(),
                 "ASSIGN_QUIZ",
                 "QUIZ",
                 quizId,
-                Map.of("lessonId", quiz.lessonId(), "classId", quiz.classId(), "deadline", String.valueOf(request.getDeadline())),
+                Map.of("lessonId", quiz.lessonId(), "classId", quiz.classId()),
                 httpRequest);
 
         return findDetail(quizId);
@@ -225,12 +266,6 @@ public class QuizService {
     private void requireDraft(QuizOwnershipRow quiz) {
         if (!STATUS_DRAFT.equals(quiz.status())) {
             throw new AppException(ErrorCode.QUIZ_INVALID_STATE);
-        }
-    }
-
-    private void requireFutureDeadline(OffsetDateTime deadline) {
-        if (deadline == null || deadline.isBefore(OffsetDateTime.now())) {
-            throw new AppException(ErrorCode.QUIZ_DEADLINE_INVALID);
         }
     }
 
@@ -261,7 +296,6 @@ public class QuizService {
                 .quizId(quiz.quizId())
                 .title(quiz.title())
                 .status(quiz.status())
-                .deadline(quiz.deadline())
                 .lessonId(quiz.lessonId())
                 .questions(questions)
                 .build();
@@ -272,13 +306,13 @@ public class QuizService {
                 .quizId(quiz.quizId())
                 .title(quiz.title())
                 .status(quiz.status())
-                .deadline(quiz.deadline())
                 .totalQuestions(quiz.totalQuestions())
                 .build();
     }
 
     private QuizQuestionResponse toQuestion(QuizQuestionRow row) {
         return QuizQuestionResponse.builder()
+                .questionId(row.questionId())
                 .questionNumber(row.questionNumber())
                 .questionText(row.questionText())
                 .optionA(row.optionA())

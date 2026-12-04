@@ -6,6 +6,7 @@ import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import PageHeader from "../../components/ui/PageHeader";
 import ChatPolicyModal from "../../components/messaging/ChatPolicyModal";
+import { classCode } from "../../components/messaging/ClassInfoModal";
 import ChatRoom from "../../components/messaging/ChatRoom";
 import { useAuth } from "../../context/AuthContext";
 import { isChatPolicyDue, saveChatPolicyAck } from "../../lib/chatPolicy";
@@ -75,20 +76,23 @@ export default function MessagesPage({ viewer, basePath }) {
   const refreshTick = tick.roomId === null || tick.roomId === activeId ? tick.count : 0;
 
   return (
-    <div className={clsx("mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6", viewer === "TUTOR" && "pb-20 lg:pb-6")}>
-      <PageHeader
-        className={clsx("!mb-0 shrink-0", activeId && "!hidden lg:!flex")}
-        eyebrow="Tin nhắn"
-        title="Trò chuyện"
-        description={viewer === "PARENT"
-          ? "Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất."
-          : "Trao đổi với phụ huynh và gửi đề xuất lớp học."}
-      />
+    <div className={clsx("mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6", viewer === "TUTOR" && "h-full min-h-0 pb-20 lg:pb-6")}>
+      {/* Gia sư mở đoạn chat trên màn hình thấp thì ẩn tiêu đề trang để dành chỗ cho tin nhắn. */}
+      <div className={clsx("shrink-0", viewer === "TUTOR" && activeId && "[@media(max-height:820px)]:hidden")}>
+        <PageHeader
+          className={clsx("!mb-0 shrink-0", activeId && "!hidden lg:!flex")}
+          eyebrow="Tin nhắn"
+          title="Trò chuyện"
+          description={viewer === "PARENT"
+            ? "Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất."
+            : "Trao đổi với phụ huynh và gửi đề xuất lớp học."}
+        />
+      </div>
 
-      {/* Khung chat cao đúng bằng phần nhìn thấy, nên cuộn trang chỉ đi đến khi phần đầu khung chat chạm lên trên.
-          Gia sư đo theo vùng nội dung (100cqh), phụ huynh đo theo màn hình trừ header (65px, màn hẹp 102px). */}
-      <div className={clsx("grid shrink-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[320px_minmax(0,1fr)]",
-        viewer === "TUTOR" ? "h-[calc(100cqh-6rem)] lg:h-[calc(100cqh-3rem)]" : "h-[calc(100dvh-102px-2rem)] md:h-[calc(100dvh-65px-2rem)] lg:h-[calc(100dvh-65px-3rem)]")}>
+      {/* Gia sư: khung trang không cuộn nên khung chat lấp phần còn lại dưới tiêu đề, ô nhập luôn nhìn thấy.
+          Phụ huynh: trang cuộn được, khung chat cao bằng màn hình trừ header (65px, màn hẹp 102px). */}
+      <div className={clsx("grid grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[320px_minmax(0,1fr)]",
+        viewer === "TUTOR" ? "min-h-0 flex-1" : "h-[calc(100dvh-102px-2rem)] shrink-0 md:h-[calc(100dvh-65px-2rem)] lg:h-[calc(100dvh-65px-3rem)]")}>
         <aside className={clsx("min-h-0 overflow-y-auto overscroll-contain border-slate-200 dark:border-slate-800 lg:border-r", activeId && "hidden lg:block")}>
           {loading && <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải...</div>}
           {error && <p role="alert" className="p-4 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
@@ -112,9 +116,10 @@ export default function MessagesPage({ viewer, basePath }) {
                       <span className="shrink-0 font-mono text-[11px] text-slate-400">{formatWhen(room.lastMessageAt)}</span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{room.roomType === "APPLICATION" ? "Ứng viên từ tin đăng" : "Trực tiếp"}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Trực tiếp"}</span>
                       {room.pendingProposals > 0 && <Badge tone="amber" size="xs">Có đề xuất chờ</Badge>}
-                      {!room.writable && <Badge tone="slate" size="xs">Đã khóa</Badge>}
+                      {room.disabled && <Badge tone="rose" size="xs">Đã bị vô hiệu</Badge>}
+                      {!room.disabled && !room.writable && <Badge tone="slate" size="xs">Đã khóa</Badge>}
                     </div>
                   </div>
                   {room.unread > 0 && (
