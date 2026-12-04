@@ -37,6 +37,37 @@ public class StaffAssignmentService {
         return byLoad.stream().filter(presence::isOnline).findFirst().or(() -> byLoad.stream().findFirst());
     }
 
+    /** Người phụ trách tin mới: tính cả tin đang mở và đoạn chat đang giữ, ưu tiên lễ tân đang online. */
+    public Optional<Long> pickPostingOwner() {
+        List<Long> byLoad = jdbcTemplate.queryForList(
+                """
+                SELECT u.id FROM users u
+                WHERE u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                ORDER BY (SELECT COUNT(*) FROM class_requests cr
+                          WHERE cr.assigned_staff_id = u.id AND cr.status IN ('NEW', 'OPEN', 'REMATCH'))
+                       + (SELECT COUNT(*) FROM chat_rooms r
+                          WHERE r.assigned_staff_id = u.id AND r.status = 'ACTIVE' AND r.disabled_at IS NULL), u.id
+                """,
+                Long.class);
+        return byLoad.stream().filter(presence::isOnline).findFirst().or(() -> byLoad.stream().findFirst());
+    }
+
+    /** Người phụ trách tin của đoạn chat, chỉ khi còn là lễ tân đang hoạt động. */
+    private Optional<Long> postingOwnerOfRoom(Long roomId) {
+        return jdbcTemplate
+                .queryForList(
+                        """
+                        SELECT u.id FROM chat_rooms r
+                        JOIN class_applications ca ON ca.id = r.class_application_id
+                        JOIN class_requests cr ON cr.id = ca.class_request_id
+                        JOIN users u ON u.id = cr.assigned_staff_id
+                        WHERE r.id = ? AND u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                        """,
+                        Long.class, roomId)
+                .stream()
+                .findFirst();
+    }
+
     /** Hệ thống tự gán nên {@code assigned_by} là chính lễ tân được gán. */
     public void record(Long roomId, Long staffId, String action) {
         record(roomId, staffId, staffId, action);
@@ -87,7 +118,7 @@ public class StaffAssignmentService {
         if (current != null && isActiveStaff(current.longValue())) {
             return;
         }
-        pickReceptionist().ifPresent(staffId -> {
+        postingOwnerOfRoom(roomId).or(this::pickReceptionist).ifPresent(staffId -> {
             invite((String) room.get("rocket_room_id"), staffId);
             record(roomId, staffId, current == null ? "ASSIGNED" : "REASSIGNED");
         });

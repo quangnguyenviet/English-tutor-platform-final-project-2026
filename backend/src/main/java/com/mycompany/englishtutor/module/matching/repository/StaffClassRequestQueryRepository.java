@@ -90,6 +90,8 @@ public class StaffClassRequestQueryRepository {
                    tu.phone      AS tutor_phone,
                    tu.avatar_url AS tutor_avatar_url,
                    hu.full_name  AS handled_by_name,
+                   cr.assigned_staff_id,
+                   au.full_name  AS assigned_staff_name,
                    (SELECT COUNT(*) FROM class_applications ca
                      WHERE ca.class_request_id = cr.id AND ca.status <> 'TERMINATED') AS application_count,
                    (SELECT COUNT(*) FROM class_applications ca
@@ -106,6 +108,7 @@ public class StaffClassRequestQueryRepository {
             LEFT JOIN students s ON s.id = cr.student_id
             LEFT JOIN users su ON su.id = s.id
             LEFT JOIN users hu ON hu.id = cr.handled_by
+            LEFT JOIN users au ON au.id = cr.assigned_staff_id
             """ + LATEST_CLASS_JOIN + """
             LEFT JOIN users tu ON tu.id = CASE WHEN c.status IN ('TRIAL', 'ACTIVE') THEN c.tutor_id END
             LEFT JOIN users lu ON lu.id = c.tutor_id
@@ -130,7 +133,7 @@ public class StaffClassRequestQueryRepository {
     JdbcTemplate jdbcTemplate;
 
     public PageResponse<ClassRequestSummaryResponse> findClassRequests(
-            String tab, String keyword, String sort, Integer page, Integer size) {
+            String tab, String keyword, String sort, Integer page, Integer size, Long restrictedViewerId) {
         int pageIndex = PublicSearchSupport.clampPage(page);
         int pageSize = PublicSearchSupport.clampSize(size);
 
@@ -138,6 +141,7 @@ public class StaffClassRequestQueryRepository {
         List<Object> params = new ArrayList<>();
         applyTabFilter(where, tab);
         applyKeywordFilter(where, keyword, params);
+        applyViewerFilter(where, restrictedViewerId, params);
 
         String countSql = "SELECT COUNT(*) FROM class_requests cr "
                 + " LEFT JOIN parents p ON p.id = cr.parent_id "
@@ -204,20 +208,34 @@ public class StaffClassRequestQueryRepository {
         return jdbcTemplate.query(APPLICATIONS_QUERY, new ApplicationRowMapper(), classRequestId);
     }
 
-    public Map<String, Long> getTabCounts() {
+    public Map<String, Long> getTabCounts(Long restrictedViewerId) {
         String base = "SELECT COUNT(*) FROM class_requests cr " + LATEST_CLASS_JOIN + " WHERE TRUE ";
         Map<String, Long> counts = new HashMap<>();
         for (String tab : List.of("new", "open", "trial", "matched", "rematch", "cancelled")) {
             StringBuilder where = new StringBuilder();
             applyTabFilter(where, tab);
-            counts.put(tab, count(base + where));
+            List<Object> params = new ArrayList<>();
+            applyViewerFilter(where, restrictedViewerId, params);
+            counts.put(tab, count(base + where, params));
         }
-        counts.put("total", count(base));
+        StringBuilder all = new StringBuilder();
+        List<Object> params = new ArrayList<>();
+        applyViewerFilter(all, restrictedViewerId, params);
+        counts.put("total", count(base + all, params));
         return counts;
     }
 
-    private Long count(String sql) {
-        Long value = jdbcTemplate.queryForObject(sql, Long.class);
+    /** Lễ tân (id khác {@code null}) không thấy tin đang chờ duyệt do người khác phụ trách. */
+    private void applyViewerFilter(StringBuilder where, Long restrictedViewerId, List<Object> params) {
+        if (restrictedViewerId == null) {
+            return;
+        }
+        where.append(" AND (cr.status <> 'NEW' OR cr.assigned_staff_id IS NULL OR cr.assigned_staff_id = ?) ");
+        params.add(restrictedViewerId);
+    }
+
+    private Long count(String sql, List<Object> params) {
+        Long value = jdbcTemplate.queryForObject(sql, Long.class, params.toArray());
         return value == null ? 0L : value;
     }
 
@@ -315,6 +333,8 @@ public class StaffClassRequestQueryRepository {
                     .status(status)
                     .tab(status.toLowerCase())
                     .source(rs.getString("source"))
+                    .assignedStaffId(nullableLong(rs, "assigned_staff_id"))
+                    .assignedStaffName(rs.getString("assigned_staff_name"))
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))
                     .studentName(rs.getString("student_name"))
@@ -361,6 +381,8 @@ public class StaffClassRequestQueryRepository {
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))
                     .source(rs.getString("source"))
+                    .assignedStaffId(nullableLong(rs, "assigned_staff_id"))
+                    .assignedStaffName(rs.getString("assigned_staff_name"))
                     .parentId(nullableLong(rs, "parent_id"))
                     .contactName(rs.getString("contact_name"))
                     .province(rs.getString("province"))

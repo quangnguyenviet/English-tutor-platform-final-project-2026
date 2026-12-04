@@ -26,6 +26,15 @@ public class ClassRequestDetailResponse {
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
+    @Schema(description = "Lễ tân phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    Long assignedStaffId;
+
+    @Schema(description = "Họ tên lễ tân phụ trách tin")
+    String assignedStaffName;
+
+    @Schema(description = "Người đang xem có được thao tác trên tin không")
+    boolean canOperate;
+
     @Schema(description = "Mã yêu cầu (REQ-yyyyMMdd-id)", example = "REQ-20261106-17")
     String requestCode;
 

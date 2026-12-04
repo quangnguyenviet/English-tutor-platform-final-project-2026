@@ -41,13 +41,23 @@ public class StaffMessagingService {
     private final ChatOutboxService outbox;
     private final ChatRoomService rooms;
     private final StaffAssignmentService assignment;
+    private final PostingOwnerService postingOwner;
 
     // ------------------------------------------------------------ tin đăng
 
     @Transactional(readOnly = true)
     public List<PostingStaffItem> listPostings(String status) {
         String filter = status == null || status.isBlank() ? "cr.status IN ('NEW', 'OPEN')" : "cr.status = ?";
-        Object[] args = status == null || status.isBlank() ? new Object[0] : new Object[] {status};
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>();
+        if (status != null && !status.isBlank()) {
+            args.add(status);
+        }
+        // Tin chờ duyệt chỉ người phụ trách và Quản trị viên thấy.
+        Long viewerId = postingOwner.restrictedViewerId();
+        if (viewerId != null) {
+            filter += " AND (cr.status <> 'NEW' OR cr.assigned_staff_id IS NULL OR cr.assigned_staff_id = ?)";
+            args.add(viewerId);
+        }
         return jdbcTemplate.query(
                 """
                 SELECT cr.id, cr.status, p.full_name, p.phone, cr.purpose, cr.province, cr.ward, cr.class_requirement,
@@ -58,7 +68,7 @@ public class StaffMessagingService {
                 (rs, i) -> new PostingStaffItem(rs.getLong("id"), rs.getString("status"), rs.getString("full_name"),
                         rs.getString("phone"), rs.getString("purpose"), rs.getString("province"), rs.getString("ward"),
                         rs.getString("class_requirement"), rs.getInt("cnt"), rs.getTimestamp("created_at").toInstant().toString()),
-                args);
+                args.toArray());
     }
 
     /** Duyệt tin: NEW → OPEN để gia sư ứng tuyển. */
@@ -72,6 +82,7 @@ public class StaffMessagingService {
         if (!"NEW".equals(rows.get(0).get("status"))) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
+        postingOwner.requireCanOperate(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update("UPDATE class_requests SET status = 'OPEN', handled_by = ?, updated_at = NOW() WHERE id = ?", userId, id);
         Long parentUserId = jdbcTemplate.queryForObject(
@@ -93,6 +104,7 @@ public class StaffMessagingService {
         if (!"NEW".equals(status) && !"OPEN".equals(status)) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
+        postingOwner.requireCanOperate(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'CANCELLED', cancel_reason = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",

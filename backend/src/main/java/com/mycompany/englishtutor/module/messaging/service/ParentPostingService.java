@@ -43,6 +43,7 @@ public class ParentPostingService {
     private final AuditLogService auditLogService;
     private final PiiDetector piiDetector;
     private final ChatOutboxService outbox;
+    private final StaffAssignmentService assignment;
 
     @Transactional
     public PostingItem create(CreatePostingRequest request, HttpServletRequest http) {
@@ -74,26 +75,27 @@ public class ParentPostingService {
         }
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
         String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
+        Long ownerId = assignment.pickPostingOwner().orElse(null);
         Long id = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
                                             teaching_mode, price_per_session, sessions_per_week, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
-                                            student_name, student_grade, student_learning_goal, student_id)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                            student_name, student_grade, student_learning_goal, student_id, assigned_staff_id)
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
                 request.referencePrice(), request.sessionsPerWeek(), parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
-                studentName, studentGrade, purpose, request.studentId());
+                studentName, studentGrade, purpose, request.studentId(), ownerId);
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
                 SELECT id, 'Tin đăng tìm gia sư mới', ?, 'CLASS_REQUEST', ?
-                FROM users WHERE role = 'RECEPTIONIST' AND status = 'ACTIVE'
+                FROM users WHERE role = 'RECEPTIONIST' AND status = 'ACTIVE' AND id = COALESCE(?::bigint, id)
                 """,
-                "Phụ huynh " + parent.fullName() + " vừa đăng tin tìm gia sư, cần duyệt.", id);
+                "Phụ huynh " + parent.fullName() + " vừa đăng tin tìm gia sư, cần duyệt.", id, ownerId);
         auditLogService.log(parent.userId(), "CREATE_POSTING", "CLASS_REQUEST", id, Map.of("purpose", String.valueOf(purpose)), http);
         return find(id, parent.parentId());
     }

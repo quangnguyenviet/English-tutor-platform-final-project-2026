@@ -32,7 +32,7 @@ class ChatRoomDisableTest {
     private final ChatRoomService rooms = spy(new ChatRoomService(jdbc, actor, null, null, null, null, null));
     private final StaffMessagingService staff = new StaffMessagingService(
             jdbc, actor, mock(AuditLogService.class), null, null, mock(ChatOutboxService.class), rooms,
-            mock(StaffAssignmentService.class));
+            mock(StaffAssignmentService.class), mock(PostingOwnerService.class));
 
     // Phụ huynh user 6, gia sư user 4, lễ tân phụ trách user 9.
     private static Room room(String disabledAt) {

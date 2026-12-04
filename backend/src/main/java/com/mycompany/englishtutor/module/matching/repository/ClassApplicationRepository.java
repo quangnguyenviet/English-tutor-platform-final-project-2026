@@ -84,10 +84,14 @@ public class ClassApplicationRepository {
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
                 SELECT id, ?, ?, 'CLASS_REQUEST', ? FROM users
                 WHERE role = 'RECEPTIONIST' AND status = 'ACTIVE'
+                  AND id = COALESCE((SELECT cr.assigned_staff_id FROM class_requests cr
+                                     JOIN users o ON o.id = cr.assigned_staff_id AND o.status = 'ACTIVE'
+                                     WHERE cr.id = ?), id)
                 """,
                 "Gia sư ứng tuyển lớp mới",
                 "Gia sư " + tutorName + " vừa ứng tuyển lớp " + requestCode(classRequestId)
                         + ". Vào danh sách ứng tuyển để ghép lớp.",
+                classRequestId,
                 classRequestId);
     }
 

@@ -94,6 +94,9 @@ class StaffClassRequestServiceTest {
     @Mock
     ParentAccountService parentAccountService;
 
+    @Mock
+    com.mycompany.englishtutor.module.messaging.service.PostingOwnerService postingOwner;
+
     @InjectMocks
     StaffClassRequestService service;
 

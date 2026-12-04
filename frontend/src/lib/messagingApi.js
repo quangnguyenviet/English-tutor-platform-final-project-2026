@@ -128,6 +128,8 @@ export const apiStaffGetReceptionists = (token) =>
   request("/api/v1/staff/chat/receptionists", { token }, "Không thể tải danh sách lễ tân");
 export const apiStaffAssignRoom = (roomId, staffId, token) =>
   request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể gán lễ tân");
+export const apiStaffAssignPosting = (classRequestId, staffId, token) =>
+  request(`/api/v1/class-requests/${classRequestId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể đổi lễ tân phụ trách tin");
 export const apiStaffDisableRoom = (roomId, reason, token) =>
   request(`/api/v1/staff/chat/rooms/${roomId}/disable`, { method: "POST", body: { reason }, token }, "Không thể vô hiệu đoạn chat");
 export const apiStaffEnableRoom = (roomId, token) =>
