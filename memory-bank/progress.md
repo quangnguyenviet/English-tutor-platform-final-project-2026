@@ -1,5 +1,16 @@
 # Progress — EnglishPath
 
+## Phiên bổ sung đặc tả quản lý bài giảng — 04/12/2026
+- Đã tạo [UC-T-04: Quản lý bài giảng](../docs/Usecase/UC-T-04_Quan-ly-bai-giang.md).
+- Đặc tả bao phủ tạo, lưu ẩn, công khai, chỉnh sửa, ẩn/công khai lại, đính kèm tài liệu, xóa bài giảng và mở luồng soạn quiz từ bài giảng.
+- Đã tách rõ bài giảng không gắn với ngày/giờ; nội dung từng buổi được ghi ở UC-T-05.
+- Chưa triển khai code, API hoặc database; chưa commit, chờ người dùng xem xét.
+
+## Phiên bổ sung đặc tả nhật ký buổi học — 04/12/2026
+- Đã tạo [UC-T-05: Quản lý nhật ký buổi học](../docs/Usecase/UC-T-05_Quan-ly-nhat-ky-buoi-hoc.md).
+- Đặc tả bao phủ tạo từ menu trong workspace học sinh và tạo từ chip trên lịch với ngày/giờ được điền sẵn, cùng xem, sửa, xóa và cung cấp nội dung cho học sinh/phụ huynh.
+- Chưa triển khai code, API hoặc database; chưa commit, chờ người dùng xem xét.
+
 ## Đã có theo tài liệu hiện tại
 - Use case, PRD/kiến trúc/ERD được README tham chiếu.
 - Docker Compose và CI.

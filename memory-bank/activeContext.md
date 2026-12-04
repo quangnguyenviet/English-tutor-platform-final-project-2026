@@ -8,6 +8,31 @@
 - Các file nền tảng đã tạo: `projectbrief.md`, `productContext.md`, `systemPatterns.md`, `techContext.md`, `progress.md`.
 - Nguồn tổng hợp ban đầu: README gốc, README Backend, README Frontend, README AI và CLAUDE.md.
 
+## Phiên bổ sung đặc tả quản lý bài giảng — 04/12/2026
+
+- Đã tạo tài liệu [UC-T-04: Quản lý bài giảng](../docs/Usecase/UC-T-04_Quan-ly-bai-giang.md).
+- Đặc tả bao phủ tạo, lưu ẩn, công khai, chỉnh sửa, ẩn/công khai lại, đính kèm tài liệu, xóa bài giảng và mở luồng soạn quiz từ bài giảng.
+- Đã tách rõ bài giảng không gắn với ngày/giờ; nội dung của từng buổi được ghi ở UC-T-05.
+- Chưa triển khai code, API hoặc database; chưa commit và chờ người dùng xem xét.
+
+## Phiên bổ sung đặc tả nhật ký buổi học — 04/12/2026
+
+- Đã tạo tài liệu [UC-T-05: Quản lý nhật ký buổi học](../docs/Usecase/UC-T-05_Quan-ly-nhat-ky-buoi-hoc.md).
+- Đặc tả chốt hai điểm vào: tạo từ menu **Nhật ký buổi học** trong workspace học sinh hoặc từ chip buổi học trên lịch; trường lớp, học sinh, ngày và khung giờ được điền sẵn khi đi từ lịch.
+- Nội dung nghiệp vụ gồm tạo, xem, cập nhật, xóa nhật ký; nhật ký cung cấp cho Học sinh và Phụ huynh theo quyền truy cập.
+- Chưa triển khai code, API hoặc database; chưa commit và chờ người dùng xem xét.
+
+## Công việc đang mở
+- Chưa có task triển khai cụ thể được ghi nhận trong Memory Bank.
+- Working tree lúc khởi tạo có thay đổi từ trước: `my_plans/workflow.md` và thư mục `my_plans/tutor_quiz_assignment/`; không tự ý chỉnh sửa các thay đổi này.
+
+## Phiên bổ sung đặc tả use case quiz gia sư — 04/12/2026
+
+- Đã tạo tài liệu nghiệp vụ [UC-T-06: Gia sư soạn và giao quiz cho học sinh](../docs/Usecase/UC-T-06_Soan-va-giao-quiz.md).
+- Tài liệu mô tả luồng soạn thủ công, hỗ trợ Trợ lý AI, nhập JSON, lưu bản nháp, giao bài, chỉnh sửa quiz đã giao, thu hồi quiz và các ngoại lệ E1–E4.
+- Nội dung đã đối chiếu với quy ước tại `docs/Usecase/README.md` và lifecycle quiz hiện tại: quiz chỉ có trạng thái `DRAFT`/`ASSIGNED`, không đưa deadline hoặc `EXPIRED` vào đặc tả.
+- Chưa commit; chờ người dùng xem và duyệt tài liệu.
+
 ## Công việc đang mở
 - Chưa có task triển khai cụ thể được ghi nhận trong Memory Bank.
 - Working tree lúc khởi tạo có thay đổi từ trước: `my_plans/workflow.md` và thư mục `my_plans/tutor_quiz_assignment/`; không tự ý chỉnh sửa các thay đổi này.
