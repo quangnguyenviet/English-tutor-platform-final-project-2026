@@ -16,6 +16,9 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class QuizQuestionResponse {
 
+    @Schema(example = "101")
+    Long questionId;
+
     @Schema(example = "1")
     Integer questionNumber;
 

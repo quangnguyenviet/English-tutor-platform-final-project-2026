@@ -18,7 +18,6 @@ const FILTERS = [
 
 function statusMeta(status) {
   if (status === "COMPLETED") return { label: "Đã hoàn thành", tone: "emerald" };
-  if (status === "EXPIRED") return { label: "Quá hạn", tone: "rose" };
   return { label: "Đang làm", tone: "amber" };
 }
 

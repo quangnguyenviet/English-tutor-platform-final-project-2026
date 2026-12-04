@@ -6,7 +6,6 @@ import {
   dashboardArea,
   buildWeekDays,
   countQuizzesByWorkState,
-  deadlineInfo,
   eloChangeTone,
   formatEloChange,
   isStudentSessionLearned,
@@ -15,7 +14,6 @@ import {
   quizProgressPercent,
   quizWorkState,
   sessionLogState,
-  sortQuizzesByDeadline,
   sortSessionsDesc,
   validateNewPassword,
   weekRangeLabel,
@@ -96,11 +94,10 @@ test("Elo và tiến độ quiz", () => {
   assert.equal(quizProgressPercent(12, 10), 100);
 });
 
-test("quizWorkState: tách bài chưa làm, đang làm, đã làm và quá hạn", () => {
+test("quizWorkState: tách bài chưa làm, đang làm và đã làm", () => {
   assert.equal(quizWorkState({ status: "ASSIGNED", answeredCount: 0 }), "NOT_STARTED");
   assert.equal(quizWorkState({ status: "ASSIGNED", answeredCount: 2 }), "IN_PROGRESS");
   assert.equal(quizWorkState({ status: "COMPLETED", answeredCount: 4 }), "COMPLETED");
-  assert.equal(quizWorkState({ status: "EXPIRED", answeredCount: 1 }), "EXPIRED");
   assert.deepEqual(
     countQuizzesByWorkState([
       { status: "ASSIGNED", answeredCount: 0 },
@@ -108,23 +105,8 @@ test("quizWorkState: tách bài chưa làm, đang làm, đã làm và quá hạn
       { status: "COMPLETED" },
       { status: "COMPLETED" },
     ]),
-    { NOT_STARTED: 1, IN_PROGRESS: 1, COMPLETED: 2, EXPIRED: 0 },
+    { NOT_STARTED: 1, IN_PROGRESS: 1, COMPLETED: 2 },
   );
-});
-
-test("deadlineInfo và sortQuizzesByDeadline", () => {
-  const now = Date.parse("2026-10-30T12:00:00Z");
-  assert.equal(deadlineInfo(null, now).label, "Không có hạn nộp");
-  assert.equal(deadlineInfo("2026-10-30T11:00:00Z", now).overdue, true);
-  assert.equal(deadlineInfo("2026-10-30T12:30:00Z", now).label, "Còn dưới 1 giờ");
-  assert.equal(deadlineInfo("2026-10-30T20:00:00Z", now).label, "Còn 8 giờ");
-  assert.equal(deadlineInfo("2026-11-02T12:00:00Z", now).label, "Còn 3 ngày");
-  const sorted = sortQuizzesByDeadline([
-    { id: "a", deadline: null },
-    { id: "b", deadline: "2026-11-05T00:00:00Z" },
-    { id: "c", deadline: "2026-11-01T00:00:00Z" },
-  ]);
-  assert.deepEqual(sorted.map((q) => q.id), ["c", "b", "a"]);
 });
 
 test("normalizeQuestion: nhận cả options object và optionA..D", () => {

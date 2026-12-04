@@ -211,8 +211,6 @@ public enum ErrorCode {
     QUIZ_INVALID_STATE(
             1402, "Chỉ có thể thực hiện thao tác này khi quiz còn ở trạng thái nháp (DRAFT)",
             HttpStatus.CONFLICT),
-    QUIZ_DEADLINE_INVALID(
-            1403, "Thời hạn làm quiz phải ở thời điểm hiện tại hoặc sau", HttpStatus.BAD_REQUEST),
     QUIZ_QUESTION_INVALID(
             1404, "Danh sách câu hỏi không hợp lệ (thiếu nội dung, lựa chọn A–D hoặc đáp án đúng)",
             HttpStatus.BAD_REQUEST),
@@ -221,7 +219,6 @@ public enum ErrorCode {
     QUIZ_NOT_AVAILABLE(1406, "Bài quiz chưa được giao hoặc không thuộc về bạn", HttpStatus.NOT_FOUND),
     QUESTION_NOT_FOUND(1407, "Câu hỏi không tồn tại trong quiz này", HttpStatus.NOT_FOUND),
     QUIZ_ANSWER_INVALID(1408, "Đáp án phải là một trong A, B, C, D", HttpStatus.BAD_REQUEST),
-    QUIZ_EXPIRED(1410, "Bài quiz đã quá hạn nên không thể làm tiếp", HttpStatus.GONE),
     OLD_PASSWORD_INCORRECT(1411, "Mật khẩu hiện tại không đúng", HttpStatus.BAD_REQUEST),
     NEW_PASSWORD_REUSED(1412, "Mật khẩu mới không được trùng mật khẩu cũ hoặc mật khẩu mặc định", HttpStatus.BAD_REQUEST),
     NEW_PASSWORD_WEAK(1413, "Mật khẩu mới phải có tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số", HttpStatus.BAD_REQUEST),

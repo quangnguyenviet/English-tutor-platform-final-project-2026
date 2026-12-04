@@ -80,7 +80,6 @@ public class StudentPortalService {
     UserRepository userRepository;
     ClassOccurrenceService occurrenceService;
     EloCalculator eloCalculator;
-    QuizExpiryService quizExpiryService;
     SpacedRepetitionScheduler spacedRepetitionScheduler;
 
     private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM");
@@ -339,7 +338,7 @@ public class StudentPortalService {
         var questions = repository.findQuestionsForStudent(quizId, attemptId);
         int answered = (int) questions.stream().filter(q -> Boolean.TRUE.equals(q.answered())).count();
         return new StudentQuizDetailResponse(
-                quizId, quiz.title(), quiz.status(), quiz.deadline(), quiz.sessionId(), questions.size(), answered,
+                quizId, quiz.title(), quiz.status(), quiz.sessionId(), questions.size(), answered,
                 questions);
     }
 
@@ -355,20 +354,15 @@ public class StudentPortalService {
         int total = repository.countQuestions(quizId);
 
         var active = repository.findActiveAttemptId(quizId, studentId);
-        requireNotExpired(quiz);
         if (active.isPresent()) {
             return buildAttemptState(quiz, total, active.get());
         }
 
-        if ("COMPLETED".equals(quiz.status())) {
-            // Đã làm xong ít nhất một lượt → retake tạo lượt mới khi còn hạn.
+        if ("ASSIGNED".equals(quiz.status())) {
+            // Quiz luôn giữ ASSIGNED; tiến độ thuộc về attempt ACTIVE/COMPLETED.
             return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
         }
-        if ("ASSIGNED".equals(quiz.status())) {
-            repository.markQuizInProgress(quizId);
-            quiz = repository.findQuizAccess(quizId).orElse(quiz);
-        }
-        return buildAttemptState(quiz, total, repository.createAttempt(quizId, studentId, total));
+        throw new AppException(ErrorCode.QUIZ_NOT_AVAILABLE);
     }
 
     /** State của một attempt (active vừa resume hoặc vừa tạo): câu kế tiếp hoặc đã xong. */
@@ -389,11 +383,9 @@ public class StudentPortalService {
         QuizAccessRow quiz = requireOwnedQuiz(quizId, studentId);
         Long attemptId = repository.findActiveAttemptId(quizId, studentId)
                 .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_AVAILABLE));
-        requireNotExpired(quiz);
         int total = repository.countQuestions(quizId);
         int[] summary = repository.summarizeAttempt(attemptId);
         repository.completeAttempt(attemptId, summary[0], total, summary[1]);
-        repository.markQuizCompleted(quizId);
         return new AttemptStateResponse(quizId, attemptId, quiz.title(), total, summary[2], true, null);
     }
 
@@ -418,8 +410,6 @@ public class StudentPortalService {
             int[] summary = repository.summarizeAttempt(attemptId);
             return replay(stored.get(), question.correctAnswer(), question.explanation(), summary[2], total, studentId, questionId);
         }
-        requireNotExpired(quiz);
-
         int currentElo = repository.lockElo(studentId);
         boolean correct = selected.equals(question.correctAnswer());
         EloCalculator.Result elo = eloCalculator.apply(currentElo, question.cefrLevel(), correct);
@@ -715,14 +705,6 @@ public class StudentPortalService {
             throw new AppException(ErrorCode.QUIZ_NOT_AVAILABLE);
         }
         return quiz;
-    }
-
-    private void requireNotExpired(QuizAccessRow quiz) {
-        boolean pastDeadline = quiz.deadline() != null && quiz.deadline().isBefore(java.time.OffsetDateTime.now());
-        if ("EXPIRED".equals(quiz.status()) || pastDeadline) {
-            quizExpiryService.markExpired(quiz.quizId());
-            throw new AppException(ErrorCode.QUIZ_EXPIRED);
-        }
     }
 
     private AnswerResultResponse replay(

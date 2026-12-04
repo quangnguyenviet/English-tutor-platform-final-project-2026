@@ -43,7 +43,6 @@ import {
 } from "../../../lib/classroomApi";
 import {
   apiGetLessonQuizzes,
-  formatDeadlineLabel,
   QUIZ_STATUS_META,
 } from "../../../lib/quizApi";
 
@@ -827,11 +826,6 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
                             </span>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            {quiz.deadline && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                                <Clock size={11} /> {formatDeadlineLabel(quiz.deadline)}
-                              </span>
-                            )}
                             <span className="text-[11px] text-slate-400">
                               {quiz.totalQuestions ?? 0} câu
                             </span>

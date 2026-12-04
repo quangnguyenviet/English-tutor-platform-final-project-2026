@@ -51,7 +51,6 @@ public class StudentPortalRepository {
             Long quizId,
             String title,
             String status,
-            OffsetDateTime deadline,
             Integer totalQuestions,
             Long studentId,
             Long tutorId,
@@ -621,9 +620,9 @@ public class StudentPortalRepository {
     // ------------------------------------------------------------------- QUIZZES
 
     /**
-     * Quiz học sinh nhìn thấy (ASSIGNED/COMPLETED/EXPIRED). Quiz ASSIGNED quá hạn được tính là EXPIRED.
+     * Quiz học sinh nhìn thấy (chỉ quiz ASSIGNED).
      * {@code status}, {@code lessonId} (vẫn nhận dưới tên tham số sessionId cho ổn định API) lọc tùy chọn;
-     * {@code answeredCount} đếm bài làm của chính học sinh.
+     * {@code latestAttemptStatus} và {@code answeredCount} mô tả lượt làm mới nhất của chính học sinh.
      */
     public List<StudentQuizItem> findQuizzes(Long studentId, String status, Long sessionId) {
         return findQuizzes(studentId, status, sessionId, null);
@@ -633,10 +632,12 @@ public class StudentPortalRepository {
         String sql =
                 """
                 SELECT * FROM (
-                    SELECT q.id, q.title, q.deadline, q.total_questions, q.lesson_id,
+                    SELECT q.id, q.title, q.total_questions, q.lesson_id,
                            l.title AS session_title, t.full_name AS tutor_name, c.id AS class_id,
-                           CASE WHEN q.status = 'ASSIGNED' AND q.deadline IS NOT NULL AND q.deadline < NOW()
-                                THEN 'EXPIRED' ELSE q.status END AS eff_status,
+                           q.status AS eff_status,
+                           (SELECT ta.status FROM quiz_attempts ta
+                            WHERE ta.quiz_id = q.id AND ta.student_id = c.student_id
+                            ORDER BY ta.started_at DESC, ta.id DESC LIMIT 1) AS latest_attempt_status,
                            COALESCE((SELECT COUNT(*) FROM quiz_answers a
                                       WHERE a.attempt_id = (SELECT ta.id FROM quiz_attempts ta
                                                              WHERE ta.quiz_id = q.id
@@ -652,7 +653,7 @@ public class StudentPortalRepository {
                 WHERE (?::text IS NULL OR x.eff_status = ?)
                   AND (?::bigint IS NULL OR x.lesson_id = ?)
                   AND (?::bigint IS NULL OR x.class_id = ?)
-                ORDER BY x.deadline NULLS LAST, x.id DESC
+                ORDER BY x.id DESC
                 """;
         return jdbc.query(
                 sql,
@@ -660,7 +661,7 @@ public class StudentPortalRepository {
                         rs.getLong("id"),
                         rs.getString("title"),
                         rs.getString("eff_status"),
-                        rs.getObject("deadline", OffsetDateTime.class),
+                        rs.getString("latest_attempt_status"),
                         rs.getObject("total_questions", Integer.class),
                         rs.getInt("answered"),
                         rs.getLong("lesson_id"),
@@ -679,7 +680,7 @@ public class StudentPortalRepository {
     public Optional<QuizAccessRow> findQuizAccess(Long quizId) {
         return jdbc.query(
                         """
-                        SELECT q.id, q.title, q.status, q.deadline, q.total_questions, c.student_id, c.tutor_id, q.lesson_id
+                        SELECT q.id, q.title, q.status, q.total_questions, c.student_id, c.tutor_id, q.lesson_id
                         FROM quizzes q
                         JOIN lessons l ON l.id = q.lesson_id
                         JOIN classes c ON c.id = l.class_id
@@ -689,7 +690,6 @@ public class StudentPortalRepository {
                                 rs.getLong("id"),
                                 rs.getString("title"),
                                 rs.getString("status"),
-                                rs.getObject("deadline", OffsetDateTime.class),
                                 rs.getObject("total_questions", Integer.class),
                                 rs.getLong("student_id"),
                                 rs.getLong("tutor_id"),
@@ -1186,32 +1186,6 @@ public class StudentPortalRepository {
                 """,
                 studentId,
                 autoReviewWrong);
-    }
-
-    public void markQuizInProgress(Long quizId) {
-        jdbc.update(
-                "UPDATE quizzes SET status = 'IN_PROGRESS', started_at = COALESCE(started_at, NOW()), updated_at = NOW() "
-                        + "WHERE id = ? AND status = 'ASSIGNED'",
-                quizId);
-    }
-
-    public void markQuizCompleted(Long quizId) {
-        jdbc.update(
-                "UPDATE quizzes SET status = 'COMPLETED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
-                quizId);
-    }
-
-    public void markQuizExpired(Long quizId) {
-        jdbc.update(
-                "UPDATE quizzes SET status = 'EXPIRED', updated_at = NOW() WHERE id = ? AND status IN ('ASSIGNED', 'IN_PROGRESS')",
-                quizId);
-    }
-
-    /** Lượt ACTIVE của quiz quá hạn chuyển EXPIRED (giữ tiến độ, cho phép làm lượt mới). */
-    public void expireActiveAttempt(Long quizId) {
-        jdbc.update(
-                "UPDATE quiz_attempts SET status = 'EXPIRED' WHERE quiz_id = ? AND status = 'ACTIVE'",
-                quizId);
     }
 
     /** Tổng hợp kết quả: [số đúng, tổng thay đổi Elo]. */

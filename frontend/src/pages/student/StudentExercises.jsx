@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ClipboardList, RotateCcw } from "lucide-react";
 import { apiGetMyClasses, apiGetMyQuizzes } from "../../lib/studentApi";
-import { classLabel, sortQuizzesByDeadline } from "../../lib/studentModel";
+import { classLabel } from "../../lib/studentModel";
 import { useStudentData } from "../../hooks/useStudentData";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -39,7 +39,7 @@ export default function StudentExercises() {
     [selectedClassId],
   );
   const quizzes = useMemo(
-    () => sortQuizzesByDeadline(Array.isArray(data) ? data : data?.content ?? []),
+    () => (Array.isArray(data) ? data : data?.content ?? []),
     [data],
   );
 
