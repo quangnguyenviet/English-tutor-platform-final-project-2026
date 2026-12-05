@@ -8,11 +8,11 @@ Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishP
 
 Tiếng Anh ngày càng gắn với việc học tập và công việc sau này của học sinh. Đây là môn học xuyên suốt ở phổ thông, đồng thời là môn thi hoặc môn xét tuyển ở nhiều kỳ thi chuyển cấp và tuyển sinh đại học. Vì vậy nhiều phụ huynh muốn con được học thêm để nắm chắc kiến thức và tự tin hơn khi sử dụng tiếng Anh.
 
-Tuy nhiên, mỗi học sinh gặp khó khăn ở một chỗ khác nhau: có em yếu ngữ pháp, có em thiếu từ vựng, có em đọc hiểu được nhưng ngại nghe và nói. Trong lớp đông, giáo viên khó theo sát từng em. Đó là lý do nhiều gia đình chọn hình thức gia sư 1-1, nơi gia sư có thể điều chỉnh nội dung và tốc độ dạy theo từng học sinh. Bloom (1984) cũng chỉ ra rằng học sinh được kèm 1-1 đạt kết quả tốt hơn rõ rệt so với học theo lớp [1] nhưng để dạy kèm hiệu quả, gia sư phải soạn bài phù hợp với từng em và ghi nhớ các em đã tiến bộ đến đâu. Khi số học sinh tăng lên, công việc này tốn nhiều thời gian và dễ bị bỏ sót. Đề tài hướng tới việc dùng công nghệ để giảm tải cho gia sư, giúp gia sư theo dõi từng học sinh theo từng kỹ năng và dành nhiều thời gian hơn cho việc giảng dạy.
+Tuy nhiên, mỗi học sinh gặp khó khăn ở một chỗ khác nhau: có em yếu ngữ pháp, có em thiếu từ vựng, có em đọc hiểu được nhưng ngại nghe và nói. Trong lớp đông, giáo viên khó theo sát từng em. Đó là lý do nhiều gia đình chọn hình thức gia sư 1-1, nơi gia sư có thể điều chỉnh nội dung và tốc độ dạy theo từng học sinh. Bloom (1984) cũng chỉ ra rằng học sinh được kèm 1-1 đạt kết quả tốt hơn rõ rệt so với học theo lớp [1]. Song để dạy kèm hiệu quả, gia sư phải soạn bài phù hợp với từng em và ghi nhớ các em đã tiến bộ đến đâu. Khi số học sinh tăng lên, công việc này tốn nhiều thời gian và dễ bị bỏ sót. Đề tài hướng tới việc dùng công nghệ để giảm tải cho gia sư, giúp gia sư theo dõi từng học sinh theo từng kỹ năng và dành nhiều thời gian hơn cho việc giảng dạy.
 
 ### 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
 
-Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng việc đăng ký làm gia sư cho trung tâm, đóng vai phụ huynh để liên hệ tới trung tâm. Kết hợp thêm trao đổi với các bạn là gia sư tại các trung tâm như Bảo Bình, GreenGrown,... Trong mục này, nhóm sẽ chỉ trình bày về Gia sư Bảo Châu, nhóm nhận thấy trung tâm đã có website riêng để giới thiệu dịch vụ, đăng lớp mới và nhận đăng ký. Tuy vậy, website chủ yếu dùng để đăng tin. Các bước nghiệp vụ còn lại do nhân viên trung tâm (lễ tân) xử lý trực tiếp, qua các kênh hỗ trợ như điện thoại, Zalo, Facebook. Ở hầu hết các bước, nhân viên là người đứng giữa chuyển thông tin qua lại giữa phụ huynh và gia sư (Bảng 1.1).
+Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng cách đăng ký làm gia sư cho trung tâm và đóng vai phụ huynh để liên hệ tới trung tâm, kết hợp trao đổi thêm với các bạn đang làm gia sư tại các trung tâm khác như Bảo Bình, GreenGrown,... Mục này chỉ trình bày về Gia sư Bảo Châu. Nhóm nhận thấy trung tâm đã có website riêng để giới thiệu dịch vụ, đăng lớp mới và nhận đăng ký. Tuy vậy, website chủ yếu dùng để đăng tin. Các bước nghiệp vụ còn lại do nhân viên trung tâm (lễ tân) xử lý trực tiếp, qua các kênh hỗ trợ như điện thoại, Zalo, Facebook. Ở hầu hết các bước, nhân viên là người đứng giữa chuyển thông tin qua lại giữa phụ huynh và gia sư (Bảng 1.1).
 
 *Bảng 1.1. Quy trình vận hành hiện tại của trung tâm gia sư được khảo sát*
 
@@ -20,9 +20,9 @@ Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng vi
 | --- | --- | --- |
 | 1. Tiếp nhận hồ sơ gia sư | Gia sư đăng ký trên website, gửi thông tin cá nhân, bằng cấp, kinh nghiệm, học phí | Kiểm tra hồ sơ, liên hệ lại khi thiếu thông tin |
 | 2. Phụ huynh tạo yêu cầu | Phụ huynh nêu môn, lớp, hình thức, khu vực, lịch, ngân sách | Gọi lại cho phụ huynh để chốt nhu cầu |
-| 3. Ghép lớp | Trung tâm đăng lớp lên website, facebook để gia sư ứng tuyển | Sàng lọc ứng viên, gửi danh sách cho phụ huynh chọn, báo kết quả cho gia sư, chuyển số điện thoại phụ huynh cho gia sư |
+| 3. Ghép lớp | Trung tâm đăng lớp lên website, Facebook để gia sư ứng tuyển | Sàng lọc ứng viên, gửi danh sách cho phụ huynh chọn, báo kết quả cho gia sư, chuyển số điện thoại phụ huynh cho gia sư |
 | 4. Dạy thử, chốt lớp | Gia sư dạy thử 1–2 buổi; thành công thì chốt lớp, không thì đổi gia sư | Hỏi kết quả từ hai bên; nếu không thành công thì tìm gia sư khác và lặp lại bước 3 |
-| 5. Thu phí nhận lớp | Phí 25 - 50% học phí tháng đầu (tùy lớp) | Liên hệ gia sư/ phụ huynh nộp phí |
+| 5. Thu phí nhận lớp | Phí 25 - 50% học phí tháng đầu (tùy lớp) | Liên hệ gia sư nộp phí |
 | 6. Theo dõi | Phụ huynh phản hồi chất lượng giảng dạy | Tiếp nhận phản hồi và chuyển cho gia sư |
 
 ### 1.1.3. Vấn đề cần giải quyết
@@ -35,10 +35,10 @@ Từ quy trình trên, nhóm xác định bốn nhóm vấn đề (Bảng 1.2).
 | --- | --- | --- |
 | Phụ thuộc vào nhân viên trung gian | Mọi trao đổi giữa phụ huynh và gia sư đều phải qua nhân viên; một lớp cần nhiều lượt gọi điện, nhắn tin mới chốt được; việc chọn gia sư dựa vào trí nhớ, kinh nghiệm của nhân viên | Khối lượng công việc tăng theo số lớp; chậm chốt lớp, dễ truyền đạt sai, dễ trùng lịch gia sư; còn có thể xuất hiện trường hợp phụ huynh không ưng ý với danh sách mà lễ tân sàng lọc |
 | Dữ liệu phân tán | Thông tin của một lớp nằm rải rác giữa website, cuộc gọi và tin nhắn của từng nhân viên | Khó đối chiếu, dễ sót, không tra cứu được lịch sử |
-| Mất kết nối sau khi chốt lớp | Trung tâm không biết tiến độ, tình hình dạy học, chất lượng ra sao | Trung tâm chỉ đóng vai trò trung gian, nhận hoa hồng chứ chưa sát sao, đảm bảo được chất lượng đối với khách hàng là: phụ huynh, học sinh |
+| Mất kết nối sau khi chốt lớp | Trung tâm không biết tiến độ, tình hình dạy học, chất lượng ra sao | Trung tâm chỉ đóng vai trò trung gian, nhận hoa hồng, chưa theo sát và chưa đảm bảo được chất lượng đối với khách hàng là phụ huynh, học sinh |
 | Website chưa phát huy được hết khả năng | Gia sư không có công cụ để soạn bài; học sinh không có nơi để ôn tập; phụ huynh không nắm bắt được con mình đã, đang và sẽ được học gì, họ chỉ biết được tình hình học tập của con cái qua lời kể, không có nơi để theo dõi với bằng chứng rõ ràng | Việc soạn bài của gia sư không được hỗ trợ, việc học của học sinh không được số hóa, và quan trọng nhất chính là phụ huynh không nắm bắt được tình hình con cái rõ ràng |
 
-Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng **giảng dạy**. Vì vậy hệ thống cần phát triển, là nơi cho phụ huynh và gia sư trao đổi trực tiếp trên nền tảng, trung tâm vẫn kiểm soát được họ, ngoài ra hệ thống còn là nơi để hỗ trợ gia sư soạn bài giảng, là nơi để học sinh học tập và là nơi để phụ huynh có thể theo dõi tiến trình học tập của con cái, kiểm soát được những nội dung mà con được dạy.
+Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng **giảng dạy**. Vì vậy, hệ thống cần phát triển phải là nơi để phụ huynh và gia sư trao đổi trực tiếp trên nền tảng mà trung tâm vẫn kiểm soát được việc trao đổi đó. Ngoài ra, hệ thống còn là nơi hỗ trợ gia sư soạn bài giảng, nơi để học sinh học tập và nơi để phụ huynh theo dõi tiến trình học tập của con, kiểm soát được những nội dung con được dạy.
 
 ### 1.1.4. Giới thiệu hệ thống EnglishPath
 
@@ -48,11 +48,11 @@ Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng
 
 | Cổng | Người dùng | Chức năng chính |
 | --- | --- | --- |
-| Công khai | Khách | Xem Website, tìm gia sư, gửi yêu cầu tư vấn, đăng ký làm gia sư |
+| Công khai | Khách | Xem website, tìm gia sư, gửi yêu cầu tư vấn, đăng ký làm gia sư |
 | Phụ huynh | Phụ huynh (đăng nhập bằng Google) | Hồ sơ, theo dõi các yêu cầu tìm gia sư đã đăng, nhắn tin với gia sư, xem nhật ký buổi học của con |
 | Gia sư | Gia sư | Hồ sơ, ứng tuyển lớp, lịch dạy, soạn quiz với trợ lý AI, nhật ký dạy học, nộp phí, nhắn tin |
 | Học sinh | Học sinh | Lịch học, tài liệu, làm quiz, xem Elo, ôn tập lại, nhật ký buổi học |
-| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, theo dõi khoản phí nhận lớp, quản lí học sinh, gia sư |
+| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, theo dõi khoản phí nhận lớp, quản lý học sinh, gia sư |
 | Kế toán | Kế toán | Xem khoản phí và giao dịch thanh toán, theo dõi, xử lý những giao dịch bất thường |
 | Quản trị | Quản trị viên | Quyền của lễ tân và kế toán, quản lý nhân sự |
 
@@ -61,7 +61,7 @@ Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng
 - **Tập trung dữ liệu:** yêu cầu, hồ sơ gia sư, ứng tuyển, lớp học và khoản phí nằm trong một hệ thống.
 - **Nhắn tin trong nền tảng:** phụ huynh và gia sư trao đổi trực tiếp và gửi đề xuất lớp học ngay trong chat, nên nhân viên không phải chuyển lời qua lại. Tin nhắn chứa số điện thoại hoặc email vẫn được gửi nhưng bị ẩn với bên kia; nhân viên giám sát xem được nguyên văn. Nhờ vậy trung tâm vẫn kiểm soát được việc trao đổi liên lạc ngoài nền tảng.
 - **Theo dõi trạng thái lớp:** gia sư, phụ huynh và lễ tân có thể theo dõi được trạng thái của lớp học, kể từ khi bắt đầu có yêu cầu cho tới khi lớp học kết thúc.
-- **Thu phí qua cổng thanh toán:** gia sư/ phụ huynh nộp phí nhận lớp bằng mã QR của PayOS; khoản phí được ghi nhận khi hệ thống nhận thông báo giao dịch hợp lệ từ PayOS. Giao dịch thiếu tiền hoặc không khớp khoản phí nào được tách riêng để kế toán xử lý.
+- **Thu phí qua cổng thanh toán:** gia sư nộp phí nhận lớp bằng mã QR của PayOS; khoản phí được ghi nhận khi hệ thống nhận thông báo giao dịch hợp lệ từ PayOS. Giao dịch thiếu tiền hoặc không khớp khoản phí nào được tách riêng để kế toán xử lý.
 
 ## 1.2. Yêu cầu hệ thống
 
@@ -126,7 +126,7 @@ trong đó $S_A$ là kết quả thực tế (1 thắng, 0 thua) và $K$ là h�
 
 Khi áp dụng vào học tập, mỗi lần trả lời được xem là một "ván đấu" giữa học sinh (điểm năng lực) và câu hỏi (điểm độ khó): đúng câu khó thì tăng nhiều, sai câu dễ thì giảm nhiều. Pelánek (2016) tổng hợp nhiều hệ thống học tập thích ứng dùng Elo và kết luận Elo cho độ chính xác dự đoán gần với các mô hình phức tạp hơn như IRT, trong khi đơn giản hơn và cập nhật được ngay sau mỗi câu trả lời [7]. Ví dụ thực tế là Math Garden (Hà Lan) [8] và Birdbrain của Duolingo [9].
 
-Elo phù hợp với đề tài vì công thức đơn giản, giải thích được cho gia sư và phụ huynh, cập nhật theo từng câu và không cần dữ liệu lớn để huấn luyện trước. Hạn chế là cần đủ số câu trả lời mới ổn định, hệ số $K$ cố định làm điểm dao động lúc đầu hoặc hội tụ chậm về sau, và độ khó câu hỏi được gán từ bậc CEFR thay vì hiệu chỉnh từ dữ liệu. Các hạn chế này được đánh giá bằng mô phỏng ở Chương 4.
+Elo phù hợp với đề tài vì công thức đơn giản, giải thích được cho gia sư và phụ huynh, cập nhật theo từng câu và không cần dữ liệu lớn để huấn luyện trước. Hạn chế là cần đủ số câu trả lời mới ổn định, hệ số $K$ cố định làm điểm dao động lúc đầu hoặc hội tụ chậm về sau, và độ khó câu hỏi được gán từ bậc CEFR thay vì hiệu chỉnh từ dữ liệu. Các hạn chế này được đánh giá bằng mô phỏng ở Chương 4 (C4 Pending).
 
 ### 1.3.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
 
@@ -138,7 +138,7 @@ Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp l
 
 **Tổng quan.** Mô hình ngôn ngữ lớn (LLM) là mô hình học sâu huấn luyện trên lượng văn bản rất lớn để dự đoán token tiếp theo, hầu hết dựa trên kiến trúc Transformer với cơ chế tự chú ý (Vaswani và cộng sự, 2017) [12]. GPT-3 (Brown và cộng sự, 2020) cho thấy mô hình đủ lớn có thể làm tác vụ mới chỉ từ vài ví dụ trong câu lệnh [13]; tinh chỉnh theo chỉ dẫn và phản hồi của con người (RLHF) như InstructGPT [14] tạo nền cho các trợ lý ChatGPT, Claude, Gemini. Các mô hình này được dùng qua API và tính phí theo số token.
 
-**Hạn chế khi sinh nội dung giáo dục.** LLM có thể **ảo giác** (hallucination), tức sinh nội dung sai nhưng trình bày tự tin [15]; với quiz là đánh sai đáp án, có hai đáp án cùng đúng hoặc lời giải mâu thuẫn. Ngoài ra còn các hạn chế: gán độ khó CEFR có thể thiếu chính xác, kết quả không tất định, định dạng không ổn định. Vì vậy đề tài đặt ra nguyên tắc: gia sư luôn duyệt, kiểm tra chất lượng của câu trả lời đã được gen trước khi giao bài tập cho học sinh, LLM là công cụ hỗ trợ gia sư, không thay thế gia sư.
+**Hạn chế khi sinh nội dung giáo dục.** LLM có thể **ảo giác** (hallucination), tức sinh nội dung sai nhưng trình bày tự tin [15]; với quiz là đánh sai đáp án, có hai đáp án cùng đúng hoặc lời giải mâu thuẫn. Ngoài ra còn các hạn chế: gán độ khó CEFR có thể thiếu chính xác, kết quả không tất định, định dạng không ổn định. Vì vậy đề tài đặt ra nguyên tắc: gia sư luôn duyệt và kiểm tra chất lượng câu hỏi, đáp án do LLM sinh ra trước khi giao bài tập cho học sinh; LLM là công cụ hỗ trợ gia sư, không thay thế gia sư.
 
 ## 1.4. Kết luận chương 1
 
@@ -149,8 +149,6 @@ Chương cũng trình bày cơ sở lý thuyết của giải pháp: học tập
 ---
 
 ## Tài liệu tham khảo của chương
-
-*(Đánh số tạm theo chương; khi ghép quyển sẽ gộp vào danh mục Tài liệu tham khảo chung.)*
 
 [1] B. S. Bloom, "The 2 Sigma Problem: The Search for Methods of Group Instruction as Effective as One-to-One Tutoring", *Educational Researcher*, vol. 13, no. 6, pp. 4–16, 1984.
 

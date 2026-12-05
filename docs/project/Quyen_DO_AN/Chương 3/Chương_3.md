@@ -33,47 +33,9 @@ Hệ thống EnglishPath chọn Modular Monolith cho Backend; bối cảnh, lý 
 
 Hệ thống gồm ba khối ứng dụng do nhóm phát triển (Frontend, Backend, AI Service), ba khối hạ tầng tự triển khai (PostgreSQL, MinIO, Rocket.Chat) và ba dịch vụ bên ngoài (nhà cung cấp LLM, cổng thanh toán PayOS, đăng nhập Google). Hình 3.1 thể hiện các khối và hướng gọi giữa chúng; Bảng 3.2 nêu vai trò của từng khối.
 
+![Hình 3.1](Diagram/Hinh_3.1.png)
+
 *Hình 3.1. Sơ đồ các khối của hệ thống EnglishPath*
-
-```mermaid
-flowchart LR
-    subgraph Client["Trình duyệt"]
-        FE["Frontend<br/>React SPA"]
-    end
-
-    subgraph App["Khối ứng dụng"]
-        BE["Backend<br/>Spring Boot<br/>(Modular Monolith)"]
-        AI["AI Service<br/>FastAPI, không lưu trạng thái"]
-    end
-
-    subgraph Infra["Hạ tầng tự triển khai"]
-        PG[("PostgreSQL<br/>nguồn sự thật")]
-        S3[("MinIO<br/>kho tệp S3")]
-        RC["Rocket.Chat<br/>+ ứng dụng pii-guard"]
-        MG[("MongoDB, NATS<br/>nội bộ Rocket.Chat")]
-    end
-
-    subgraph Ext["Dịch vụ bên ngoài"]
-        LLM["Nhà cung cấp LLM"]
-        PAY["PayOS"]
-        GG["Google OAuth"]
-    end
-
-    FE -->|"REST + JWT, SSE"| BE
-    FE -.->|"tải tệp theo đường dẫn<br/>Backend trả về"| S3
-    FE -.->|"trang đăng nhập"| GG
-    FE -.->|"trang thanh toán"| PAY
-    BE -->|JDBC| PG
-    BE -->|"API S3"| S3
-    BE -->|"REST nội bộ"| AI
-    AI --> LLM
-    BE -->|REST| RC
-    RC -->|"webhook ký HMAC"| BE
-    RC --- MG
-    BE -->|"tạo liên kết thanh toán"| PAY
-    PAY -->|"webhook ký HMAC"| BE
-    BE -->|"đổi mã xác thực"| GG
-```
 
 *Bảng 3.2. Vai trò các khối trong hệ thống*
 
@@ -96,7 +58,7 @@ Kiến trúc tuân theo hai ràng buộc:
 
 Hai luồng gọi ngược vào Backend đều đi qua endpoint công khai riêng và được xác thực bằng chữ ký HMAC-SHA256 thay vì JWT: ứng dụng `pii-guard` trên Rocket.Chat báo sự kiện chặn thông tin liên hệ về `/api/v1/internal/chat/pii-events`, và PayOS báo kết quả thanh toán về `/api/v1/webhooks/payos`.
 
-Ở môi trường phát triển, các khối hạ tầng và AI Service chạy bằng Docker Compose; Rocket.Chat cùng MongoDB, NATS nằm trong một profile riêng (`messaging`) nên chỉ khởi động khi cần chức năng nhắn tin. Backend và Frontend chạy trực tiếp trên máy phát triển. Chi tiết triển khai được trình bày ở mục 4.1.
+Ở môi trường phát triển, các khối hạ tầng và AI Service chạy bằng Docker Compose; Rocket.Chat cùng MongoDB, NATS nằm trong một profile riêng (`messaging`) nên chỉ khởi động khi cần chức năng nhắn tin. Backend và Frontend chạy trực tiếp trên máy phát triển. Chi tiết triển khai được trình bày ở mục 4.1 (C4 Pending).
 
 ### 3.2.2. Tổ chức module Backend
 
@@ -129,21 +91,9 @@ Về truy cập dữ liệu, hệ thống dùng hai cách: entity JPA với Spri
 
 Các module gọi nhau bằng cách gọi thẳng lớp service của module khác, trong cùng giao dịch với nghiệp vụ đang chạy. Hình 3.2 thể hiện các phụ thuộc giữa service của các module (không vẽ `audit`, vì mọi module nghiệp vụ trừ `auth` và `user` đều gọi `AuditLogService`).
 
-*Hình 3.2. Phụ thuộc giữa các module Backend qua lớp service*
+![Hình 3.2](Diagram/Hinh_3.2.png)
 
-```mermaid
-flowchart LR
-    auth --> messaging
-    classroom --> matching
-    classroom --> tutor
-    complaint --> matching
-    complaint --> tutor
-    matching --> payment
-    messaging --> matching
-    messaging --> payment
-    quiz --> student
-    student --> classroom
-```
+*Hình 3.2. Phụ thuộc giữa các module Backend qua lớp service*
 
 Đồ thị phụ thuộc giữa các service không có vòng. Ví dụ, khi lễ tân chọn gia sư ứng tuyển (`matching`), các bước tạo lớp học dạy thử, tạo khoản phí nháp (`payment`) và ghi lịch sử thao tác (`audit`) chạy trong cùng một giao dịch, nên nếu một bước lỗi thì toàn bộ bị hủy.
 
@@ -335,25 +285,9 @@ Ba cách xử lý ghi kép được cân nhắc ở Bảng 3.14.
 
 Hệ thống chọn **Transactional Outbox**. Khi một đề xuất lớp học được đồng ý, bị từ chối, được rút lại hoặc hết hiệu lực, service ghi nội dung tin hệ thống vào bảng `chat_outbox` với trạng thái `PENDING`, trong cùng giao dịch đổi trạng thái đề xuất. Giao dịch bị hủy thì dòng outbox cũng mất; giao dịch thành công thì tin chắc chắn đã được ghi lại để gửi. Một tác vụ định kỳ của Backend đọc các dòng đến hạn và gọi API của Rocket.Chat (Hình 3.3).
 
-*Hình 3.3. Gửi tin hệ thống qua Transactional Outbox*
+![Hình 3.3](Diagram/Hình_3.3.png)
 
-```mermaid
-sequenceDiagram
-    participant S as Service nghiệp vụ
-    participant DB as PostgreSQL
-    participant W as Tác vụ gửi
-    participant RC as Rocket.Chat
-    S->>DB: Một giao dịch: đổi trạng thái đề xuất, thêm dòng outbox PENDING
-    loop 4 giây sau mỗi lượt
-        W->>DB: Lấy tối đa 20 dòng PENDING đến hạn
-        W->>RC: Gửi tin hệ thống
-        alt Gửi thành công
-            W->>DB: Đánh dấu SENT
-        else Gửi lỗi
-            W->>DB: Tăng số lần thử, hẹn lần sau hoặc đánh dấu FAILED
-        end
-    end
-```
+*Hình 3.3. Gửi tin hệ thống qua Transactional Outbox*
 
 Tác vụ dùng cách thăm dò định kỳ nên không cần thêm hạ tầng, đổi lại tin hệ thống đến phòng chat trễ vài giây.
 
@@ -423,13 +357,9 @@ Phương án đồng bộ hiện tại còn các hạn chế ở Bảng 3.17.
 | Tin hệ thống có thể bị gửi trùng | Gắn cho mỗi tin một mã cố định theo dòng outbox để Rocket.Chat nhận ra tin đã gửi |
 | Tác vụ gửi outbox không khóa dòng và kết nối SSE được giữ trong bộ nhớ, nên hệ thống chỉ chạy đúng với một bản Backend | Khóa dòng bằng `FOR UPDATE SKIP LOCKED`; chuyển sự kiện qua một kênh trung gian dùng chung |
 
-[MISSING: kết quả kiểm chứng phương án đồng bộ, gồm thí nghiệm dừng Rocket.Chat rồi bật lại để thấy tin được gửi lại, và kiểm thử webhook gửi trùng hoặc đến sai thứ tự; nguồn: nhóm tự chạy, trình bày ở mục 4.4]
-
 ---
 
 ## Tài liệu tham khảo của chương
-
-*(Đánh số tạm theo chương; khi ghép quyển sẽ gộp vào danh mục Tài liệu tham khảo chung.)*
 
 [1] J. Lewis, M. Fowler, "Microservices", 2014. https://martinfowler.com/articles/microservices.html
 
