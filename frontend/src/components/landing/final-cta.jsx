@@ -1,37 +1,23 @@
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
+
+const POINTS = ["Đăng tin miễn phí", "Học thử trước khi chọn", "Không ràng buộc dài hạn"];
 
 export function FinalCTA({ onOpenContactModal }) {
   return (
-    <section className="py-20 bg-background border-b border-border relative overflow-hidden">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-          Sẵn sàng bứt phá trình độ tiếng Anh cho con?
-        </h2>
-        <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-          Đăng ký học thử 1 kèm 1 miễn phí hôm nay. Không rủi ro, không mất phí nâng cấp, kiểm tra trình độ chính xác.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <button
-            type="button"
-            onClick={onOpenContactModal}
-            className="px-8 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg hover:shadow-xl cursor-pointer"
-          >
-            <span>Nhận tư vấn tìm gia sư</span>
-            <ArrowRight className="w-5 h-5" />
+    <section className="bg-background py-20">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border border-primary/20 bg-blue-50 px-6 py-12 text-center dark:bg-blue-950/30 sm:px-12">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sẵn sàng tìm gia sư cho con?</h2>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Để lại nhu cầu hôm nay, chúng tôi sẽ tư vấn và giúp bạn tìm gia sư phù hợp.</p>
+          <button type="button" onClick={onOpenContactModal}
+            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
+            Nhận tư vấn tìm gia sư <ArrowRight className="h-4 w-4" />
           </button>
-        </div>
-
-        <div className="flex flex-wrap justify-center items-center gap-6 pt-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Miễn phí 100% buổi đầu
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Cam kết đổi gia sư
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Không ràng buộc hợp đồng
-          </span>
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            {POINTS.map((text) => (
+              <li key={text} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-emerald-500" /> {text}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
