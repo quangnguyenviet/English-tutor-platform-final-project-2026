@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Loader2, Send, RotateCw, AlertCircle, Check } from "lucide-react";
+import { Bot, Loader2, Send, RotateCw, AlertCircle } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
-import Badge from "../ui/Badge";
 import { apiAiChatQuiz } from "../../lib/quizApi";
 
 /**
@@ -25,8 +24,6 @@ import { apiAiChatQuiz } from "../../lib/quizApi";
  */
 const MAX_RECENT = 10;
 
-const ANSWER_LETTERS = ["A", "B", "C", "D"];
-
 /** Gợi ý bắt đầu nhanh khi chat trống — click là gửi luôn. */
 const QUICK_PROMPTS = [
   "Tạo 5 câu B1 thì quá khứ",
@@ -34,68 +31,13 @@ const QUICK_PROMPTS = [
   "Giảm độ khó các câu đang có",
 ];
 
-/**
- * Thẻ một câu hỏi AI đề xuất — hiển thị đủ 4 lựa chọn và đánh dấu đáp án đúng
- * để gia sư kiểm chứng được ngay (không cần mở form).
- */
-function AiQuestionCard({ question }) {
-  const correct = question.correctAnswer || "A";
-  return (
-    <div className="mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-        {question.questionText || "…"}
-      </p>
-
-      <ul className="space-y-1">
-        {ANSWER_LETTERS.map((letter) => {
-          const text = question[`option${letter}`] || "";
-          const isCorrect = letter === correct;
-          return (
-            <li
-              key={letter}
-              className={clsx(
-                "flex items-start gap-2 rounded-lg border px-2 py-1 text-xs",
-                isCorrect
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  : "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400"
-              )}
-            >
-              <span className="mt-px shrink-0 font-semibold">{letter}.</span>
-              <span className="min-w-0 flex-1 break-words">{text || "—"}</span>
-              {isCorrect && (
-                <span className="flex shrink-0 items-center gap-1 font-medium">
-                  <Check size={12} /> Đúng
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge tone="emerald">Đáp án {correct}</Badge>
-        {question.cefrLevel && <Badge tone="blue">{question.cefrLevel}</Badge>}
-        {question.skillCode && <Badge tone="violet">{question.skillCode}</Badge>}
-        {question.index != null && (
-          <Badge tone="amber">Thay câu {question.index}</Badge>
-        )}
-      </div>
-
-      {question.explanation && (
-        <p className="border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          {question.explanation}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export default function QuizAiAssistant({
   token,
   lessonId,
   quizId,
   pendingQuestions,
   onDrafts,
+  onBeforeSend,
   render = true,
   keepHeader = false,
 }) {
@@ -128,6 +70,7 @@ export default function QuizAiAssistant({
   async function send(text) {
     const trimmed = (text ?? "").trim();
     if (!trimmed || thinking) return;
+    onBeforeSend?.();
 
     const userMsg = { id: `u-${Date.now()}`, role: "user", text: trimmed };
     setMessages((prev) => [...prev, userMsg]);
@@ -151,7 +94,7 @@ export default function QuizAiAssistant({
         text:
           res?.reply ||
           (hasDrafts
-            ? "Đã tạo bộ câu hỏi theo yêu cầu."
+            ? "Đã tạo bản xem trước. Hãy kiểm tra diff và chọn đề xuất trước khi áp dụng."
             : "AI chưa đề xuất câu mới — hãy mô tả cụ thể hơn (chủ điểm, độ khó, số câu)."),
         // Lưu lại để render thẻ câu hỏi đầy đủ ngay trong chat.
         questions: hasDrafts ? res.draftQuestions : [],
@@ -199,7 +142,7 @@ export default function QuizAiAssistant({
           <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">Trợ lý AI</p>
             <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-              Soạn &amp; sửa câu hỏi trắc nghiệm
+              Soạn &amp; yêu cầu AI chỉnh sửa câu hỏi
             </p>
           </div>
         </div>
@@ -248,16 +191,6 @@ export default function QuizAiAssistant({
               >
                 {m.text}
               </div>
-              {/* Thẻ câu hỏi AI đề xuất — đủ 4 lựa chọn + đáp án đúng để
-                  gia sư kiểm chứng ngay. Câu đã được gộp vào form (nếu quiz
-                  còn nháp) nên không cần nút "Thêm vào bài" ở đây. */}
-              {m.role === "assistant" && m.questions?.length > 0 && (
-                <div className="mt-2 space-y-2">
-                  {m.questions.map((question, qi) => (
-                    <AiQuestionCard key={qi} question={question} />
-                  ))}
-                </div>
-              )}
             </div>
           )
         )}

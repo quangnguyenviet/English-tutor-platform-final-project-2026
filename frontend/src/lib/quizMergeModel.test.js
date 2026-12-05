@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyDrafts,
+  applyProposals,
   buildPendingQuestions,
+  buildProposals,
   draftToFormQuestion,
   eligiblePositions,
   isBlankDraft,
@@ -248,6 +250,34 @@ test("applyDrafts: drafts rỗng → không đổi gì", () => {
 test("applyDrafts: touched trả về index 0-based của câu vừa bị thay", () => {
   const r = applyDrafts([q("Q1"), q("Q2")], [d("X", { index: 2 })]);
   assert.deepEqual(r.touched, [1]);
+});
+
+// ── preview proposals ────────────────────────────────────────────────────────
+
+test("buildProposals: tạo preview thay câu nhưng không mutate form", () => {
+  const original = [q("Q1"), q("Q2")];
+  const result = buildProposals(original, [d("Sửa Q2", { index: 2 })]);
+  assert.equal(result.proposals.length, 1);
+  assert.equal(result.proposals[0].targetIndex, 1);
+  assert.equal(result.proposals[0].status, "PENDING");
+  assert.equal(original[1].questionText, "Q2");
+});
+
+test("buildProposals: index null tạo preview câu mới", () => {
+  const result = buildProposals([q("Q1")], [d("Câu mới")]);
+  assert.equal(result.proposals[0].targetIndex, null);
+  assert.equal(result.proposals[0].original, null);
+});
+
+test("applyProposals: chỉ áp dụng proposal ACCEPTED", () => {
+  const result = applyProposals([q("Q1")], [
+    { targetIndex: 0, draft: draftToFormQuestion(d("Sửa")), status: "PENDING" },
+    { targetIndex: null, draft: draftToFormQuestion(d("Thêm")), status: "ACCEPTED" },
+  ]);
+  assert.equal(result.questions.length, 2);
+  assert.equal(result.questions[0].questionText, "Q1");
+  assert.equal(result.questions[1].questionText, "Thêm");
+  assert.equal(result.appended, 1);
 });
 
 // ── buildPendingQuestions ──────────────────────────────────────────────────

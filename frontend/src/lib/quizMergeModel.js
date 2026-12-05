@@ -223,3 +223,76 @@ export function buildPendingQuestions(questions) {
       skillCode: q.skillCode || null,
     }));
 }
+
+/**
+ * Tạo danh sách preview-diff từ kết quả AI mà không thay đổi form.
+ * `targetIndex` là vị trí 0-based trong state questions; null là câu mới.
+ */
+export function buildProposals(questions, drafts) {
+  const base = Array.isArray(questions) ? questions : [];
+  const list = Array.isArray(drafts) ? drafts : [];
+  const positions = eligiblePositions(base);
+  const proposals = [];
+  const warnings = [];
+
+  list.forEach((draft, draftIndex) => {
+    if (isBlankDraft(draft)) return;
+    const target = resolveDraftTarget(draft, positions.length);
+    let targetIndex = null;
+    if (target.mode === "replace") {
+      targetIndex = positions[target.index];
+    } else if (target.warning) {
+      warnings.push(target.warning);
+    }
+    proposals.push({
+      id: `ai-proposal-${Date.now()}-${draftIndex}`,
+      draft: draftToFormQuestion(draft),
+      original: targetIndex == null ? null : base[targetIndex],
+      targetIndex,
+      status: "PENDING",
+    });
+  });
+
+  return { proposals, warnings };
+}
+
+/** Áp dụng các preview đã được gia sư duyệt vào form, không mutate input. */
+export function applyProposals(questions, proposals) {
+  const base = Array.isArray(questions) ? questions : [];
+  const next = base.map((q) => ({ ...q, options: [...(q.options || ["", "", "", ""])] }));
+  const touched = [];
+  let appended = 0;
+  let replaced = 0;
+
+  for (const proposal of Array.isArray(proposals) ? proposals : []) {
+    if (!proposal || proposal.status !== "ACCEPTED") continue;
+    const item = {
+      ...proposal.draft,
+      options: [...(proposal.draft.options || ["", "", "", ""])],
+      ...(Number.isInteger(proposal.targetIndex) && next[proposal.targetIndex]?.questionId != null
+        ? { questionId: next[proposal.targetIndex].questionId }
+        : {}),
+      aiFromAi: true,
+    };
+    if (Number.isInteger(proposal.targetIndex) && next[proposal.targetIndex]) {
+      next[proposal.targetIndex] = item;
+      touched.push(proposal.targetIndex);
+      replaced += 1;
+      continue;
+    }
+    const blankIndex = next.findIndex(
+      (q) => !String(q?.questionText || "").trim()
+        && (q?.options || []).every((option) => !String(option || "").trim())
+    );
+    if (blankIndex >= 0) {
+      next[blankIndex] = item;
+      touched.push(blankIndex);
+    } else {
+      next.push(item);
+      touched.push(next.length - 1);
+    }
+    appended += 1;
+  }
+
+  return { questions: next, touched, replaced, appended };
+}
