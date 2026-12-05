@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentMethod;
@@ -41,7 +42,9 @@ public class PaymentQueryRepository {
                    c.class_name, c.teaching_mode, c.price_per_session, c.active_from, c.tutor_id,
                    tu.full_name AS tutor_name, tu.phone AS tutor_phone,
                    su.full_name AS student_name, pa.full_name AS parent_name, pa.phone AS parent_phone,
-                   c.sessions_per_week AS slots_per_week
+                   c.sessions_per_week AS slots_per_week,
+                   """ + TrialContactLock.sql("c") + """
+                    AS contact_locked
             """;
 
     private static final String FROM_JOINS =
@@ -190,6 +193,7 @@ public class PaymentQueryRepository {
                 .studentName(rs.getString("student_name"))
                 .parentName(rs.getString("parent_name"))
                 .parentPhone(rs.getString("parent_phone"))
+                .contactLocked(rs.getBoolean("contact_locked"))
                 .payerType(PayerType.valueOf(rs.getString("payer_type")))
                 .feePercentage(rs.getBigDecimal("fee_percentage"))
                 .pricePerSession(rs.getBigDecimal("price_per_session"))

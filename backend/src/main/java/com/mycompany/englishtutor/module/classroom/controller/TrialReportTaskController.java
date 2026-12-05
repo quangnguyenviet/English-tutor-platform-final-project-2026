@@ -59,18 +59,21 @@ public class TrialReportTaskController {
     }
 
     @PostMapping("/{id}/assign-self")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> assignSelf(@PathVariable Long id) {
         taskService.assignSelf(id);
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã gán việc cho bạn").build());
     }
 
     @DeleteMapping("/{id}/assignment")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> unassign(@PathVariable Long id) {
         taskService.unassign(id);
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã bỏ gán việc").build());
     }
 
     @PutMapping("/{id}/assignment")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> assign(
             @PathVariable Long id, @Valid @RequestBody TrialReportTaskAssignRequest request) {
         taskService.assign(id, request.getUserId());
@@ -78,10 +81,23 @@ public class TrialReportTaskController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> changeStatus(
             @PathVariable Long id, @Valid @RequestBody TrialReportTaskStatusRequest request) {
         taskService.changeStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã cập nhật trạng thái xử lý").build());
+    }
+
+    @PostMapping("/{id}/cancel-class")
+    public ResponseEntity<ApiResponse<Void>> cancelClass(@PathVariable Long id, HttpServletRequest httpRequest) {
+        taskService.cancelClass(id, httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã xác nhận hủy lớp").build());
+    }
+
+    @PostMapping("/{id}/reject-report")
+    public ResponseEntity<ApiResponse<Void>> rejectReport(@PathVariable Long id) {
+        taskService.rejectReport(id);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã hủy yêu cầu").build());
     }
 
     @PostMapping("/{id}/rematch")

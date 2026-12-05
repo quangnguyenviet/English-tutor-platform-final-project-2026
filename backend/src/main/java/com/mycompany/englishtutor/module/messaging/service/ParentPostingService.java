@@ -33,7 +33,7 @@ public class ParentPostingService {
                    cr.teaching_mode, cr.class_requirement, cr.address, cr.gender_requirement, cr.tutor_requirement,
                    cr.duration_type, cr.preferred_schedule, cr.cancel_reason, cr.created_at,
                    (SELECT COUNT(*) FROM class_applications ca
-                     WHERE ca.class_request_id = cr.id AND ca.status IN ('APPLIED', 'SELECTED')) AS applicant_count,
+                     WHERE ca.class_request_id = cr.id) AS applicant_count,
                    (SELECT c.id FROM classes c WHERE c.class_request_id = cr.id ORDER BY c.id DESC LIMIT 1) AS class_id
             FROM class_requests cr
             """;
@@ -135,7 +135,7 @@ public class ParentPostingService {
                 FROM class_applications ca
                 JOIN users u ON u.id = ca.tutor_id
                 JOIN tutors t ON t.id = ca.tutor_id
-                WHERE ca.class_request_id = ? AND ca.status IN ('APPLIED', 'SELECTED')
+                WHERE ca.class_request_id = ?
                 ORDER BY ca.applied_at, ca.id
                 """,
                 (rs, i) -> new ApplicantItem(rs.getLong("id"), rs.getLong("tutor_id"), rs.getString("full_name"),

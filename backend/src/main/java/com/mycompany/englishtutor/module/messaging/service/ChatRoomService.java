@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Counterpart;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ParentInfo;
@@ -308,7 +309,7 @@ public class ChatRoomService {
         if (access.viewer() == Viewer.PARENT) {
             return new RoomDetail(summary, null, tutorInfo(room.tutorId()), classInfo(room.classRequestId()));
         }
-        return new RoomDetail(summary, parentInfo(room), null, classInfo(room.classRequestId()));
+        return new RoomDetail(summary, parentInfo(room, access.viewer()), null, classInfo(room.classRequestId()));
     }
 
     /** Phụ huynh, gia sư và lễ tân phụ trách (nếu đã gán) kèm trạng thái online. */
@@ -438,11 +439,14 @@ public class ChatRoomService {
                 .orElse(null);
     }
 
-    private ParentInfo parentInfo(Room room) {
+    private ParentInfo parentInfo(Room room, Viewer viewer) {
         Map<String, Object> p = jdbcTemplate.queryForMap(
                 "SELECT full_name, phone, province, ward FROM parents WHERE id = ?", room.parentId());
         List<java.sql.Timestamp> unlocked = jdbcTemplate.queryForList(
-                "SELECT MIN(decided_at) FROM proposal_messages WHERE room_id = ? AND status = 'ACCEPTED'",
+                "SELECT MIN(pm.decided_at) FROM proposal_messages pm LEFT JOIN classes c ON c.proposal_id = pm.id"
+                        + " WHERE pm.room_id = ? AND pm.status = 'ACCEPTED'"
+                        // Gia sư mất SĐT của lớp dạy thử thất bại; nhân viên vẫn xem được.
+                        + (viewer == Viewer.TUTOR ? " AND NOT " + TrialContactLock.sql("c") : ""),
                 java.sql.Timestamp.class, room.id());
         java.sql.Timestamp unlockedAt = unlocked.isEmpty() ? null : unlocked.get(0);
         boolean phoneUnlocked = unlockedAt != null;

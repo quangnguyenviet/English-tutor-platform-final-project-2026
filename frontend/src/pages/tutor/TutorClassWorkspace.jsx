@@ -307,6 +307,7 @@ export default function TutorClassWorkspace() {
             <TrialSessionForm
               initial={formInitial}
               parentAddress={detail.parentAddress}
+              unlockedAddress={detail.learningAddress}
               submitting={submitting}
               serverError={formError}
               onCancel={closeTrialForm}

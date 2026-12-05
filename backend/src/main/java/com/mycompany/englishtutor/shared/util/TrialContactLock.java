@@ -1,0 +1,30 @@
+package com.mycompany.englishtutor.shared.util;
+
+/**
+ * Điều kiện SQL "lớp dạy thử thất bại đã được lễ tân xác nhận": gia sư mất quyền xem SĐT và địa chỉ phụ huynh.
+ * Xác nhận là ghép lại hoặc hủy đơn, hoặc đóng việc xử lý báo cáo (RESOLVED, dùng cho cả lớp không có đơn).
+ * Gia sư mới tự báo thất bại thì chưa khóa. Lớp đã từng kích hoạt ({@code active_from}) không thuộc diện này.
+ */
+public final class TrialContactLock {
+
+    private TrialContactLock() {}
+
+    /** @param r bí danh của bảng {@code trial_reports}: đúng khi báo cáo chưa bị lễ tân bác. */
+    public static String notRejected(String r) {
+        return " NOT EXISTS (SELECT 1 FROM trial_report_tasks rj WHERE rj.trial_report_id = " + r
+                + ".id AND rj.resolution = 'REPORT_REJECTED') ";
+    }
+
+    /** @param c bí danh của bảng {@code classes} trong câu truy vấn; không có lớp thì trả FALSE. */
+    public static String sql(String c) {
+        return """
+                COALESCE(%1$s.status IN ('TRIAL_FAIL', 'CANCELLED') AND %1$s.active_from IS NULL AND (
+                    EXISTS (SELECT 1 FROM class_applications lk WHERE lk.class_request_id = %1$s.class_request_id
+                            AND lk.tutor_id = %1$s.tutor_id AND lk.status = 'TERMINATED')
+                    OR EXISTS (SELECT 1 FROM trial_reports lr_ JOIN trial_report_tasks lt ON lt.trial_report_id = lr_.id
+                               WHERE lr_.class_id = %1$s.id AND lt.status = 'RESOLVED'
+                                 AND lt.resolution IS DISTINCT FROM 'REPORT_REJECTED')
+                    OR (%1$s.status = 'TRIAL_FAIL' AND EXISTS (SELECT 1 FROM class_requests lq
+                               WHERE lq.id = %1$s.class_request_id AND lq.status IN ('REMATCH', 'OPEN', 'CANCELLED')))), FALSE)""".formatted(c);
+    }
+}

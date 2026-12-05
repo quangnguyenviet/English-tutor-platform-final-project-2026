@@ -76,7 +76,7 @@ public final class ChatDtos {
             @NotBlank(message = "Vui lòng nhập giờ kết thúc") String endTime) {}
 
     /**
-     * {@code learningAddress}: địa chỉ học tại nhà lấy theo tin đăng (nhắn trực tiếp thì trống); gia sư chỉ nhận phường/xã, tỉnh/thành.
+     * {@code learningAddress}: địa chỉ học tại nhà lấy theo tin đăng (nhắn trực tiếp thì trống); gia sư chỉ nhận phường/xã, tỉnh/thành tới khi đề xuất của tin đăng được đồng ý.
      * {@code parentPhone}:
      * chỉ có khi đề xuất đã được đồng ý (Phone Gate), null ở mọi trạng thái khác.
      */

@@ -1,3 +1,5 @@
+import { TUTOR_OPTIONS, labelOf } from "./postingOptions";
+
 const BASE = import.meta.env.VITE_API_BASE_URL;
 
 async function readJson(response) {
@@ -53,6 +55,8 @@ export function mapPublicClass(item) {
   const createdAt = item.createdAt ? new Date(item.createdAt) : null;
   const gender = GENDER_LABELS[item.studentGender] || item.studentGender || "";
   const grade = item.gradeLevel || "Trình độ đang cập nhật";
+  // Mã (ANY/STUDENT/TEACHER) đổi sang nhãn; yêu cầu tự nhập được giữ nguyên.
+  const tutorRequirement = item.tutorRequirement ? labelOf(TUTOR_OPTIONS, item.tutorRequirement) : "";
 
   return {
     id: String(item.id),
@@ -69,8 +73,8 @@ export function mapPublicClass(item) {
       : "Đang cập nhật",
     createdAt: createdAt?.valueOf() || 0,
     schedule: item.preferredSchedule || "Trao đổi với trung tâm",
-    requirements: item.tutorRequirement || "",
-    teacherRequirement: item.tutorRequirement || "Không có yêu cầu riêng",
+    requirements: tutorRequirement,
+    teacherRequirement: tutorRequirement || "Không yêu cầu",
     studentInfo: [gender, grade, item.school].filter(Boolean).join(" - "),
     learningGoal: item.learningGoal || item.classRequirement,
   };
