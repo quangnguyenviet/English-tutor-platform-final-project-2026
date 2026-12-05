@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -85,6 +86,14 @@ public class ChatController {
     public ApiResponse<RoomIdResponse> openApplication(@Valid @RequestBody OpenApplicationRoomRequest request) {
         return ApiResponse.<RoomIdResponse>builder()
                 .result(new RoomIdResponse(roomService.openApplicationRoom(request.applicationId()))).build();
+    }
+
+    @DeleteMapping("/rooms/{roomId}")
+    @PreAuthorize("hasRole('PARENT')")
+    @Operation(summary = "Xóa đoạn chat khỏi danh sách của phụ huynh (gia sư và lễ tân vẫn giữ lịch sử)", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<Void> hide(@PathVariable Long roomId) {
+        roomService.hideForParent(roomId);
+        return ApiResponse.<Void>builder().message("Đã xóa đoạn chat").build();
     }
 
     @GetMapping("/rooms/{roomId}")

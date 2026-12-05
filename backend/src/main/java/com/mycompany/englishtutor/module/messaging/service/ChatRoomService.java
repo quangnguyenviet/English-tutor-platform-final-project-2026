@@ -139,6 +139,7 @@ public class ChatRoomService {
                 .findFirst();
         if (existing.isPresent()) {
             requireNotDisabled(existing.get());
+            unhideForParent(existing.get());
             return existing.get();
         }
         return createRoom("DIRECT", parent, tutorId, null, "ep-direct-" + parent.parentId() + "-" + tutorId,
@@ -171,6 +172,7 @@ public class ChatRoomService {
                 .findFirst();
         if (existing.isPresent()) {
             requireNotDisabled(existing.get());
+            unhideForParent(existing.get());
             return existing.get();
         }
         boolean open = List.of("OPEN", "REMATCH").contains((String) row.get("request_status"))
@@ -282,11 +284,29 @@ public class ChatRoomService {
 
     // ------------------------------------------------------------ danh sách / chi tiết
 
+    /** Phụ huynh xóa đoạn chat: chỉ ẩn khỏi danh sách của họ, dữ liệu và phía gia sư, lễ tân không đổi. */
+    @Transactional
+    public void hideForParent(Long roomId) {
+        ParentRef parent = actor.requireParent();
+        int updated = jdbcTemplate.update(
+                "UPDATE chat_rooms SET parent_hidden_at = now() WHERE id = ? AND parent_id = ?", roomId, parent.parentId());
+        if (updated == 0) {
+            throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
+        }
+    }
+
+    private void unhideForParent(Long roomId) {
+        jdbcTemplate.update("UPDATE chat_rooms SET parent_hidden_at = NULL WHERE id = ? AND parent_hidden_at IS NOT NULL", roomId);
+    }
+
     @Transactional(readOnly = true)
     public List<RoomSummary> listMyRooms() {
         Long userId = actor.currentUserId();
         boolean parentSide = actor.hasRole("PARENT");
-        String where = parentSide ? "p.user_id = ?" : "r.tutor_id = ?";
+        // Phụ huynh đã ẩn đoạn chat thì chỉ thấy lại khi có tin nhắn mới hơn mốc ẩn.
+        String where = parentSide
+                ? "p.user_id = ? AND (r.parent_hidden_at IS NULL OR COALESCE(r.last_message_at, r.created_at) > r.parent_hidden_at)"
+                : "r.tutor_id = ?";
         List<Room> rooms = jdbcTemplate.query(
                 ROOM_SELECT + " WHERE " + where + " ORDER BY COALESCE(r.last_message_at, r.created_at) DESC",
                 this::mapRoom, userId);

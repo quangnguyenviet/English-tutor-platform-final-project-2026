@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarDays, Check, ChevronDown, KeyRound, Loader2, Undo2, X } from "lucide-react";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
@@ -17,8 +17,8 @@ import {
  * Thẻ đề xuất lớp học trong khung chat. Dòng "Cho học sinh" nổi bật vì là điểm xác thực của phụ huynh
  * trước khi bấm Đồng ý.
  */
-export default function ProposalCard({ proposal, viewer, token, onAccept, onReject, onWithdraw }) {
-  const [open, setOpen] = useState(false);
+export default function ProposalCard({ proposal, viewer, token, onAccept, onReject, onWithdraw, defaultOpen = false, wide = false }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [account, setAccount] = useState(null);
   const [accountError, setAccountError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,17 +34,17 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
   if (proposal.status === "ACCEPTED") trialLabel = trialTime;
   else if (pending && upcoming) trialLabel = `Dự kiến ${trialTime}`;
 
-  async function toggleDetails() {
-    const next = !open;
-    setOpen(next);
-    if (next && viewer === "PARENT" && proposal.status === "ACCEPTED" && !account) {
-      try {
-        setAccount(await apiGetStudentAccount(proposal.id, token));
-      } catch (e) {
-        setAccountError(e.message);
-      }
-    }
-  }
+  // Mở chi tiết (kể cả mở sẵn trong hộp thoại): phụ huynh xem được tài khoản học sinh khi đề xuất đã được đồng ý.
+  useEffect(() => {
+    if (!open || viewer !== "PARENT" || proposal.status !== "ACCEPTED" || account) return;
+    let active = true;
+    apiGetStudentAccount(proposal.id, token)
+      .then((data) => active && setAccount(data))
+      .catch((e) => active && setAccountError(e.message));
+    return () => { active = false; };
+  }, [open, viewer, proposal.status, proposal.id, token, account]);
+
+  const toggleDetails = () => setOpen((value) => !value);
 
   async function run(action, ...args) {
     setBusy(true);
@@ -58,7 +58,7 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-blue-200 bg-white p-4 shadow-sm dark:border-blue-800/40 dark:bg-slate-900">
+    <div className={"w-full rounded-2xl border border-blue-200 bg-white p-4 shadow-sm dark:border-blue-800/40 dark:bg-slate-900 " + (wide ? "max-w-none" : "max-w-md")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-slate-500 dark:text-slate-400">Đề xuất lớp học #{proposal.version}</p>
