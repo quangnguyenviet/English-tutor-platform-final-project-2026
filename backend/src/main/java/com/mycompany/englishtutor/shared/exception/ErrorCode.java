@@ -183,6 +183,8 @@ public enum ErrorCode {
             1178, "Việc xử lý đã được gán cho nhân sự khác", HttpStatus.CONFLICT),
     TRIAL_REPORT_REMATCH_NO_REQUEST(
             1179, "Lớp không có yêu cầu tìm gia sư nên không thể ghép lại", HttpStatus.CONFLICT),
+    TRIAL_REPORT_TASK_NOT_ACTIONABLE(
+            1180, "Việc này đã được xử lý hoặc lớp không còn chờ xử lý dạy thử thất bại", HttpStatus.CONFLICT),
     PAYMENT_NOT_FOUND(1200, "Khoản phí nhận lớp không tồn tại", HttpStatus.NOT_FOUND),
     PAYMENT_INVALID_STATE(1201, "Khoản phí không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
     PAYMENT_SAME_ACTOR(1202, "Người duyệt không được trùng với người nộp hoặc thu hộ minh chứng", HttpStatus.FORBIDDEN),

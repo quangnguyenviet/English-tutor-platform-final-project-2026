@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { classManagementChildren, classRequestChildren } from "./subMenus";
 
-export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, unreadNotifCount }) {
+export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, unreadNotifCount, openTrialTaskCount }) {
   return [
     { to: "/receptionist", label: "Tổng quan", icon: LayoutDashboard, end: true },
     {
@@ -32,8 +32,9 @@ export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, 
       to: "/receptionist/class-management",
       label: "Quản lý lớp học",
       icon: Users,
+      badge: openTrialTaskCount || undefined,
       collapsible: true,
-      children: classManagementChildren("/receptionist/class-management"),
+      children: classManagementChildren("/receptionist/class-management", openTrialTaskCount),
     },
     { to: "/receptionist/complaints", label: "Xử lý khiếu nại", icon: FileWarning, badge: pendingComplaintCount },
     { to: "/receptionist/notifications", label: "Thông báo", icon: Bell, badge: unreadNotifCount },

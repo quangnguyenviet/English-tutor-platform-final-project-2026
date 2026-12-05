@@ -99,13 +99,20 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> getMyPayments(PaymentStatus status, int page, int size) {
         Actor actor = currentActor();
-        return paymentQueryRepository.search(null, status, null, actor.id(), clampPage(page), clampSize(size));
+        PageResponse<PaymentResponse> result =
+                paymentQueryRepository.search(null, status, null, actor.id(), clampPage(page), clampSize(size));
+        result.getItems().forEach(PaymentService::hideLockedContact);
+        return result;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> search(String keyword, PaymentStatus status, YearMonth month, Long tutorId,
             int page, int size) {
         return paymentQueryRepository.search(keyword, status, month, tutorId, clampPage(page), clampSize(size));
+    }
+
+    private static void hideLockedContact(PaymentResponse response) {
+        if (response.isContactLocked()) response.setParentPhone(null);
     }
 
     @Transactional(readOnly = true)
@@ -146,6 +153,7 @@ public class PaymentService {
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
         if (actor != null && actor.isTutor() && !actor.id().equals(response.getTutorId()))
             throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
+        if (actor != null && actor.isTutor()) hideLockedContact(response);
         return response;
     }
 

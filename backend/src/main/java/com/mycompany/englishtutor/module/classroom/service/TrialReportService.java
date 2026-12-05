@@ -129,12 +129,15 @@ public class TrialReportService {
                     "CLASS",
                     classId);
         } else {
-            lifecycle.notifyStaff(
-                    "Gia sư báo dạy thử không thành công",
-                    "Gia sư đã báo kết quả dạy thử KHÔNG THÀNH CÔNG cho lớp " + className
-                            + ". Lý do: " + note + ". Vui vào mục Dạy thử thất bại cần xử lý để xem xét.",
-                    "CLASS",
-                    classId);
+            // Chỉ lễ tân được gán nhìn thấy việc nên chỉ báo cho người đó; Quản trị viên luôn được báo để theo dõi, gán.
+            String title = "Gia sư báo dạy thử không thành công";
+            String content = "Gia sư đã báo kết quả dạy thử KHÔNG THÀNH CÔNG cho lớp " + className
+                    + ". Lý do: " + note + ". Vui lòng vào mục Dạy thử thất bại cần xử lý để xem xét.";
+            lifecycle.notifyAdmins(title, content, "TRIAL_REPORT", classId);
+            Long assignee = taskRepository.findAssignee(reportId);
+            if (assignee != null) {
+                lifecycle.notifyUser(assignee, title, content, "TRIAL_REPORT", classId);
+            }
         }
 
         return activated;

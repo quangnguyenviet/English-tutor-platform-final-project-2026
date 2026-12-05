@@ -86,7 +86,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
             {parent.phoneUnlocked ? (
               <span><span className="font-mono">{parent.phone || "Chưa cập nhật số điện thoại"}</span> <span className="text-xs text-slate-500">· mở khóa ngày {new Date(parent.phoneUnlockedAt).toLocaleDateString("vi-VN")}</span></span>
             ) : (
-              <span className="text-slate-500 dark:text-slate-400">Số điện thoại phụ huynh được mở sau khi một đề xuất được đồng ý</span>
+              <span className="text-slate-500 dark:text-slate-400">Số điện thoại phụ huynh chỉ mở khi đề xuất được đồng ý, và khóa lại nếu trung tâm xác nhận dạy thử không thành công</span>
             )}
           </InfoItem>
           {parent.children.length > 0 && (

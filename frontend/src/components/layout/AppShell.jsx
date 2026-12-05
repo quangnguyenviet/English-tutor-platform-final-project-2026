@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useState, useEffect } from "react";
 import { apiGetClassRequestCounts } from "../../lib/staffClassRequestApi";
+import { apiGetTrialReportTaskCounts } from "../../lib/trialReportTaskApi";
 import { apiGetUnreadCount } from "../../lib/notificationApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import {
@@ -196,6 +197,22 @@ function AppShellInner() {
     };
   }, [isReceptionist, currentToken]);
 
+  // Báo cáo dạy thử thất bại chưa xử lý (badge menu "Quản lý lớp học" của lễ tân).
+  const [openTrialTaskCount, setOpenTrialTaskCount] = useState(0);
+  useEffect(() => {
+    if (!isReceptionist) return undefined;
+    const load = () => apiGetTrialReportTaskCounts(currentToken)
+      .then((c) => setOpenTrialTaskCount(Number(c?.PENDING || 0) + Number(c?.IN_PROGRESS || 0)))
+      .catch(() => {});
+    load();
+    const interval = setInterval(load, 20000);
+    window.addEventListener("trial-tasks-updated", load);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("trial-tasks-updated", load);
+    };
+  }, [isReceptionist, currentToken, location.pathname]);
+
   // Build dynamic nav items
   const pendingMatchCount = realPendingMatchCount !== null
     ? realPendingMatchCount
@@ -208,6 +225,7 @@ function AppShellInner() {
     pendingComplaintCount,
     pendingRefundCount,
     unreadNotifCount,
+    openTrialTaskCount,
     isMatched: studentMatching?.studentStatus === "MATCHED",
     hasPendingApproval: studentMatching?.studentStatus === "WAITING_APPROVAL",
   });

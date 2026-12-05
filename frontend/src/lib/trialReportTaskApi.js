@@ -81,3 +81,13 @@ export async function apiChangeTrialReportTaskStatus(id, status, token) {
 export async function apiRematchTrialReportTask(id, token) {
   return request(`/api/v1/trial-report-tasks/${id}/rematch`, { method: "POST", token }, "Không thể ghép lại từ task");
 }
+
+/** Xác nhận hủy lớp (và đơn tìm gia sư) — POST /api/v1/trial-report-tasks/{id}/cancel-class */
+export async function apiCancelTrialClass(id, token) {
+  return request(`/api/v1/trial-report-tasks/${id}/cancel-class`, { method: "POST", token }, "Không thể hủy lớp");
+}
+
+/** Hủy yêu cầu của gia sư, lớp học thử tiếp — POST /api/v1/trial-report-tasks/{id}/reject-report */
+export async function apiRejectTrialReport(id, token) {
+  return request(`/api/v1/trial-report-tasks/${id}/reject-report`, { method: "POST", token }, "Không thể hủy yêu cầu");
+}

@@ -148,6 +148,10 @@ public class MatchingLifecycleSupport {
         notifyStaffByRoles(title, content, entityType, entityId, "RECEPTIONIST");
     }
 
+    public void notifyAdmins(String title, String content, String entityType, Long entityId) {
+        notifyStaffByRoles(title, content, entityType, entityId, "ADMIN");
+    }
+
     /** Fan-out thông báo tới nhân sự vận hành đang hoạt động. */
     public void notifyStaff(String title, String content, String entityType, Long entityId) {
         notifyStaffByRoles(title, content, entityType, entityId, "RECEPTIONIST", "ADMIN");

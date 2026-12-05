@@ -68,6 +68,9 @@ class TrialReportTaskServiceTest {
     @Mock
     UserRepository userRepository;
 
+    @Mock
+    TrialFailResolutionService resolutionService;
+
     @InjectMocks
     TrialReportTaskService service;
 
@@ -78,7 +81,8 @@ class TrialReportTaskServiceTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        service = new TrialReportTaskService(taskRepository, staffClassRequestService, userRepository, objectMapper);
+        service = new TrialReportTaskService(
+                taskRepository, staffClassRequestService, userRepository, objectMapper, resolutionService);
 
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("staff1", "x", List.of()));
@@ -121,6 +125,7 @@ class TrialReportTaskServiceTest {
                 TrialReportTaskDetailResponse.TaskDetail.builder()
                         .taskId(TASK_ID)
                         .status(status)
+                        .assignedToId(STAFF_ID)
                         .report(report)
                         .classInfo(classInfo)
                         .build();
@@ -149,7 +154,8 @@ class TrialReportTaskServiceTest {
         assertEquals(0, page.getPage());
         assertEquals(20, page.getSize());
         assertEquals(1, page.getItems().size());
-        verify(taskRepository).findQueue("PENDING", null, 0, 20);
+        // Lễ tân luôn bị lọc theo việc được gán cho mình.
+        verify(taskRepository).findQueue("PENDING", STAFF_ID, 0, 20);
 
         AppException ex = assertThrows(
                 AppException.class,
@@ -222,6 +228,44 @@ class TrialReportTaskServiceTest {
         verify(taskRepository).insertHistory(eq(TASK_ID), eq(STAFF_ID), eq("ASSIGN_OTHER"), any());
     }
 
+    @Test
+    void receptionistCannotTouchTaskOfAnotherPerson() {
+        TrialReportTaskDetailResponse other = detail("PENDING");
+        other.getTask().setAssignedToId(STAFF_ID + 1000);
+        when(taskRepository.lockTask(TASK_ID)).thenReturn(Optional.of(other));
+        when(taskRepository.findTaskDetail(TASK_ID)).thenReturn(Optional.of(other));
+
+        assertThrows(AppException.class, () -> service.getTaskDetail(TASK_ID));
+        assertThrows(AppException.class, () -> service.cancelClass(TASK_ID, httpRequest));
+        assertThrows(AppException.class, () -> service.rejectReport(TASK_ID));
+        assertThrows(AppException.class, () -> service.rematch(TASK_ID, httpRequest));
+        verify(taskRepository, never()).resolve(anyLong(), any(), anyLong());
+    }
+
+    // ------------------------------------------------------------- hủy lớp / hủy yêu cầu
+
+    @Test
+    void cancelClassAndRejectReportResolveTheTask() {
+        when(taskRepository.lockTask(TASK_ID)).thenReturn(Optional.of(detail("PENDING")));
+
+        service.cancelClass(TASK_ID, httpRequest);
+        verify(resolutionService).cancelClass(5L, "Học sinh chưa phù hợp", httpRequest);
+        verify(taskRepository).resolve(TASK_ID, "CLASS_CANCELLED", STAFF_ID);
+
+        service.rejectReport(TASK_ID);
+        verify(resolutionService).reopenTrial(5L);
+        verify(taskRepository).resolve(TASK_ID, "REPORT_REJECTED", STAFF_ID);
+    }
+
+    @Test
+    void resolvedTaskCannotBeCancelledOrRejected() {
+        when(taskRepository.lockTask(TASK_ID)).thenReturn(Optional.of(detail("RESOLVED")));
+
+        assertThrows(AppException.class, () -> service.cancelClass(TASK_ID, httpRequest));
+        assertThrows(AppException.class, () -> service.rejectReport(TASK_ID));
+        verify(taskRepository, never()).resolve(anyLong(), any(), anyLong());
+    }
+
     // ------------------------------------------------------------- rematch
 
     @Test
@@ -232,6 +276,7 @@ class TrialReportTaskServiceTest {
                                 TrialReportTaskDetailResponse.TaskDetail.builder()
                                         .taskId(TASK_ID)
                                         .status("PENDING")
+                                        .assignedToId(STAFF_ID)
                                         .report(TrialReportTaskDetailResponse.ReportDetail.builder()
                                                 .reportId(10L)
                                                 .note("chưa phù hợp")

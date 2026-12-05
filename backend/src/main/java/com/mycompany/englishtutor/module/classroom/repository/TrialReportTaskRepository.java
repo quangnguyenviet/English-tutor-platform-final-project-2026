@@ -114,13 +114,17 @@ public class TrialReportTaskRepository {
     }
 
     /** Số lượng theo 3 trạng thái — stat card. */
-    public Map<String, Long> countByStatus() {
+    public Map<String, Long> countByStatus(Long assignedTo) {
         Map<String, Long> counts = new HashMap<>();
         for (String s : TASK_STATUSES) {
             counts.put(s, 0L);
         }
         for (Map<String, Object> row :
-                jdbcTemplate.queryForList("SELECT status, COUNT(*) AS n FROM trial_report_tasks GROUP BY status")) {
+                assignedTo == null
+                        ? jdbcTemplate.queryForList("SELECT status, COUNT(*) AS n FROM trial_report_tasks GROUP BY status")
+                        : jdbcTemplate.queryForList(
+                                "SELECT status, COUNT(*) AS n FROM trial_report_tasks WHERE assigned_to = ? GROUP BY status",
+                                assignedTo)) {
             counts.put((String) row.get("status"), ((Number) row.get("n")).longValue());
         }
         return counts;
@@ -180,11 +184,45 @@ public class TrialReportTaskRepository {
 
     // ----------------------------------------------------------------- WRITE
 
-    /** Chèn task PENDING sau report FAILED (gọi trong transaction của service). */
+    /**
+     * Tạo việc xử lý và gán luôn cho lễ tân đang phụ trách đoạn chat của lớp (đoạn chat của đề xuất, không có thì
+     * đoạn chat của lượt ứng tuyển). Không có đoạn chat hoặc người phụ trách không còn là lễ tân hoạt động thì việc
+     * để trống chờ nhận. Lịch sử ghi người được gán là người thực hiện vì hệ thống tự gán.
+     */
     public void insertTask(Long trialReportId) {
         jdbcTemplate.update(
-                "INSERT INTO trial_report_tasks (trial_report_id, status) VALUES (?, 'PENDING')",
+                """
+                WITH task AS (
+                    INSERT INTO trial_report_tasks (trial_report_id, status, assigned_to)
+                    SELECT tr.id, 'PENDING',
+                           (SELECT u.id
+                              FROM classes c
+                              JOIN chat_rooms r ON r.id = COALESCE(
+                                   (SELECT pm.room_id FROM proposal_messages pm WHERE pm.id = c.proposal_id),
+                                   (SELECT ar.id FROM chat_rooms ar
+                                      JOIN class_applications ca ON ca.id = ar.class_application_id
+                                     WHERE ca.class_request_id = c.class_request_id AND ca.tutor_id = c.tutor_id))
+                              JOIN users u ON u.id = r.assigned_staff_id
+                             WHERE c.id = tr.class_id AND u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE')
+                      FROM trial_reports tr
+                     WHERE tr.id = ?
+                    RETURNING id, assigned_to
+                )
+                INSERT INTO trial_report_task_histories (task_id, actor_id, action)
+                SELECT id, assigned_to, 'AUTO_ASSIGN' FROM task WHERE assigned_to IS NOT NULL
+                """,
                 trialReportId);
+    }
+
+    /** Người được gán của việc sinh từ một báo cáo; null khi chưa gán. */
+    public Long findAssignee(Long trialReportId) {
+        return jdbcTemplate
+                .queryForList("SELECT assigned_to FROM trial_report_tasks WHERE trial_report_id = ?",
+                        Long.class, trialReportId)
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     /** Gán cho người đăng nhập; 0 dòng = task đã được gán trước → service trả 409. */
@@ -234,6 +272,17 @@ public class TrialReportTaskRepository {
                 actorId,
                 enteringResolved,
                 taskId);
+    }
+
+    /** Đóng việc kèm cách xử lý: CLASS_CANCELLED | REMATCH | REPORT_REJECTED. */
+    public void resolve(Long taskId, String resolution, Long actorId) {
+        jdbcTemplate.update(
+                """
+                UPDATE trial_report_tasks
+                SET status = 'RESOLVED', resolution = ?, resolved_by = ?, resolved_at = NOW(), updated_at = NOW()
+                WHERE id = ?
+                """,
+                resolution, actorId, taskId);
     }
 
     /** Ghi 1 dòng lịch sử thao tác (details JSONB; null = không có). */

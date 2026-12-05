@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.classroom.api.request.FinalizeScheduleRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpsertTrialSessionRequest;
 import com.mycompany.englishtutor.module.classroom.api.response.ClassDetailResponse;
@@ -179,13 +180,23 @@ public class ClassroomQueryRepository {
                    c.active_from,
                    c.created_at,
                    u.full_name AS student_name,
-                   st.school,
-                   st.grade,
-                   st.learning_goal,
+                   COALESCE(NULLIF(st.school, ''), NULLIF(pm.student_school, ''), NULLIF(cr.student_school, '')) AS school,
+                   COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
+                   COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
+                            NULLIF(cr.student_learning_goal, ''), NULLIF(cr.purpose, '')) AS learning_goal,
+                   c.sessions_per_week,
+                   c.class_type,
+                   pm.start_date,
+                   CASE WHEN c.teaching_mode = 'AT_HOME' AND cr.source = 'POSTING' AND NOT lock_.locked THEN
+                       NULLIF(concat_ws(', ', NULLIF(cr.address, ''), NULLIF(cr.ward, ''), NULLIF(cr.province, '')), '')
+                   END AS learning_address,
+                   cr.class_requirement,
+                   pm.note AS proposal_note,
                    p.full_name AS parent_name,
-                   p.phone     AS parent_phone,
+                   CASE WHEN NOT lock_.locked THEN p.phone END AS parent_phone,
+                   lock_.locked AS contact_locked,
                    p.email     AS parent_email,
-                   NULLIF(concat_ws(', ', NULLIF(p.ward, ''), NULLIF(p.province, '')), '') AS parent_address,
+                   NULLIF(concat_ws(', ', NULLIF(cr.ward, ''), NULLIF(cr.province, '')), '') AS parent_address,
                    c.trial_date AS trial_date,
                    c.trial_start_time AS trial_start,
                    c.trial_end_time AS trial_end,
@@ -193,18 +204,26 @@ public class ClassroomQueryRepository {
                    c.trial_meeting_url AS trial_meeting_url,
                    c.trial_location AS trial_location,
                    (SELECT tr.outcome FROM trial_reports tr
-                      WHERE tr.class_id = c.id
+                      WHERE tr.class_id = c.id AND
+            """ + TrialContactLock.notRejected("tr") + """
                       ORDER BY tr.created_at DESC, tr.id DESC LIMIT 1) AS trial_report_outcome,
                    (SELECT tr.note FROM trial_reports tr
-                      WHERE tr.class_id = c.id
+                      WHERE tr.class_id = c.id AND
+            """ + TrialContactLock.notRejected("tr") + """
                       ORDER BY tr.created_at DESC, tr.id DESC LIMIT 1) AS trial_report_note,
                    (SELECT tr.created_at FROM trial_reports tr
-                      WHERE tr.class_id = c.id
+                      WHERE tr.class_id = c.id AND
+            """ + TrialContactLock.notRejected("tr") + """
                       ORDER BY tr.created_at DESC, tr.id DESC LIMIT 1) AS trial_report_at
             FROM classes c
             JOIN users u ON u.id = c.student_id
             JOIN students st ON st.id = c.student_id
             JOIN parents p ON p.id = st.parent_id
+            LEFT JOIN proposal_messages pm ON pm.id = c.proposal_id
+            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+            CROSS JOIN LATERAL (SELECT
+            """ + TrialContactLock.sql("c") + """
+             AS locked) lock_
             WHERE c.id = ? AND c.tutor_id = ?
             """;
 
@@ -571,8 +590,9 @@ public class ClassroomQueryRepository {
         return jdbcTemplate.query(
                         """
                         SELECT id, class_id, reported_by, outcome, note, created_at
-                        FROM trial_reports
-                        WHERE class_id = ?
+                        FROM trial_reports tr
+                        WHERE class_id = ? AND
+                        """ + TrialContactLock.notRejected("tr") + """
                         ORDER BY created_at DESC, id DESC
                         LIMIT 1
                         """,
@@ -1225,6 +1245,13 @@ public class ClassroomQueryRepository {
                     .school(rs.getString("school"))
                     .grade(rs.getString("grade"))
                     .learningGoal(rs.getString("learning_goal"))
+                    .sessionsPerWeek(rs.getObject("sessions_per_week", Integer.class))
+                    .classType(rs.getString("class_type"))
+                    .startDate(rs.getObject("start_date", LocalDate.class))
+                    .learningAddress(rs.getString("learning_address"))
+                    .classRequirement(rs.getString("class_requirement"))
+                    .proposalNote(rs.getString("proposal_note"))
+                    .contactLocked(rs.getBoolean("contact_locked"))
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))
                     .parentEmail(rs.getString("parent_email"))

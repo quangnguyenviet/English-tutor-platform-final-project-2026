@@ -28,6 +28,16 @@ const STATUS = {
   CANCELLED: { label: "Đã hủy", tone: "rose" },
 };
 
+const APPLICANT_STATUS = {
+  APPLIED: { label: "Đang ứng tuyển", tone: "blue" },
+  SELECTED: { label: "Đã chọn", tone: "emerald" },
+  REJECTED: { label: "Không được chọn", tone: "slate" },
+  TERMINATED: { label: "Đã ngừng nhận lớp", tone: "rose" },
+};
+
+// Chỉ đơn còn chờ mới mở được phòng chat mới; đơn đã đóng chỉ vào lại phòng đã có.
+const canChat = (applicant) => Boolean(applicant.roomId) || applicant.status === "APPLIED";
+
 function ApplicantsModal({ posting, token, onClose }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -72,11 +82,13 @@ function ApplicantsModal({ posting, token, onClose }) {
                   {a.message && <p className="mt-2 rounded-lg bg-slate-50 p-2.5 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">“{a.message}”</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  {a.status === "SELECTED" && <Badge tone="emerald">Đã chọn</Badge>}
-                  <Button size="sm" className="cursor-pointer" onClick={() => (a.roomId ? chat(a) : setPendingChat(a))} disabled={busyId === a.applicationId}>
-                    {busyId === a.applicationId ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />} Nhắn tin
-                  </Button>
-                  <Link to={`/tutors/${a.tutorId}`} className="text-xs text-blue-600 hover:underline dark:text-blue-400">Xem hồ sơ</Link>
+                  {APPLICANT_STATUS[a.status] && <Badge tone={APPLICANT_STATUS[a.status].tone}>{APPLICANT_STATUS[a.status].label}</Badge>}
+                  {canChat(a) && (
+                    <Button size="sm" className="cursor-pointer" onClick={() => (a.roomId ? chat(a) : setPendingChat(a))} disabled={busyId === a.applicationId}>
+                      {busyId === a.applicationId ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />} Nhắn tin
+                    </Button>
+                  )}
+                  <Link to={`/tutors/${a.tutorId}${canChat(a) ? `?applicationId=${a.applicationId}` : ""}`} className="text-xs text-blue-600 hover:underline dark:text-blue-400">Xem hồ sơ</Link>
                 </div>
               </div>
             </li>

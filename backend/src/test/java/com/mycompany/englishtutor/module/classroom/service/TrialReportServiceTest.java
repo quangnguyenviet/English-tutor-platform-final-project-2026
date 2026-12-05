@@ -188,8 +188,8 @@ class TrialReportServiceTest {
         verify(taskRepository).insertTask(101L);
         verify(staffClassRequestService, never()).tutorActivateTrial(anyLong(), any());
         verify(lifecycle)
-                .notifyStaff(
-                        eq("Gia sư báo dạy thử không thành công"), any(), eq("CLASS"), eq(CLASS_ID));
+                .notifyAdmins(
+                        eq("Gia sư báo dạy thử không thành công"), any(), eq("TRIAL_REPORT"), eq(CLASS_ID));
     }
 
     /** Lớp đã có báo cáo chính thức (V32: 1 lớp = 1 báo cáo) → 409 TRIAL_REPORT_LOCKED. */

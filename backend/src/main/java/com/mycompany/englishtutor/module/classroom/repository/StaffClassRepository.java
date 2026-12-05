@@ -13,6 +13,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.classroom.api.response.StaffClassListItemResponse;
 
 import lombok.AccessLevel;
@@ -38,7 +39,9 @@ public class StaffClassRepository {
                    c.trial_end_time,
                    su.full_name AS student_name,
                    tu.full_name AS tutor_name,
-                   EXISTS (SELECT 1 FROM trial_reports tr WHERE tr.class_id = c.id) AS has_trial_report,
+                   EXISTS (SELECT 1 FROM trial_reports tr WHERE tr.class_id = c.id AND
+                   """ + TrialContactLock.notRejected("tr") + """
+                   ) AS has_trial_report,
                    (SELECT string_agg(
                                CASE cs.day_of_week WHEN 7 THEN 'CN' ELSE 'T' || (cs.day_of_week + 1) END
                                || ' ' || to_char(cs.start_time, 'HH24:MI') || '-' || to_char(cs.end_time, 'HH24:MI'),
