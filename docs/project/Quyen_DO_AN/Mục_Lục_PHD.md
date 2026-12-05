@@ -4,7 +4,7 @@
 
 **Căn cứ:** 4 mẫu đồ án tại `docs/my_docs/Các mẫu đồ án khác/`, tài liệu `docs/project/`, `docs/Usecase/` (bản v1.3 ngày 01/12/2026, đã đối chiếu mã nguồn), mã nguồn hiện tại và yêu cầu của thầy hướng dẫn về bảng quyết định kiến trúc (ADR) và phương án đồng bộ dữ liệu.
 
-**Cập nhật 01/12/2026:** luồng phí nhận lớp đã chuyển sang thanh toán tự động qua PayOS (mã nguồn bỏ luồng nộp minh chứng và Kế toán xác nhận). Chương 2 là trọng tâm của quyển: 2.3 đặc tả 12 UC cốt lõi, 2.4.1 vẽ 12 biểu đồ hoạt động, 2.4.2 vẽ 5 máy trạng thái, 2.5.3 chia 5 biểu đồ lớp thiết kế theo nhóm chức năng, 2.6 vẽ 12 biểu đồ tuần tự (mỗi UC ở 2.3 một biểu đồ, cùng thứ tự); thêm ADR-06 (PayOS) và mục 3.3.4 (đồng bộ trạng thái thanh toán với PayOS).
+**Cập nhật 01/12/2026:** luồng phí nhận lớp đã chuyển sang thanh toán tự động qua PayOS (mã nguồn bỏ luồng nộp minh chứng và Kế toán xác nhận). Chương 2 là trọng tâm của quyển: 2.3 đặc tả 12 UC cốt lõi, 2.4.1 vẽ 12 biểu đồ hoạt động, 2.4.2 vẽ 5 máy trạng thái, 2.5.3 chia 5 biểu đồ lớp thiết kế theo nhóm chức năng, 2.6 vẽ 12 biểu đồ tuần tự (mỗi UC ở 2.3 một biểu đồ, cùng thứ tự); thêm ADR-06 (PayOS) và mục 3.4.4 (đồng bộ trạng thái thanh toán với PayOS).
 
 ---
 
@@ -28,7 +28,7 @@
 
 ## CHƯƠNG 1. GIỚI THIỆU HỆ THỐNG VÀ CƠ SỞ LÝ THUYẾT
 
-*(Lấy từ `Mục_Lục_v2.md`. Mạch chương theo Mẫu 1: giới thiệu → yêu cầu → khảo sát hệ thống tương tự → giải pháp; lý thuyết chuyên ngành đặt trong chương 1 như Mẫu 2.)*
+*(Mạch chương: giới thiệu → yêu cầu → cơ sở lý thuyết; lý thuyết chuyên ngành đặt trong chương 1 như Mẫu 2.)*
 
 - **1.1. Giới thiệu hệ thống**
   - 1.1.1. Bối cảnh: nhu cầu học tiếng Anh và mô hình gia sư 1-1
@@ -38,23 +38,13 @@
 - **1.2. Yêu cầu hệ thống**
   - 1.2.1. Mục đích hệ thống
   - 1.2.2. Phạm vi hệ thống
-- **1.3. Khảo sát các hệ thống tương tự trong thực tế**
-  - 1.3.1. Website các trung tâm gia sư trong nước
-  - 1.3.2. Hệ thống Preply
-  - 1.3.3. Hệ thống Antoree
-  - 1.3.4. Ứng dụng Duolingo
-  - 1.3.5. So sánh và nhận xét
-- **1.4. Cơ sở lý thuyết về học tập và đánh giá người học**
-  - 1.4.1. Học tập thích ứng và phản hồi tức thì
-  - 1.4.2. Khung tham chiếu trình độ CEFR
-  - 1.4.3. Hệ thống xếp hạng Elo trong giáo dục
-  - 1.4.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
-  - 1.4.5. Mô hình ngôn ngữ lớn và kỹ thuật prompt
-- **1.5. Giải pháp xây dựng hệ thống**
-  - 1.5.1. Kiến trúc monolithic, modular monolith và microservices
-  - 1.5.2. Các mẫu thiết kế được áp dụng *(nhất quán dữ liệu giữa nhiều kho, Transactional Outbox, idempotent webhook, máy trạng thái)*
-  - 1.5.3. Nền tảng và công nghệ sử dụng
-- **1.6. Kết luận chương 1**
+- **1.3. Cơ sở lý thuyết về học tập và đánh giá người học**
+  - 1.3.1. Học tập thích ứng và phản hồi tức thì
+  - 1.3.2. Khung tham chiếu trình độ CEFR
+  - 1.3.3. Hệ thống xếp hạng Elo trong giáo dục
+  - 1.3.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
+  - 1.3.5. Mô hình ngôn ngữ lớn
+- **1.4. Kết luận chương 1**
 
 ## CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
 
@@ -122,48 +112,34 @@
 
 ## CHƯƠNG 3. KIẾN TRÚC VÀ GIẢI PHÁP KỸ THUẬT
 
-- **3.1. Kiến trúc tổng thể**
-  - 3.1.1. Sơ đồ các khối hệ thống
-  - 3.1.2. Tổ chức module Backend
-  - 3.1.3. Chuẩn giao tiếp API
-- **3.2. Các quyết định kiến trúc (ADR)**
-  - 3.2.1. Mẫu ADR và bảng tổng hợp
-  - 3.2.2. ADR-01: Modular Monolith cho Backend
-  - 3.2.3. ADR-02: Tách AI Service không lưu trạng thái
-  - 3.2.4. ADR-03: Dùng Rocket.Chat làm hạ tầng nhắn tin
-  - 3.2.5. ADR-04: Lưu tệp ở MinIO qua liên kết ký có hạn
-  - 3.2.6. ADR-05: Quản lý lược đồ CSDL bằng Flyway
-  - 3.2.7. ADR-06: Thanh toán tự động qua PayOS thay cho minh chứng thủ công
-- **3.3. Phương án đồng bộ dữ liệu**
-  - 3.3.1. Các kho dữ liệu và nguyên tắc nguồn sự thật duy nhất
-  - 3.3.2. Đồng bộ PostgreSQL – Rocket.Chat bằng Transactional Outbox
-  - 3.3.3. Cơ chế thử lại và đối soát định kỳ
-  - 3.3.4. Đồng bộ trạng thái thanh toán với PayOS qua webhook
-  - 3.3.5. Phát sự kiện thời gian thực qua SSE
-  - 3.3.6. Hạn chế và hướng khắc phục
-- **3.4. Kiểm soát đồng thời và toàn vẹn giao dịch**
-  - 3.4.1. Máy trạng thái tập trung
-  - 3.4.2. Khóa hàng khi kiểm tra trùng ca
-  - 3.4.3. Ràng buộc duy nhất chống thao tác trùng lặp *(đề xuất lớp, lớp học, sự kiện webhook)*
-- **3.5. Mô-đun sinh quiz bằng AI và cơ chế Elo**
-  - 3.5.1. Hai chế độ sinh quiz
-  - 3.5.2. Xây dựng prompt từ hồ sơ kỹ năng học sinh
-  - 3.5.3. Lược đồ câu hỏi và kiểm định đầu ra
-  - 3.5.4. Cập nhật Elo và hồ sơ kỹ năng
-  - 3.5.5. Danh sách ôn tập và lịch ôn theo mức tự đánh giá
-- **3.6. Bảo mật và quyền riêng tư**
-  - 3.6.1. Xác thực JWT và đăng nhập Google
-  - 3.6.2. Phân quyền theo vai trò và theo quan hệ lớp học
-  - 3.6.3. Chặn thông tin liên hệ trong chat và Phone Gate
-  - 3.6.4. Ẩn danh dữ liệu khi gửi tới LLM
-- **3.7. Kết luận chương 3**
+- **3.1. Các kiểu kiến trúc phần mềm**
+- **3.2. Kiến trúc tổng thể**
+  - 3.2.1. Sơ đồ các khối hệ thống
+  - 3.2.2. Tổ chức module Backend
+  - 3.2.3. Chuẩn giao tiếp API
+- **3.3. Các quyết định kiến trúc (ADR)**
+  - 3.3.1. Mẫu ADR và bảng tổng hợp
+  - 3.3.2. ADR-01: Modular Monolith cho Backend
+  - 3.3.3. ADR-02: Tách AI Service không lưu trạng thái
+  - 3.3.4. ADR-03: Dùng Rocket.Chat làm hạ tầng nhắn tin
+  - 3.3.5. ADR-04: Lưu tệp ở MinIO, tệp riêng tư truy cập qua liên kết ký có hạn
+  - 3.3.6. ADR-05: Quản lý lược đồ CSDL bằng Flyway
+  - 3.3.7. ADR-06: Thanh toán tự động qua PayOS thay cho minh chứng thủ công
+- **3.4. Phương án đồng bộ dữ liệu**
+  - 3.4.1. Các kho dữ liệu và nguyên tắc nguồn sự thật duy nhất
+  - 3.4.2. Đồng bộ PostgreSQL – Rocket.Chat bằng Transactional Outbox
+  - 3.4.3. Cơ chế thử lại và đối soát định kỳ
+  - 3.4.4. Đồng bộ trạng thái thanh toán với PayOS qua webhook
+  - 3.4.5. Phát sự kiện thời gian thực qua SSE
+  - 3.4.6. Hạn chế và hướng khắc phục
 
 ## CHƯƠNG 4. CÀI ĐẶT, KIỂM THỬ VÀ ĐÁNH GIÁ
 
 - **4.1. Môi trường cài đặt và triển khai**
-  - 4.1.1. Môi trường phát triển
-  - 4.1.2. Triển khai bằng Docker Compose
-  - 4.1.3. Tích hợp liên tục với GitHub Actions
+  - 4.1.1. Nền tảng và công nghệ sử dụng
+  - 4.1.2. Môi trường phát triển
+  - 4.1.3. Triển khai bằng Docker Compose
+  - 4.1.4. Tích hợp liên tục với GitHub Actions
 - **4.2. Cấu trúc mã nguồn**
 - **4.3. Kết quả cài đặt**
   - 4.3.1. Cổng công khai và Phụ huynh
@@ -204,13 +180,12 @@
 ## 1. Vì sao chia chương như trên
 
 - 3/4 mẫu (Sample 1, B21DCCN433, Studocu) gộp **phân tích và thiết kế** thành một chương. Ta làm giống vậy ở **Chương 2**: use case → kịch bản → hoạt động → lớp → tuần tự → CSDL. **Chương 2 là trọng tâm của quyển**, nên đặc tả sâu 12 UC cốt lõi, đủ chuỗi nghiệp vụ: đăng tin → ứng tuyển hoặc nhắn tin → dạy thử → thành công hoặc thất bại → chốt lịch → giảng dạy (bài giảng, quiz AI, ôn tập) → thanh toán.
-- Phần kỹ thuật riêng của đề tài (ADR, đồng bộ dữ liệu, thanh toán PayOS, kiểm soát đồng thời, AI, Elo, bảo mật) tách thành **Chương 3**, trình bày gọn, tập trung vào lý do chọn giải pháp và cách cài đặt. Cách này giống B21DCCN433: phần kỹ thuật lõi được trình bày riêng.
-- **Lý thuyết** về kiến trúc và Outbox đặt ở mục 1.5; **áp dụng** vào hệ thống ở 3.2–3.3.
-- Mở đầu nêu bài toán và hướng giải quyết bằng lời. Chương 1 lấy theo `Mục_Lục_v2.md` (mạch của Mẫu 1): giới thiệu hệ thống có số liệu và giới thiệu EnglishPath (1.1), mục đích và phạm vi (1.2), khảo sát từng hệ thống tương tự (1.3), lý thuyết (1.4), giải pháp kiến trúc và công nghệ (1.5).
+- Phần kỹ thuật riêng của đề tài (kiểu kiến trúc, kiến trúc tổng thể, ADR, đồng bộ dữ liệu và thanh toán PayOS) tách thành **Chương 3**, trình bày gọn, tập trung vào lý do chọn giải pháp và cách cài đặt. Cách này giống B21DCCN433: phần kỹ thuật lõi được trình bày riêng.
+- **Lý thuyết** về kiến trúc đặt ở mục 3.1, về Outbox ở 3.4.2; **áp dụng** vào hệ thống ở 3.2–3.4.
+- Mở đầu nêu bài toán và hướng giải quyết bằng lời. Chương 1 gồm: giới thiệu hệ thống và EnglishPath (1.1), mục đích và phạm vi (1.2), cơ sở lý thuyết (1.3); kiểu kiến trúc đặt ở 3.1, công nghệ sử dụng ở 4.1.1.
 - Không có mục "Thiết kế giao diện" riêng. Design system giới thiệu ngắn ở đầu 4.3.
-- Phân quyền chỉ viết chi tiết ở 3.6, trong bảng ADR chỉ ghi một dòng.
 
-## 2. Mẫu bảng ADR (mục 3.2)
+## 2. Mẫu bảng ADR (mục 3.3)
 
 | Mục | Nội dung |
 |---|---|
@@ -224,11 +199,11 @@
 
 **Phần "Các phương án" là quan trọng nhất**, vì đó là câu trả lời khi hội đồng hỏi "sao không dùng X?".
 
-Bảng tổng hợp ADR (3.2.1) lấy từ AD-1 đến AD-11 trong `docs/project/ARCHITECTURE.md`, cộng thêm các ADR mới: Rocket.Chat, Transactional Outbox, SSE, chặn PII (`pii-guard`) + Phone Gate, Flyway, **PayOS**.
+Bảng tổng hợp ADR (3.3.1) lấy từ AD-1 đến AD-11 trong `docs/project/ARCHITECTURE.md`, cộng thêm các ADR mới: Rocket.Chat, Transactional Outbox, SSE, chặn PII (`pii-guard`) + Phone Gate, Flyway, **PayOS**.
 
 Gợi ý nội dung ADR-06 (PayOS): *Bối cảnh* — luồng cũ gia sư nộp ảnh biên lai, Lễ tân thu hộ, Kế toán đối chiếu sao kê rồi bấm xác nhận: nhiều thao tác thủ công, chậm, dễ sai, có rủi ro biên lai giả. *Phương án* — A. giữ minh chứng thủ công · B. cổng thanh toán PayOS (QR + webhook) · C. đối soát sao kê ngân hàng tự động. *Quyết định* — chọn B. *Hệ quả* — tích cực: tự đóng khoản phí, bỏ bước duyệt, có lịch sử sự kiện bất biến; tiêu cực: phụ thuộc dịch vụ ngoài, phải xử lý giao dịch mồ côi/bất thường bằng tay, hoàn tiền vẫn làm ngoài hệ thống.
 
-## 3. Phương án đồng bộ dữ liệu (mục 3.3) — đối chiếu mã nguồn
+## 3. Phương án đồng bộ dữ liệu (mục 3.4) — đối chiếu mã nguồn
 
 Hệ thống **không dùng Microservices**, nhưng dữ liệu nằm ở **3 kho**: PostgreSQL, Rocket.Chat (dữ liệu nội bộ nằm trong MongoDB của Rocket.Chat) và MinIO.
 
@@ -261,11 +236,11 @@ Hệ thống **không dùng Microservices**, nhưng dữ liệu nằm ở **3 kh
 
 ## 4. Những điểm cần thống nhất trước khi viết
 
-- **Tên đề tài có "Spaced Repetition"**, nhưng hệ thống không dùng SM-2. Ở 1.4.4 và 3.5.5 cần viết đúng cơ chế trong code (`SpacedRepetitionScheduler`): câu sai được đưa vào thẻ ôn (có bộ thẻ/deck), mỗi lần ôn học sinh tự đánh giá Lại / Khó / Tốt / Dễ và lần ôn kế tiếp cách **1 phút / 6 phút / 10 phút / 5 ngày** — khoảng cố định, không tăng dần qua các lần ôn. Phần hạn chế nên nêu: chưa có khoảng tăng dần kiểu SM-2.
+- **Tên đề tài có "Spaced Repetition"**, nhưng hệ thống không dùng SM-2. Ở 1.3.4 cần viết đúng cơ chế trong code (`SpacedRepetitionScheduler`): câu sai được đưa vào thẻ ôn (có bộ thẻ/deck), mỗi lần ôn học sinh tự đánh giá Lại / Khó / Tốt / Dễ và lần ôn kế tiếp cách **1 phút / 6 phút / 10 phút / 5 ngày** — khoảng cố định, không tăng dần qua các lần ôn. Phần hạn chế nên nêu: chưa có khoảng tăng dần kiểu SM-2.
 - **`docs/project/ERD.md` mục 2.8** ghi lịch sử chat AI lưu ở MongoDB (`ai_chat_messages`), nhưng `AiQuizService.java` không lưu (lịch sử do frontend gửi kèm). Cần bỏ mục đó khỏi ERD, hoặc viết một ADR "hoãn lưu lịch sử chat AI".
 - Ghi rõ MongoDB trong `docker-compose` là CSDL nội bộ của Rocket.Chat, hệ thống không đọc hay ghi trực tiếp, để hội đồng không hiểu nhầm là "CSDL phân tán".
 - Mục 2.2 vẽ đủ mọi UC còn trong phạm vi (1 sơ đồ tổng quát + 6 sơ đồ theo tác nhân). Mục 2.3–2.6 đặc tả và vẽ biểu đồ cho 12 UC lõi; các UC còn lại đưa vào Phụ lục A. Không đưa lên sơ đồ các UC đánh dấu "chưa triển khai": UC-ACC-01, UC-ACC-05, UC-T04, UC-T06b, UC-ST-09, UC-PA-06.
 - **Luồng phí nhận lớp viết theo PayOS** (Usecase v1.3): UC-T03, UC-ACC-02/03, UC-ADM-09/16/17, UC-REC-10. `docs/project/ERD.md`, `API_DESIGN.md`, `ARCHITECTURE.md` vẫn tả luồng minh chứng cũ — lấy ERD từ migration `V1__create_englishpath_schema.sql` (bảng `payments`, `payment_transactions`, `payment_transaction_events`) thay vì ERD.md.
-- Hạn chế đã biết của luồng thanh toán (đưa vào 3.3.6 hoặc phần Kết luận): khi PayOS báo hủy/thất bại, khoản phí chưa được trả về `UNPAID` nên gia sư không tạo lại được mã QR — nhóm nên sửa trước khi demo.
+- Hạn chế đã biết của luồng thanh toán (đưa vào 3.4.6 hoặc phần Kết luận): khi PayOS báo hủy/thất bại, khoản phí chưa được trả về `UNPAID` nên gia sư không tạo lại được mã QR — nhóm nên sửa trước khi demo.
 - **Luồng khiếu nại và hoàn tiền không đưa vào quyển** vì nhóm không kịp hoàn thiện. Không đặc tả, không vẽ biểu đồ và không chụp màn hình các use case UC-REC-14 đến UC-REC-16, UC-ACC-04, UC-ADM-13 đến UC-ADM-15 và UC-ADM-18. Nếu hội đồng hỏi thì trả lời đây là hướng phát triển.
 - Nếu mỗi thành viên nộp một quyển riêng: giữ nguyên khung này, Chương 2–3 đi sâu vào phân hệ mình phụ trách, phần còn lại tóm tắt.
