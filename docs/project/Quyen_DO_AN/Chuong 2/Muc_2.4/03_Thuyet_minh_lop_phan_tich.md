@@ -42,7 +42,6 @@ Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm 
 - Hồ sơ → các thuộc tính của `Tutor` và các lớp hồ sơ con.
 - Điểm Elo → `Student.elo`. Tỷ lệ phí → `ClassRequest.feePercentage`, `TutoringClass.feePercentage`, `Payment.feePercentage`, `PlatformFeePolicy.feePercentage`.
 - Mã QR → `PaymentTransaction.qrCode`, `checkoutUrl`.
-- Cài đặt ôn tập (tự thêm câu sai) → `Student.autoReviewWrong` (quan hệ 1-1 với học sinh nên gộp vào `Student`).
 
 **Loại**
 - Khách → loại: không lưu thông tin, chỉ là actor.

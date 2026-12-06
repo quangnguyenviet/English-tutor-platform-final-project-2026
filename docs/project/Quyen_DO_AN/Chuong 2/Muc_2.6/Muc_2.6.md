@@ -80,7 +80,7 @@ Mỗi bảng được mô tả theo tên cột, kiểu dữ liệu, khả năng 
 | school | varchar(200) | Có | – | – | Trường đang học |
 | grade | varchar(20) | Có | – | – | Khối lớp |
 | learning_goal | text | Có | – | – | Mục tiêu học tập |
-| elo | integer | Không | 1000 | CHECK ≥ 0 | Điểm Elo đánh giá năng lực |
+| elo | integer | Không | 1000 | CHECK ≥ 0 | Điểm Elo dùng cho trò chơi hóa, ghi nhận kết quả luyện tập |
 | updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
 
 *Bảng 2.24. Bảng `student_settings` – Cài đặt của học sinh*
@@ -88,7 +88,6 @@ Mỗi bảng được mô tả theo tên cột, kiểu dữ liệu, khả năng 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
 | student_id | bigint | Không | – | PK; FK → students.id, xóa theo | Học sinh sở hữu cài đặt |
-| auto_review_wrong | boolean | Không | TRUE | – | Tự đưa câu trả lời sai vào bộ thẻ ôn tập |
 | updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
 
 *Bảng 2.25. Bảng `oauth_accounts` – Tài khoản liên kết Google*
