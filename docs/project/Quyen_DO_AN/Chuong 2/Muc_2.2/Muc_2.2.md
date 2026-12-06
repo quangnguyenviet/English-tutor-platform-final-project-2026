@@ -31,7 +31,7 @@ Bảng 2.4 mô tả chi tiết các chức năng theo từng đối tượng.
 | 15 | Gia sư | Soạn và giao quiz | Soạn quiz thủ công, nhập từ JSON hoặc có trợ lý AI, rồi giao cho học sinh |
 | 16 | Học sinh | Xem lịch học và bài giảng | Xem lịch, bài giảng, tài liệu của lớp |
 | 17 | Học sinh | Làm quiz | Trả lời câu hỏi, nộp bài và xem kết quả |
-| 18 | Học sinh | Ôn tập ngắt quãng câu sai | Ôn lại thẻ tạo từ câu sai hoặc tự thêm |
+| 18 | Học sinh | Ôn tập ngắt quãng câu hỏi đã lưu | Ôn lại các câu hỏi đã lưu|
 | 19 | Nhân viên | Theo dõi khoản phí nhận lớp | Tra cứu trạng thái các khoản phí |
 | 20 | Lễ tân | Quản lý lớp cần gia sư | Tạo, duyệt, đăng, hủy lớp và chọn gia sư |
 | 21 | Lễ tân | Duyệt và quản lý hồ sơ gia sư | Duyệt hoặc từ chối hồ sơ, quản lý trạng thái gia sư |
@@ -185,9 +185,9 @@ Học sinh xem bài tập theo lớp và xem lịch sử làm bài. *Làm quiz* 
 | **Actor** | Học sinh. |
 | **Mô tả** | Học sinh làm quiz được giao, nhận kết quả đúng sai ngay sau mỗi câu, nộp bài để xem tổng kết và có thể làm lại. |
 | **Tiền điều kiện** | • Học sinh đã đăng nhập và tài khoản đang hoạt động.<br>• Quiz đã được giao cho học sinh và chưa bị thu hồi. |
-| **Hậu điều kiện** | • Câu trả lời và lượt làm bài được lưu.<br>• Điểm Elo được cập nhật theo các câu trả lời.<br>• Câu trả lời sai được tạo thành thẻ ôn nếu học sinh không tắt tùy chọn này. |
+| **Hậu điều kiện** | • Câu trả lời và lượt làm bài được lưu.<br>• Điểm Elo được cập nhật để ghi nhận kết quả luyện tập và tạo động lực.<br>• Câu hỏi được học sinh chọn lưu sẽ được thêm vào danh sách đã lưu để ôn tập ngắt quãng. |
 | **Kịch bản chính** | 1. Học sinh chọn lớp học và mở danh sách bài tập.<br>2. Hệ thống hiển thị các quiz được giao và thông tin từng bài.<br>3. Học sinh chọn một quiz và bắt đầu làm.<br>4. Hệ thống hiển thị câu hỏi và bốn phương án.<br>5. Học sinh chọn một phương án.<br>6. Hệ thống chấm, hiển thị đáp án đúng, lời giải thích và thay đổi điểm Elo.<br>7. Học sinh chuyển sang câu khác và lặp lại bước 5, 6.<br>8. Học sinh chọn **Nộp bài** và xác nhận.<br>9. Hệ thống chốt lượt làm và hiển thị kết quả tổng hợp. |
-| **Kịch bản thay thế** | **A1. Làm tiếp bài đang dở**<br>1. Học sinh rời quiz trước khi nộp rồi mở lại.<br>2. Hệ thống tiếp tục lượt đang làm, giữ các câu đã trả lời.<br>**A2. Nộp bài khi còn câu bỏ trống**<br>1. Hệ thống cảnh báo số câu chưa trả lời, các câu này được tính là chưa đúng.<br>2. Học sinh xác nhận nộp.<br>**A3. Lưu câu hỏi để ôn**<br>1. Học sinh chọn lưu một câu hỏi vào bộ thẻ ôn.<br>**A4. Làm lại quiz**<br>1. Sau khi hoàn thành, học sinh chọn **Làm lại**.<br>2. Hệ thống tạo lượt làm mới; các lượt trước vẫn được lưu.<br>**A5. Xem lịch sử làm bài**<br>1. Học sinh chọn một lượt trong lịch sử để xem chi tiết. |
+| **Kịch bản thay thế** | **A1. Làm tiếp bài đang dở**<br>1. Học sinh rời quiz trước khi nộp rồi mở lại.<br>2. Hệ thống tiếp tục lượt đang làm, giữ các câu đã trả lời.<br>**A2. Nộp bài khi còn câu bỏ trống**<br>1. Hệ thống cảnh báo số câu chưa trả lời, các câu này được tính là chưa đúng.<br>2. Học sinh xác nhận nộp.<br>**A3. Lưu câu hỏi để ôn**<br>1. Học sinh chọn lưu một câu hỏi vào danh sách đã lưu để ôn tập ngắt quãng.<br>**A4. Làm lại quiz**<br>1. Sau khi hoàn thành, học sinh chọn **Làm lại**.<br>2. Hệ thống tạo lượt làm mới; các lượt trước vẫn được lưu.<br>**A5. Xem lịch sử làm bài**<br>1. Học sinh chọn một lượt trong lịch sử để xem chi tiết. |
 | **Ngoại lệ** | **E1. Quiz không còn khả dụng**<br>1. Hệ thống báo quiz chưa được giao hoặc không thuộc về học sinh.<br>**E2. Không lưu được câu trả lời hoặc không nộp được bài**<br>1. Hệ thống thông báo lỗi và cho thử lại; câu trả lời đã lưu không bị mất. |
 
 ### 2.2.9. UC-08: Gia sư thanh toán phí nhận lớp

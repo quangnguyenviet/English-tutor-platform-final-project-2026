@@ -7,7 +7,7 @@
 EnglishPath là nền tảng Web phục vụ một trung tâm gia sư tiếng Anh 1-1. Hệ thống gồm hai mảng nghiệp vụ dùng chung một nguồn dữ liệu:
 
 - **Vận hành:** quản lý hồ sơ gia sư, tiếp nhận nhu cầu của phụ huynh, ghép lớp, dạy thử, chốt lịch học, thu phí nhận lớp và theo dõi trạng thái từng lớp.
-- **Giảng dạy:** quản lý bài giảng, tài liệu và nhật ký buổi học; soạn và giao quiz có trợ lý AI; cập nhật điểm Elo theo kỹ năng; ôn tập bằng thẻ ôn.
+- **Giảng dạy:** quản lý bài giảng, tài liệu và nhật ký buổi học; soạn và giao quiz có trợ lý AI; cập nhật điểm Elo để trò chơi hóa kết quả luyện tập; ôn tập bằng thẻ ôn.
 
 Người dùng truy cập hệ thống bằng trình duyệt. Giao diện Web gọi API của Backend; Backend xử lý nghiệp vụ, phân quyền và lưu dữ liệu. Dịch vụ AI được tách riêng, chỉ sinh nội dung quiz theo yêu cầu của Backend. Dữ liệu nghiệp vụ lưu trong PostgreSQL, tệp lưu trong MinIO, nội dung tin nhắn do Rocket.Chat đảm nhận. Bên ngoài, hệ thống kết nối với Google để đăng nhập, PayOS để thanh toán và dịch vụ mô hình ngôn ngữ lớn để sinh câu hỏi. Kiến trúc và lý do lựa chọn các thành phần này được trình bày ở Chương 3.
 
@@ -38,7 +38,7 @@ Quy trình tổng thể đi từ lúc gia sư và phụ huynh tham gia hệ th�
 | 1. Chuẩn bị nguồn gia sư | Gia sư đăng ký, hoàn thiện hồ sơ và gửi duyệt; Lễ tân duyệt hoặc từ chối | Gia sư, Lễ tân | Hồ sơ được duyệt, gia sư được nhận lớp |
 | 2. Ghép phụ huynh với gia sư | Theo một trong ba cách trình bày bên dưới | Phụ huynh, Gia sư, Lễ tân | Lớp dạy thử và khoản phí nhận lớp chưa thanh toán |
 | 3. Dạy thử và chốt lớp | Gia sư thiết lập lịch dạy thử, dạy và báo cáo kết quả | Gia sư, Phụ huynh, Lễ tân | Lớp chính thức, hoặc dạy thử thất bại |
-| 4. Giảng dạy | Chốt lịch cố định, quản lý bài giảng và nhật ký, giao quiz, ôn tập | Gia sư, Học sinh | Dữ liệu học tập và điểm Elo theo kỹ năng |
+| 4. Giảng dạy | Chốt lịch cố định, quản lý bài giảng và nhật ký, giao quiz, ôn tập | Gia sư, Học sinh | Dữ liệu học tập và điểm Elo phục vụ trò chơi hóa |
 | 5. Thu phí nhận lớp | Gia sư quét mã QR; hệ thống ghi nhận theo thông báo của PayOS | Gia sư, Kế toán | Khoản phí đã thanh toán, hoặc giao dịch cần xử lý |
 
 **Ba cách ghép lớp ở giai đoạn 2:**
@@ -100,7 +100,7 @@ Bảng 2.4 mô tả chi tiết các chức năng theo từng đối tượng.
 | 15 | Gia sư | Soạn và giao quiz | Soạn quiz thủ công, nhập từ JSON hoặc có trợ lý AI, rồi giao cho học sinh |
 | 16 | Học sinh | Xem lịch học và bài giảng | Xem lịch, bài giảng, tài liệu của lớp |
 | 17 | Học sinh | Làm quiz | Trả lời câu hỏi, nộp bài và xem kết quả |
-| 18 | Học sinh | Ôn tập ngắt quãng câu sai | Ôn lại thẻ tạo từ câu sai hoặc tự thêm |
+| 18 | Học sinh | Ôn tập ngắt quãng câu hỏi đã lưu | Ôn lại các câu hỏi học sinh đã lưu|
 | 19 | Nhân viên | Theo dõi khoản phí nhận lớp | Tra cứu trạng thái các khoản phí |
 | 20 | Lễ tân | Quản lý lớp cần gia sư | Tạo, duyệt, đăng, hủy lớp và chọn gia sư |
 | 21 | Lễ tân | Duyệt và quản lý hồ sơ gia sư | Duyệt hoặc từ chối hồ sơ, quản lý trạng thái gia sư |
@@ -254,9 +254,9 @@ Học sinh xem bài tập theo lớp và xem lịch sử làm bài. *Làm quiz* 
 | **Actor** | Học sinh. |
 | **Mô tả** | Học sinh làm quiz được giao, nhận kết quả đúng sai ngay sau mỗi câu, nộp bài để xem tổng kết và có thể làm lại. |
 | **Tiền điều kiện** | • Học sinh đã đăng nhập và tài khoản đang hoạt động.<br>• Quiz đã được giao cho học sinh và chưa bị thu hồi. |
-| **Hậu điều kiện** | • Câu trả lời và lượt làm bài được lưu.<br>• Điểm Elo được cập nhật theo các câu trả lời.<br>• Câu trả lời sai được tạo thành thẻ ôn nếu học sinh không tắt tùy chọn này. |
+| **Hậu điều kiện** | • Câu trả lời và lượt làm bài được lưu.<br>• Điểm Elo được cập nhật để ghi nhận kết quả luyện tập và tạo động lực.<br>• Câu hỏi được học sinh chọn lưu sẽ được thêm vào danh sách để ôn tập ngắt quãng. |
 | **Kịch bản chính** | 1. Học sinh chọn lớp học và mở danh sách bài tập.<br>2. Hệ thống hiển thị các quiz được giao và thông tin từng bài.<br>3. Học sinh chọn một quiz và bắt đầu làm.<br>4. Hệ thống hiển thị câu hỏi và bốn phương án.<br>5. Học sinh chọn một phương án.<br>6. Hệ thống chấm, hiển thị đáp án đúng, lời giải thích và thay đổi điểm Elo.<br>7. Học sinh chuyển sang câu khác và lặp lại bước 5, 6.<br>8. Học sinh chọn **Nộp bài** và xác nhận.<br>9. Hệ thống chốt lượt làm và hiển thị kết quả tổng hợp. |
-| **Kịch bản thay thế** | **A1. Làm tiếp bài đang dở**<br>1. Học sinh rời quiz trước khi nộp rồi mở lại.<br>2. Hệ thống tiếp tục lượt đang làm, giữ các câu đã trả lời.<br>**A2. Nộp bài khi còn câu bỏ trống**<br>1. Hệ thống cảnh báo số câu chưa trả lời, các câu này được tính là chưa đúng.<br>2. Học sinh xác nhận nộp.<br>**A3. Lưu câu hỏi để ôn**<br>1. Học sinh chọn lưu một câu hỏi vào bộ thẻ ôn.<br>**A4. Làm lại quiz**<br>1. Sau khi hoàn thành, học sinh chọn **Làm lại**.<br>2. Hệ thống tạo lượt làm mới; các lượt trước vẫn được lưu.<br>**A5. Xem lịch sử làm bài**<br>1. Học sinh chọn một lượt trong lịch sử để xem chi tiết. |
+| **Kịch bản thay thế** | **A1. Làm tiếp bài đang dở**<br>1. Học sinh rời quiz trước khi nộp rồi mở lại.<br>2. Hệ thống tiếp tục lượt đang làm, giữ các câu đã trả lời.<br>**A2. Nộp bài khi còn câu bỏ trống**<br>1. Hệ thống cảnh báo số câu chưa trả lời, các câu này được tính là chưa đúng.<br>2. Học sinh xác nhận nộp.<br>**A3. Lưu câu hỏi để ôn**<br>1. Học sinh chọn lưu một câu hỏi vào danh sách đã lưu để ôn tập ngắt quãng.<br>**A4. Làm lại quiz**<br>1. Sau khi hoàn thành, học sinh chọn **Làm lại**.<br>2. Hệ thống tạo lượt làm mới; các lượt trước vẫn được lưu.<br>**A5. Xem lịch sử làm bài**<br>1. Học sinh chọn một lượt trong lịch sử để xem chi tiết. |
 | **Ngoại lệ** | **E1. Quiz không còn khả dụng**<br>1. Hệ thống báo quiz chưa được giao hoặc không thuộc về học sinh.<br>**E2. Không lưu được câu trả lời hoặc không nộp được bài**<br>1. Hệ thống thông báo lỗi và cho thử lại; câu trả lời đã lưu không bị mất. |
 
 ### 2.2.9. UC-08: Gia sư thanh toán phí nhận lớp
@@ -418,7 +418,6 @@ Mỗi danh từ được đánh giá để giữ làm lớp thực thể, chuy�
 - Hồ sơ → các thuộc tính của `Tutor` và các lớp hồ sơ con.
 - Điểm Elo → `Student.elo`. Tỷ lệ phí → `ClassRequest.feePercentage`, `TutoringClass.feePercentage`, `Payment.feePercentage`, `PlatformFeePolicy.feePercentage`.
 - Mã QR → `PaymentTransaction.qrCode`, `checkoutUrl`.
-- Cài đặt ôn tập (tự thêm câu sai) → `Student.autoReviewWrong` (quan hệ 1-1 với học sinh nên gộp vào `Student`).
 
 **Loại**
 - Khách → loại: không lưu thông tin, chỉ là actor.
@@ -847,7 +846,7 @@ Mỗi bảng được mô tả theo tên cột, kiểu dữ liệu, khả năng 
 | school | varchar(200) | Có | – | – | Trường đang học |
 | grade | varchar(20) | Có | – | – | Khối lớp |
 | learning_goal | text | Có | – | – | Mục tiêu học tập |
-| elo | integer | Không | 1000 | CHECK ≥ 0 | Điểm Elo đánh giá năng lực |
+| elo | integer | Không | 1000 | CHECK ≥ 0 | Điểm Elo dùng cho trò chơi hóa, ghi nhận kết quả luyện tập |
 | updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
 
 *Bảng 2.24. Bảng `student_settings` – Cài đặt của học sinh*
@@ -855,7 +854,6 @@ Mỗi bảng được mô tả theo tên cột, kiểu dữ liệu, khả năng 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
 | student_id | bigint | Không | – | PK; FK → students.id, xóa theo | Học sinh sở hữu cài đặt |
-| auto_review_wrong | boolean | Không | TRUE | – | Tự đưa câu trả lời sai vào bộ thẻ ôn tập |
 | updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
 
 *Bảng 2.25. Bảng `oauth_accounts` – Tài khoản liên kết Google*
