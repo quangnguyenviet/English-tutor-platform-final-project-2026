@@ -112,7 +112,7 @@ public class AiQuizService {
                         currentDraft,
                         toRecentMessages(request.getRecentMessages()),
                         message.trim(),
-                        null);
+                        trimToNull(request.getCefrHint()));
 
         AiChatResult result = aiClient.quizChat(payload);
         List<AiDraftQuestionResponse> draft =
