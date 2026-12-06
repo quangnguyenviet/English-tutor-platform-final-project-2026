@@ -4,11 +4,11 @@ import Hero from "../components/landing/hero";
 import PainPoints from "../components/landing/pain-points";
 import HowItWorks from "../components/landing/how-it-works";
 import Features from "../components/landing/features";
-import Trust from "../components/landing/trust";
+import FeaturedTutors from "../components/landing/featured-tutors";
 import Testimonials from "../components/landing/testimonials";
-import TutorCTA from "../components/landing/tutor-cta";
-import FAQ from "../components/landing/faq";
+import FaqShort from "../components/landing/faq-short";
 import FinalCTA from "../components/landing/final-cta";
+import Trust from "../components/landing/trust";
 import SiteFooter from "../components/landing/site-footer";
 import ParentContactModal from "../components/landing/parent-contact-modal";
 
@@ -26,15 +26,14 @@ export function LandingPage() {
         <PainPoints />
         <HowItWorks />
         <Features />
-        <Trust />
+        <FeaturedTutors />
         <Testimonials />
-        <TutorCTA />
-        <FAQ onOpenContactModal={openContactModal} />
+        <FaqShort />
         <FinalCTA onOpenContactModal={openContactModal} />
+        <Trust />
       </main>
       <SiteFooter />
 
-      {/* Parent Registration / Trial Modal */}
       <ParentContactModal isOpen={isContactModalOpen} onClose={closeContactModal} />
     </div>
   );

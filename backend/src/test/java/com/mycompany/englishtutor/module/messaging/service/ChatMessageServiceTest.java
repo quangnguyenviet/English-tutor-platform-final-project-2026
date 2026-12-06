@@ -134,6 +134,36 @@ class ChatMessageServiceTest {
         assertFalse(service.hasTwoWayConversation(access));
     }
 
+    @Test
+    void send_normalMessage_notifiesOnlyTheOtherSide() {
+        when(jdbc.queryForObject(contains("full_name"), eq(String.class), eq(6L))).thenReturn("Chị Lan");
+
+        service.send(5L, "Chào cô ạ", null);
+
+        String content = "Chị Lan vừa nhắn tin cho bạn.";
+        verify(jdbc).update(contains("INSERT INTO notifications"), eq(content), eq(4L), eq(5L),
+                eq(ChatMessageService.NEW_MESSAGE_TITLE), eq(4L), eq(ChatMessageService.NEW_MESSAGE_TITLE),
+                eq(content), eq(5L));
+    }
+
+    @Test
+    void send_blockedOrPrivateMessage_doesNotNotify() {
+        service.send(5L, "Gọi em số 0981 234 567", null);
+        service.send(5L, "Nhờ trung tâm hỗ trợ", MessageAudience.PARENT);
+
+        verify(jdbc, never()).update(contains("INSERT INTO notifications"), any(Object[].class));
+    }
+
+    @Test
+    void markRead_alsoReadsRoomNotifications() {
+        Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
+        when(rooms.requireAccess(5L, false)).thenReturn(new Access(room, Viewer.TUTOR, 4L));
+
+        service.markRead(5L);
+
+        verify(jdbc).update(contains("is_read = TRUE"), eq(5L), eq(4L));
+    }
+
     private static RcMessage rc(String id, String sender, boolean system, Boolean fromStaff, Integer audience) {
         return new RcMessage(id, "rc5", "x", sender, "2026-12-02T08:00:00Z", system, fromStaff, audience, false);
     }

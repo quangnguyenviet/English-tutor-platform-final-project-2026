@@ -1,61 +1,48 @@
-import { Star, ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircle, Repeat, UserCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+
+const POINTS = [
+  { icon: UserCheck, title: "Học thử trước khi đăng ký", text: "Con làm quen với gia sư ở buổi đầu rồi bạn mới quyết định." },
+  { icon: MessageCircle, title: "Nhắn tin trước khi chọn", text: "Trao đổi trực tiếp với từng gia sư ứng tuyển trên hệ thống." },
+  { icon: Repeat, title: "Đổi gia sư nếu không hợp", text: "Không hợp thì chọn lại, không bị ràng buộc dài hạn." },
+];
 
 export function Hero({ onOpenContactModal }) {
   return (
-    <section className="relative overflow-hidden py-16 lg:py-24 bg-background border-b border-border">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
-        <div className="flex flex-col items-start space-y-6">
-          {/* Eyebrow badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent text-xs font-semibold tracking-wide">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-            Học 1 kèm 1 với gia sư Việt chất lượng cao
-          </div>
-
-          {/* Main Headline */}
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground tracking-tight leading-[1.2] max-w-4xl">
-            Lộ trình học tiếng Anh cá nhân hóa cho con,{" "}
-            <span className="text-primary">báo cáo rõ ràng</span> từng tuần
+    <section className="bg-background">
+      <div className="mx-auto grid max-w-7xl 2xl:max-w-[1440px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:px-8 lg:py-28 2xl:px-12 2xl:py-32">
+        <div>
+          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.15] tracking-tight text-foreground sm:text-5xl 2xl:text-6xl">
+            Tìm gia sư tiếng Anh <span className="text-primary">phù hợp</span> cho con
           </h1>
-
-          {/* Subtitle */}
-          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-3xl">
-            EnglishPath giúp phụ huynh hoàn toàn yên tâm theo dõi tiến độ học
-            tập của con qua lớp học 1 kèm 1, AI tự động theo dõi kỹ năng nghe
-            nói đọc viết và thanh toán ký quỹ an toàn.
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Học 1 kèm 1 với gia sư đã được xác minh. Phụ huynh nhắn tin trực tiếp, chọn người phù hợp và theo dõi việc học của con.
           </p>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto pt-2">
-            <Link
-              to="/tutors"
-              className="px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer"
-            >
-              <span>Tìm gia sư</span>
-              <ArrowRight className="w-4 h-4" />
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <Link to="/tutors"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
+              Tìm gia sư <ArrowRight className="h-4 w-4" />
             </Link>
-            <button
-              type="button"
-              onClick={onOpenContactModal}
-              className="px-6 py-3.5 rounded-xl border border-border bg-background text-foreground font-semibold text-sm hover:bg-muted active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Nhận tư vấn tìm gia sư</span>
+            <button type="button" onClick={onOpenContactModal}
+              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-6 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-muted active:scale-[0.98]">
+              Nhận tư vấn tìm gia sư
             </button>
           </div>
-
-          {/* Social Trust Line */}
-          <div className="pt-4 flex items-center gap-4 text-sm text-muted-foreground border-t border-border/60 w-full max-w-2xl">
-            <div className="flex items-center text-amber-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-amber-400" />
-              ))}
-            </div>
-            <span>
-              <strong className="text-foreground font-semibold">4.9/5</strong>{" "}
-              từ 2.000+ phụ huynh tin tưởng
-            </span>
-          </div>
         </div>
+
+        <ul className="space-y-4 rounded-2xl border border-border bg-card p-6">
+          {POINTS.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-950/40">
+                <Icon size={18} />
+              </span>
+              <span>
+                <span className="block font-semibold text-foreground">{title}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

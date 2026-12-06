@@ -47,8 +47,8 @@ export default function ParentProfile() {
   }
 
   return (
-    <div className="mx-auto min-h-[60dvh] max-w-3xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader className="!mb-0" eyebrow="Tài khoản" title="Trang cá nhân" description="Xem và chỉnh sửa thông tin của bạn." />
+    <div className="mx-auto min-h-[60dvh] max-w-5xl 2xl:max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
+      <PageHeader className="!mb-0" eyebrow="Tài khoản" title="Hồ sơ cá nhân" description="Xem và chỉnh sửa thông tin của bạn." />
       {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {saved && !editing && (
         <p role="status" className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400"><CheckCircle2 size={15} /> Đã lưu thông tin.</p>

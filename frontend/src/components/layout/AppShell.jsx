@@ -23,6 +23,7 @@ import Avatar from "../ui/Avatar";
 import TopBar from "./TopBar";
 import TutorClassSidebar from "./TutorClassSidebar";
 import StudentClassSidebar from "./StudentClassSidebar";
+import { useNotifications } from "../notifications/useNotifications";
 
 /** Mục menu có menu con xổ ra/thu lại (item.collapsible). */
 function NavGroup({ item, onNavigate }) {
@@ -220,7 +221,9 @@ function AppShellInner() {
   const unreadNotifCount = isReceptionist
     ? receptionistUnread
     : notificationList?.filter((n) => !n.read).length || 0;
+  const { unreadChatRooms } = useNotifications();
   const items = buildNavItems(session?.role, {
+    unreadChatRooms,
     pendingMatchCount,
     pendingComplaintCount,
     pendingRefundCount,

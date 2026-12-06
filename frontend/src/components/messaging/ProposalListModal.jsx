@@ -3,7 +3,21 @@ import { Loader2, X } from "lucide-react";
 import ProposalCard from "./ProposalCard";
 import { PROPOSAL_STATUS, apiGetProposals } from "../../lib/messagingApi";
 
-const FILTERS = ["PENDING", "ACCEPTED", "REJECTED", "CANCELLED", "EXPIRED"];
+// Gia sư lọc theo từng trạng thái; phụ huynh chỉ cần 3 nhóm, "Đã hủy" gồm cả đề xuất bị từ chối và bị rút.
+const FILTERS = {
+  TUTOR: [
+    { value: "PENDING", label: PROPOSAL_STATUS.PENDING.label, statuses: ["PENDING"] },
+    { value: "ACCEPTED", label: PROPOSAL_STATUS.ACCEPTED.label, statuses: ["ACCEPTED"] },
+    { value: "REJECTED", label: PROPOSAL_STATUS.REJECTED.label, statuses: ["REJECTED"] },
+    { value: "CANCELLED", label: PROPOSAL_STATUS.CANCELLED.label, statuses: ["CANCELLED"] },
+    { value: "EXPIRED", label: PROPOSAL_STATUS.EXPIRED.label, statuses: ["EXPIRED"] },
+  ],
+  PARENT: [
+    { value: "ACCEPTED", label: "Đã đồng ý", statuses: ["ACCEPTED"] },
+    { value: "CANCELLED", label: "Đã hủy", statuses: ["REJECTED", "CANCELLED"] },
+    { value: "EXPIRED", label: "Hết hiệu lực", statuses: ["EXPIRED"] },
+  ],
+};
 
 /** Danh sách đề xuất đã tạo trong phòng chat, lọc theo trạng thái; thao tác được ngay trên từng thẻ. */
 export default function ProposalListModal({ roomId, viewer, token, refreshTick, onAccept, onReject, onWithdraw, onClose }) {
@@ -41,13 +55,15 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
     }
   };
 
-  const countOf = (status) => (proposals || []).filter((p) => p.status === status).length;
-  const visible = (proposals || []).filter((p) => filter === "ALL" || p.status === filter);
+  const options = FILTERS[viewer] || FILTERS.TUTOR;
+  const countOf = (option) => (proposals || []).filter((p) => option.statuses.includes(p.status)).length;
+  const current = options.find((option) => option.value === filter);
+  const visible = (proposals || []).filter((p) => !current || current.statuses.includes(p.status));
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Đề xuất trong cuộc trò chuyện" onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
+        className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
         <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Đề xuất trong cuộc trò chuyện</h2>
@@ -61,8 +77,8 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
             <select value={filter} onChange={(e) => setFilter(e.target.value)}
               className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
               <option value="ALL">Tất cả ({proposals?.length || 0})</option>
-              {FILTERS.map((status) => (
-                <option key={status} value={status}>{PROPOSAL_STATUS[status].label} ({countOf(status)})</option>
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>{option.label} ({countOf(option)})</option>
               ))}
             </select>
           </label>
@@ -77,8 +93,8 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
             <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có đề xuất nào ở trạng thái này.</p>
           )}
           {visible.map((proposal) => (
-            <div key={proposal.id} className="flex justify-center">
-              <ProposalCard proposal={proposal} viewer={viewer} token={token}
+            <div key={proposal.id}>
+              <ProposalCard wide proposal={proposal} viewer={viewer} token={token}
                 onAccept={withReload(onAccept)} onReject={withReload(onReject)} onWithdraw={withReload(onWithdraw)} />
             </div>
           ))}
