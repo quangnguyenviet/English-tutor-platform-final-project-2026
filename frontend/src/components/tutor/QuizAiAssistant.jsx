@@ -36,6 +36,7 @@ export default function QuizAiAssistant({
   lessonId,
   quizId,
   pendingQuestions,
+  generationConfig,
   onDrafts,
   onBeforeSend,
   render = true,
@@ -82,6 +83,7 @@ export default function QuizAiAssistant({
       const pending = pendingRef.current;
       const res = await apiAiChatQuiz(token, lessonId, {
         message: trimmed,
+        ...(generationConfig?.cefr ? { cefrHint: generationConfig.cefr } : {}),
         ...(quizId ? { quizId } : {}),
         ...(recentMessages.length ? { recentMessages } : {}),
         // Gửi kèm bài đang soạn để AI hiểu "câu số k" và không sinh câu trùng.

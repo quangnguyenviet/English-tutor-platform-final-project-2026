@@ -110,6 +110,31 @@ def _parse_payload(raw: str) -> QuizChatResponse:
     )
 
 
+def generate_mock(req: QuizChatRequest) -> QuizChatResponse:
+    """Sinh câu mẫu ổn định cho local demo, bám CEFR và số câu yêu cầu."""
+    count = 5
+    import re
+    match = re.search(r"Tạo đúng\s+(\d+)", req.message or "")
+    if match:
+        count = min(20, max(1, int(match.group(1))))
+    cefr = req.cefr_hint or "B1"
+    skill = (req.skill_profile or req.skill_catalog or [{}])[0]
+    skill_code = skill.get("skill_code") if isinstance(skill, dict) else None
+    questions = []
+    for index in range(count):
+        n = index + 1
+        questions.append(DraftQuestion(
+            content=f"{n}. Choose the correct answer for this {cefr} practice question.",
+            options={"A": "went", "B": "go", "C": "goes", "D": "going"},
+            correct="A",
+            explanation="Đáp án A phù hợp với ngữ cảnh của câu hỏi.",
+            cefr=cefr,
+            skill=skill_code,
+            index=None,
+        ))
+    return QuizChatResponse(reply=f"Đã tạo {count} câu bản xem trước theo cấu hình.", questions=questions)
+
+
 class LLMError(RuntimeError):
     """LLM không khả dụng (thiếu key, gọi API thất bại...) — backend map AI_SERVICE_UNAVAILABLE."""
 
@@ -117,11 +142,12 @@ class LLMError(RuntimeError):
 def generate(req: QuizChatRequest, catalog_note: str = "") -> QuizChatResponse:
     """Điểm vào: gọi LLM theo LLM_PROVIDER (mặc định openai; lỗi → LLMError).
 
-    LLM_API_KEY bắt buộc với mọi provider. LLM_PROVIDER=anthropic → gọi
-    Messages API native (dùng khi endpoint trả định dạng Anthropic native).
+    Provider mock được dùng khi cấu hình ``LLM_PROVIDER=mock`` hoặc chưa có API
+    key, giúp demo/test form cấu hình không phụ thuộc dịch vụ bên ngoài.
     """
-    if not os.environ.get("LLM_API_KEY", "").strip():
-        raise LLMError("LLM_API_KEY chưa cấu hình")
+    provider = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    if provider == "mock" or not os.environ.get("LLM_API_KEY", "").strip():
+        return generate_mock(req)
 
     if not catalog_note:
         catalog_note = build_catalog_note(req.skill_catalog)

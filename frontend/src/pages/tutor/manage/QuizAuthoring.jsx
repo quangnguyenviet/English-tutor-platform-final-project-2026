@@ -23,6 +23,7 @@ import Button from "../../../components/ui/Button";
 import clsx from "clsx";
 import { useToast } from "../../../hooks/useToast";
 import QuizAiAssistant from "../../../components/tutor/QuizAiAssistant";
+import QuizGenerationConfigPanel from "../../../components/tutor/QuizGenerationConfigPanel";
 import QuizImportModal from "../../../components/tutor/QuizImportModal";
 import SkillProfilePanel from "../../../components/tutor/SkillProfilePanel";
 import {
@@ -32,6 +33,7 @@ import {
 } from "../../../lib/quizMergeModel";
 import { mergeImported } from "../../../lib/quizImportModel";
 import {
+  apiAiChatQuiz,
   apiAssignQuiz,
   apiCreateLessonQuiz,
   apiGetQuiz,
@@ -40,6 +42,12 @@ import {
   apiUpdateQuiz,
   QUIZ_STATUS_META,
 } from "../../../lib/quizApi";
+import {
+  buildGenerationMessage,
+  createDefaultGenerationConfig,
+  normalizeGenerationConfig,
+  validateGenerationConfig,
+} from "../../../lib/quizGenerationConfig";
 
 /** Câu hỏi trắc nghiệm A–D trong form (UI): 4 lựa chọn + radio đáp án đúng. */
 function blankQuestion() {
@@ -165,15 +173,21 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const [skillProfile, setSkillProfile] = useState([]);
   const [aiProposals, setAiProposals] = useState([]);
   const [skillProfileLoading, setSkillProfileLoading] = useState(true);
-  // Tab hiện trong cột điều khiển phải: "assistant" (chat AI, mặc định) hoặc
-  // "skills" (hồ sơ kỹ năng). Hai panel VẪN mount (ẩn bằng CSS) nên chat giữ
-  // nguyên state khi chuyển tab, và khung không xê dịch.
+  // Tab hiện trong cột điều khiển phải: cấu hình, chat AI hoặc hồ sơ kỹ năng.
+  // Các panel vẫn mount (ẩn bằng CSS) để không mất trạng thái khi chuyển tab.
   const [skillTab, setSkillTab] = useState("assistant");
   // Cờ "quiz này có câu do AI sinh" → ghi quizzes.source = AI_DIRECT lúc tạo mới.
   const [hasAiContent, setHasAiContent] = useState(false);
   // Nắp undo cho thao tác gộp câu AI (mỗi bước = snapshot câu hỏi trước khi gộp).
   const [undoStack, setUndoStack] = useState([]);
   const [showImport, setShowImport] = useState(false);
+
+  // Cấu hình sinh quiz (form có cấu trúc). Chỉ là state của phiên soạn —
+  // không ghi xuống DB; lưu quiz vẫn dùng luồng create/update hiện có.
+  const [generationConfig, setGenerationConfig] = useState(() => createDefaultGenerationConfig(detail));
+  const [generating, setGenerating] = useState(false);
+  // Gia sư đã tự chỉnh cấu hình → không tự đồng bộ lại khi catalog kỹ năng tải xong.
+  const configTouchedRef = useRef(false);
 
   // Đồng bộ `questions` để handler onDrafts đọc được giá trị mới nhất (tránh closure).
   const questionsRef = useRef(questions);
@@ -187,7 +201,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   useEffect(() => {
     if (!token) return;
     apiGetSkills(token)
-      .then((items) => setSkills(items || []))
+      .then((items) => {
+        const list = items || [];
+        setSkills(list);
+        if (!configTouchedRef.current) {
+          setGenerationConfig((current) => ({
+            ...current,
+            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => skill.skillCode),
+            topic: current.topic || detail?.title || "",
+          }));
+        }
+      })
       .catch(() => setSkills([]));
   }, [token]);
 
@@ -304,6 +328,37 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     setAiProposals((prev) => [...prev, ...result.proposals]);
     result.warnings.forEach((w) => toast.warning(w));
     toast.info(`${result.proposals.length} đề xuất AI đang chờ duyệt.`);
+  }
+
+  async function generateFromConfig() {
+    const config = normalizeGenerationConfig(generationConfig);
+    const validation = validateGenerationConfig(config);
+    if (validation) {
+      toast.warning(validation);
+      return;
+    }
+    setGenerating(true);
+    if (config.title && !title.trim()) setTitle(config.title);
+    try {
+      const result = await apiAiChatQuiz(token, lessonId, {
+        message: buildGenerationMessage(config, skills),
+        cefrHint: config.cefr,
+        ...(isEditing ? { quizId: Number(quizIdParam) } : {}),
+        ...(pendingQuestions.length ? { pendingQuestions } : {}),
+      });
+      handleAiDrafts(result?.draftQuestions || []);
+      setSkillTab("assistant");
+      if (!result?.draftQuestions?.length) toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+    } catch (err) {
+      toast.error(err?.message || "Không thể sinh quiz. Vui lòng thử lại.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function updateGenerationConfig(next) {
+    configTouchedRef.current = true;
+    setGenerationConfig(next);
   }
 
   function applyProposalsWithStatus(proposals) {
@@ -1170,6 +1225,21 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={skillTab === "config"}
+                  onClick={() => setSkillTab("config")}
+                  className={clsx(
+                    "flex items-center gap-2 rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition",
+                    "cursor-pointer active:scale-[0.98]",
+                    skillTab === "config"
+                      ? "border-blue-600 text-blue-700 dark:border-cyan-400 dark:text-cyan-300"
+                      : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  )}
+                >
+                  <Wand2 size={15} /> Cấu hình
+                </button>
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={skillTab === "assistant"}
                   onClick={() => setSkillTab("assistant")}
                   className={clsx(
@@ -1206,8 +1276,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </button>
               </div>
 
-              {/* Thân tab: cả hai panel luôn mount, ẩn/hiện bằng CSS. */}
+              {/* Thân tab: các panel luôn mount, ẩn/hiện bằng CSS. */}
               <div className="min-h-0 flex-1">
+                <QuizGenerationConfigPanel
+                  config={generationConfig}
+                  skills={skills}
+                  busy={generating}
+                  disabled={!isDraft}
+                  onChange={updateGenerationConfig}
+                  onGenerate={generateFromConfig}
+                  render={skillTab === "config"}
+                />
                 <QuizAiAssistant
                   token={token}
                   lessonId={lessonId}

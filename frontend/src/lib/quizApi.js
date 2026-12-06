@@ -129,6 +129,7 @@ export function apiGetSkills(token) {
  * @param {number} [payload.quizId] - ID quiz DRAFT đang sửa (nếu có)
  * @param {Array<{role: string, content: string}>} [payload.recentMessages]
  *        - Lịch hội thoại gần nhất (chat stateless, tối đa 10 tin)
+ * @param {string} [payload.cefrHint] - CEFR mục tiêu từ form cấu hình
  * @param {Array<{questionText: string, optionA: string, optionB: string,
  *   optionC: string, optionD: string, correctAnswer: string, explanation: string|null,
  *   cefrLevel: string|null, skillCode: string|null}>} [payload.pendingQuestions]
