@@ -33,6 +33,15 @@ public class ClassDetailResponse {
     String learningGoal;
     TrialSessionResponse trialSession;
 
+    /** Thỏa thuận lúc nhận lớp (classes, proposal_messages, class_requests); null nếu lớp không có nguồn tương ứng. */
+    Integer sessionsPerWeek;
+    String classType;
+    LocalDate startDate;
+    /** Địa chỉ ghi trong tin đăng, mở khóa cho lớp tại nhà tạo từ tin; chat trực tiếp chỉ mở khóa SĐT. */
+    String learningAddress;
+    String classRequirement;
+    String proposalNote;
+
     /** Kết quả báo cáo dạy thử mới nhất của gia sư (trial_reports, V31): SUCCESS | FAILED, null nếu chưa báo cáo. */
     String trialReportOutcome;
 
@@ -42,11 +51,13 @@ public class ClassDetailResponse {
     /** Thời điểm gia sư gửi báo cáo dạy thử mới nhất. */
     OffsetDateTime trialReportAt;
 
-    /** Thông tin phụ huynh của học sinh (students.parent_id → parents). */
+    /** Thông tin phụ huynh của học sinh (students.parent_id → parents); không lấy địa chỉ trong hồ sơ. */
+    /** Dạy thử thất bại đã được lễ tân xác nhận: SĐT và địa chỉ bị khóa với gia sư. */
+    boolean contactLocked;
     String parentName;
     String parentPhone;
     String parentEmail;
-    /** Chỉ phường/xã, tỉnh/thành: gia sư không được xem địa chỉ chi tiết. */
+    /** Phường/xã, tỉnh/thành của đơn tìm gia sư; null với lớp từ chat trực tiếp. */
     String parentAddress;
 
     /** Ca dạy cố định trong tuần (rỗng nếu chưa chốt lịch). */

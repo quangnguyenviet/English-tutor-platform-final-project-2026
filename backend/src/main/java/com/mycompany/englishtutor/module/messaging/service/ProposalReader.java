@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ScheduleSlot;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentInfo;
@@ -35,8 +36,10 @@ public class ProposalReader {
                    COALESCE(tc.trial_date, p.trial_date) AS trial_date,
                    COALESCE(tc.trial_start_time, p.trial_time_from) AS trial_time_from,
                    COALESCE(tc.trial_end_time, p.trial_time_to) AS trial_time_to,
-                   COALESCE(NULLIF(concat_ws(', ', NULLIF(lr.ward, ''), NULLIF(lr.province, '')), ''),
-                            NULLIF(concat_ws(', ', NULLIF(par.ward, ''), NULLIF(par.province, '')), '')) AS learning_area,
+                   NULLIF(concat_ws(', ', NULLIF(lr.ward, ''), NULLIF(lr.province, '')), '') AS learning_area,
+                   (p.status = 'ACCEPTED' AND lr.source = 'POSTING') AS address_unlocked,
+                   """ + TrialContactLock.sql("tc") + """
+                    AS contact_locked,
                    p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
                    CASE WHEN p.status = 'ACCEPTED' THEN par.phone END AS parent_phone,
                    tc.id AS class_id,
@@ -114,7 +117,7 @@ public class ProposalReader {
                 rs.getObject("class_id") == null ? null : rs.getLong("class_id"),
                 rs.getBoolean("student_conflict"),
                 visibleAddress(rs, viewer),
-                rs.getString("parent_phone"));
+                viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"));
     }
 
     /** Mỗi phần tử mảng có dạng {@code thứ,HH:mm,HH:mm}. */
@@ -126,10 +129,11 @@ public class ProposalReader {
                 .toList();
     }
 
-    /** Gia sư chỉ thấy phường/xã, tỉnh/thành; địa chỉ chi tiết chỉ dành cho phụ huynh và nhân viên. */
+    /** Gia sư chỉ thấy phường/xã, tỉnh/thành cho tới khi đề xuất của tin đăng được đồng ý. */
     private static String visibleAddress(ResultSet rs, Viewer viewer) throws SQLException {
         String address = rs.getString("learning_address");
-        if (address == null || viewer != Viewer.TUTOR) {
+        if (address == null || viewer != Viewer.TUTOR
+                || (rs.getBoolean("address_unlocked") && !rs.getBoolean("contact_locked"))) {
             return address;
         }
         return rs.getString("learning_area");

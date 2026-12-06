@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-r
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import { FORCE_PASSWORD_PATHS } from "./lib/authRoutes";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import NotificationsProvider from "./components/notifications/NotificationsProvider";
 import PresenceHeartbeat from "./components/messaging/PresenceHeartbeat";
 import { LessonSessionProvider } from "./context/LessonSessionContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -71,6 +72,8 @@ import StudentProgress from "./pages/student/StudentProgress";
 import SpacedRepetitionSession from "./pages/student/SpacedRepetitionSession";
 import SettingsPage from "./pages/SettingsPage";
 import ParentProfile from "./pages/parent/ParentProfile";
+import ParentOverview from "./pages/parent/ParentOverview";
+import ParentLessonLog from "./pages/parent/ParentLessonLog";
 import StudentProfile from "./pages/student/StudentProfile";
 
 import GuestLayout from "./components/guest/GuestLayout";
@@ -129,6 +132,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <PresenceHeartbeat />
+        <NotificationsProvider>
         <LessonSessionProvider>
         <Routes>
           {/* Landing Page & Guest Portal Routes (Không cần đăng nhập) */}
@@ -144,11 +148,13 @@ export default function App() {
             <Route path="/contact" element={<GuestContactPage />} />
             {/* Khu vực phụ huynh (đăng nhập Google): dùng chung header với các trang khách để điều hướng liền mạch */}
             <Route element={<RequireRole role="parent"><Outlet /></RequireRole>}>
+              <Route path="/parent" element={<ParentOverview />} />
               <Route path="/parent/profile" element={<ParentProfile />} />
               <Route path="/parent/messages" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/messages/:roomId" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/postings" element={<ParentPostings />} />
               <Route path="/parent/progress" element={<ParentLearningProgress />} />
+              <Route path="/parent/progress/log" element={<ParentLessonLog />} />
             </Route>
             {/* UC-P05: Tra cứu tiến độ (Tạm ẩn, phát triển sau)
             <Route path="/parent-view" element={<ParentProgressViewPage />} />
@@ -179,7 +185,6 @@ export default function App() {
           />
 
           {/* Phụ huynh cũ vào /parent/* được chuyển sang các trang trong khung khách */}
-          <Route path="/parent" element={<Navigate to="/parent/messages" replace />} />
           <Route path="/parent/explore" element={<Navigate to="/tutors" replace />} />
 
           {/* Admin Routes */}
@@ -360,6 +365,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </LessonSessionProvider>
+        </NotificationsProvider>
       </AuthProvider>
     </ThemeProvider>
   );

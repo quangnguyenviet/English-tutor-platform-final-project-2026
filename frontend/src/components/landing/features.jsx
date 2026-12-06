@@ -1,78 +1,105 @@
-import { Search, MonitorPlay, Sparkles, ShieldCheck, Check } from "lucide-react";
+import { Check, FileText } from "lucide-react";
+
+const Panel = ({ children }) => (
+  <div className="rounded-2xl border border-border bg-muted/60 p-6">{children}</div>
+);
+
+function TutorPanel() {
+  return (
+    <Panel>
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-primary dark:bg-blue-950/40">TH</span>
+        <div>
+          <p className="text-sm font-semibold text-foreground">Cô Thu Hà</p>
+          <p className="text-xs text-muted-foreground">IELTS 8.0 · 5 năm kinh nghiệm</p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">Giao tiếp</span>
+        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">Lớp 4–9</span>
+        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">Đã xác minh</span>
+      </div>
+    </Panel>
+  );
+}
+
+function ProposalPanel() {
+  return (
+    <Panel>
+      <div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-card p-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-950/40"><FileText size={16} /></span>
+        <div>
+          <p className="text-sm font-semibold text-foreground">Đề xuất lớp học</p>
+          <p className="text-xs text-muted-foreground">2 buổi/tuần · Thứ 3, 5 · 19:00 · 250.000đ/buổi</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2 text-xs font-medium">
+        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">Đồng ý</span>
+        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">Nhắn lại</span>
+      </div>
+    </Panel>
+  );
+}
+
+function LogPanel() {
+  return (
+    <Panel>
+      <div className="flex items-center justify-between text-sm">
+        <div><p className="font-semibold text-foreground">Buổi 11 · 12/12</p><p className="text-xs text-muted-foreground">Chủ đề: Gia đình</p></div>
+        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">Hoàn thành</span>
+      </div>
+      <div className="mt-4 border-t border-border pt-3 text-sm">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Lời nhắc của gia sư</p>
+        <p className="mt-1 text-foreground">Bé nói tự tin hơn, cần luyện thêm viết đoạn văn ngắn.</p>
+      </div>
+    </Panel>
+  );
+}
 
 const features = [
   {
-    icon: Search,
-    title: "Tìm & ghép gia sư thông minh",
-    description: "Bộ lọc chi tiết theo trình độ, mục tiêu học (giao tiếp, thi cử, lấy lại gốc) và khung giờ rảnh của bé.",
-    bullets: ["Hồ sơ gia sư minh bạch", "Đánh giá thực từ phụ huynh khác", "Đổi gia sư miễn phí nếu không hợp"],
+    title: "Tìm và chọn gia sư phù hợp",
+    description: "Lọc theo trình độ, mục tiêu học (giao tiếp, thi cử, lấy lại gốc) và khung giờ rảnh của con.",
+    bullets: ["Hồ sơ, chứng chỉ và kinh nghiệm hiển thị rõ", "Xem nhiều gia sư ứng tuyển cho cùng một tin", "Học thử trước khi quyết định"],
+    Panel: TutorPanel,
   },
   {
-    icon: MonitorPlay,
-    title: "Lớp học Workspace trực tuyến",
-    description: "Môi trường tương tác đa phương tiện với bảng trắng kỹ thuật số, bài tập tương tác và ghi hình buổi học.",
-    bullets: ["Bảng vẽ tương tác 2 chiều", "Ghi âm & xem lại video buổi học", "Kho tài liệu phong phú tích hợp"],
+    title: "Nhắn tin và chốt lớp ngay trên hệ thống",
+    description: "Trao đổi trực tiếp với gia sư, nhận đề xuất lớp rõ lịch học và học phí.",
+    bullets: ["Nhắn tin theo từng tin đăng", "Đề xuất lớp có lịch và học phí cụ thể", "Đồng ý đề xuất để mở lớp cho con"],
+    Panel: ProposalPanel,
   },
   {
-    icon: Sparkles,
-    title: "Báo cáo tiến độ bằng AI",
-    description: "Công nghệ phân tích âm thanh và dữ liệu bài tập để chấm điểm chi tiết 4 kỹ năng Nghe - Nói - Đọc - Viết.",
-    bullets: ["Phát hiện từ vựng & ngữ pháp yếu", "Theo dõi biểu đồ tiến bộ theo tuần", "Gợi ý lộ trình bổ trợ cá nhân"],
-  },
-  {
-    icon: ShieldCheck,
-    title: "Thanh toán ký quỹ an toàn",
-    description: "Học phí được giữ trong tài khoản ký quỹ an toàn và chỉ giải ngân cho gia sư sau khi buổi học hoàn thành.",
-    bullets: ["Hoàn tiền 100% nếu gia sư nghỉ", "Không bắt buộc đóng hợp đồng dài hạn", "Thanh toán linh hoạt từng gói"],
+    title: "Theo dõi việc học của con",
+    description: "Xem nhật ký từng buổi học, nhận xét của gia sư và bài tập con cần hoàn thiện.",
+    bullets: ["Nhật ký buổi học gần nhất", "Lời nhắc của gia sư", "Danh sách bài tập kèm hạn nộp"],
+    Panel: LogPanel,
   },
 ];
 
 export function Features() {
   return (
-    <section id="features" className="py-16 lg:py-24 bg-background border-b border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="text-xs font-bold tracking-wider text-primary uppercase bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
-            Nền tảng toàn diện
-          </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-foreground tracking-tight mt-3">
-            4 tính năng lõi nâng tầm hiệu quả học tập
-          </h2>
-          <p className="mt-3 text-muted-foreground text-sm sm:text-base">
-            Kết hợp giữa đội ngũ gia sư giỏi và công nghệ học tập hiện đại.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {features.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={idx}
-                className="p-8 rounded-xl border border-border bg-card hover:border-primary/40 transition-all space-y-5"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-lg bg-muted border border-border text-primary">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-lg text-foreground">{item.title}</h3>
-                </div>
-
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
-
-                <div className="pt-2 border-t border-border/60 space-y-2">
-                  {item.bullets.map((b, i) => (
-                    <div key={i} className="flex items-center gap-2.5 text-xs sm:text-sm text-foreground">
-                      <div className="w-4 h-4 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                        <Check className="w-2.5 h-2.5" />
-                      </div>
-                      <span>{b}</span>
-                    </div>
+    <section id="features" className="bg-background py-20">
+      <div className="mx-auto max-w-7xl 2xl:max-w-[1440px] px-4 sm:px-6 lg:px-8 2xl:px-12">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Một nơi cho cả hành trình học của con</h2>
+        <p className="mt-2 max-w-xl text-muted-foreground">Từ lúc tìm gia sư đến khi theo dõi tiến độ.</p>
+        <div className="mt-14 space-y-16">
+          {features.map(({ title, description, bullets, Panel: Visual }, index) => (
+            <div key={title} className="grid items-center gap-8 md:grid-cols-2 md:gap-20">
+              <div className={index % 2 ? "md:order-2" : ""}>
+                <h3 className="text-xl font-bold text-foreground">{title}</h3>
+                <p className="mt-2 text-muted-foreground">{description}</p>
+                <ul className="mt-4 space-y-2">
+                  {bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2 text-sm text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {b}
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
-            );
-          })}
+              <Visual />
+            </div>
+          ))}
         </div>
       </div>
     </section>

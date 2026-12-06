@@ -6,10 +6,10 @@ export const tutorLibraryMenu = [
   { to: "/tutor/library/materials", label: "Kho video & tài liệu", icon: Video },
 ];
 
-export function getTutorMenu() {
+export function getTutorMenu({ unreadChatRooms } = {}) {
   return [
     { to: "/tutor", label: "Tổng quan", icon: LayoutDashboard, end: true },
-    { to: "/tutor/messages", label: "Tin nhắn", icon: MessageCircle },
+    { to: "/tutor/messages", label: "Tin nhắn", icon: MessageCircle, badge: unreadChatRooms > 9 ? "9+" : unreadChatRooms || undefined },
     { to: "/tutor/available-classes", label: "Lớp cần gia sư", icon: Search },
     { to: "/tutor/classes", label: "Lớp học của tôi", icon: Users },
     { to: "/tutor/schedule", label: "Lịch dạy", icon: CalendarDays },

@@ -58,6 +58,7 @@ public class ChatMessageService {
     private static final int MAX_HISTORY_ROUNDS = 5;
     /** Chữ thay thế cho người gửi tin bị chặn; nguyên văn chỉ dành cho lễ tân và Admin. */
     static final String BLOCKED_TEXT = "Tin nhắn đã bị xóa";
+    static final String NEW_MESSAGE_TITLE = "Tin nhắn mới";
     private final Map<Long, Deque<Long>> recentSends = new ConcurrentHashMap<>();
 
     /** Kiểm tra trước khi gửi để frontend tô đỏ phần vi phạm. */
@@ -124,6 +125,7 @@ public class ChatMessageService {
             hub.publish(List.of(access.userId()), "message", Map.of("roomId", roomId, "message", item));
             hub.publish(assignment.supervisorsOf(roomId), "message", Map.of("roomId", roomId, "message", full));
         } else {
+            notifyNewMessage(access, audience, senderName);
             hub.publish(recipients(access.room(), audience), "message", Map.of("roomId", roomId, "message", item));
         }
         assignIfMissing(roomId);
@@ -201,6 +203,12 @@ public class ChatMessageService {
             client.markRead(auth, access.room().rocketRoomId());
             return null;
         });
+        jdbcTemplate.update(
+                """
+                UPDATE notifications SET is_read = TRUE
+                WHERE NOT is_read AND link_entity_type = 'CHAT_ROOM' AND link_entity_id = ? AND user_id = ?
+                """,
+                roomId, access.userId());
     }
 
     /** Có tin nhắn của cả hai phía trong phòng (điều kiện tạo đề xuất). */
@@ -265,6 +273,41 @@ public class ChatMessageService {
             throw new AppException(ErrorCode.CHAT_AUDIENCE_INVALID);
         }
         return audience;
+    }
+
+    /**
+     * Báo chuông cho phụ huynh/gia sư được thấy tin (trừ người gửi). Mỗi người, mỗi phòng chỉ giữ một thông báo
+     * chưa đọc; không chép nội dung tin. Tin đã gửi xong nên lỗi ở đây chỉ ghi log.
+     */
+    private void notifyNewMessage(Access access, int audience, String senderName) {
+        ChatRoomService.Room room = access.room();
+        Set<Long> ids = new LinkedHashSet<>();
+        if (audience != MessageAudience.TUTOR) {
+            ids.add(room.parentUserId());
+        }
+        if (audience != MessageAudience.PARENT) {
+            ids.add(room.tutorId());
+        }
+        ids.remove(access.userId());
+        String content = senderName + " vừa nhắn tin cho bạn.";
+        try {
+            for (Long userId : ids) {
+                jdbcTemplate.update(
+                        """
+                        WITH updated AS (
+                            UPDATE notifications SET content = ?, created_at = NOW()
+                            WHERE user_id = ? AND NOT is_read AND link_entity_type = 'CHAT_ROOM'
+                              AND link_entity_id = ? AND title = ?
+                            RETURNING id)
+                        INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
+                        SELECT ?, ?, ?, 'CHAT_ROOM', ? WHERE NOT EXISTS (SELECT 1 FROM updated)
+                        """,
+                        content, userId, room.id(), NEW_MESSAGE_TITLE,
+                        userId, NEW_MESSAGE_TITLE, content, room.id());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Không ghi được thông báo tin nhắn phòng {}: {}", room.id(), e.getMessage());
+        }
     }
 
     /** Chỉ phát realtime cho người được thấy tin: hai bên theo audience, cùng người giám sát phòng. */

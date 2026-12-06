@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Flame,
-  ChevronRight,
-  BookOpen,
-  RefreshCw,
-} from "lucide-react";
+import { BookOpen } from "lucide-react";
+import Pagination from "../../components/ui/Pagination";
 import ClassRequestCard from "../../components/guest/ClassRequestCard";
 import { apiGetPublicClasses, mapPublicClass } from "../../lib/publicClassApi";
-import { getPageWindow } from "../../lib/pagination";
 
-const CLASSES_PER_PAGE = 6;
+const CLASSES_PER_PAGE = 12;
 const MODE_PARAM = { all: "", "Tại nhà": "AT_HOME", Online: "ONLINE" };
 
 export default function GuestClassesExplorePage() {
@@ -67,201 +62,80 @@ export default function GuestClassesExplorePage() {
 
   const handlePageChange = (pageNum) => {
     setCurrentPage(pageNum);
-    window.scrollTo({ top: 220, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const selectClass = "w-44 cursor-pointer rounded-[10px] border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  const grid = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 min-[1500px]:grid-cols-4 min-[1750px]:grid-cols-5";
+
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
-      {/* ══════════════════════════════════════════════════
-          HERO BANNER
-      ══════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary/10 via-background to-background pt-12 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-            <Flame className="w-3.5 h-3.5 text-primary" />
-            <span>DỮ LIỆU TRỰC TIẾP TỪ HỆ THỐNG</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-            Danh sách toàn bộ lớp cần tìm gia sư
-          </h1>
-
-          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Theo dõi các lớp đang mở và chọn yêu cầu phù hợp với chuyên môn, lịch dạy của bạn.
-          </p>
+    <div className="mx-auto w-full max-w-7xl min-[1500px]:max-w-[1760px] px-4 pb-20 pt-8 sm:px-6 lg:px-8 2xl:px-12">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Khám phá</p>
+          <h1 className="text-2xl font-bold text-foreground">Lớp cần gia sư</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">Các lớp đang tìm gia sư trên hệ thống, cập nhật trực tiếp từ tin đăng đã được duyệt.</p>
         </div>
-      </section>
+        <Link to="/parent/postings"
+          className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
+          Đăng tin tìm gia sư
+        </Link>
+      </div>
 
-      {/* ══════════════════════════════════════════════════
-          FILTER & CONTENT SECTION
-      ══════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        {/* Filter Controls Bar */}
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm mb-8 space-y-3">
-          {(selectedMode !== "all" || selectedGrade !== "all" || sortBy !== "newest") && (
-            <div className="flex items-center justify-end pb-1 border-b border-border/60">
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Đặt lại bộ lọc</span>
-              </button>
-            </div>
-          )}
+      <div className="inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-xl border border-border bg-card p-2">
+        <select aria-label="Sắp xếp" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }} className={selectClass}>
+          <option value="newest">Mới nhất</option>
+          <option value="fee_desc">Học phí cao nhất</option>
+          <option value="fee_asc">Học phí thấp nhất</option>
+        </select>
+        <select aria-label="Hình thức dạy" value={selectedMode} onChange={(e) => { setSelectedMode(e.target.value); setCurrentPage(1); }} className={selectClass}>
+          <option value="all">Tất cả hình thức</option>
+          <option value="Tại nhà">Tại nhà</option>
+          <option value="Online">Online</option>
+        </select>
+        <select aria-label="Cấp học" value={selectedGrade} onChange={(e) => { setSelectedGrade(e.target.value); setCurrentPage(1); }} className={selectClass}>
+          <option value="all">Tất cả cấp học</option>
+          <option value="tieuhoc">Tiểu học (Lớp 1-5)</option>
+          <option value="thcs">THCS (Lớp 6-9)</option>
+          <option value="thpt">THPT (Lớp 10-12)</option>
+          <option value="nguoidilam">Người đi làm / Tự do</option>
+        </select>
+        <button type="button" onClick={handleResetFilters}
+          className="cursor-pointer rounded-[10px] border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.98]">
+          Đặt lại
+        </button>
+      </div>
 
-          {/* Filter Dropdowns Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            {/* Sắp xếp */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Sắp xếp:</label>
-              <select
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-              >
-                <option value="newest">Mới nhất</option>
-                <option value="fee_desc">Học phí cao nhất</option>
-                <option value="fee_asc">Học phí thấp nhất</option>
-              </select>
-            </div>
+      <p className="my-4 text-xs text-muted-foreground">Đang có <b className="text-foreground">{totalItems}</b> lớp cần gia sư</p>
 
-            {/* Mode Select */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Hình thức dạy:</label>
-              <select
-                value={selectedMode}
-                onChange={(e) => {
-                  setSelectedMode(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-              >
-                <option value="all">Tất cả hình thức</option>
-                <option value="Tại nhà">Tại nhà</option>
-                <option value="Online">Online</option>
-              </select>
-            </div>
-
-            {/* Grade Select */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Cấp học:</label>
-              <select
-                value={selectedGrade}
-                onChange={(e) => {
-                  setSelectedGrade(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-              >
-                <option value="all">Tất cả cấp học</option>
-                <option value="tieuhoc">Tiểu học (Lớp 1-5)</option>
-                <option value="thcs">THCS (Lớp 6-9)</option>
-                <option value="thpt">THPT (Lớp 10-12)</option>
-                <option value="nguoidilam">Người đi làm / Tự do</option>
-              </select>
-            </div>
-          </div>
+      {isLoading ? (
+        <div className={grid} aria-label="Đang tải danh sách lớp">
+          {Array.from({ length: 6 }, (_, index) => <div key={index} className="h-72 animate-pulse rounded-2xl border border-border bg-muted" />)}
         </div>
-
-        {/* Quick Link to Register */}
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-xs text-muted-foreground">
-            Tìm thấy <span className="font-bold text-foreground">{totalItems}</span> lớp
-          </p>
-          <Link
-            to="/tutor/register"
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-          >
-            <span>Đăng ký hồ sơ để nhận lớp nhanh</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+      ) : errorMessage ? (
+        <div className="rounded-2xl border border-rose-200 bg-card p-10 text-center dark:border-rose-900/50">
+          <BookOpen className="mx-auto h-9 w-9 text-rose-400" />
+          <h3 className="mt-3 text-base font-semibold text-foreground">Không thể tải danh sách lớp</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
         </div>
-
-        {/* Grid List (6 items per page) */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Đang tải danh sách lớp">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-72 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
-            ))}
+      ) : paginatedListings.length > 0 ? (
+        <>
+          <div className={grid}>
+            {paginatedListings.map((listing, i) => <ClassRequestCard key={listing.id} listing={listing} index={i} />)}
           </div>
-        ) : errorMessage ? (
-          <div className="p-10 text-center rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-card">
-            <BookOpen className="w-10 h-10 mx-auto text-rose-400" />
-            <h3 className="mt-3 text-base font-bold text-foreground">Không thể tải danh sách lớp</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
-          </div>
-        ) : paginatedListings.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {paginatedListings.map((listing, i) => (
-                <ClassRequestCard key={listing.id} listing={listing} index={i} />
-              ))}
-            </div>
-
-            {/* Pagination Tabs 1, 2, 3 */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 pt-10">
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  className="px-3.5 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                >
-                  Trước
-                </button>
-
-                {getPageWindow(currentPage, totalPages).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    onClick={() => handlePageChange(pageNum)}
-                    className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      currentPage === pageNum
-                        ? "bg-primary text-primary-foreground shadow-md scale-105"
-                        : "border border-border bg-card hover:bg-muted text-foreground"
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                  disabled={currentPage === totalPages}
-                  className="px-3.5 py-2 rounded-xl border border-border text-xs font-semibold hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-                >
-                  Tiếp
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="p-12 text-center rounded-3xl border border-border bg-card space-y-4 my-8">
-            <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
-              <BookOpen className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-foreground">Không tìm thấy lớp học phù hợp</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto">
-                Hãy thử chọn tiêu chí khác hoặc bấm &ldquo;Đặt lại&rdquo; để xem toàn bộ danh sách lớp.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors shadow-sm"
-            >
-              Đặt lại bộ lọc
-            </button>
-          </div>
-        )}
-      </section>
+          <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} className="mt-8" />
+        </>
+      ) : (
+        <div className="my-8 flex flex-col items-center rounded-2xl border border-border bg-card p-12 text-center">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"><BookOpen size={26} /></div>
+          <h3 className="mb-1 text-base font-semibold text-foreground">Không tìm thấy lớp học phù hợp</h3>
+          <p className="mb-4 max-w-sm text-sm text-muted-foreground">Hãy thử chọn tiêu chí khác hoặc bấm &ldquo;Đặt lại&rdquo; để xem toàn bộ danh sách lớp.</p>
+          <button type="button" onClick={handleResetFilters}
+            className="cursor-pointer rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
+            Đặt lại
+          </button>
+        </div>
+      )}
     </div>
   );
 }

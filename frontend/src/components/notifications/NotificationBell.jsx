@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import NotificationList from "./NotificationList";
+import CountBadge from "./CountBadge";
 import { useNotifications } from "./useNotifications";
 
-/** Chuông thông báo của phụ huynh, lễ tân và gia sư; có thông báo chưa xem thì hiện chấm đỏ. */
+/** Chuông thông báo của phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem. */
 export default function NotificationBell() {
   const { items, error, unread, openItem, markAll } = useNotifications();
   const [open, setOpen] = useState(false);
@@ -24,10 +25,10 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={containerRef}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        aria-label={unread > 0 ? "Thông báo, có thông báo chưa xem" : "Thông báo"}
+        aria-label={unread > 0 ? `Thông báo, ${unread} chưa xem` : "Thông báo"}
         className="relative cursor-pointer rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 active:scale-[0.98] dark:text-slate-300 dark:hover:bg-slate-800">
         <Bell size={18} />
-        {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500 dark:border-slate-950" />}
+        <CountBadge count={unread} className="absolute -right-0.5 -top-0.5" />
       </button>
       {open && (
         <div className="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 dark:border-slate-800 dark:bg-slate-900">

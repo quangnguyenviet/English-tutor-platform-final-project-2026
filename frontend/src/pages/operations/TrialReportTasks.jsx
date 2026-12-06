@@ -6,10 +6,12 @@ import {
   ChevronRight,
   Clock3,
   Eye,
+  Undo2,
   RefreshCcw,
   UserCheck,
   UserX,
   X,
+  XCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import PageHeader from "../../components/ui/PageHeader";
@@ -19,6 +21,8 @@ import Button from "../../components/ui/Button";
 import StatCard from "../../components/ui/StatCard";
 import {
   apiAssignTrialReportTaskSelf,
+  apiCancelTrialClass,
+  apiRejectTrialReport,
   apiChangeTrialReportTaskStatus,
   apiGetTrialReportTaskCounts,
   apiGetTrialReportTaskDetail,
@@ -57,12 +61,20 @@ function DetailModal({ detail, onClose, onRefresh }) {
   const [error, setError] = useState("");
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
+  // Quản trị viên điều phối (gán, đổi trạng thái); lễ tân ra quyết định trên lớp.
+  const isAdmin = session?.role === "admin";
+  const isOpen = task?.status !== "RESOLVED";
+
+  const confirmRun = (message, callback) => {
+    if (window.confirm(message)) run(callback);
+  };
 
   const run = async (callback) => {
     setBusy(true);
     setError("");
     try {
       await callback();
+      window.dispatchEvent(new Event("trial-tasks-updated"));
       await onRefresh();
     } catch (err) {
       setError(err.message || "Thao tác thất bại.");
@@ -120,17 +132,17 @@ function DetailModal({ detail, onClose, onRefresh }) {
           <span className="mr-auto text-sm text-muted-foreground">
             Phụ trách: <strong className="text-foreground">{task?.assignedToName || "Chưa gán"}</strong>
           </span>
-          {!task?.assignedToId && (
+          {isAdmin && !task?.assignedToId && (
             <Button size="sm" onClick={() => run(() => apiAssignTrialReportTaskSelf(task.taskId, currentToken))}>
               <UserCheck size={15} /> Gán cho mình
             </Button>
           )}
-          {task?.assignedToId && (
+          {isAdmin && task?.assignedToId && (
             <Button size="sm" variant="outline" onClick={() => run(() => apiUnassignTrialReportTask(task.taskId, currentToken))}>
               <UserX size={15} /> Bỏ gán
             </Button>
           )}
-          <select
+          {isAdmin && <select
             value={task?.status || "PENDING"}
             disabled={busy}
             onChange={(event) => run(() => apiChangeTrialReportTaskStatus(task.taskId, event.target.value, currentToken))}
@@ -139,8 +151,23 @@ function DetailModal({ detail, onClose, onRefresh }) {
             <option value="PENDING">Chờ xử lý</option>
             <option value="IN_PROGRESS">Đang xử lý</option>
             <option value="RESOLVED">Đã xử lý</option>
-          </select>
-          {info?.classRequest && (
+          </select>}
+          {!isAdmin && isOpen && (
+            <>
+              <Button size="sm" variant="danger" disabled={busy} className="cursor-pointer"
+                onClick={() => confirmRun("Xác nhận hủy lớp? Lớp học thử và đơn tìm gia sư sẽ bị hủy, gia sư mất quyền xem SĐT và địa chỉ phụ huynh.",
+                  () => apiCancelTrialClass(task.taskId, currentToken))}>
+                <XCircle size={15} /> Xác nhận hủy lớp
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busy} className="cursor-pointer"
+                onClick={() => confirmRun("Hủy yêu cầu này? Báo cáo của gia sư không được chấp nhận và lớp tiếp tục học thử.",
+                  () => apiRejectTrialReport(task.taskId, currentToken))}>
+                <Undo2 size={15} /> Hủy yêu cầu
+              </Button>
+            </>
+          )}
+          {!isAdmin && !isOpen && <span className="text-sm text-muted-foreground">Việc đã được xử lý.</span>}
+          {info?.classRequest && (isAdmin || isOpen) && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => apiRematchTrialReportTask(task.taskId, currentToken))}>
               <RefreshCcw size={15} /> Ghép lại
             </Button>
@@ -170,8 +197,11 @@ function DetailModal({ detail, onClose, onRefresh }) {
   );
 }
 
-export default function TrialReportTasks() {
+/** {@code embedded}: nằm trong trang "Quản lý lớp học" đã có tiêu đề nên không vẽ tiêu đề lần nữa. */
+export default function TrialReportTasks({ embedded = false }) {
   const { token, session } = useAuth();
+  // Lễ tân chỉ nhận việc của mình nên không cần lọc theo người phụ trách.
+  const isAdmin = session?.role === "admin";
   const currentToken = token || session?.token;
   const [status, setStatus] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
@@ -215,11 +245,13 @@ export default function TrialReportTasks() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Quản lý lớp học"
-        title="Dạy thử thất bại cần xử lý"
-        description="Theo dõi, xác minh và xử lý các báo cáo dạy thử không thành công."
-      />
+      {!embedded && (
+        <PageHeader
+          eyebrow="Quản lý lớp học"
+          title="Dạy thử thất bại cần xử lý"
+          description="Theo dõi, xác minh và xử lý các báo cáo dạy thử không thành công."
+        />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Chờ xử lý" value={counts.PENDING || 0} icon={Clock3} />
@@ -243,12 +275,12 @@ export default function TrialReportTasks() {
               </option>
             ))}
           </select>
-          <input
+          {isAdmin && <input
             value={assignedTo}
             onChange={(event) => setAssignedTo(event.target.value)}
             placeholder="ID người phụ trách"
             className="w-48 rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          />
+          />}
         </div>
       </Card>
 

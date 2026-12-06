@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowDown, Ban, ChevronUp, EyeOff, Loader2, Lock, Send, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowDown, Ban, ChevronUp, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
 import Badge from "../ui/Badge";
 import { useToast } from "../../hooks/useToast";
-import ProposalCard from "./ProposalCard";
+import ProposalChip from "./ProposalChip";
+import ProposalDetailModal from "./ProposalDetailModal";
 import ProposalForm from "./ProposalForm";
 import ProposalListModal from "./ProposalListModal";
 import ChatRoomHeader from "./ChatRoomHeader";
 import AudiencePicker from "./AudiencePicker";
+import { refreshNotifications } from "../notifications/useNotifications";
 import {
   AUDIENCE,
   CHAT_ROOM_DISABLED,
@@ -57,7 +59,7 @@ function highlight(text, violations) {
  * (lễ tân phụ trách hoặc Quản trị viên). `refreshTick` tăng mỗi khi backend báo có thay đổi trong phòng này.
  * `focusMessage` ({ messageId, nonce }, chỉ nhân viên): mở lại đúng tin đó, thường là tin bị chặn.
  */
-export default function ChatRoom({ roomId, viewer, token, canPost = false, refreshTick = 0, onChanged, onUnavailable, focusMessage = null }) {
+export default function ChatRoom({ roomId, viewer, token, canPost = false, refreshTick = 0, onChanged, onUnavailable, onDelete, focusMessage = null }) {
   const toast = useToast();
   const [detail, setDetail] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -70,6 +72,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [showProposalForm, setShowProposalForm] = useState(false);
+  const [openProposalId, setOpenProposalId] = useState(null);
   const [showProposalList, setShowProposalList] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [audience, setAudience] = useState(AUDIENCE.ALL);
@@ -116,7 +119,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       setViewingOld(false);
       setError("");
       setDisabledNotice("");
-      if (!readOnly) apiMarkRoomRead(roomId, token).then(() => notifyChanged()).catch(() => {});
+      if (!readOnly) apiMarkRoomRead(roomId, token).then(() => { refreshNotifications(); notifyChanged(); }).catch(() => {});
     } catch (e) {
       if (e.code === CHAT_ROOM_DISABLED) {
         setDetail(null);
@@ -164,7 +167,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       .then(([roomDetail, page]) => {
         setDetail(roomDetail);
         if (!viewingOldRef.current) mergeLatest(Array.isArray(page?.items) ? page.items : []);
-        if (!readOnly) apiMarkRoomRead(roomId, token).then(() => notifyChanged()).catch(() => {});
+        if (!readOnly) apiMarkRoomRead(roomId, token).then(() => { refreshNotifications(); notifyChanged(); }).catch(() => {});
       })
       .catch((e) => {
         if (e.code === CHAT_ROOM_DISABLED) loadAll();
@@ -283,6 +286,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   async function handleAccept(proposal) {
     try {
       await apiAcceptProposal(proposal.id, token);
+      toast.success("Đã tạo lớp dạy thử. Gia sư sẽ liên hệ để thực hiện buổi dạy thử.");
       await loadAll();
       notifyChanged();
     } catch (err) {
@@ -328,9 +332,9 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
-        onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} />
+        onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete} />
 
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background px-5 py-5"
         onScroll={(e) => {
           const el = e.currentTarget;
           stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -351,26 +355,32 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
           }
           const fromTutor = m.senderRole === "TUTOR";
           const fromStaff = m.senderRole === "STAFF";
+          // Phụ huynh và gia sư: tin của mình nằm bên phải (xanh), tin nhận được bên trái. Nhân viên giữ cách cũ: gia sư và nhân viên bên phải.
+          const mine = viewer === "STAFF" ? false : m.senderRole === viewer;
+          const alignRight = viewer === "STAFF" ? fromTutor || fromStaff : mine;
           if (m.type === "PROPOSAL" && m.proposal) {
             return (
-              <div key={m.id} className="flex justify-end">
-                <ProposalCard proposal={m.proposal} viewer={viewer} token={token} onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw} />
+              <div key={m.id} className={clsx("flex", alignRight ? "justify-end" : "justify-start")}>
+                <ProposalChip proposal={m.proposal} onOpen={setOpenProposalId} />
               </div>
             );
           }
           return (
             <div key={m.id} id={`msg-${m.id}`} className={clsx("flex rounded-2xl transition-colors duration-700",
-              fromTutor || fromStaff ? "justify-end" : "justify-start",
+              alignRight ? "justify-end" : "justify-start",
               highlightId === m.id && "bg-amber-100/70 ring-2 ring-amber-300 dark:bg-amber-900/20 dark:ring-amber-700/60")}>
               {fromStaff && <span className="mr-2 self-end pb-1 text-[10px] text-slate-400">{m.senderName || "Nhân viên"} · Trung tâm</span>}
-              <div className={clsx("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm",
+              <div className={clsx("max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm",
                 m.blocked
                   ? "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+                  : mine
+                  ? "rounded-br-[4px] bg-primary text-primary-foreground"
                   : fromStaff
                   ? "bg-emerald-50 text-slate-900 dark:bg-emerald-950/40 dark:text-slate-100"
-                  : fromTutor
+                  : fromTutor && viewer === "STAFF"
                   ? "bg-blue-50 text-slate-900 dark:bg-blue-950/40 dark:text-slate-100"
-                  : "border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100",
+                  : "border border-border bg-card text-card-foreground",
+                !mine && !m.blocked && !fromStaff && !(fromTutor && viewer === "STAFF") && "rounded-bl-[4px]",
                 m.audience > 0 && !m.blocked && "border border-dashed !border-violet-400 dark:!border-violet-600",
                 m.blocked && "border border-rose-300 dark:border-rose-800/60")}>
                 {m.blocked && viewer === "STAFF" && (
@@ -388,7 +398,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
                 ) : (
                   <p className="whitespace-pre-wrap break-words">{m.text}</p>
                 )}
-                <p className="mt-1 text-right font-mono text-[10px] text-slate-400">{formatClock(m.createdAt)}</p>
+                <p className={clsx("mt-1 text-right font-mono text-[10px]", mine ? "text-white/70" : "text-slate-400")}>{formatClock(m.createdAt)}</p>
               </div>
             </div>
           );
@@ -407,7 +417,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       {error && <p role="alert" className="px-4 pb-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
       {writable && (
-        <form onSubmit={send} className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-800">
+        <form onSubmit={send} className="shrink-0 border-t border-border bg-card p-3.5">
           {violations.length > 0 && (
             <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-sm dark:border-rose-800/40 dark:bg-rose-950/40" role="alert">
               <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400">
@@ -428,9 +438,9 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
             </p>
           )}
           {showAudience && <AudiencePicker viewer={viewer} value={audience} onChange={setAudience} />}
-          <div className="flex items-end gap-2">
+          <div className="flex items-center gap-2.5">
             <textarea
-              rows={2}
+              rows={1}
               maxLength={2000}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -440,11 +450,11 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
                   send(e);
                 }
               }}
-              placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"
-              className="min-h-[44px] flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              placeholder="Nhập tin nhắn…"
+              className="h-11 min-h-[44px] flex-1 resize-none rounded-[10px] border border-border bg-background px-3.5 py-[11px] text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
-            <Button type="submit" className="cursor-pointer" disabled={!draft.trim() || sending} aria-label="Gửi tin nhắn">
-              {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+            <Button type="submit" className="cursor-pointer h-11 !rounded-[10px] !bg-blue-700 !px-[18px] font-semibold hover:!bg-blue-800" disabled={!draft.trim() || sending} aria-label="Gửi tin nhắn">
+              {sending ? <Loader2 size={16} className="animate-spin" /> : "Gửi"}
             </Button>
           </div>
         </form>
@@ -457,6 +467,15 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
             : "Đoạn chat chưa có lễ tân phụ trách. Hệ thống sẽ tự gán trong vòng một phút."}
         </p>
       )}
+
+      {openProposalId && (() => {
+        const proposal = messages.find((m) => m.proposal?.id === openProposalId)?.proposal;
+        return proposal ? (
+          <ProposalDetailModal proposal={proposal} viewer={viewer} token={token}
+            onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw}
+            onClose={() => setOpenProposalId(null)} />
+        ) : null;
+      })()}
 
       {showProposalList && (
         <ProposalListModal roomId={roomId} viewer={viewer} token={token} refreshTick={refreshTick}

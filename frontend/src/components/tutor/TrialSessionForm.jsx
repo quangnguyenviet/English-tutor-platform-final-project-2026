@@ -17,12 +17,13 @@ function todayISO() {
 export default function TrialSessionForm({
   initial,
   parentAddress = "",
+  unlockedAddress = "",
   submitting,
   serverError,
   onCancel,
   onSubmit,
 }) {
-  // Gia sư chỉ nhận khu vực (phường/xã, tỉnh/thành); địa chỉ chi tiết do hệ thống giữ.
+  // Địa chỉ chi tiết chỉ mở khóa với lớp từ tin đăng; còn lại gia sư chỉ biết khu vực (nếu có).
   const parentArea = (parentAddress || "").trim();
   const [sessionDate, setSessionDate] = useState(initial?.sessionDate || "");
   const [startTime, setStartTime] = useState(initial?.startTime || "");
@@ -184,7 +185,9 @@ export default function TrialSessionForm({
             <span>
               <span className="block text-xs font-bold">Dùng địa chỉ nhà phụ huynh</span>
               <span className="mt-0.5 block text-[11px] font-medium opacity-80">
-                {parentArea ? `Khu vực: ${parentArea}. ` : ""}Địa chỉ chi tiết được ẩn với gia sư.
+                {unlockedAddress
+                  ? `Địa chỉ: ${unlockedAddress}`
+                  : `${parentArea ? `Khu vực: ${parentArea}. ` : ""}Liên hệ phụ huynh qua số điện thoại để biết địa chỉ.`}
               </span>
             </span>
           </button>

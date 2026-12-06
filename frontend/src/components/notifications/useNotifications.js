@@ -1,53 +1,52 @@
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetNotifications, apiMarkAllNotificationsRead, apiMarkNotificationRead } from "../../lib/notificationApi";
 import { notificationPath } from "../../lib/notificationLinks";
 
-const CHANGED = "notifications-changed";
-const POLL_MS = 20000;
+export const NOTIFICATIONS_CHANGED = "notifications-changed";
 
-/** Danh sách thông báo thật, tự tải lại; chuông, menu và trang thông báo đồng bộ qua sự kiện CHANGED. */
+/** Tải lại thông báo ngay (chuông, menu và badge cùng cập nhật), không đợi lượt polling kế tiếp. */
+export const refreshNotifications = () => window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+
+export const NotificationsContext = createContext({
+  items: [], error: "", markOne: async () => {}, markAll: async () => {},
+});
+
+/** Thông báo thật của tài khoản đang đăng nhập, lấy chung từ NotificationsProvider. */
 export function useNotifications() {
-  const { token, session } = useAuth();
-  const authToken = token || session?.token;
+  const { session } = useAuth();
+  const { items, error, markOne, markAll } = useContext(NotificationsContext);
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    if (!authToken) return;
-    apiGetNotifications(authToken)
-      .then((list) => { setItems(list || []); setError(""); })
-      .catch((e) => setError(e.message));
-  }, [authToken]);
-
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, POLL_MS);
-    window.addEventListener(CHANGED, load);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener(CHANGED, load);
-    };
-  }, [load]);
-
-  const notifyChanged = () => window.dispatchEvent(new Event(CHANGED));
 
   async function openItem(item) {
-    if (!item.read) {
-      setItems((current) => current.map((x) => (x.id === item.id ? { ...x, read: true } : x)));
-      await apiMarkNotificationRead(item.id, authToken).catch(() => {});
-      notifyChanged();
-    }
+    if (!item.read) await markOne(item.id);
     const path = notificationPath(session?.role, item);
     if (path) navigate(path);
   }
 
-  async function markAll() {
-    await apiMarkAllNotificationsRead(authToken).catch((e) => setError(e.message));
-    notifyChanged();
+  const unreadItems = items.filter((x) => !x.read);
+  const idsOf = (type) => new Set(unreadItems.filter((x) => x.linkEntityType === type).map((x) => x.linkEntityId));
+  const unreadChatRoomIds = idsOf("CHAT_ROOM");
+  const unreadPostingIds = idsOf("CLASS_REQUEST");
+
+  /** Đã xem một tin đăng: đánh dấu đã đọc mọi thông báo của riêng tin đó. */
+  function markPostingRead(postingId) {
+    unreadItems
+      .filter((x) => x.linkEntityType === "CLASS_REQUEST" && x.linkEntityId === postingId)
+      .forEach((x) => markOne(x.id));
   }
 
-  return { items, error, unread: items.filter((x) => !x.read).length, openItem, markAll };
+  return {
+    items,
+    error,
+    unread: unreadItems.length,
+    // Badge menu đếm số phòng / số tin đăng có mục mới, khớp với dấu đỏ trong từng trang.
+    unreadChatRoomIds,
+    unreadChatRooms: unreadChatRoomIds.size,
+    unreadPostingIds,
+    unreadPostings: unreadPostingIds.size,
+    markPostingRead,
+    openItem,
+    markAll,
+  };
 }

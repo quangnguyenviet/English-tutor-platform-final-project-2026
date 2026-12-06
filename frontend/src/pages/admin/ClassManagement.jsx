@@ -35,7 +35,7 @@ export default function ClassManagement() {
     <div className="space-y-6">
       <PageHeader eyebrow="Quản lý lớp học" title={section.title} description={section.description} />
 
-      {section.mode ? <StaffClassList key={section.mode} mode={section.mode} /> : <TrialReportTasks />}
+      {section.mode ? <StaffClassList key={section.mode} mode={section.mode} /> : <TrialReportTasks embedded />}
     </div>
   );
 }

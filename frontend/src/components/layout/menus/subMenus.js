@@ -9,8 +9,8 @@ export const classRequestChildren = (base, pendingCount) => [
   { to: `${base}/cancelled`, label: "Đã hủy" },
 ];
 
-export const classManagementChildren = (base) => [
+export const classManagementChildren = (base, failedCount) => [
   { to: `${base}/trial`, label: "Lớp đang dạy thử" },
   { to: `${base}/active`, label: "Lớp học chính thức" },
-  { to: `${base}/failed`, label: "Dạy thử thất bại cần xử lý" },
+  { to: `${base}/failed`, label: "Dạy thử thất bại cần xử lý", badge: failedCount },
 ];

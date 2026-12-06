@@ -24,6 +24,7 @@ import {
   formatSessionDate,
   isTrialUpcoming,
 } from "../../lib/classroomApi";
+import { CLASS_TYPE_LABEL } from "../../lib/messagingApi";
 
 function formatFee(value) {
   return value ? `${Number(value).toLocaleString("vi-VN")} ₫/buổi` : "Thỏa thuận";
@@ -63,6 +64,8 @@ export default function ClassOverview() {
   // Lớp còn học thử thì gia sư đổi được thời gian buổi thử bất cứ lúc nào.
   const canEditTrial = detail.status === "TRIAL" && Boolean(detail.trialSession);
   const showFixedSchedule = detail.status === "ACTIVE";
+  // Lớp còn học thử vẫn có lịch tuần chép từ đề xuất: chỉ xem, sửa được khi lớp đã kích hoạt.
+  const showAgreedSchedule = detail.status === "TRIAL" && detail.hasSchedules;
   const hasParentInfo = Boolean(
     detail.parentName || detail.parentPhone || detail.parentEmail || detail.parentAddress,
   );
@@ -94,6 +97,7 @@ export default function ClassOverview() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Thông tin lớp học</h2>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <InfoItem icon={User} label="Họ tên học sinh" value={detail.studentName} />
           <InfoItem icon={Wallet} label="Học phí mỗi buổi" value={formatFee(detail.pricePerSession)} />
           <InfoItem
             icon={detail.teachingMode === "ONLINE" ? Video : MapPin}
@@ -108,7 +112,19 @@ export default function ClassOverview() {
           />
           <InfoItem icon={GraduationCap} label="Trường" value={detail.school} />
           <InfoItem icon={Target} label="Cấp lớp" value={detail.grade} />
+          <InfoItem icon={CalendarDays} label="Số buổi mỗi tuần" value={detail.sessionsPerWeek && `${detail.sessionsPerWeek} buổi`} />
+          <InfoItem icon={Clock} label="Loại lớp học" value={CLASS_TYPE_LABEL[detail.classType] || detail.classType} />
+          <InfoItem icon={CalendarDays} label="Ngày bắt đầu học" value={detail.startDateLabel} />
+          {detail.learningAddress && <InfoItem icon={MapPin} label="Địa chỉ học" value={detail.learningAddress} />}
         </div>
+        {[["Mô tả lớp", detail.classRequirement], ["Ghi chú trong đề xuất", detail.proposalNote]]
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label} className="mt-4">
+              <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">{label}</p>
+              <p className="whitespace-pre-line break-words text-sm text-slate-800 dark:text-slate-200">{value}</p>
+            </div>
+          ))}
       </Card>
 
       {/* Thông tin phụ huynh — lấy từ students.parent_id → parents */}
@@ -120,6 +136,11 @@ export default function ClassOverview() {
               Thông tin phụ huynh
             </h2>
           </div>
+          {detail.contactLocked && (
+            <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
+              Trung tâm đã xác nhận dạy thử không thành công nên số điện thoại và địa chỉ phụ huynh đã được khóa.
+            </p>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <InfoItem icon={User} label="Họ tên phụ huynh" value={detail.parentName} />
             <InfoItem
@@ -154,7 +175,7 @@ export default function ClassOverview() {
                 )
               }
             />
-            <InfoItem icon={MapPin} label="Khu vực" value={detail.parentAddress} />
+            {detail.parentAddress && <InfoItem icon={MapPin} label="Khu vực" value={detail.parentAddress} />}
           </div>
         </Card>
       )}
@@ -235,7 +256,7 @@ export default function ClassOverview() {
                   <MapPin size={14} className="mt-0.5 shrink-0 text-rose-500" />
                   <span className="text-slate-700 dark:text-slate-300">
                     {detail.trialSession.location ? "Địa chỉ học: " : "Học tại nhà phụ huynh: "}
-                    <strong>{detail.trialSession.location || detail.parentAddress || "chưa có thông tin khu vực"}</strong>
+                    <strong>{detail.trialSession.location || detail.learningAddress || detail.parentAddress || (detail.contactLocked ? "địa chỉ đã được khóa" : "liên hệ phụ huynh qua số điện thoại để biết địa chỉ")}</strong>
                   </span>
                 </div>
               )
@@ -309,6 +330,26 @@ export default function ClassOverview() {
           </p>
         )}
       </Card>
+      )}
+
+      {showAgreedSchedule && (
+        <Card className="border-slate-200/80 dark:border-slate-800">
+          <div className="mb-3 flex items-center gap-2">
+            <CalendarDays size={16} className="text-blue-600 dark:text-blue-400" />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Lịch học hằng tuần đã thỏa thuận</h2>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {detail.schedules.map((slot) => (
+              <div
+                key={`${slot.dayOfWeek}-${slot.startTime}`}
+                className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/30"
+              >
+                <p className="text-xs font-bold text-blue-800 dark:text-blue-300">{dayOfWeekLabel(slot.dayOfWeek)}</p>
+                <Badge tone="blue">{slot.startTime} - {slot.endTime}</Badge>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {/* Lịch dạy (UC-T09) — chỉ lớp ACTIVE */}

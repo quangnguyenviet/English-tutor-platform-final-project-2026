@@ -11,6 +11,7 @@ export function notificationPath(role, item) {
     if (type === "CLASS" && role === "tutor") return `/tutor/classes/${id}`;
     if (type === "PAYMENT" && role === "tutor") return `/tutor/payments/${id}`;
   }
+  if (type === "TRIAL_REPORT" && (role === "receptionist" || role === "admin")) return `/${role}/class-management/failed`;
   if (type === "COMPLAINT" && role === "receptionist") return "/receptionist/complaints";
   return linkUrl?.startsWith("/") ? linkUrl : null;
 }

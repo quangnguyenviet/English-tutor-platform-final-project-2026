@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
@@ -189,7 +190,8 @@ public class StaffClassRequestQueryRepository {
                     SELECT c.id FROM classes c
                     WHERE c.class_request_id = ? AND c.status = 'TRIAL'
                     ORDER BY c.id DESC LIMIT 1
-                )
+                ) AND
+                """ + TrialContactLock.notRejected("tr") + """
                 ORDER BY tr.created_at DESC, tr.id DESC
                 LIMIT 1
                 """,

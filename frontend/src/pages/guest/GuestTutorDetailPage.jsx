@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
   MapPin,
@@ -40,6 +40,9 @@ const SLOT_LABELS = {
 
 export function GuestTutorDetailPage() {
   const { tutorId } = useParams();
+  // Có khi phụ huynh mở hồ sơ từ danh sách ứng viên của tin đăng.
+  const [searchParams] = useSearchParams();
+  const applicationId = Number(searchParams.get("applicationId")) || null;
   const [selectedImage, setSelectedImage] = useState(null);
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
   const [currentTutor, setCurrentTutor] = useState(null);
@@ -521,7 +524,7 @@ export function GuestTutorDetailPage() {
             <div className="sticky top-32 rounded-3xl border border-border bg-card p-6 shadow-sm space-y-6">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Trao đổi trực tiếp
+                  {applicationId ? "Trao đổi theo đơn ứng tuyển" : "Trao đổi trực tiếp"}
                 </span>
                 <h3 className="text-xl font-extrabold text-foreground mt-1">
                   Nhắn tin với gia sư {currentTutor.name}
@@ -595,6 +598,7 @@ export function GuestTutorDetailPage() {
         isOpen={isHireModalOpen}
         onClose={() => setIsHireModalOpen(false)}
         tutor={currentTutor}
+        applicationId={applicationId}
       />
     </div>
   );

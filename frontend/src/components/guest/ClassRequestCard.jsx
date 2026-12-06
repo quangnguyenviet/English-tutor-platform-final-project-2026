@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { BookOpen, Home, MapPin, DollarSign, Users, Calendar, ArrowRight, Wifi } from "lucide-react";
+import { GraduationCap, Home, Wifi } from "lucide-react";
 
 function ModeChip({ mode }) {
   const isOnline = mode === "Online";
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border border-primary/25 bg-primary/10 text-primary">
-      {isOnline ? <Wifi className="w-3 h-3" /> : <Home className="w-3 h-3" />}
+    <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-400">
+      {isOnline ? <Wifi className="h-3 w-3" /> : <Home className="h-3 w-3" />}
       {isOnline ? "Online" : "Tại nhà"}
     </span>
   );
@@ -13,80 +13,48 @@ function ModeChip({ mode }) {
 
 export function ClassRequestCard({ listing, index = 0, onViewDetail }) {
   const formattedFee = listing.feePerSession
-    ? `${new Intl.NumberFormat("vi-VN").format(listing.feePerSession)} VNĐ/buổi`
+    ? `${new Intl.NumberFormat("vi-VN").format(listing.feePerSession)} đ/buổi`
     : "Thỏa thuận";
+
+  const rows = [
+    ["Hình thức", <ModeChip key="mode" mode={listing.teachingMode} />],
+    ["Địa chỉ", listing.address],
+    ["Học phí", <b key="fee" className="text-primary">{formattedFee}</b>],
+    ["Yêu cầu gia sư", listing.teacherRequirement],
+  ];
 
   return (
     <div
-      className="rounded-2xl border border-border bg-card p-5 flex flex-col gap-3.5 tutor-card-hover stagger-item"
-      style={{ animationDelay: `${index * 0.08}s` }}
+      className="stagger-item flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-blue-300 dark:hover:border-blue-800"
+      style={{ animationDelay: `${index * 0.05}s` }}
     >
-      {/* Header: code + date */}
-      <div className="flex items-center justify-between pb-2 border-b border-border">
-        <span className="text-xs font-semibold text-muted-foreground">
-          Mã lớp:{" "}
-          <span className="text-primary font-bold text-sm">{listing.code}</span>
-        </span>
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-          {listing.postedDate}
-        </span>
+      <div className="flex items-center justify-between border-b border-border pb-3 text-xs text-muted-foreground">
+        <span>Mã lớp: <b className="text-primary">{listing.code}</b></span>
+        <span>{listing.postedDate}</span>
       </div>
 
-      {/* Subject — prominent */}
       <div className="flex items-start gap-2.5">
-        <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-          <BookOpen className="w-4 h-4" />
-        </div>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-950/40">
+          <GraduationCap size={17} />
+        </span>
         <div className="min-w-0">
-          <p className="text-[11px] text-muted-foreground">Yêu cầu môn:</p>
-          <p className="text-sm font-bold text-foreground leading-snug truncate">{listing.subject}</p>
+          <p className="text-xs text-muted-foreground">Yêu cầu môn</p>
+          <p className="text-[15px] font-semibold leading-snug text-foreground">{listing.subject}</p>
         </div>
       </div>
 
-      {/* Details list */}
-      <div className="space-y-2 text-xs py-1">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground flex items-center gap-1.5">
-            <Home className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            Hình thức:
-          </span>
-          <ModeChip mode={listing.teachingMode} />
-        </div>
+      <dl className="space-y-2.5 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-3">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 text-right text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
-            <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            Địa chỉ:
-          </span>
-          <span className="font-medium text-foreground text-right leading-snug truncate max-w-[60%]">{listing.address}</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground flex items-center gap-1.5">
-            <DollarSign className="w-3.5 h-3.5 text-primary shrink-0" />
-            Học phí:
-          </span>
-          <span className="font-bold text-primary">{formattedFee}</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            Yêu cầu gia sư:
-          </span>
-          <span className="font-medium text-foreground truncate max-w-[60%] text-right">{listing.teacherRequirement}</span>
-        </div>
-      </div>
-
-      {/* CTA - Nút Xem chi tiết */}
-      <Link
-        to={`/classes/${listing.id}`}
-        onClick={onViewDetail}
-        className="mt-auto w-full py-2.5 rounded-xl text-sm font-semibold bg-primary/10 text-primary border border-primary/30 hover:bg-primary hover:text-primary-foreground transition-all duration-200 cursor-pointer shadow-sm active:scale-[0.98] flex items-center justify-center gap-1.5"
-      >
-        <span>Xem chi tiết</span>
-        <ArrowRight className="w-4 h-4" />
+      <Link to={`/classes/${listing.id}`} onClick={onViewDetail}
+        className="mt-auto flex w-full cursor-pointer items-center justify-center rounded-[10px] border border-border bg-card px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.98]">
+        Xem chi tiết
       </Link>
     </div>
   );

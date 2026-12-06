@@ -70,6 +70,8 @@ export const apiCancelPosting = (postingId, reason, token) =>
 // ---------------------------------------------------------------- phòng chat
 
 export const apiGetRooms = (token) => request("/api/v1/chat/rooms", { token }, "Không thể tải danh sách trò chuyện");
+export const apiHideRoom = (roomId, token) =>
+  request(`/api/v1/chat/rooms/${roomId}`, { method: "DELETE", token }, "Không thể xóa đoạn chat");
 export const apiOpenDirectRoom = (tutorId, token) =>
   request("/api/v1/chat/rooms/direct", { method: "POST", body: { tutorId: Number(tutorId) }, token }, "Không thể mở phòng chat");
 export const apiOpenApplicationRoom = (applicationId, token) =>

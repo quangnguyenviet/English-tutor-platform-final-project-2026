@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, GraduationCap, Loader2, MapPin, MessageCircle, Plus, Trash2, Users, X } from "lucide-react";
+import { Loader2, MessageCircle, Plus, Trash2, Users, X } from "lucide-react";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -8,6 +8,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import ParentAccessModal from "../../components/messaging/ParentAccessModal";
 import NewPostingModal from "../../components/messaging/NewPostingModal";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../hooks/useToast";
 import { DURATION_OPTIONS, GENDER_OPTIONS, TUTOR_OPTIONS, labelOf } from "../../lib/postingOptions";
 import {
   CLASS_MODE_LABEL,
@@ -19,6 +20,7 @@ import {
   formatVnd,
   purposeLabel,
 } from "../../lib/messagingApi";
+import { useNotifications } from "../../components/notifications/useNotifications";
 
 const STATUS = {
   NEW: { label: "Chờ duyệt", tone: "amber" },
@@ -27,6 +29,16 @@ const STATUS = {
   REMATCH: { label: "Đang ghép lại", tone: "amber" },
   CANCELLED: { label: "Đã hủy", tone: "rose" },
 };
+
+const APPLICANT_STATUS = {
+  APPLIED: { label: "Đang ứng tuyển", tone: "blue" },
+  SELECTED: { label: "Đã chọn", tone: "emerald" },
+  REJECTED: { label: "Không được chọn", tone: "slate" },
+  TERMINATED: { label: "Đã ngừng nhận lớp", tone: "rose" },
+};
+
+// Chỉ đơn còn chờ mới mở được phòng chat mới; đơn đã đóng chỉ vào lại phòng đã có.
+const canChat = (applicant) => Boolean(applicant.roomId) || applicant.status === "APPLIED";
 
 function ApplicantsModal({ posting, token, onClose }) {
   const navigate = useNavigate();
@@ -72,11 +84,13 @@ function ApplicantsModal({ posting, token, onClose }) {
                   {a.message && <p className="mt-2 rounded-lg bg-slate-50 p-2.5 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">“{a.message}”</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
-                  {a.status === "SELECTED" && <Badge tone="emerald">Đã chọn</Badge>}
-                  <Button size="sm" className="cursor-pointer" onClick={() => (a.roomId ? chat(a) : setPendingChat(a))} disabled={busyId === a.applicationId}>
-                    {busyId === a.applicationId ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />} Nhắn tin
-                  </Button>
-                  <Link to={`/tutors/${a.tutorId}`} className="text-xs text-blue-600 hover:underline dark:text-blue-400">Xem hồ sơ</Link>
+                  {APPLICANT_STATUS[a.status] && <Badge tone={APPLICANT_STATUS[a.status].tone}>{APPLICANT_STATUS[a.status].label}</Badge>}
+                  {canChat(a) && (
+                    <Button size="sm" className="cursor-pointer" onClick={() => (a.roomId ? chat(a) : setPendingChat(a))} disabled={busyId === a.applicationId}>
+                      {busyId === a.applicationId ? <Loader2 size={15} className="animate-spin" /> : <MessageCircle size={15} />} Nhắn tin
+                    </Button>
+                  )}
+                  <Link to={`/tutors/${a.tutorId}${canChat(a) ? `?applicationId=${a.applicationId}` : ""}`} className="text-xs text-blue-600 hover:underline dark:text-blue-400">Xem hồ sơ</Link>
                 </div>
               </div>
             </li>
@@ -116,6 +130,19 @@ export default function ParentPostings() {
     load();
   }, [load]);
 
+  const { unreadPostingIds, markPostingRead } = useNotifications();
+  const toast = useToast();
+
+  function toggleDetail(posting) {
+    if (expandedId !== posting.id) markPostingRead(posting.id);
+    setExpandedId(expandedId === posting.id ? null : posting.id);
+  }
+
+  function openApplicants(posting) {
+    markPostingRead(posting.id);
+    setApplicantsOf(posting);
+  }
+
   const [showForm, setShowForm] = useState(false);
   const openNewPosting = () => setShowForm(true);
 
@@ -124,10 +151,11 @@ export default function ParentPostings() {
   useEffect(() => {
     const posting = items.find((item) => item.id === targetId);
     if (!posting) return;
+    markPostingRead(posting.id);
     setExpandedId(posting.id);
     if (["OPEN", "REMATCH", "MATCHED"].includes(posting.status)) setApplicantsOf(posting);
     setParams({}, { replace: true });
-  }, [targetId, items, setParams]);
+  }, [targetId, items, setParams, markPostingRead]);
 
   async function remove(posting) {
     const note = posting.status === "NEW" ? " Tin đang chờ duyệt sẽ được hủy." : "";
@@ -135,6 +163,8 @@ export default function ParentPostings() {
     setClosingId(posting.id);
     try {
       await apiDeletePosting(posting.id, authToken);
+      // Tin đã xóa không còn chỗ để xem nên bỏ luôn dấu chưa đọc.
+      markPostingRead(posting.id);
       await load();
     } catch (e) {
       setError(e.message);
@@ -157,9 +187,9 @@ export default function ParentPostings() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
-        eyebrow="Tin của tôi"
+        eyebrow="Phụ huynh"
         title="Tin tìm gia sư"
         description="Theo dõi tin đã đăng, xem gia sư ứng tuyển và nhắn tin với từng ứng viên."
         actions={(
@@ -173,70 +203,88 @@ export default function ParentPostings() {
       {!loading && items.length === 0 && (
         <Card className="text-center text-sm text-slate-500 dark:text-slate-400">Bạn chưa đăng tin nào. Bấm “Đăng tin mới” để bắt đầu.</Card>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {items.map((p) => {
-          const status = STATUS[p.status] || { label: p.status, tone: "neutral" };
-          return (
-            <Card key={p.id} className="space-y-3 transition-colors hover:border-blue-300 dark:hover:border-blue-800">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Tin #{p.id}</p>
-                  <p className="line-clamp-2 break-words text-base font-semibold text-slate-900 dark:text-white">{purposeLabel(p.purpose)}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{[p.ward, p.province].filter(Boolean).join(", ")}</p>
-                </div>
-                <Badge tone={status.tone}>{status.label}</Badge>
-              </div>
-              <dl className="grid gap-1.5 text-sm text-slate-600 dark:text-slate-300">
-                {p.address && <div className="flex items-start gap-2"><MapPin size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{p.address}</dd></div>}
-                {p.studentName && <div className="flex items-start gap-2"><GraduationCap size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{[p.studentName, p.studentGrade].filter(Boolean).join(" · ")}</dd></div>}
-                {p.durationType && <div className="flex items-start gap-2"><Clock size={15} className="mt-0.5 shrink-0 text-slate-400" /><dd>{labelOf(DURATION_OPTIONS, p.durationType)}</dd></div>}
-              </dl>
-              <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-300">{p.note}</p>
-              {expandedId === p.id && (
-                <dl className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
-                  {[["Yêu cầu giới tính", labelOf(GENDER_OPTIONS, p.genderRequirement)],
-                    ["Yêu cầu gia sư", labelOf(TUTOR_OPTIONS, p.tutorRequirement)],
-                    ["Thời gian có thể học", p.availableTime],
-                    ["Mục đích", purposeLabel(p.purpose)]].map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-3">
-                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                      <dd className="min-w-0 break-words text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>
+      {items.length > 0 && (
+        <Card padded={false} className="overflow-hidden !rounded-2xl !border-border !bg-card">
+          <ul className="divide-y divide-border">
+            {items.map((p) => {
+              const status = STATUS[p.status] || { label: p.status, tone: "neutral" };
+              const canSeeApplicants = ["OPEN", "REMATCH", "MATCHED"].includes(p.status);
+              const meta = [
+                p.teachingMode ? CLASS_MODE_LABEL[p.teachingMode] : null,
+                p.sessionsPerWeek ? `${p.sessionsPerWeek} buổi/tuần` : null,
+                p.referencePrice ? `${formatVnd(p.referencePrice)}/buổi` : null,
+                [p.ward, p.province].filter(Boolean).join(", ") || null,
+              ].filter(Boolean).join(" · ");
+              return (
+                <li key={p.id} className="px-5 py-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <div className="min-w-0 flex-1 basis-64">
+                      <p className="flex items-center gap-1.5 break-words text-sm font-semibold text-slate-900 dark:text-white">
+                        <span className="line-clamp-2">{purposeLabel(p.purpose)}</span>
+                        {unreadPostingIds.has(p.id) && <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" role="img" aria-label="Có thông báo mới" />}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Tin #{p.id}{meta ? ` · ${meta}` : ""}</p>
                     </div>
-                  ))}
-                </dl>
-              )}
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {[p.sessionsPerWeek ? `${p.sessionsPerWeek} buổi/tuần` : null, p.teachingMode ? CLASS_MODE_LABEL[p.teachingMode] : null,
-                  p.referencePrice ? `Phí tham khảo ${formatVnd(p.referencePrice)}/buổi` : null].filter(Boolean).join(" · ")}
-              </p>
-              {p.status === "CANCELLED" && p.cancelReason && <p className="text-xs text-rose-600 dark:text-rose-400">Lý do hủy: {p.cancelReason}</p>}
-              {p.status === "MATCHED" && <p className="text-xs text-emerald-700 dark:text-emerald-400">Lớp dạy thử đã được tạo từ tin này, tin đã đóng.</p>}
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="ghost" className="cursor-pointer" onClick={() => setExpandedId(expandedId === p.id ? null : p.id)}>
-                  {expandedId === p.id ? "Thu gọn" : "Xem chi tiết"}
-                </Button>
-                {(p.status === "OPEN" || p.status === "REMATCH" || p.status === "MATCHED") && (
-                  <Button size="sm" variant="outline" className="cursor-pointer" onClick={() => setApplicantsOf(p)}>
-                    <Users size={15} /> Xem ứng viên ({p.applicantCount})
-                  </Button>
-                )}
-                {(p.status === "NEW" || p.status === "OPEN") && (
-                  <Button size="sm" variant="ghost" className="cursor-pointer" onClick={() => close(p)} disabled={closingId === p.id}>
-                    {p.status === "NEW" ? "Hủy tin" : "Đóng tin"}
-                  </Button>
-                )}
-                {p.status === "CANCELLED" && <Button size="sm" variant="outline" className="cursor-pointer" onClick={openNewPosting}>Tạo tin mới</Button>}
-                {(p.status === "NEW" || p.status === "CANCELLED") && (
-                  <Button size="sm" variant="ghost" className="cursor-pointer" onClick={() => remove(p)} disabled={closingId === p.id}>
-                    <Trash2 size={15} /> Xóa tin
-                  </Button>
-                )}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-      {showForm && <NewPostingModal onClose={() => setShowForm(false)} onCreated={() => { setShowForm(false); load(); }} />}
+                    <Badge tone={status.tone} bordered>{status.label}</Badge>
+                    <span className="w-24 text-sm text-slate-500 dark:text-slate-400 sm:text-right">
+                      {canSeeApplicants ? `${p.applicantCount ?? 0} ứng viên` : "–"}
+                    </span>
+                    {canSeeApplicants ? (
+                      <Button size="sm" variant="outline" className="cursor-pointer !rounded-[10px] !border-border !bg-card !font-semibold !text-foreground hover:!bg-muted" onClick={() => openApplicants(p)}>
+                        <Users size={15} /> Xem ứng viên
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" className="cursor-pointer !rounded-[10px] !border-border !bg-card !font-semibold !text-foreground hover:!bg-muted" onClick={() => toggleDetail(p)}>
+                        {expandedId === p.id ? "Thu gọn" : "Chi tiết"}
+                      </Button>
+                    )}
+                  </div>
+
+                  {p.status === "CANCELLED" && p.cancelReason && <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">Lý do hủy: {p.cancelReason}</p>}
+                  {p.status === "MATCHED" && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-400">Lớp dạy thử đã được tạo từ tin này, tin đã đóng.</p>}
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-muted-foreground">
+                    {canSeeApplicants && (
+                      <button type="button" className="cursor-pointer hover:text-foreground" onClick={() => toggleDetail(p)}>
+                        {expandedId === p.id ? "Thu gọn" : "Chi tiết"}
+                      </button>
+                    )}
+                    {(p.status === "NEW" || p.status === "OPEN") && (
+                      <button type="button" className="cursor-pointer hover:text-foreground disabled:opacity-40" onClick={() => close(p)} disabled={closingId === p.id}>
+                        {p.status === "NEW" ? "Hủy tin" : "Đóng tin"}
+                      </button>
+                    )}
+                    {p.status === "CANCELLED" && <button type="button" className="cursor-pointer hover:text-foreground" onClick={openNewPosting}>Tạo tin mới</button>}
+                    {(p.status === "NEW" || p.status === "CANCELLED") && (
+                      <button type="button" className="inline-flex cursor-pointer items-center gap-1 hover:text-rose-600 disabled:opacity-40" onClick={() => remove(p)} disabled={closingId === p.id}>
+                        <Trash2 size={13} /> Xóa tin
+                      </button>
+                    )}
+                  </div>
+
+                  {expandedId === p.id && (
+                    <dl className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
+                      {[["Học sinh", [p.studentName, p.studentGrade].filter(Boolean).join(" · ")],
+                        ["Thời lượng", p.durationType ? labelOf(DURATION_OPTIONS, p.durationType) : ""],
+                        ["Địa chỉ học", p.address],
+                        ["Yêu cầu giới tính", labelOf(GENDER_OPTIONS, p.genderRequirement)],
+                        ["Yêu cầu gia sư", labelOf(TUTOR_OPTIONS, p.tutorRequirement)],
+                        ["Thời gian có thể học", p.availableTime],
+                        ["Ghi chú", p.note]].map(([k, v]) => (
+                        <div key={k} className="flex justify-between gap-3">
+                          <dt className="shrink-0 text-slate-500 dark:text-slate-400">{k}</dt>
+                          <dd className="min-w-0 break-words text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+      {showForm && <NewPostingModal onClose={() => setShowForm(false)} onCreated={() => { setShowForm(false); load(); toast.success("Đã gửi tin đăng, đang chờ trung tâm duyệt."); }} />}
       {applicantsOf && <ApplicantsModal posting={applicantsOf} token={authToken} onClose={() => { setApplicantsOf(null); load(); }} />}
     </div>
   );
