@@ -6,9 +6,9 @@ Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishP
 
 ### 1.1.1. Bối cảnh: nhu cầu học tiếng Anh và mô hình gia sư 1-1
 
-Tiếng Anh ngày càng gắn với việc học tập và công việc sau này của học sinh. Đây là môn học xuyên suốt ở phổ thông, đồng thời là môn thi hoặc môn xét tuyển ở nhiều kỳ thi chuyển cấp và tuyển sinh đại học. Vì vậy nhiều phụ huynh muốn con được học thêm để nắm chắc kiến thức và tự tin hơn khi sử dụng tiếng Anh.
+Tiếng Anh có vai trò quan trọng trong quá trình học tập, thi cử và định hướng nghề nghiệp của học sinh. Đây là môn học xuyên suốt ở bậc phổ thông, đồng thời xuất hiện trong nhiều kỳ thi chuyển cấp, tốt nghiệp và tuyển sinh đại học. Vì vậy, nhu cầu học tiếng Anh của học sinh ngày càng được phụ huynh quan tâm.
 
-Tuy nhiên, mỗi học sinh gặp khó khăn ở một chỗ khác nhau: có em yếu ngữ pháp, có em thiếu từ vựng, có em đọc hiểu được nhưng ngại nghe và nói. Trong lớp đông, giáo viên khó theo sát từng em. Đó là lý do nhiều gia đình chọn hình thức gia sư 1-1, nơi gia sư có thể điều chỉnh nội dung và tốc độ dạy theo từng học sinh. Bloom (1984) cũng chỉ ra rằng học sinh được kèm 1-1 đạt kết quả tốt hơn rõ rệt so với học theo lớp [1]. Song để dạy kèm hiệu quả, gia sư phải soạn bài phù hợp với từng em và ghi nhớ các em đã tiến bộ đến đâu. Khi số học sinh tăng lên, công việc này tốn nhiều thời gian và dễ bị bỏ sót. Đề tài hướng tới việc dùng công nghệ để giảm tải cho gia sư, giúp gia sư theo dõi từng học sinh theo từng kỹ năng và dành nhiều thời gian hơn cho việc giảng dạy.
+Mô hình gia sư 1-1 đáp ứng tốt nhu cầu này nhờ cho phép gia sư điều chỉnh nội dung, phương pháp và tốc độ giảng dạy theo trình độ, mục tiêu của từng học sinh. Hình thức học này tạo điều kiện để học sinh được hướng dẫn sát với năng lực và những khó khăn riêng trong quá trình học tiếng Anh. Tuy nhiên, việc học tiếng Anh không chỉ phụ thuộc vào thời gian trên lớp mà còn cần được luyện tập thường xuyên và ôn lại kiến thức đã học. Trong quá trình tự học, học sinh có thể gặp khó khăn trong việc duy trì hứng thú, đánh giá sự tiến bộ và xác định nội dung cần ôn tập. Nếu không được ôn lại đúng thời điểm, những từ vựng, cấu trúc và kiến thức đã học có thể bị quên dần. Đây là cơ sở để đề tài nghiên cứu việc sử dụng điểm Elo nhằm ghi nhận kết quả và tạo thêm động lực luyện tập, đồng thời áp dụng cơ chế Spaced Repetition để hỗ trợ học sinh ôn lại nội dung theo lịch trình phù hợp.
 
 ### 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
 
@@ -21,24 +21,22 @@ Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng c�
 | 1. Tiếp nhận hồ sơ gia sư | Gia sư đăng ký trên website, gửi thông tin cá nhân, bằng cấp, kinh nghiệm, học phí | Kiểm tra hồ sơ, liên hệ lại khi thiếu thông tin |
 | 2. Phụ huynh tạo yêu cầu | Phụ huynh nêu môn, lớp, hình thức, khu vực, lịch, ngân sách | Gọi lại cho phụ huynh để chốt nhu cầu |
 | 3. Ghép lớp | Trung tâm đăng lớp lên website, Facebook để gia sư ứng tuyển | Sàng lọc ứng viên, gửi danh sách cho phụ huynh chọn, báo kết quả cho gia sư, chuyển số điện thoại phụ huynh cho gia sư |
-| 4. Dạy thử, chốt lớp | Gia sư dạy thử 1–2 buổi; thành công thì chốt lớp, không thì đổi gia sư | Hỏi kết quả từ hai bên; nếu không thành công thì tìm gia sư khác và lặp lại bước 3 |
+| 4. Dạy thử, chốt lớp | Gia sư dạy thử; thành công thì chốt lớp, không thì đổi gia sư | Hỏi kết quả từ hai bên; nếu không thành công thì tìm gia sư khác và lặp lại bước 3 |
 | 5. Thu phí nhận lớp | Phí 25 - 50% học phí tháng đầu (tùy lớp) | Liên hệ gia sư nộp phí |
 | 6. Theo dõi | Phụ huynh phản hồi chất lượng giảng dạy | Tiếp nhận phản hồi và chuyển cho gia sư |
 
 ### 1.1.3. Vấn đề cần giải quyết
 
-Từ quy trình trên, nhóm xác định bốn nhóm vấn đề (Bảng 1.2).
+Từ bối cảnh trên, nhóm xác định các vấn đề chính mà mô hình trung tâm gia sư và người học đang gặp phải (Bảng 1.2).
 
-*Bảng 1.2. Các vấn đề trong quy trình vận hành thủ công*
+*Bảng 1.2. Các vấn đề cần giải quyết*
 
 | Nhóm vấn đề | Biểu hiện | Hệ quả |
 | --- | --- | --- |
-| Phụ thuộc vào nhân viên trung gian | Mọi trao đổi giữa phụ huynh và gia sư đều phải qua nhân viên; một lớp cần nhiều lượt gọi điện, nhắn tin mới chốt được; việc chọn gia sư dựa vào trí nhớ, kinh nghiệm của nhân viên | Khối lượng công việc tăng theo số lớp; chậm chốt lớp, dễ truyền đạt sai, dễ trùng lịch gia sư; còn có thể xuất hiện trường hợp phụ huynh không ưng ý với danh sách mà lễ tân sàng lọc |
-| Dữ liệu phân tán | Thông tin của một lớp nằm rải rác giữa website, cuộc gọi và tin nhắn của từng nhân viên | Khó đối chiếu, dễ sót, không tra cứu được lịch sử |
-| Mất kết nối sau khi chốt lớp | Trung tâm không biết tiến độ, tình hình dạy học, chất lượng ra sao | Trung tâm chỉ đóng vai trò trung gian, nhận hoa hồng, chưa theo sát và chưa đảm bảo được chất lượng đối với khách hàng là phụ huynh, học sinh |
-| Website chưa phát huy được hết khả năng | Gia sư không có công cụ để soạn bài; học sinh không có nơi để ôn tập; phụ huynh không nắm bắt được con mình đã, đang và sẽ được học gì, họ chỉ biết được tình hình học tập của con cái qua lời kể, không có nơi để theo dõi với bằng chứng rõ ràng | Việc soạn bài của gia sư không được hỗ trợ, việc học của học sinh không được số hóa, và quan trọng nhất chính là phụ huynh không nắm bắt được tình hình con cái rõ ràng |
+| Phụ thuộc vào nhân viên trung gian | Trung tâm phải tiếp nhận nhu cầu, lựa chọn gia sư, truyền đạt thông tin, điều phối dạy thử và cập nhật kết quả giữa phụ huynh với gia sư | Khi số lượng yêu cầu và lớp học tăng, nhân viên phải xử lý nhiều lượt liên hệ cho từng lớp, làm tăng thời gian phản hồi và nguy cơ sai lệch thông tin |
+| Chưa phát huy đầy đủ giá trị dịch vụ sau khi hình thành lớp học | Sau khi kết nối thành công, trung tâm chủ yếu hoàn thành vai trò ghép lớp. Gia sư vẫn phải tự chuẩn bị bài tập, giao bài và ghi nhận nội dung giảng dạy, trong khi học sinh có thể thiếu động lực luyện tập, khó nhận biết sự tiến bộ và khó xác định nội dung cần ôn lại | Trung tâm và gia sư chưa có nhiều cơ sở để thể hiện sự đồng hành, chất lượng dịch vụ và kết quả học tập một cách rõ ràng; khó tạo sự khác biệt, xây dựng niềm tin, thu hút và duy trì khách hàng |
 
-Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng **giảng dạy**. Vì vậy, hệ thống cần phát triển phải là nơi để phụ huynh và gia sư trao đổi trực tiếp trên nền tảng mà trung tâm vẫn kiểm soát được việc trao đổi đó. Ngoài ra, hệ thống còn là nơi hỗ trợ gia sư soạn bài giảng, nơi để học sinh học tập và nơi để phụ huynh theo dõi tiến trình học tập của con, kiểm soát được những nội dung con được dạy.
+Một nhóm vấn đề liên quan đến hoạt động vận hành, nhóm còn lại liên quan đến giá trị dịch vụ và trải nghiệm học tập. Vì vậy, hệ thống cần giảm sự phụ thuộc vào nhân viên trung gian bằng cách cung cấp không gian để phụ huynh và gia sư trao đổi, thống nhất thông tin và hình thành lớp học. Đồng thời, hệ thống hỗ trợ gia sư chuẩn bị nội dung luyện tập, giúp học sinh duy trì động lực và ôn lại kiến thức theo lịch trình phù hợp, cũng như giúp phụ huynh theo dõi quá trình học tập của con. Qua đó, trung tâm và gia sư có thể cung cấp dịch vụ chuyên nghiệp hơn, thể hiện rõ sự đồng hành và kết quả học tập, góp phần xây dựng uy tín, tăng mức độ tin tưởng của phụ huynh và tạo cơ sở để thu hút, duy trì khách hàng.
 
 ### 1.1.4. Giới thiệu hệ thống EnglishPath
 
@@ -49,29 +47,30 @@ Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng
 | Cổng | Người dùng | Chức năng chính |
 | --- | --- | --- |
 | Công khai | Khách | Xem website, tìm gia sư, gửi yêu cầu tư vấn, đăng ký làm gia sư |
-| Phụ huynh | Phụ huynh (đăng nhập bằng Google) | Hồ sơ, theo dõi các yêu cầu tìm gia sư đã đăng, nhắn tin với gia sư, xem nhật ký buổi học của con |
+| Phụ huynh | Phụ huynh | Hồ sơ, theo dõi các yêu cầu tìm gia sư đã đăng, nhắn tin với gia sư, xem nhật ký buổi học của con |
 | Gia sư | Gia sư | Hồ sơ, ứng tuyển lớp, lịch dạy, soạn quiz với trợ lý AI, nhật ký dạy học, nộp phí, nhắn tin |
-| Học sinh | Học sinh | Lịch học, tài liệu, làm quiz, xem Elo, ôn tập lại, nhật ký buổi học |
-| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, theo dõi khoản phí nhận lớp, quản lý học sinh, gia sư |
+| Học sinh | Học sinh | Lịch học, tài liệu, làm quiz, xem tiến độ học tập, ôn tập và nhật ký buổi học |
+| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, theo dõi trao đổi giữa phụ huynh và gia sư, theo dõi khoản phí nhận lớp, quản lý học sinh và gia sư |
 | Kế toán | Kế toán | Xem khoản phí và giao dịch thanh toán, theo dõi, xử lý những giao dịch bất thường |
 | Quản trị | Quản trị viên | Quyền của lễ tân và kế toán, quản lý nhân sự |
 
 **Số hóa vận hành.**
 
 - **Tập trung dữ liệu:** yêu cầu, hồ sơ gia sư, ứng tuyển, lớp học và khoản phí nằm trong một hệ thống.
-- **Nhắn tin trong nền tảng:** phụ huynh và gia sư trao đổi trực tiếp và gửi đề xuất lớp học ngay trong chat, nên nhân viên không phải chuyển lời qua lại. Tin nhắn chứa số điện thoại hoặc email vẫn được gửi nhưng bị ẩn với bên kia; nhân viên giám sát xem được nguyên văn. Nhờ vậy trung tâm vẫn kiểm soát được việc trao đổi liên lạc ngoài nền tảng.
+- **Nhắn tin trong nền tảng:** phụ huynh và gia sư có thể trao đổi trực tiếp và gửi đề xuất lớp học trong cuộc trò chuyện, giảm việc nhân viên phải chuyển lời qua lại. Tin nhắn trên nền tảng được kiểm tra thông tin liên hệ như số điện thoại, email hoặc tài khoản mạng xã hội; các trường hợp vi phạm được ghi nhận để nhân viên phụ trách xử lý.
+- **Báo cáo kết quả dạy thử trên hệ thống:** gia sư có thể gửi báo cáo kết quả dạy thử trực tiếp trên hệ thống; lễ tân có thể xem và tiếp tục xử lý dựa trên báo cáo đó, thay cho việc phải gọi điện báo lại.
 - **Theo dõi trạng thái lớp:** gia sư, phụ huynh và lễ tân có thể theo dõi được trạng thái của lớp học, kể từ khi bắt đầu có yêu cầu cho tới khi lớp học kết thúc.
-- **Thu phí qua cổng thanh toán:** gia sư nộp phí nhận lớp bằng mã QR của PayOS; khoản phí được ghi nhận khi hệ thống nhận thông báo giao dịch hợp lệ từ PayOS. Giao dịch thiếu tiền hoặc không khớp khoản phí nào được tách riêng để kế toán xử lý.
+- **Xác nhận thanh toán phí nhận lớp tự động:** hệ thống tự động ghi nhận và xác nhận khoản phí nhận lớp khi thanh toán hợp lệ.
 
 ## 1.2. Yêu cầu hệ thống
 
 ### 1.2.1. Mục đích hệ thống
 
-- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp; mọi thao tác quan trọng được ghi lịch sử.
+- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, tổ chức dạy thử, báo cáo kết quả dạy thử, chốt lịch và thu phí nhận lớp; mọi thao tác quan trọng được ghi lịch sử.
 - Minh bạch nghiệp vụ tài chính: thu phí nhận lớp qua mã QR của cổng thanh toán, tự ghi nhận khoản phí khi có thông báo giao dịch hợp lệ, tách riêng giao dịch bất thường để kế toán xử lý.
 - Hỗ trợ gia sư soạn bài tập bằng AI.
-- Theo dõi năng lực học sinh bằng điểm Elo cập nhật theo từng câu trả lời, ôn tập ngắt quãng bằng thẻ ôn tạo từ câu sai hoặc do học sinh tự thêm.
-- Cho phép phụ huynh theo dõi, nắm bắt được quá trình học của con qua nhật ký dạy học.
+- Hỗ trợ học sinh luyện tập qua quiz và nhận phản hồi sau mỗi câu trả lời; điểm Elo được sử dụng để ghi nhận kết quả luyện tập và tạo động lực, đồng thời hệ thống hỗ trợ ôn tập ngắt quãng bằng các thẻ ôn tập do học sinh lưu hoặc tự thêm.
+- Cho phép gia sư ghi lại nội dung đã học, nhận xét, dặn dò và bài tập sau mỗi buổi học; phụ huynh có thể xem nhật ký để theo dõi quá trình học tập của con.
 
 ### 1.2.2. Phạm vi hệ thống
 
@@ -80,12 +79,11 @@ Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng
 - Nền tảng Web cho một trung tâm gia sư (single-tenant) với các cổng ở Bảng 1.3.
 - Luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp bằng mã QR qua cổng thanh toán PayOS, kèm xử lý giao dịch bất thường.
 - Nhắn tin phụ huynh – gia sư, có đề xuất lớp học trong cuộc trò chuyện.
-- Quiz trắc nghiệm A/B/C/D, điểm Elo, nhật ký dạy học.
+- Quiz trắc nghiệm A/B/C/D, hồ sơ kỹ năng, điểm Elo phục vụ trò chơi hóa, nhật ký buổi học và ôn tập ngắt quãng.
 - Ôn tập ngắt quãng theo bộ thẻ, lịch ôn tiếp theo dựa trên mức tự đánh giá của học sinh.
 
 **Ngoài phạm vi:**
 
-- Thu phí bằng tiền mặt hoặc ảnh chụp minh chứng chuyển khoản, đối soát trực tiếp với sao kê ngân hàng.
 - Thống kê doanh thu và xuất báo cáo Excel cho kế toán.
 - Kế toán tổng hợp (sổ sách, thuế, lương gia sư, hóa đơn).
 - Dạy học trực tuyến tích hợp (buổi học online dùng Zoom, Google Meet bên ngoài).
@@ -95,9 +93,9 @@ Hai nhóm đầu thuộc mảng **vận hành**, hai nhóm cuối thuộc mảng
 
 ### 1.3.1. Học tập thích ứng và phản hồi tức thì
 
-**Học tập thích ứng** (adaptive learning) điều chỉnh nội dung, độ khó và nhịp độ theo trạng thái của từng người học. Một hệ thống học tập thích ứng thường gồm: mô hình người học (người học biết gì, yếu ở đâu), mô hình nội dung (mỗi bài tập kiểm tra kỹ năng nào, khó bao nhiêu) và cơ chế điều chỉnh dựa trên hai mô hình đó [2]. Trong dạy 1-1, gia sư vốn làm việc này bằng kinh nghiệm, nhưng khó nhớ chính xác điểm yếu của nhiều học sinh qua nhiều tuần. Hệ thống đảm nhận phần lưu và tính toán mô hình người học, còn gia sư vẫn quyết định nội dung.
+**Học tập thích ứng** (adaptive learning) là cách tổ chức việc học trong đó nội dung, mức độ hoặc hoạt động tiếp theo được lựa chọn dựa trên trạng thái và nhu cầu của từng người học. Một hệ thống học tập thích ứng thường sử dụng hồ sơ người học, mô hình nội dung và cơ chế lựa chọn hoạt động phù hợp [2]. Trong phạm vi đề tài, hệ thống chưa tự động điều chỉnh toàn bộ lộ trình, độ khó và nhịp độ học. Thay vào đó, hệ thống triển khai một phần tư tưởng này thông qua việc lưu kết quả quiz, tổng hợp hồ sơ kỹ năng và CEFR, xác định các kỹ năng cần củng cố, sau đó hỗ trợ gia sư lựa chọn hoặc tạo quiz phù hợp. Gia sư vẫn là người kiểm tra, chỉnh sửa và quyết định nội dung giao cho học sinh.
 
-**Phản hồi tức thì.** Theo tổng hợp của Hattie và Timperley (2007), phản hồi là một trong những yếu tố ảnh hưởng lớn nhất tới kết quả học tập, nhất là khi cho người học biết đúng sai, vì sao và cần làm gì tiếp theo [3]. Ngoài ra, **hiệu ứng kiểm tra** (testing effect) cho thấy việc tự kiểm tra giúp ghi nhớ lâu hơn so với đọc lại tài liệu cùng thời lượng (Roediger và Karpicke, 2006) [4]; đây là cơ sở để dùng quiz ngắn sau buổi học làm hình thức luyện tập chính.
+**Phản hồi tức thì.** Theo Hattie và Timperley (2007), phản hồi có vai trò quan trọng trong học tập, đặc biệt khi giúp người học biết mình làm đúng hay sai, hiểu nguyên nhân và biết hướng cải thiện [3]. Vì vậy, trong hệ thống, học sinh nhận kết quả đúng/sai, đáp án và giải thích ngay sau khi trả lời từng câu hỏi; kết quả này đồng thời được dùng để cập nhật điểm Elo và hồ sơ kỹ năng. Bên cạnh đó, **hiệu ứng kiểm tra** (testing effect) cho thấy việc chủ động truy hồi kiến thức thông qua các bài kiểm tra có thể hỗ trợ ghi nhớ lâu dài hơn so với chỉ đọc lại tài liệu trong cùng khoảng thời gian [4]. Đây là cơ sở lý luận cho việc sử dụng quiz như một hình thức luyện tập và củng cố kiến thức trong hệ thống.
 
 ### 1.3.2. Khung tham chiếu trình độ CEFR
 
@@ -126,13 +124,13 @@ trong đó $S_A$ là kết quả thực tế (1 thắng, 0 thua) và $K$ là h�
 
 Khi áp dụng vào học tập, mỗi lần trả lời được xem là một "ván đấu" giữa học sinh (điểm năng lực) và câu hỏi (điểm độ khó): đúng câu khó thì tăng nhiều, sai câu dễ thì giảm nhiều. Pelánek (2016) tổng hợp nhiều hệ thống học tập thích ứng dùng Elo và kết luận Elo cho độ chính xác dự đoán gần với các mô hình phức tạp hơn như IRT, trong khi đơn giản hơn và cập nhật được ngay sau mỗi câu trả lời [7]. Ví dụ thực tế là Math Garden (Hà Lan) [8] và Birdbrain của Duolingo [9].
 
-Elo phù hợp với đề tài vì công thức đơn giản, giải thích được cho gia sư và phụ huynh, cập nhật theo từng câu và không cần dữ liệu lớn để huấn luyện trước. Hạn chế là cần đủ số câu trả lời mới ổn định, hệ số $K$ cố định làm điểm dao động lúc đầu hoặc hội tụ chậm về sau, và độ khó câu hỏi được gán từ bậc CEFR thay vì hiệu chỉnh từ dữ liệu. Các hạn chế này được đánh giá bằng mô phỏng ở Chương 4 (C4 Pending).
+Trong EnglishPath, Elo được sử dụng như một cơ chế trò chơi hóa nhằm ghi nhận kết quả luyện tập và tạo động lực cho học sinh. Mỗi học sinh được gán một mức điểm Elo, còn mỗi câu hỏi có một mức độ khó được quy đổi từ cấp độ CEFR. Sau mỗi câu trả lời, hệ thống đối chiếu kết quả thực tế với kết quả kỳ vọng dựa trên hai mức điểm này, sau đó cập nhật điểm Elo của học sinh. Điểm số mới được hiển thị trong kết quả quiz để học sinh theo dõi sự thay đổi sau mỗi lần luyện tập.
 
-### 1.3.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
+### 1.3.4. Ôn tập ngắt quãng với câu hỏi được lưu
 
 Ebbinghaus (1885) là người đầu tiên đo **đường cong quên**: lượng kiến thức nhớ được giảm nhanh trong vài ngày đầu rồi chậm dần, và mỗi lần ôn đúng lúc làm tốc độ quên giảm xuống [10]. **Ôn tập ngắt quãng** (spaced repetition) ôn lại kiến thức theo khoảng cách thời gian tăng dần; phân tích tổng hợp của Cepeda và cộng sự (2006) xác nhận cách này cho kết quả ghi nhớ tốt hơn học dồn [11]. Hai cách cài đặt phổ biến là hộp Leitner (thẻ đúng lên hộp có chu kỳ dài hơn, sai về hộp đầu) và thuật toán SM-2 của SuperMemo (tính lại khoảng cách ôn cho từng thẻ sau mỗi lần ôn), được Anki dùng.
 
-Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp lại được như thẻ từ vựng. Đề tài áp dụng ôn tập ngắt quãng ở mức thẻ ôn: câu làm sai trong quiz được tự động tạo thành thẻ ôn (nếu học sinh không tắt tùy chọn này), học sinh cũng có thể tự thêm thẻ, và các thẻ được sắp theo bộ thẻ. Sau mỗi lần ôn, học sinh tự đánh giá mức độ nhớ theo bốn mức *Lại*, *Khó*, *Tốt*, *Dễ*; hệ thống hẹn lần ôn tiếp theo sau lần lượt 1 phút, 6 phút, 10 phút và 5 ngày. Khác với SM-2, các khoảng này cố định theo mức tự đánh giá, không tăng dần theo số lần ôn thành công; đây là hạn chế của cách cài đặt hiện tại. Bên cạnh thẻ ôn, hồ sơ kỹ năng ghi số câu đúng, sai và **thời điểm luyện gần nhất** của từng kỹ năng để gia sư và trợ lý AI ưu tiên kỹ năng yếu hoặc lâu chưa ôn khi soạn quiz mới.
+Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp lại được như thẻ từ vựng. Đề tài áp dụng ôn tập ngắt quãng ở mức thẻ ôn: trong quá trình làm quiz hoặc xem lại kết quả, học sinh chủ động nhấn nút lưu những câu hỏi muốn ôn tập để tạo thành thẻ ôn. Sau mỗi lần ôn, học sinh tự đánh giá mức độ nhớ theo bốn mức *Lại*, *Khó*, *Tốt*, *Dễ*. Hệ thống sử dụng thuật toán SM-2 để tính toán khoảng thời gian đến lần ôn tiếp theo dựa trên lịch sử ôn tập và mức độ ghi nhớ của từng thẻ, nhờ đó khoảng cách ôn có thể tăng dần khi học sinh ghi nhớ tốt.
 
 ### 1.3.5. Mô hình ngôn ngữ lớn 
 
