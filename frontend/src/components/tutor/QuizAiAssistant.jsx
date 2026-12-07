@@ -38,7 +38,7 @@ export default function QuizAiAssistant({
   pendingQuestions,
   generationConfig,
   onDrafts,
-  onBeforeSend,
+  onSkillProposal,
   render = true,
   keepHeader = false,
 }) {
@@ -71,8 +71,6 @@ export default function QuizAiAssistant({
   async function send(text) {
     const trimmed = (text ?? "").trim();
     if (!trimmed || thinking) return;
-    onBeforeSend?.();
-
     const userMsg = { id: `u-${Date.now()}`, role: "user", text: trimmed };
     setMessages((prev) => [...prev, userMsg]);
     setDraft("");
@@ -100,10 +98,18 @@ export default function QuizAiAssistant({
             : "AI chưa đề xuất câu mới — hãy mô tả cụ thể hơn (chủ điểm, độ khó, số câu)."),
         // Lưu lại để render thẻ câu hỏi đầy đủ ngay trong chat.
         questions: hasDrafts ? res.draftQuestions : [],
+        skillProposal: res?.proposedSkill || null,
+        skillAction: res?.skillAction || "NONE",
       };
       setMessages((prev) => [...prev, aiMsg]);
       if (hasDrafts) {
         onDrafts?.(res.draftQuestions);
+      }
+      if (res?.proposedSkill && res?.skillAction === "PROPOSE_NEW") {
+        onSkillProposal?.(res.proposedSkill);
+      }
+      if (res?.skillAction === "CONFIRM_NEW") {
+        onSkillProposal?.({ ...res.proposedSkill, confirmed: true });
       }
     } catch (err) {
       // Timeout 60s / lỗi mạng / AI không khả dụng → cho phép thử lại (4a).
@@ -192,6 +198,13 @@ export default function QuizAiAssistant({
                 }
               >
                 {m.text}
+                {m.skillProposal && (
+                  <div className="mt-2 rounded-lg border border-amber-300/70 bg-amber-50/70 p-2 text-xs dark:border-amber-800 dark:bg-amber-950/30">
+                    <p className="font-semibold">Đề xuất skill: {m.skillProposal.name}</p>
+                    {m.skillProposal.description && <p className="mt-1 opacity-80">{m.skillProposal.description}</p>}
+                    {m.skillAction === "PROPOSE_NEW" && <p className="mt-1">Để tạo và gắn skill này, hãy xác nhận trong chat.</p>}
+                  </div>
+                )}
               </div>
             </div>
           )

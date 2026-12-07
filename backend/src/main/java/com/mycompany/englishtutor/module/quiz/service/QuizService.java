@@ -76,7 +76,7 @@ public class QuizService {
                         .orElseThrow(() -> new AppException(ErrorCode.SESSION_NOT_FOUND));
         requireOwnedLesson(lesson);
 
-        List<Long> skillIds = resolveSkillIds(request.getQuestions());
+        List<Long> skillIds = resolveSkillIds(request.getQuestions(), lesson.classId());
 
         // Nguồn tạo: FE truyền "AI_DIRECT" (gộp câu do trợ lý AI đề xuất) hoặc "IMPORTED"
         // (nhập tay). Mặc định IMPORTED giữ hành vi cũ khi FE không truyền.
@@ -136,14 +136,37 @@ public class QuizService {
     @Transactional(readOnly = true)
     public List<SkillOptionResponse> listSkills() {
         return quizRepository.findSkills().stream()
-                .map(
-                        s ->
-                                SkillOptionResponse.builder()
-                                        .skillCode(s.skillCode())
-                                        .skillName(s.skillName())
-                                        .category(s.category())
-                                        .build())
+                .map(s -> SkillOptionResponse.builder().skillCode(s.skillCode()).skillName(s.skillName()).category(s.category()).build())
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.mycompany.englishtutor.module.quiz.api.response.ClassSkillResponse> listClassSkills(Long classId) {
+        requireOwnedClass(classId);
+        return quizRepository.findClassSkills(classId).stream()
+                .map(s -> com.mycompany.englishtutor.module.quiz.api.response.ClassSkillResponse.builder()
+                        .classSkillId(s.classSkillId()).name(s.name()).description(s.description())
+                        .status(s.status()).build()).toList();
+    }
+
+    @Transactional
+    public com.mycompany.englishtutor.module.quiz.api.response.ClassSkillResponse createClassSkill(Long classId, com.mycompany.englishtutor.module.quiz.api.request.CreateClassSkillRequest request) {
+        requireOwnedClass(classId);
+        Long id = quizRepository.insertCustomClassSkill(classId, getCurrentUserId(), request.getName(), request.getDescription())
+                .orElseThrow(() -> new AppException(ErrorCode.SKILL_CODE_NOT_FOUND, "Không thể tạo skill riêng cho lớp"));
+        return listClassSkills(classId).stream().filter(s -> s.getClassSkillId().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public com.mycompany.englishtutor.module.quiz.api.response.ClassSkillResponse addSystemClassSkill(Long classId, com.mycompany.englishtutor.module.quiz.api.request.AddSystemSkillRequest request) {
+        requireOwnedClass(classId);
+        Long id = quizRepository.addSystemClassSkill(classId, request.getSkillCode().trim())
+                .orElseThrow(() -> new AppException(ErrorCode.SKILL_CODE_NOT_FOUND));
+        return listClassSkills(classId).stream().filter(s -> s.getClassSkillId().equals(id)).findFirst().orElseThrow();
+    }
+
+    private void requireOwnedClass(Long classId) {
+        if (!quizRepository.classOwnedBy(classId, getCurrentUserId())) throw new AppException(ErrorCode.CLASS_NOT_OWNED);
     }
 
     // ============================================================= UPDATE (DRAFT)
@@ -156,7 +179,7 @@ public class QuizService {
                         .lockQuiz(quizId)
                         .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
         requireOwnedQuiz(quiz);
-        List<Long> skillIds = resolveSkillIds(request.getQuestions());
+        List<Long> skillIds = resolveSkillIds(request.getQuestions(), quiz.classId());
 
         if (!STATUS_DRAFT.equals(quiz.status())) {
             if (!"ASSIGNED".equals(quiz.status())
@@ -269,20 +292,22 @@ public class QuizService {
         }
     }
 
-    /** Map từng câu → skill_id (null nếu câu không gắn kỹ năng). Lỗi về đúng mã kỹ năng. */
-    private List<Long> resolveSkillIds(List<QuizQuestionRequest> questions) {
-        return questions.stream()
-                .map(
-                        q -> {
-                            String code = QuizRepository.trimToNull(q.getSkillCode());
-                            if (code == null) {
-                                return null;
-                            }
-                            return quizRepository
-                                    .findSkillIdByCode(code)
-                                    .orElseThrow(() -> new AppException(ErrorCode.SKILL_CODE_NOT_FOUND, "Kỹ năng không tồn tại: " + code));
-                        })
-                .toList();
+    /** Map từng câu → class_skill_id (null nếu câu không gắn kỹ năng). */
+    private List<Long> resolveSkillIds(List<QuizQuestionRequest> questions, Long classId) {
+        return questions.stream().map(q -> {
+            Long skillId = q.getClassSkillId();
+            if (skillId != null) {
+                if (!quizRepository.classSkillBelongsTo(skillId, classId)) {
+                    throw new AppException(ErrorCode.SKILL_CODE_NOT_FOUND, "Skill không thuộc lớp của bài giảng");
+                }
+                return skillId;
+            }
+            String legacyCode = q.getSkillCode();
+            if (legacyCode == null || legacyCode.isBlank()) return null;
+            return quizRepository.findClassSkillIdsByCodes(classId, List.of(legacyCode.trim())).stream()
+                    .findFirst()
+                    .orElseThrow(() -> new AppException(ErrorCode.SKILL_CODE_NOT_FOUND));
+        }).toList();
     }
 
     private QuizDetailResponse findDetail(Long quizId) {
@@ -322,6 +347,7 @@ public class QuizService {
                 .correctAnswer(row.correctAnswer())
                 .explanation(row.explanation())
                 .cefrLevel(row.cefrLevel())
+                .classSkillId(row.classSkillId())
                 .skillCode(row.skillCode())
                 .build();
     }

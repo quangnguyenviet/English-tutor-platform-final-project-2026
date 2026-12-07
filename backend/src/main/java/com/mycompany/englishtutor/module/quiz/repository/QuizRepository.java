@@ -61,6 +61,7 @@ public class QuizRepository {
             String correctAnswer,
             String explanation,
             String cefrLevel,
+            Long classSkillId,
             String skillCode) {
         public QuizQuestionRow(
                 Integer questionNumber,
@@ -74,12 +75,31 @@ public class QuizRepository {
                 String cefrLevel,
                 String skillCode) {
             this(null, questionNumber, questionText, optionA, optionB, optionC, optionD,
-                    correctAnswer, explanation, cefrLevel, skillCode);
+                    correctAnswer, explanation, cefrLevel, null, skillCode);
         }
+
+        public QuizQuestionRow(
+                Long questionId,
+                Integer questionNumber,
+                String questionText,
+                String optionA,
+                String optionB,
+                String optionC,
+                String optionD,
+                String correctAnswer,
+                String explanation,
+                String cefrLevel,
+                String skillCode) {
+            this(questionId, questionNumber, questionText, optionA, optionB, optionC, optionD,
+                    correctAnswer, explanation, cefrLevel, null, skillCode);
+        }
+
     }
 
     /** Kỹ năng catalog (ô chọn khi soạn quiz). */
     public record SkillRow(String skillCode, String skillName, String category) {}
+
+    public record ClassSkillRow(Long classSkillId, String name, String description, String status) {}
 
     JdbcTemplate jdbcTemplate;
 
@@ -181,9 +201,10 @@ public class QuizRepository {
                         """
                         SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b,
                                qq.option_c, qq.option_d, qq.correct_answer, qq.explanation,
-                               qq.cefr_level, sk.skill_code
+                               qq.cefr_level, cs.id AS class_skill_id,
+                               'class_' || cs.id::text AS skill_code
                         FROM quiz_questions qq
-                        LEFT JOIN skills sk ON sk.id = qq.skill_id
+                        LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                         WHERE qq.quiz_id = ?
                         ORDER BY qq.question_number
                         """,
@@ -199,30 +220,76 @@ public class QuizRepository {
                                         rs.getString("correct_answer"),
                                         rs.getString("explanation"),
                                         rs.getString("cefr_level"),
+                                        rs.getLong("class_skill_id"),
                                         rs.getString("skill_code")),
                         quizId)
                 .stream()
                 .toList();
     }
 
-    /** Catalog kỹ năng chung (ô chọn khi soạn quiz). */
+    /** Skills đang active trong các class; giữ tên method để tương thích service cũ. */
     public List<SkillRow> findSkills() {
         return jdbcTemplate.query(
-                        "SELECT skill_code, skill_name, category FROM skills ORDER BY category, skill_code",
+                        "SELECT id, name FROM class_skills WHERE status = 'ACTIVE' ORDER BY lower(name), id",
                         (ResultSet rs, int rowNum) ->
                                 new SkillRow(
-                                        rs.getString("skill_code"),
-                                        rs.getString("skill_name"),
-                                        rs.getString("category")))
+                                        "class_" + rs.getLong("id"),
+                                        rs.getString("name"),
+                                        null))
                 .stream()
                 .toList();
     }
 
     public Optional<Long> findSkillIdByCode(String skillCode) {
-        List<Long> ids =
-                jdbcTemplate.queryForList(
-                        "SELECT id FROM skills WHERE skill_code = ?", Long.class, skillCode);
-        return ids.isEmpty() ? Optional.empty() : Optional.of(ids.get(0));
+        if (skillCode == null || !skillCode.startsWith("class_")) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Long.parseLong(skillCode.substring("class_".length())));
+        } catch (NumberFormatException ex) {
+            return Optional.empty();
+        }
+    }
+
+    public List<ClassSkillRow> findClassSkills(Long classId) {
+        return jdbcTemplate.query(
+                """
+                SELECT cs.id, cs.name, cs.description, cs.status
+                FROM class_skills cs
+                WHERE cs.class_id = ? AND cs.status = 'ACTIVE'
+                ORDER BY lower(cs.name)
+                """,
+                (rs, n) -> new ClassSkillRow(rs.getLong("id"), rs.getString("name"), rs.getString("description"), rs.getString("status")), classId).stream().toList();
+    }
+
+    public boolean classOwnedBy(Long classId, Long tutorId) {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM classes WHERE id = ? AND tutor_id = ?", Integer.class, classId, tutorId);
+        return count != null && count > 0;
+    }
+
+    public Optional<Long> insertCustomClassSkill(Long classId, Long creatorId, String name, String description) {
+        return Optional.ofNullable(jdbcTemplate.queryForObject(
+                "INSERT INTO class_skills (class_id, name, description, created_by) VALUES (?, ?, ?, ?) RETURNING id",
+                Long.class, classId, name.trim(), trimToNull(description), creatorId));
+    }
+
+    public Optional<Long> addSystemClassSkill(Long classId, String skillCode) {
+        return Optional.empty();
+    }
+
+    public boolean classSkillBelongsTo(Long classSkillId, Long classId) {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM class_skills WHERE id = ? AND class_id = ? AND status = 'ACTIVE'", Integer.class, classSkillId, classId);
+        return count != null && count > 0;
+    }
+
+    public List<Long> findClassSkillIdsByCodes(Long classId, List<String> codes) {
+        if (codes == null || codes.isEmpty()) return List.of();
+        return jdbcTemplate.queryForList("SELECT cs.id FROM class_skills cs WHERE cs.class_id = ? AND cs.status = 'ACTIVE' AND lower(trim(cs.name)) IN (" + String.join(",", codes.stream().map(c -> "?").toList()) + ")", Long.class, concat(classId, codes.stream().map(String::toLowerCase).map(String::trim).toList(), List.of()));
+    }
+
+    private static Object[] concat(Long classId, List<String> a, List<String> b) {
+        Object[] args = new Object[1 + a.size() + b.size()]; args[0] = classId;
+        int i = 1; for (String x : a) args[i++] = x; for (String x : b) args[i++] = x; return args;
     }
 
     // ------------------------------------------------------------------- WRITE
@@ -255,7 +322,7 @@ public class QuizRepository {
                 """
                 INSERT INTO quiz_questions (
                     quiz_id, question_number, question_text, option_a, option_b,
-                    option_c, option_d, correct_answer, explanation, cefr_level, skill_id)
+                    option_c, option_d, correct_answer, explanation, cefr_level, class_skill_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 quizId,
@@ -277,7 +344,7 @@ public class QuizRepository {
                 """
                 UPDATE quiz_questions
                 SET question_text = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?,
-                    correct_answer = ?, explanation = ?, cefr_level = ?, skill_id = ?
+                    correct_answer = ?, explanation = ?, cefr_level = ?, class_skill_id = ?
                 WHERE quiz_id = ? AND question_number = ?
                 """,
                 question.getQuestionText().trim(), question.getOptionA().trim(), question.getOptionB().trim(),

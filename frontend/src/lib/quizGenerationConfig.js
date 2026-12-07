@@ -14,7 +14,7 @@ export function createDefaultGenerationConfig(detail, skills = []) {
     count: 5,
     cefr: "B1",
     difficulty: "medium",
-    skills: skills.slice(0, 2).map((skill) => skill.skillCode),
+    skills: skills.slice(0, 2).map((skill) => String(skill.classSkillId)),
   };
 }
 
@@ -39,15 +39,14 @@ export function normalizeGenerationConfig(config) {
 export function validateGenerationConfig(config) {
   const value = normalizeGenerationConfig(config);
   if (!value.topic) return "Vui lòng nhập chủ điểm cần sinh câu hỏi.";
-  if (value.skills.length === 0) return "Hãy chọn ít nhất một kỹ năng cần kiểm tra.";
   return "";
 }
 
 export function buildGenerationMessage(config, skillCatalog = []) {
   const value = normalizeGenerationConfig(config);
   const names = value.skills.map((code) => {
-    const skill = skillCatalog.find((item) => item.skillCode === code);
-    return skill ? `${code} (${skill.skillName})` : code;
+    const skill = skillCatalog.find((item) => String(item.classSkillId) === String(code));
+    return skill ? `${skill.name}${skill.description ? ` — ${skill.description}` : ""}` : code;
   });
   const difficulty = DIFFICULTIES.find((item) => item.value === value.difficulty)?.label;
   const lines = [

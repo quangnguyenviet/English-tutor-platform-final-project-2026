@@ -110,7 +110,26 @@ export function apiAssignQuiz(token, quizId) {
   });
 }
 
-/** Catalog kỹ năng chung toàn hệ thống (ô chọn kỹ năng khi soạn quiz). */
+/** Danh sách skill thuộc lớp. */
+export function apiGetClassSkills(token, classId) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/skills`);
+}
+
+export function apiCreateClassSkill(token, classId, payload) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/skills`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function apiAddSystemSkillToClass(token, classId, skillCode) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/skills/system`, {
+    method: "POST",
+    body: JSON.stringify({ skillCode }),
+  });
+}
+
+/** Catalog kỹ năng chung (chỉ đọc; không dùng trực tiếp để gắn vào quiz). */
 export function apiGetSkills(token) {
   return request(token, `/api/v1/skills`);
 }
@@ -135,9 +154,9 @@ export function apiGetSkills(token) {
  *   cefrLevel: string|null, skillCode: string|null}>} [payload.pendingQuestions]
  *        - Trọn bộ câu hỏi đang có trên form gia sư (đã loại câu rỗng) để AI
  *          nhìn thấy bài đang soạn và hiểu "câu số k" khi sửa câu.
- * @returns {Promise<{reply: string, draftQuestions: Array<{
+ * @returns {Promise<{reply: string, skillAction: string, proposedSkill: Object|null, draftQuestions: Array<{
  *   questionText, optionA, optionB, optionC, optionD, correctAnswer,
- *   explanation, cefrLevel, skillCode, index }>}>}
+ *   explanation, cefrLevel, classSkillId, index }>}>}
  *   `index` = số thứ tự (1-based) câu trong bản nháp hiện tại mà câu này THAY
  *   thế (gia sư nói "sửa câu số k"); null = câu mới → thêm vào cuối.
  */

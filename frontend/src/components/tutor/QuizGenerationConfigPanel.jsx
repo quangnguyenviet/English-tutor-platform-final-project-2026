@@ -6,12 +6,13 @@ import { CEFR_LEVELS, DIFFICULTIES, validateGenerationConfig } from "../../lib/q
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/20";
 
-export default function QuizGenerationConfigPanel({ config, skills, busy, disabled, onChange, onGenerate, render = true }) {
+export default function QuizGenerationConfigPanel({ config, skills, busy, disabled, onChange, onGenerate, onCreateSkill, render = true }) {
   const error = validateGenerationConfig(config);
   const patch = (next) => onChange({ ...config, ...next });
-  const toggleSkill = (skillCode) => {
-    const selected = config.skills.includes(skillCode);
-    patch({ skills: selected ? config.skills.filter((code) => code !== skillCode) : [...config.skills, skillCode] });
+  const toggleSkill = (skillId) => {
+    const value = String(skillId);
+    const selected = config.skills.includes(value);
+    patch({ skills: selected ? config.skills.filter((id) => id !== value) : [...config.skills, value] });
   };
 
   return (
@@ -66,18 +67,22 @@ export default function QuizGenerationConfigPanel({ config, skills, busy, disabl
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Kỹ năng cần kiểm tra <span className="text-rose-500">*</span></p>
               <span className="text-[11px] text-slate-400">{config.skills.length} đã chọn</span>
             </div>
-            <select className={`${inputClass} mb-2`} value="" onChange={(event) => event.target.value && toggleSkill(event.target.value)} disabled={disabled || skills.length === 0}>
+            <select className={`${inputClass} mb-2`} value="" onChange={(event) => {
+      if (event.target.value === "__create__") onCreateSkill?.();
+      else if (event.target.value) toggleSkill(event.target.value);
+    }} disabled={disabled || skills.length === 0}>
               <option value="">+ Thêm kỹ năng</option>
-              {skills.filter((skill) => !config.skills.includes(skill.skillCode)).map((skill) => (
-                <option key={skill.skillCode} value={skill.skillCode}>{skill.skillName}</option>
+              {skills.filter((skill) => !config.skills.includes(String(skill.classSkillId))).map((skill) => (
+                <option key={skill.classSkillId} value={skill.classSkillId}>{skill.name}</option>
               ))}
+              <option value="__create__">+ Tạo skill riêng cho lớp</option>
             </select>
             <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg bg-slate-50 p-2 dark:bg-slate-950/40">
-              {config.skills.map((skillCode) => {
-                const skill = skills.find((item) => item.skillCode === skillCode);
+              {config.skills.map((skillId) => {
+                const skill = skills.find((item) => String(item.classSkillId) === String(skillId));
                 return (
-                  <button key={skillCode} type="button" onClick={() => toggleSkill(skillCode)} disabled={disabled} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 transition hover:border-blue-400 disabled:opacity-50 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-300">
-                    {skill?.skillName || skillCode}<X size={12} />
+                  <button key={skillId} type="button" onClick={() => toggleSkill(skillId)} disabled={disabled} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 transition hover:border-blue-400 disabled:opacity-50 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-300">
+                    {skill?.name || skillId}<X size={12} />
                   </button>
                 );
               })}

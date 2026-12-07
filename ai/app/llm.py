@@ -18,7 +18,7 @@ import os
 import requests
 
 from .prompt import build_catalog_note, build_messages
-from .schemas import DraftQuestion, QuizChatRequest, QuizChatResponse
+from .schemas import DraftQuestion, QuizChatRequest, QuizChatResponse, SkillProposal
 
 log = logging.getLogger(__name__)
 
@@ -46,9 +46,12 @@ def generate_openai(req: QuizChatRequest, catalog_note: str = "") -> QuizChatRes
     payload = json.loads(text)
 
     questions = [DraftQuestion.model_validate(q) for q in payload.get("questions", [])]
+    proposal = payload.get("proposed_skill")
     return QuizChatResponse(
         reply=payload.get("reply", "Đã soạn bộ câu hỏi theo yêu cầu."),
         questions=questions,
+        skill_action=payload.get("skill_action", "NONE"),
+        proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
     )
 
 
@@ -104,9 +107,12 @@ def _parse_payload(raw: str) -> QuizChatResponse:
             text = text[4:]
     payload = json.loads(text)
     questions = [DraftQuestion.model_validate(q) for q in payload.get("questions", [])]
+    proposal = payload.get("proposed_skill")
     return QuizChatResponse(
         reply=payload.get("reply", "Đã soạn bộ câu hỏi theo yêu cầu."),
         questions=questions,
+        skill_action=payload.get("skill_action", "NONE"),
+        proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
     )
 
 
@@ -118,9 +124,18 @@ def generate_mock(req: QuizChatRequest) -> QuizChatResponse:
     if match:
         count = min(20, max(1, int(match.group(1))))
     cefr = req.cefr_hint or "B1"
-    skill = (req.skill_profile or req.skill_catalog or [{}])[0]
-    skill_code = skill.get("skill_code") if isinstance(skill, dict) else None
     questions = []
+    message_lower = (req.message or "").lower()
+    matched_skill_id = None
+    for item in req.class_skills or []:
+        name = str(item.get("skill_name") or "").lower()
+        description = str(item.get("description") or "").lower()
+        if name and (name in message_lower or any(token in message_lower for token in name.split() if len(token) > 2)):
+            matched_skill_id = item.get("class_skill_id")
+            break
+        if description and any(token in message_lower for token in description.split() if len(token) > 2):
+            matched_skill_id = item.get("class_skill_id")
+            break
     for index in range(count):
         n = index + 1
         questions.append(DraftQuestion(
@@ -129,7 +144,8 @@ def generate_mock(req: QuizChatRequest) -> QuizChatResponse:
             correct="A",
             explanation="Đáp án A phù hợp với ngữ cảnh của câu hỏi.",
             cefr=cefr,
-            skill=skill_code,
+            skill=None,
+            class_skill_id=matched_skill_id,
             index=None,
         ))
     return QuizChatResponse(reply=f"Đã tạo {count} câu bản xem trước theo cấu hình.", questions=questions)
@@ -150,7 +166,7 @@ def generate(req: QuizChatRequest, catalog_note: str = "") -> QuizChatResponse:
         return generate_mock(req)
 
     if not catalog_note:
-        catalog_note = build_catalog_note(req.skill_catalog)
+        catalog_note = build_catalog_note(req.class_skills)
 
     provider = os.environ.get("LLM_PROVIDER", "openai").strip().lower() or "openai"
     if provider == "anthropic":

@@ -63,6 +63,7 @@ const classSubTabs = {
   lessons: "Bài giảng",
   exercises: "Bài tập",
   materials: "Tài liệu & video",
+  skills: "Quản lý skill",
 };
 
 function buildBreadcrumbs(pathname, classId) {
