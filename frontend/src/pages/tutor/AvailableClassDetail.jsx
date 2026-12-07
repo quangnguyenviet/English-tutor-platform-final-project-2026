@@ -504,8 +504,7 @@ export default function AvailableClassDetail() {
                   Bạn đã gửi đơn ứng tuyển cho lớp học này
                 </p>
                 <p className="mt-0.5 text-xs text-blue-800/90 dark:text-blue-300/90">
-                  Đơn ứng tuyển đang ở trạng thái <strong>Chờ duyệt</strong>. Trung tâm sẽ xem xét và
-                  thông báo kết quả cho bạn.
+                  Trung tâm sẽ xem xét và thông báo kết quả cho bạn.
                 </p>
                 {clsData.myMessage && (
                   <p className="mt-1 text-[11px] italic text-slate-600 dark:text-slate-400">
@@ -567,9 +566,6 @@ export default function AvailableClassDetail() {
                 <p className="flex items-center gap-1.5 text-sm font-bold text-blue-800 dark:text-blue-300">
                   <CheckCircle2 size={16} className="text-blue-600 dark:text-blue-400" /> Bạn đã ứng
                   tuyển lớp này
-                </p>
-                <p className="text-slate-600 dark:text-slate-400">
-                  Đơn ứng tuyển đang ở trạng thái <strong>Chờ duyệt</strong>.
                 </p>
                 {clsData.myMessage && (
                   <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
