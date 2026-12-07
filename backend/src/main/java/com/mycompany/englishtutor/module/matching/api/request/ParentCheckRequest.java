@@ -22,7 +22,6 @@ public class ParentCheckRequest {
     @Schema(description = "Số điện thoại phụ huynh", example = "0984453212")
     String phone;
 
-    @NotBlank(message = "Họ tên phụ huynh không được để trống")
-    @Schema(description = "Họ tên phụ huynh đang nhập", example = "Phạm Công Minh")
+    @Schema(description = "Họ tên phụ huynh đang nhập, có thể để trống: chỉ cần SĐT là kiểm tra được", example = "Phạm Công Minh")
     String parentName;
 }

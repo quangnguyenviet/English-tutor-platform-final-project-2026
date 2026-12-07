@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import com.mycompany.englishtutor.module.matching.service.ClassRequestAssignmentService;
 import com.mycompany.englishtutor.module.matching.service.ParentAccountService;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
 import com.mycompany.englishtutor.module.messaging.service.PostingOwnerService;
@@ -29,6 +30,7 @@ import com.mycompany.englishtutor.module.matching.api.request.SelectTutorRequest
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
+import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
@@ -53,17 +55,20 @@ public class StaffClassRequestController {
     private final StaffClassRequestService classRequestService;
     private final ParentAccountService parentAccountService;
     private final PostingOwnerService postingOwnerService;
+    private final ClassRequestAssignmentService assignmentService;
 
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<ClassRequestSummaryResponse>>> getClassRequests(
             @RequestParam(required = false) String tab,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String view,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(ApiResponse.<PageResponse<ClassRequestSummaryResponse>>builder()
-                .result(classRequestService.getClassRequests(tab, keyword, sort, page, size))
+                .result(classRequestService.getClassRequests(tab, status, view, keyword, sort, page, size))
                 .build());
     }
 
@@ -78,6 +83,14 @@ public class StaffClassRequestController {
     public ResponseEntity<ApiResponse<Map<String, Long>>> getTabCounts() {
         return ResponseEntity.ok(ApiResponse.<Map<String, Long>>builder()
                 .result(classRequestService.getTabCounts())
+                .build());
+    }
+
+    @GetMapping("/inbox-summary")
+    @Operation(summary = "Số đếm hộp thư lớp cần gia sư theo tab và trạng thái", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<InboxSummaryResponse>> getInboxSummary() {
+        return ResponseEntity.ok(ApiResponse.<InboxSummaryResponse>builder()
+                .result(classRequestService.getInboxSummary())
                 .build());
     }
 
@@ -187,5 +200,27 @@ public class StaffClassRequestController {
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .message("Đã đổi lễ tân phụ trách tin")
                 .build());
+    }
+
+    @PostMapping("/{id}/claim")
+    @PreAuthorize("hasRole('RECEPTIONIST')")
+    @Operation(summary = "Lễ tân tự nhận đơn chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> claim(@PathVariable Long id, HttpServletRequest httpRequest) {
+        assignmentService.claim(id, httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã nhận xử lý đơn").build());
+    }
+
+    @PostMapping("/{id}/release")
+    @Operation(summary = "Chủ đơn trả đơn về mục Chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> release(@PathVariable Long id, HttpServletRequest httpRequest) {
+        assignmentService.release(id, httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã trả đơn về mục Chưa gán").build());
+    }
+
+    @PostMapping("/{id}/start")
+    @Operation(summary = "Chủ đơn bắt đầu xử lý: Chờ xử lý -> Đang xử lý", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> start(@PathVariable Long id, HttpServletRequest httpRequest) {
+        assignmentService.start(id, httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đơn đã chuyển sang Đang xử lý").build());
     }
 }

@@ -81,6 +81,13 @@ app:
     internal-hmac-secret: ${MESSAGING_INTERNAL_HMAC_SECRET:dev-only-change-me-hmac}
     jobs-enabled: ${MESSAGING_JOBS_ENABLED:true}
 
+  # Hộp thư lớp cần gia sư của lễ tân.
+  class-request:
+    # Số đơn Chờ xử lý + Đang xử lý tối đa một lễ tân được giữ (tự gán và tự nhận đều tuân theo).
+    max-active-per-receptionist: ${CLASS_REQUEST_MAX_ACTIVE:10}
+    # Đơn chưa gán quá số phút này thì nhắc Quản trị viên (một lần).
+    unassigned-remind-minutes: ${CLASS_REQUEST_UNASSIGNED_REMIND_MINUTES:30}
+
 logging:
   level:
     com.mycompany.englishtutor.module.messaging: DEBUG

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.matching.service.ClassRequestAssignmentService;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -29,15 +30,35 @@ public class PostingOwnerService {
     private final StaffAssignmentService assignment;
     private final ChatOutboxService outbox;
     private final AuditLogService auditLogService;
+    private final ClassRequestAssignmentService classRequestAssignment;
 
     /** Id lễ tân đang xem để lọc quyền; {@code null} là Quản trị viên (không bị giới hạn). */
     public Long restrictedViewerId() {
         return actor.hasRole("ADMIN") ? null : actor.currentUserId();
     }
 
+    public boolean isAdminActor() {
+        return actor.hasRole("ADMIN");
+    }
+
     public boolean canOperate(Long ownerId) {
         Long viewerId = restrictedViewerId();
         return viewerId == null || ownerId == null || ownerId.equals(viewerId);
+    }
+
+    /**
+     * Quyền thao tác trên đơn trong hộp thư lớp cần gia sư: chỉ lễ tân đang phụ trách hoặc Quản trị viên.
+     * Đơn Chưa gán phải được nhận trước, nên khác {@link #canOperate} (cho phép khi chưa có người phụ trách).
+     */
+    public boolean canOperateRequest(Long ownerId) {
+        Long viewerId = restrictedViewerId();
+        return viewerId == null || viewerId.equals(ownerId);
+    }
+
+    public void requireOwnsRequest(Long classRequestId) {
+        if (!canOperateRequest(ownerOf(classRequestId))) {
+            throw new AppException(ErrorCode.POSTING_NOT_OWNER);
+        }
     }
 
     public void requireCanOperate(Long classRequestId) {
@@ -60,7 +81,7 @@ public class PostingOwnerService {
     public void transfer(Long classRequestId, Long staffId, HttpServletRequest http) {
         Long adminId = actor.currentUserId();
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT assigned_staff_id FROM class_requests WHERE id = ? AND source = 'POSTING' FOR UPDATE",
+                "SELECT assigned_staff_id FROM class_requests WHERE id = ? FOR UPDATE",
                 classRequestId);
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
@@ -73,7 +94,9 @@ public class PostingOwnerService {
             return;
         }
         jdbcTemplate.update(
-                "UPDATE class_requests SET assigned_staff_id = ?, updated_at = NOW() WHERE id = ?", staffId, classRequestId);
+                "UPDATE class_requests SET assigned_staff_id = ?, assigned_at = NOW(), unassigned_reminded_at = NULL, updated_at = NOW() WHERE id = ?",
+                staffId, classRequestId);
+        classRequestAssignment.recordTransfer(classRequestId, adminId, staffId);
         transferRooms(classRequestId, staffId, adminId);
         auditLogService.log(adminId, "ASSIGN_POSTING_STAFF", "CLASS_REQUEST", classRequestId,
                 Map.of("staffId", staffId, "previousStaffId", String.valueOf(previous)), http);

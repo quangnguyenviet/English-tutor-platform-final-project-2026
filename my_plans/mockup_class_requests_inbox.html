@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup - Quản lý lớp cần gia sư (Lễ tân)</title>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{
+  --bg:#F7F9FC;--surface:#fff;--border:#E2E8F0;--text:#0F172A;--muted:#64748B;--faint:#94A3B8;
+  --primary:#2563EB;--primary-h:#1D4ED8;--primary-soft:#EFF6FF;--hover:#F1F5F9;--sel:#EFF6FF;
+  --amber-bg:#FFFBEB;--amber-t:#B45309;--amber-b:#FDE68A;
+  --blue-bg:#EFF6FF;--blue-t:#1D4ED8;--blue-b:#BFDBFE;
+  --em-bg:#ECFDF5;--em-t:#047857;--em-b:#A7F3D0;
+  --vi-bg:#F5F3FF;--vi-t:#6D28D9;--vi-b:#DDD6FE;
+  --sl-bg:#F1F5F9;--sl-t:#475569;--sl-b:#CBD5E1;
+  --ro-bg:#FFF1F2;--ro-t:#BE123C;--ro-b:#FECDD3;
+}
+:root[data-theme=dark]{
+  --bg:#0B1220;--surface:#0F172A;--border:#1E293B;--text:#fff;--muted:#94A3B8;--faint:#64748B;
+  --primary:#3B82F6;--primary-h:#2563EB;--primary-soft:#172554;--hover:#16213A;--sel:#14213f;
+  --amber-bg:#451a0366;--amber-t:#FBBF24;--amber-b:#78350f66;
+  --blue-bg:#17255466;--blue-t:#60A5FA;--blue-b:#1e3a8a66;
+  --em-bg:#02201866;--em-t:#34D399;--em-b:#06513566;
+  --vi-bg:#2e106566;--vi-t:#A78BFA;--vi-b:#4c1d9566;
+  --sl-bg:#1E293B;--sl-t:#CBD5E1;--sl-b:#334155;
+  --ro-bg:#4c051966;--ro-t:#FB7185;--ro-b:#88133766;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;height:100vh;display:flex;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+i[data-lucide],svg.lucide{width:16px;height:16px;flex-shrink:0}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+/* sidebar */
+.side{width:232px;background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.brand{font-weight:700;font-size:16px;padding:4px 8px 14px;display:flex;gap:8px;align-items:center}
+.brand b{width:30px;height:30px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;color:var(--muted);font-weight:500}
+.nav:hover{background:var(--hover)}
+.nav.on{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.nav .bd{margin-left:auto;background:var(--primary);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
+.me{margin-top:auto;border-top:1px solid var(--border);padding-top:12px}
+.presence{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--hover);font-size:12px;cursor:pointer}
+.dot{width:8px;height:8px;border-radius:50%;background:#10B981;display:inline-block}
+.dot.off{background:var(--faint)}
+/* main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:56px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;padding:0 20px;gap:12px}
+.top h1{font-size:16px;font-weight:700}
+.top .sp{flex:1}
+.ibtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);display:grid;place-items:center;color:var(--muted)}
+.ibtn:hover{background:var(--hover)}
+.cols{flex:1;display:grid;grid-template-columns:360px 1fr 300px;min-height:0}
+.col{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.col:last-child{border-right:0}
+/* list col */
+.lh{padding:14px 16px 0}
+.lh .row{display:flex;align-items:center;gap:8px}
+.lh h2{font-size:16px;font-weight:700}
+.tabs{display:flex;gap:18px;margin-top:10px;border-bottom:1px solid var(--border)}
+.tab{padding:8px 0;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tab span{background:var(--hover);border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
+.tab.on{color:var(--primary);border-color:var(--primary);font-weight:600}
+.tab.on span{background:var(--primary-soft)}
+.search{margin:12px 16px 8px;position:relative}
+.search input{width:100%;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:0 12px 0 34px;font:inherit}
+.search i,.search svg{position:absolute;left:10px;top:10px;color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--border)}
+.chip{border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500;color:var(--muted);display:flex;gap:5px;align-items:center}
+.chip:hover{background:var(--hover)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip em{font-style:normal;opacity:.75;font-size:11px}
+.filterbar{padding:0 16px 12px;border-bottom:1px solid var(--border)}
+.filterbar select,.fi{width:100%;height:36px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:0 10px;font:inherit}
+textarea.fi{height:auto;padding:8px 10px;resize:vertical}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.fgrid .full{grid-column:1/-1}
+.fg label{font-size:12px;color:var(--muted);font-weight:500;display:block;margin-bottom:4px}
+.fg label b{color:#F43F5E}
+.fi:disabled{opacity:.75;cursor:not-allowed}
+.app{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.app:first-of-type{border-top:0}
+.app .n{font-weight:600;font-size:13px}.app .r{font-size:11px;color:var(--muted)}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pchip{border:1px solid var(--border);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--muted)}
+.pchip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.foot{display:flex;gap:8px;justify-content:flex-end;padding-top:12px;border-top:1px solid var(--border)}
+.list{flex:1;overflow:auto}
+.item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;gap:10px;border-left:3px solid transparent}
+.item:hover{background:var(--hover)}
+.item.on{background:var(--sel);border-left-color:var(--primary)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--sl-bg);color:var(--sl-t);display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.item .b{min-width:0;flex:1}
+.item .l1{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint)}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+.item .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .l3{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.unread{width:8px;height:8px;border-radius:50%;background:var(--primary);display:inline-block;margin-right:4px}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;border:1px solid;padding:1px 8px;font-size:11px;font-weight:500;white-space:nowrap}
+.t-amber{background:var(--amber-bg);color:var(--amber-t);border-color:var(--amber-b)}
+.t-blue{background:var(--blue-bg);color:var(--blue-t);border-color:var(--blue-b)}
+.t-em{background:var(--em-bg);color:var(--em-t);border-color:var(--em-b)}
+.t-vi{background:var(--vi-bg);color:var(--vi-t);border-color:var(--vi-b)}
+.t-sl{background:var(--sl-bg);color:var(--sl-t);border-color:var(--sl-b)}
+.t-ro{background:var(--ro-bg);color:var(--ro-t);border-color:var(--ro-b)}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+/* detail */
+.dh{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.dh h2{font-size:16px;font-weight:700}
+.dh .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.sp{flex:1}
+.btn{height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--border);font-weight:500;display:inline-flex;gap:6px;align-items:center;transition:.15s}
+.btn:active{transform:scale(.98)}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-h)}
+.btn.dng{color:var(--ro-t)}
+.btn.sm{height:30px;padding:0 10px;font-size:12px}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:40px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px #0002;min-width:230px;padding:6px;z-index:10;display:none}
+.pop.show{display:block}
+.pop button{width:100%;text-align:left;padding:8px 10px;border-radius:10px;display:flex;gap:8px;align-items:center}
+.pop button:hover{background:var(--hover)}
+.pop .hd{font-size:11px;color:var(--faint);padding:6px 10px;text-transform:uppercase;letter-spacing:.05em}
+.dbody{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:16px;background:var(--bg)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.f label{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:2px}
+.f div{font-weight:500}
+.note{background:var(--amber-bg);border:1px solid var(--amber-b);color:var(--amber-t);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;gap:8px}
+.note.blue{background:var(--blue-bg);border-color:var(--blue-b);color:var(--blue-t)}
+.bubble{background:var(--hover);border-radius:14px;padding:12px 14px;max-width:560px;line-height:1.5}
+.steps{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.step{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--hover);color:var(--faint)}
+.step.on{background:var(--primary);color:#fff;font-weight:600}
+.step.done{background:var(--em-bg);color:var(--em-t)}
+/* right */
+.rbody{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.sec{border:1px solid var(--border);border-radius:14px;padding:12px}
+.sec h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin-bottom:10px;display:flex;justify-content:space-between}
+.person{display:flex;gap:10px;align-items:center}
+.person .n{font-weight:600}
+.person .r{font-size:12px;color:var(--muted)}
+.staff{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.staff .c{margin-left:auto;font-size:12px;color:var(--muted)}
+.bar{height:5px;border-radius:99px;background:var(--hover);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--primary)}
+.bar i.full{background:#F43F5E}
+.tl{display:flex;flex-direction:column;gap:10px;font-size:12px;color:var(--muted)}
+.tl div{padding-left:14px;position:relative}
+.tl div:before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.tl b{color:var(--text);font-weight:500}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;display:none;z-index:50}
+.legend{position:fixed;right:16px;bottom:16px;max-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--muted);display:none;z-index:40}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><b><i data-lucide="graduation-cap"></i></b> EnglishPath</div>
+  <a class="nav"><i data-lucide="layout-dashboard"></i>Tổng quan</a>
+  <a class="nav on"><i data-lucide="megaphone"></i>Quản lý lớp cần gia sư<span class="bd" id="navBadge">3</span></a>
+  <a class="nav"><i data-lucide="users"></i>Học viên</a>
+  <a class="nav"><i data-lucide="user-cog"></i>Gia sư</a>
+  <a class="nav"><i data-lucide="message-square"></i>Tin nhắn</a>
+  <a class="nav"><i data-lucide="banknote"></i>Thanh toán</a>
+  <a class="nav"><i data-lucide="file-warning"></i>Khiếu nại</a>
+  <div class="me">
+    <div class="presence" id="presence"><span class="dot" id="pDot"></span><span id="pText">Đang đăng nhập - nhận đơn mới</span><i data-lucide="chevrons-up-down" style="margin-left:auto"></i></div>
+    <div class="person" style="margin-top:10px"><div class="av">LH</div><div><div class="n">Lê Thu Hà</div><div class="r">Lễ tân</div></div></div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="top">
+    <h1>Quản lý lớp cần gia sư</h1>
+    <span class="badge t-sl">Chỉ là bản thiết kế, dữ liệu mẫu</span>
+    <div class="sp"></div>
+    <button class="btn sm" id="legendBtn"><i data-lucide="info"></i>Quy tắc tự gán</button>
+    <button class="ibtn" id="theme" title="Đổi giao diện"><i data-lucide="moon"></i></button>
+  </header>
+
+  <div class="cols">
+    <!-- LIST -->
+    <section class="col">
+      <div class="lh">
+        <div class="row"><h2>Yêu cầu</h2><span class="sp"></span>
+          <button class="ibtn" title="Tạo tin hộ phụ huynh" style="width:30px;height:30px"><i data-lucide="plus"></i></button></div>
+        <div class="tabs" id="tabs"></div>
+      </div>
+      <div class="search"><i data-lucide="search"></i><input id="q" placeholder="Tìm mã, phụ huynh, số điện thoại..."></div>
+      <div class="filterbar"><select id="stSel" aria-label="Lọc"></select></div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <!-- DETAIL -->
+    <section class="col" id="detail"></section>
+
+    <!-- RIGHT -->
+    <section class="col" id="right"></section>
+  </div>
+</div>
+
+<div class="legend" id="legend">
+  <b style="color:var(--text)">Quy tắc tự gán (đề xuất)</b><br>
+  1. Chỉ xét lễ tân đang đăng nhập.<br>
+  2. Chọn người có ít đơn Chờ xử lý + Đang xử lý nhất.<br>
+  3. Ai đã đạt giới hạn <b>10 đơn</b> thì bỏ qua.<br>
+  4. Không ai đủ điều kiện: đơn vào tab <b>Chưa gán</b>, lễ tân rảnh tự nhận.<br>
+  5. Đơn Chưa gán quá lâu: nhắc Quản trị viên.
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ME = "Lê Thu Hà", LIMIT = 10;
+const APPS = [["Nguyễn Hải Yến","Cử nhân Sư phạm Anh · 4.9 sao · 3 năm KN"],["Trịnh Quang Minh","IELTS 8.0 · 4.8 sao · 5 năm KN"],["Phạm Thu Hà","Thạc sĩ TESOL · 4.7 sao · 2 năm KN"]];
+const STATUS = {
+  NEW:{l:"Chờ xử lý",t:"t-amber",i:"clock"},
+  WORKING:{l:"Đang xử lý",t:"t-blue",i:"loader"},
+  OPEN:{l:"Đã đăng",t:"t-blue",i:"megaphone"},
+  MATCHED:{l:"Ghép thành công",t:"t-em",i:"check-circle-2"},
+  REMATCH:{l:"Đang ghép lại",t:"t-vi",i:"refresh-ccw"},
+  CANCELLED:{l:"Đã hủy",t:"t-sl",i:"x-circle"}
+};
+const ORDER = ["NEW","WORKING","OPEN","REMATCH","MATCHED","CANCELLED"];
+// các bước chuyển hợp lệ (dropdown chỉ liệt kê các bước này)
+// Đã đăng / Ghép thành công KHÔNG đổi tay: tự nhảy khi bấm "Đăng lớp" / "Chọn gia sư".
+const NEXT = {
+  NEW:[["WORKING","Bắt đầu xử lý"],["CANCELLED","Hủy yêu cầu"]],
+  WORKING:[["CANCELLED","Hủy yêu cầu"]],
+  OPEN:[["CANCELLED","Hủy yêu cầu"]],
+  REMATCH:[["CANCELLED","Hủy yêu cầu"]],
+  MATCHED:[],CANCELLED:[]
+};
+const STAFF = [
+  {n:"Lê Thu Hà",on:true},{n:"Trần Minh Trang",on:true},{n:"Phạm Quốc Việt",on:true},{n:"Đỗ Ngọc Lan",on:false}
+];
+let data = [
+ {id:1,code:"YC-2412-031",src:"POST",title:"Tiếng Anh giao tiếp lớp 7",parent:"Nguyễn Thị Lan",phone:"0912 345 678",student:"Nguyễn Minh Khôi",grade:"Lớp 7",mode:"Online",fee:"250.000₫/buổi",sch:"Thứ 3, 5 - 19:30",at:"5 phút trước",st:"NEW",owner:"Lê Thu Hà",msg:"Con mình mất gốc, cần cô giáo kiên nhẫn, ưu tiên giao tiếp và phát âm.",unread:true},
+ {id:2,code:"YC-2412-030",src:"CONSULT",title:"Nhận tư vấn tìm gia sư",parent:"Trần Quốc Hưng",phone:"0987 111 222",student:"Trần Gia Bảo",grade:"Lớp 10",mode:"Chưa chọn",fee:"Chưa chốt",sch:"Chưa có",at:"12 phút trước",st:"NEW",owner:"Lê Thu Hà",msg:"Anh chị cho em hỏi lộ trình luyện IELTS 6.0 trong 8 tháng ạ.",unread:true},
+ {id:3,code:"YC-2412-029",src:"POST",title:"Luyện thi vào lớp 10 môn Anh",parent:"Lê Hoàng Mai",phone:"0903 777 888",student:"Lê Hoàng Nam",grade:"Lớp 9",mode:"Tại nhà - Cầu Giấy",fee:"300.000₫/buổi",sch:"Thứ 2, 4, 6 - 18:00",at:"28 phút trước",st:"NEW",owner:"Lê Thu Hà",msg:"Cần gia sư có kinh nghiệm luyện đề, có thể dạy tại nhà.",unread:false},
+ {id:4,code:"YC-2412-028",src:"POST",title:"Tiếng Anh lớp 3 cho bé",parent:"Đặng Thanh Hương",phone:"0935 222 333",student:"Đặng Gia Hân",grade:"Lớp 3",mode:"Online",fee:"200.000₫/buổi",sch:"Cuối tuần - 9:00",at:"35 phút trước",st:"NEW",owner:null,msg:"Bé hay xấu hổ, mong cô dạy bằng trò chơi.",unread:true},
+ {id:5,code:"YC-2412-027",src:"CONSULT",title:"Nhận tư vấn tìm gia sư",parent:"Vũ Đức Anh",phone:"0976 555 444",student:"Vũ Hải Đăng",grade:"Lớp 12",mode:"Chưa chọn",fee:"Chưa chốt",sch:"Chưa có",at:"1 giờ trước",st:"NEW",owner:null,msg:"Em muốn ôn thi tốt nghiệp môn Anh, đang được khoảng 6 điểm.",unread:true},
+ {id:6,code:"YC-2412-026",src:"POST",title:"Giao tiếp cho người đi làm",parent:"Bùi Thu Trang",phone:"0911 000 999",student:"Bùi Thu Trang",grade:"Người đi làm",mode:"Online",fee:"350.000₫/buổi",sch:"Tối thứ 2, 4",at:"2 giờ trước",st:"NEW",owner:"Trần Minh Trang",msg:"Cần giao tiếp trong công việc, họp với đối tác nước ngoài.",unread:false},
+ {id:7,code:"YC-2412-024",src:"POST",title:"Tiếng Anh lớp 5",parent:"Hoàng Văn Sơn",phone:"0966 123 456",student:"Hoàng Anh Thư",grade:"Lớp 5",mode:"Online",fee:"220.000₫/buổi",sch:"Thứ 7 - 14:00",at:"Hôm qua",st:"WORKING",owner:"Lê Thu Hà",msg:"Đã gọi phụ huynh, đang chờ xác nhận lịch học cuối cùng.",unread:false},
+ {id:8,code:"YC-2412-022",src:"POST",title:"IELTS 6.5 cho học sinh lớp 11",parent:"Phạm Minh Châu",phone:"0944 888 777",student:"Phạm Bảo Long",grade:"Lớp 11",mode:"Tại nhà - Đống Đa",fee:"400.000₫/buổi",sch:"Thứ 3, 5 - 20:00",at:"Hôm qua",st:"WORKING",owner:"Phạm Quốc Việt",msg:"Cần gia sư có chứng chỉ IELTS 8.0 trở lên.",unread:false},
+ {id:9,code:"YC-2412-018",src:"POST",title:"Tiếng Anh lớp 8",parent:"Ngô Thị Hồng",phone:"0905 321 654",student:"Ngô Quang Huy",grade:"Lớp 8",mode:"Online",fee:"250.000₫/buổi",sch:"Thứ 4, 6 - 19:00",at:"2 ngày trước",st:"OPEN",owner:"Lê Thu Hà",apps:3,msg:"Đã đăng, 3 gia sư ứng tuyển đang chờ chọn.",unread:false},
+ {id:10,code:"YC-2412-015",src:"POST",title:"Ôn thi chứng chỉ Cambridge Movers",parent:"Lý Mỹ Linh",phone:"0988 456 123",student:"Lý Bảo Châu",grade:"Lớp 4",mode:"Online",fee:"230.000₫/buổi",sch:"Chủ nhật - 8:30",at:"3 ngày trước",st:"OPEN",owner:"Trần Minh Trang",apps:1,msg:"Đã đăng, 1 gia sư ứng tuyển.",unread:false},
+ {id:11,code:"YC-2412-009",src:"POST",title:"Tiếng Anh lớp 6",parent:"Đinh Văn Nam",phone:"0933 777 111",student:"Đinh Hoàng Phúc",grade:"Lớp 6",mode:"Online",fee:"240.000₫/buổi",sch:"Thứ 2, 5 - 18:30",at:"5 ngày trước",st:"REMATCH",owner:"Lê Thu Hà",msg:"Gia sư cũ bị loại sau dạy thử, cần ghép gia sư mới.",unread:false},
+ {id:12,code:"YC-2411-120",src:"POST",title:"Tiếng Anh lớp 9",parent:"Cao Thị Mai",phone:"0977 654 321",student:"Cao Minh Đức",grade:"Lớp 9",mode:"Online",fee:"260.000₫/buổi",sch:"Thứ 3, 6 - 19:00",at:"2 tuần trước",st:"MATCHED",owner:"Lê Thu Hà",msg:"Đã ghép với gia sư Nguyễn Hải Yến.",unread:false},
+ {id:13,code:"YC-2411-098",src:"CONSULT",title:"Nhận tư vấn tìm gia sư",parent:"Trương Văn Khoa",phone:"0922 112 233",student:"Trương Gia Huy",grade:"Lớp 2",mode:"Chưa chọn",fee:"Chưa chốt",sch:"Chưa có",at:"3 tuần trước",st:"CANCELLED",owner:"Phạm Quốc Việt",msg:"Phụ huynh không liên lạc được sau 3 lần gọi.",unread:false}
+];
+let tab="mine", chip="ACTIVE", sel=1, query="";
+const ACTIVE=["NEW","WORKING","OPEN","REMATCH"];
+const $=s=>document.querySelector(s);
+const ini=n=>n.split(" ").slice(-2).map(w=>w[0]).join("");
+const load=n=>data.filter(d=>d.owner===n&&(d.st==="NEW"||d.st==="WORKING")).length;
+const myLoad=()=>load(ME);
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2600)}
+function icons(){lucide.createIcons()}
+function tabFilter(d){return tab==="mine"?d.owner===ME:tab==="unassigned"?!d.owner:true}
+function chipFilter(d){return chip==="ACTIVE"?ACTIVE.includes(d.st):chip==="ALL"?true:d.st===chip}
+function visible(){const k=query.trim().toLowerCase();
+  return data.filter(d=>tabFilter(d)&&chipFilter(d)&&(!k||[d.code,d.parent,d.phone,d.student].join(" ").toLowerCase().includes(k)))}
+function renderTabs(){
+  const c={mine:data.filter(d=>d.owner===ME&&ACTIVE.includes(d.st)).length,unassigned:data.filter(d=>!d.owner&&ACTIVE.includes(d.st)).length,all:data.filter(d=>ACTIVE.includes(d.st)).length};
+  $("#tabs").innerHTML=[["mine","Của tôi"],["unassigned","Chưa gán"],["all","Tất cả"]].map(([k,l])=>`<button class="tab ${tab===k?"on":""}" data-t="${k}">${l}<span>${c[k]}</span></button>`).join("");
+  $("#navBadge").textContent=data.filter(d=>d.owner===ME&&d.st==="NEW").length;
+}
+function renderChips(){
+  const base=data.filter(tabFilter);
+  const cnt=s=>base.filter(d=>d.st===s).length;
+  const chips=[["ACTIVE","Đang hoạt động",base.filter(d=>ACTIVE.includes(d.st)).length],...ORDER.map(s=>[s,STATUS[s].l,cnt(s)])];
+  $("#stSel").innerHTML=chips.map(([k,l,n])=>`<option value="${k}" ${chip===k?"selected":""}>${l} (${n})</option>`).join("");
+}
+function renderList(){
+  const rows=visible();
+  $("#list").innerHTML=rows.length?rows.map(d=>{const s=STATUS[d.st];return `
+  <div class="item ${d.id===sel?"on":""}" data-id="${d.id}">
+    <div class="av">${ini(d.parent)}</div>
+    <div class="b">
+      <div class="l1"><span class="mono">${d.code}</span><span>${d.at}</span></div>
+      <div class="t">${d.unread?'<span class="unread"></span>':""}${d.parent}</div>
+      <div class="l3"><span class="badge ${s.t}">${s.l}</span>${tab==="all"&&d.owner&&d.owner!==ME?`<span class="s">${d.owner}</span>`:""}</div>
+    </div></div>`}).join(""):`<div class="empty"><i data-lucide="inbox" style="width:32px;height:32px"></i><p style="margin-top:8px">Không có yêu cầu nào</p></div>`;
+}
+function fld(label,val,o={}){const ro=o.ro?"disabled":"";
+  const inp=o.sel?`<select class="fi ${o.cls||""}" ${ro}>${o.sel.map(x=>`<option ${x===val?"selected":""}>${x}</option>`).join("")}</select>`
+    :o.area?`<textarea class="fi" rows="3" ${ro}>${val}</textarea>`
+    :`<input class="fi ${o.mono?"mono":""}" value="${val}" ${ro}>`;
+  return `<div class="fg ${o.full?"full":""}"><label>${label}${o.req?" <b>*</b>":""}</label>${inp}</div>`}
+function renderDetail(){
+  const d=data.find(x=>x.id===sel);
+  if(!d){$("#detail").innerHTML=`<div class="empty" style="margin:auto"><i data-lucide="mouse-pointer-click" style="width:32px;height:32px"></i><p style="margin-top:8px">Chọn một yêu cầu để xem chi tiết</p></div>`;$("#right").innerHTML="";return}
+  const s=STATUS[d.st],mine=d.owner===ME;const ro=!(mine&&d.st==="WORKING");
+  const flow=["NEW","WORKING","OPEN","MATCHED"];const idx=flow.indexOf(d.st==="REMATCH"?"OPEN":d.st);
+  const nexts=NEXT[d.st];
+  const canPost=mine&&(d.st==="WORKING"||d.st==="REMATCH");const canEdit=mine&&d.st==="WORKING";
+  const modeOpts=["Online","Tại nhà","Chưa chọn"];
+  $("#detail").innerHTML=`
+  <div class="dh">
+    <div><h2>${d.parent} <span class="badge ${s.t}" style="vertical-align:middle">${s.l}</span></h2>
+    <div class="sub"><span class="mono">${d.code}</span> · ${d.src==="CONSULT"?"Yêu cầu tư vấn":"Tin đăng tìm gia sư"} · ${d.at}</div></div>
+    <div class="sp"></div>
+    ${!d.owner?`<button class="btn pri" data-a="claim"><i data-lucide="hand"></i>Nhận xử lý</button>`:""}
+    ${mine&&nexts.length?`<div class="menu"><button class="btn" data-a="menu">Chuyển trạng thái<i data-lucide="chevron-down"></i></button>
+      <div class="pop" id="pop"><div class="hd">Bước tiếp theo</div>${nexts.map(([k,l])=>`<button data-go="${k}" ${k==="CANCELLED"?'style="color:var(--ro-t)"':""}><i data-lucide="${STATUS[k].i}"></i>${l}</button>`).join("")}</div></div>`:""}
+    ${d.owner&&!mine?`<span class="badge t-sl"><i data-lucide="lock" style="width:12px;height:12px"></i>Chỉ xem - do ${d.owner} phụ trách</span>`:""}
+  </div>
+  <div class="dbody">
+    <div class="steps">${flow.map((k,i)=>`<span class="step ${i<idx?"done":i===idx?"on":""}">${STATUS[k].l}</span>`).join('<i data-lucide="chevron-right" style="color:var(--faint)"></i>')}${d.st==="CANCELLED"?'<span class="badge t-sl" style="margin-left:8px">Đã hủy</span>':""}${d.st==="REMATCH"?'<span class="badge t-vi" style="margin-left:8px">Đang ghép lại</span>':""}</div>
+    <div class="card"><h3><i data-lucide="user"></i>Phụ huynh</h3><div class="fgrid">
+      ${fld("Họ tên phụ huynh",d.parent,{ro,req:1})}${fld("Số điện thoại",d.phone,{ro,req:1,mono:1})}
+      ${fld("Email phụ huynh","",{ro})}${fld("Địa chỉ liên hệ","",{ro})}</div></div>
+    <div class="card"><h3><i data-lucide="graduation-cap"></i>Thông tin con</h3><div class="fgrid">
+      ${fld("Họ tên học sinh",d.student,{ro,req:1})}${fld("Khối lớp",d.grade,{ro,sel:["Lớp 2","Lớp 3","Lớp 4","Lớp 5","Lớp 6","Lớp 7","Lớp 8","Lớp 9","Lớp 10","Lớp 11","Lớp 12","Người đi làm"]})}
+      ${fld("Mục đích học",d.title,{ro,full:1})}
+      <div class="full chiprow">${["Giao tiếp","Mất gốc","Thi vào lớp 10","Thi tốt nghiệp","IELTS","Cải thiện điểm"].map(x=>`<span class="pchip">${x}</span>`).join("")}</div></div></div>
+    <div class="card"><h3><i data-lucide="user-search"></i>Yêu cầu gia sư</h3><div class="fgrid">
+      ${fld("Số buổi / tuần","2 buổi",{ro,sel:["1 buổi","2 buổi","3 buổi","4 buổi","5 buổi"]})}${fld("Giới tính gia sư","Không yêu cầu",{ro,sel:["Không yêu cầu","Nam","Nữ"]})}
+      ${fld("Yêu cầu gia sư","Không yêu cầu",{ro,sel:["Không yêu cầu","Sinh viên","Giáo viên","Có chứng chỉ IELTS"]})}</div></div>
+    <div class="card"><h3><i data-lucide="book-open"></i>Lớp học</h3><div class="fgrid">
+      ${fld("Hình thức học",d.mode.startsWith("Tại nhà")?"Tại nhà":d.mode,{ro,sel:["Online","Tại nhà","Chưa chọn"],cls:"modeSel"})}${fld("Loại lớp học","Dài hạn",{ro,sel:["Dài hạn","Ngắn hạn"]})}
+      ${fld("Học phí / buổi (VNĐ)",d.fee.replace(/₫.*/,"").replace(/\./g,""),{ro,req:1,mono:1})}${fld("Tỷ lệ phí nhận lớp (%)","20",{ro,mono:1})}
+      <div class="full">${fld("Thời gian có thể học",d.sch,{ro})}
+        <div class="chiprow" style="margin-top:8px">${["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","Chủ nhật"].map(x=>`<span class="pchip ${d.sch.includes(x.replace("Thứ ",""))&&x!=="Chủ nhật"?"on":""}">${x}</span>`).join("")}
+        <select class="fi" style="width:auto" ${ro?"disabled":""}><option>Buổi trong ngày</option><option>Sáng</option><option>Chiều</option><option>Tối</option></select></div></div></div></div>
+    <div class="card"><h3><i data-lucide="map-pin"></i>Địa điểm và mô tả</h3><div class="fgrid">
+      <div class="full homeonly" style="${d.mode.startsWith("Tại nhà")?"":"display:none"}"><div class="fgrid">
+        ${fld("Tỉnh / Thành phố",d.mode.startsWith("Tại nhà")?"Hà Nội":"",{ro,req:1,sel:["","Hà Nội","TP. Hồ Chí Minh","Đà Nẵng"]})}${fld("Phường / Xã","",{ro})}
+        ${fld("Địa chỉ học chi tiết","",{ro,req:1,full:1})}</div></div>
+      ${fld("Mô tả",d.msg,{ro,full:1,area:1})}</div></div>
+    ${canEdit||canPost?`<div class="foot">${mine?`<button class="btn dng" data-go="CANCELLED" style="margin-right:auto"><i data-lucide="x-circle"></i>Hủy đơn</button>`:""}
+      ${canEdit?`<button class="btn" data-a="save">Lưu</button>`:""}
+      ${canPost?`<button class="btn pri" data-a="post"><i data-lucide="megaphone"></i>Đăng lớp</button>`:""}</div>`:""}
+  </div>`;
+  const showApps=(d.st==="OPEN"||d.st==="REMATCH")&&(d.apps||d.st==="REMATCH");
+  const nApps=d.st==="OPEN"?(d.apps||0):0;
+  $("#right").innerHTML=`<div class="rbody">
+    <div class="sec"><h4>Người phụ trách</h4>
+      ${d.owner?`<div class="person"><div class="av">${ini(d.owner)}</div><div><div class="n">${d.owner}${mine?" (tôi)":""}</div><div class="r">Lễ tân · ${load(d.owner)}/${LIMIT} đơn đang giữ</div></div></div>
+      ${mine?`<button class="btn sm" style="margin-top:10px" data-a="release"><i data-lucide="undo-2"></i>Trả về Chưa gán</button>`:`<div style="font-size:12px;color:var(--muted);margin-top:8px">Muốn đổi người phụ trách, nhờ Quản trị viên.</div>`}`
+      :`<div class="person"><div class="av" style="background:var(--ro-bg);color:var(--ro-t)"><i data-lucide="user-x"></i></div><div><div class="n">Chưa có người phụ trách</div></div></div>
+      <button class="btn pri sm" style="margin-top:10px" data-a="claim"><i data-lucide="hand"></i>Nhận xử lý</button>`}
+    </div>
+    ${d.st==="OPEN"||d.st==="REMATCH"?`<div class="sec"><h4>Gia sư ứng tuyển <span>${d.st==="OPEN"?(nApps||APPS.length):APPS.length}</span></h4>
+      ${APPS.slice(0,d.st==="OPEN"?(nApps||APPS.length):APPS.length).map(([n,r])=>`<div class="app"><div class="av">${ini(n)}</div><div style="min-width:0;flex:1"><div class="n">${n}</div><div class="r">${r}</div></div>${mine?`<button class="btn sm pri" data-a="pick" data-n="${n}">Chọn</button>`:""}</div>`).join("")}
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">Bấm Chọn, đơn tự chuyển sang Ghép thành công.</div></div>`:""}
+    <div class="sec"><h4>Nguồn đơn</h4>
+      <div class="badge ${d.src==="CONSULT"?"t-vi":"t-blue"}">${d.src==="CONSULT"?"Phụ huynh gửi đơn nhận tư vấn":"Phụ huynh đăng tin tìm gia sư"}</div>
+    </div>
+    <div class="sec"><h4>Lịch sử</h4><div class="tl">
+      <div><b>Phụ huynh gửi đơn</b><br>${d.at}</div>
+      ${d.owner?`<div><b>${d.unread?"Tự động gán cho "+d.owner:d.owner+" nhận xử lý"}</b><br>ngay sau đó</div>`:""}
+      ${d.st!=="NEW"?`<div><b>Chuyển sang ${s.l}</b><br>${d.owner||""}</div>`:""}
+    </div></div>
+  </div>`;
+}
+function render(){renderTabs();renderChips();renderList();renderDetail();icons()}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-t],[data-c],[data-id],[data-a],[data-go]");
+  if(!e.target.closest(".menu"))document.querySelectorAll(".pop").forEach(p=>p.classList.remove("show"));
+  if(!t)return;
+  if(t.dataset.t){tab=t.dataset.t;sel=null;render()}
+  else if(t.dataset.c){chip=t.dataset.c;render()}
+  else if(t.dataset.id){sel=+t.dataset.id;const d=data.find(x=>x.id===sel);d.unread=false;render()}
+  else if(t.dataset.a==="menu"){$("#pop").classList.toggle("show")}
+  else if(t.dataset.a==="claim"){
+    if(myLoad()>=LIMIT){toast(`Bạn đang giữ ${LIMIT}/${LIMIT} đơn, hãy xử lý xong bớt đơn trước khi nhận thêm`);return}
+    const d=data.find(x=>x.id===sel);d.owner=ME;toast("Đã nhận xử lý "+d.code);render()}
+  else if(t.dataset.a==="post"){const d=data.find(x=>x.id===sel);d.st="OPEN";d.apps=0;toast(d.code+" đã đăng, tự chuyển sang Đã đăng");render()}
+  else if(t.dataset.a==="pick"){const d=data.find(x=>x.id===sel);d.st="MATCHED";toast("Đã chọn "+t.dataset.n+", tự chuyển sang Ghép thành công");render()}
+  else if(t.dataset.a==="save"){toast("Đã lưu thay đổi")}
+  else if(t.dataset.a==="release"){const d=data.find(x=>x.id===sel);d.owner=null;toast("Đã trả "+d.code+" về Chưa gán");render()}
+  else if(t.dataset.go){const d=data.find(x=>x.id===sel);d.st=t.dataset.go;toast(`${d.code}: chuyển sang "${STATUS[d.st].l}"`);render()}
+});
+document.addEventListener("change",e=>{if(e.target.classList.contains("modeSel")){const h=document.querySelector(".homeonly");if(h)h.style.display=e.target.value==="Tại nhà"?"":"none"}});
+$("#stSel").addEventListener("change",e=>{chip=e.target.value;render()});
+$("#q").addEventListener("input",e=>{query=e.target.value;renderList();icons()});
+$("#theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+$("#legendBtn").onclick=()=>{const l=$("#legend");l.style.display=l.style.display==="block"?"none":"block"};
+let online=true;
+$("#presence").onclick=()=>{online=!online;STAFF[0].on=online;$("#pDot").className="dot"+(online?"":" off");$("#pText").textContent=online?"Đang đăng nhập - nhận đơn mới":"Tạm ngưng nhận đơn mới";render()};
+render();
+</script>
+</body>
+</html>

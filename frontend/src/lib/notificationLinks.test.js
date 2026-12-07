@@ -4,7 +4,7 @@ import { notificationPath } from "./notificationLinks.js";
 
 test("thông báo đơn lớp dẫn đúng màn theo vai trò", () => {
   const item = { linkEntityType: "CLASS_REQUEST", linkEntityId: 7 };
-  assert.equal(notificationPath("receptionist", item), "/receptionist/class-requests/new?requestId=7");
+  assert.equal(notificationPath("receptionist", item), "/receptionist/class-requests?requestId=7");
   assert.equal(notificationPath("parent", item), "/parent/postings?postingId=7");
   assert.equal(notificationPath("tutor", item), "/tutor/available-classes/7");
 });

@@ -39,14 +39,36 @@ async function request(path, { method = "GET", body, token } = {}, fallbackMessa
 }
 
 /** Danh sách lớp cần gia sư — GET /api/v1/class-requests */
-export async function apiGetClassRequests({ tab, keyword, sort, page = 0, size = 20, token }) {
+export async function apiGetClassRequests({ tab, status, view, keyword, sort, page = 0, size = 20, token }) {
   const query = new URLSearchParams();
   if (tab) query.append("tab", tab);
+  if (status) query.append("status", status);
+  if (view) query.append("view", view);
   if (keyword && keyword.trim()) query.append("keyword", keyword.trim());
   if (sort) query.append("sort", sort);
   if (page !== undefined && page !== null) query.append("page", String(page));
   if (size !== undefined && size !== null) query.append("size", String(size));
   return request(`/api/v1/class-requests?${query.toString()}`, { token }, "Không thể tải danh sách lớp cần gia sư");
+}
+
+/** Số đếm hộp thư theo tab Của tôi / Chưa gán / Tất cả và trạng thái — GET /api/v1/class-requests/inbox-summary */
+export async function apiGetInboxSummary(token) {
+  return request(`/api/v1/class-requests/inbox-summary`, { token }, "Không thể lấy số lượng đơn");
+}
+
+/** Lễ tân tự nhận đơn chưa gán — POST /api/v1/class-requests/{id}/claim */
+export async function apiClaimClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/claim`, { method: "POST", token }, "Không thể nhận xử lý đơn");
+}
+
+/** Chủ đơn trả đơn về Chưa gán — POST /api/v1/class-requests/{id}/release */
+export async function apiReleaseClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/release`, { method: "POST", token }, "Không thể trả đơn");
+}
+
+/** Chủ đơn bắt đầu xử lý (Chờ xử lý -> Đang xử lý) — POST /api/v1/class-requests/{id}/start */
+export async function apiStartClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/start`, { method: "POST", token }, "Không thể chuyển đơn sang Đang xử lý");
 }
 
 /** Số lượng lớp theo tab — GET /api/v1/class-requests/counts */
@@ -88,7 +110,7 @@ export async function apiGetFeeRates(token) {
   return request("/api/v1/class-requests/fee-rates", { token }, "Không thể tải tỷ lệ phí");
 }
 
-/** Đăng lớp (NEW → OPEN) — POST /api/v1/class-requests/{id}/publish */
+/** Đăng lớp (WORKING → OPEN) — POST /api/v1/class-requests/{id}/publish */
 export async function apiPublishClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/publish`, { method: "POST", token }, "Không thể đăng tuyển lớp");
 }

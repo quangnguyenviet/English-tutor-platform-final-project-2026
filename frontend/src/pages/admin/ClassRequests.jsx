@@ -1,9 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
-  BookOpen,
   ClipboardList,
   Search,
-  Users,
   Clock,
   CheckCircle2,
   XCircle,
@@ -11,36 +9,36 @@ import {
   Megaphone,
   Eye,
   PlusCircle,
-  RotateCcw,
   X,
   Loader2,
-  GraduationCap,
-  Phone,
-  MapPin,
   Percent,
   UserCheck,
   Pencil,
-  Calendar,
-  MessageSquare,
   Info,
   RefreshCcw,
   UserX,
   Hourglass,
+  Hand,
+  Lock,
+  ChevronDown,
+  ArrowLeft,
+  PanelRightClose,
+  PanelRightOpen,
+  Save,
+  Undo2,
 } from "lucide-react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import PurposeHints from "../../components/messaging/PurposeHints";
-import { CLASS_MODE_LABEL, apiStaffAssignPosting } from "../../lib/messagingApi";
+import { CLASS_MODE_LABEL, apiStaffAssignPosting, initialsOf } from "../../lib/messagingApi";
 import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
 import {
-  DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, labelOf, parseAvailableTime,
+  DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
 } from "../../lib/postingOptions";
 import { useAuth } from "../../context/AuthContext";
-import PageHeader from "../../components/ui/PageHeader";
-import Card from "../../components/ui/Card";
+import { useToast } from "../../hooks/useToast";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
-import StatCard from "../../components/ui/StatCard";
 import ConfirmModal from "../../components/ui/ConfirmModal";
 import Avatar from "../../components/ui/Avatar";
 import {
@@ -50,9 +48,11 @@ import {
 import { apiGetTutorDetail } from "../../lib/tutorApi";
 import {
   apiGetClassRequests,
-  apiGetClassRequestCounts,
+  apiGetInboxSummary,
+  apiClaimClassRequest,
+  apiReleaseClassRequest,
+  apiStartClassRequest,
   apiGetClassRequestDetail,
-  apiGetClassApplications,
   apiCreateClassRequest,
   apiUpdateClassRequest,
   apiPublishClassRequest,
@@ -67,22 +67,36 @@ import { defaultFee, initialFee } from "../../lib/feeDefaults";
 
 const statusMeta = {
   NEW: { label: "Chờ xử lý", tone: "amber", icon: Clock },
+  WORKING: { label: "Đang xử lý", tone: "blue", icon: Pencil },
   OPEN: { label: "Đã đăng", tone: "blue", icon: Megaphone },
-  TRIAL: { label: "Đang dạy thử", tone: "blue", icon: BookOpen },
+  // Lớp đang dạy thử vẫn là đơn "Ghép thành công" trong hộp thư; việc dạy thử xử lý ở Quản lý lớp học.
+  TRIAL: { label: "Ghép thành công", tone: "emerald", icon: CheckCircle2 },
   MATCHED: { label: "Ghép thành công", tone: "emerald", icon: CheckCircle2 },
   REMATCH: { label: "Đang ghép lại", tone: "violet", icon: RefreshCcw },
   CANCELLED: { label: "Đã hủy", tone: "slate", icon: XCircle },
 };
 
-const EMPTY_COUNTS = { new: 0, open: 0, trial: 0, matched: 0, rematch: 0, cancelled: 0, total: 0 };
-const TAB_KEYS = ["new", "open", "trial", "matched", "rematch", "cancelled"];
-const TAB_TITLES = {
-  open: "Lớp đã đăng",
-  new: "Lớp chờ xử lý",
-  trial: "Lớp đang dạy thử",
-  matched: "Lớp ghép thành công",
-  rematch: "Lớp đang ghép lại",
-  cancelled: "Lớp đã hủy",
+const VIEW_TABS = [
+  { key: "mine", label: "Của tôi" },
+  { key: "unassigned", label: "Chưa gán" },
+  { key: "all", label: "Tất cả" },
+];
+// Ô lọc trạng thái; mặc định "Tất cả".
+const STATUS_FILTERS = [
+  { key: "ALL", label: "Tất cả" },
+  { key: "NEW", label: "Chờ xử lý" },
+  { key: "WORKING", label: "Đang xử lý" },
+  { key: "OPEN", label: "Đã đăng" },
+  { key: "REMATCH", label: "Đang ghép lại" },
+  { key: "MATCHED", label: "Ghép thành công" },
+  { key: "CANCELLED", label: "Đã hủy" },
+];
+const EVENT_LABEL = {
+  AUTO_ASSIGN: "Hệ thống tự gán",
+  CLAIM: "Nhận xử lý",
+  RELEASE: "Trả về Chưa gán",
+  START: "Bắt đầu xử lý",
+  TRANSFER: "Quản trị viên đổi người phụ trách",
 };
 
 // Lớp đang nhận ứng tuyển: đã đăng hoặc đang ghép lại.
@@ -126,7 +140,6 @@ function CancelCountdown({ req }) {
 
 
 const fmtVND = (n) => (n ? Number(n).toLocaleString("vi-VN") + "₫" : "0₫");
-const teachingLabel = (m) => (m ? (m === "ONLINE" ? "Trực tuyến (Online)" : "Tại nhà (Offline)") : "Chưa xác định");
 
 function formatDate(value) {
   if (!value) return "";
@@ -166,33 +179,6 @@ const INITIAL_FORM = {
   address: "",
 };
 
-/** Các mục trong chi tiết đơn, đúng thứ tự 4 bước của form phụ huynh; chưa có thì vẫn hiện để lễ tân hỏi lại. */
-const requestSections = (d) => [
-  ["Thông tin con", [
-    ["Họ tên học sinh", d.studentName],
-    ["Khối lớp", d.grade],
-    ["Mục đích học", d.learningGoal, true],
-  ]],
-  ["Yêu cầu gia sư", [
-    ["Số buổi / tuần", d.sessionsPerWeek && `${d.sessionsPerWeek} buổi`],
-    ["Giới tính gia sư", d.genderRequirement && labelOf(GENDER_OPTIONS, d.genderRequirement)],
-    ["Yêu cầu gia sư", d.tutorRequirement && labelOf(TUTOR_OPTIONS, d.tutorRequirement), true],
-  ]],
-  ["Lớp học", [
-    ["Hình thức học", d.teachingMode && teachingLabel(d.teachingMode)],
-    ["Loại lớp học", d.durationType && labelOf(DURATION_OPTIONS, d.durationType)],
-    ["Học phí / buổi", d.pricePerSession && fmtVND(d.pricePerSession)],
-    ["Tỷ lệ phí", `${d.feePercentage ?? 40}%`],
-    ["Thời gian có thể học", d.preferredSchedule, true],
-  ]],
-  ["Địa điểm và mô tả", [
-    ["Tỉnh / Thành phố", d.province],
-    ["Phường / Xã", d.ward],
-    ["Địa chỉ chi tiết", d.address, true],
-    ["Mô tả", d.classRequirement, true],
-  ]],
-];
-
 const ACCOUNT_STATUS = {
   HAS_ACCOUNT: { label: "Đã có tài khoản", tone: "emerald" },
   NO_ACCOUNT: { label: "Có hồ sơ, chưa có tài khoản", tone: "amber" },
@@ -224,6 +210,9 @@ function ParentAccountNotice({ detail }) {
   );
 }
 
+const WAITING_TOAST =
+  "Đơn đang ở trạng thái Chờ xử lý. Hãy bấm Chuyển trạng thái, chọn Bắt đầu xử lý rồi mới chỉnh sửa.";
+
 const inputClass =
   "w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
 
@@ -253,37 +242,60 @@ function FormSection({ title, children }) {
   );
 }
 
+function SideSection({ title, aside, children }) {
+  return (
+    <section className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+      <h4 className="mb-2.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <span>{title}</span>
+        {aside !== undefined && <span className="font-mono normal-case">{aside}</span>}
+      </h4>
+      {children}
+    </section>
+  );
+}
+
 export function ClassRequestManagement() {
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
-  const { tab } = useParams();
-  const navigate = useNavigate();
-  const statusFilter = TAB_KEYS.includes(tab) ? tab : "new";
+  const isAdminRole = session?.role === "admin";
 
   const [requests, setRequests] = useState([]);
-  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [view, setView] = useState("mine");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [summary, setSummary] = useState({ counts: {}, myLoad: 0, limit: 10 });
+  // Đơn đang mở ở cột giữa (chi tiết đầy đủ) và trạng thái tải.
+  const [selectedId, setSelectedId] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [isSelectedLoading, setIsSelectedLoading] = useState(false);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  // Chọn học sinh: tên con đã có hồ sơ, "__new" = học sinh mới, null = suy từ họ tên trong form.
+  const [studentChoice, setStudentChoice] = useState(null);
+  const [openGroups, setOpenGroups] = useState(() => new Set());
+  // Mặc định ẩn cột phải để đọc đơn rộng; bấm nút để hiện, trình duyệt nhớ lựa chọn.
+  const [showSide, setShowSide] = useState(() => {
+    try { return localStorage.getItem("classRequestsShowSide") === "1"; } catch { return false; }
+  });
+  const toggleSide = () => setShowSide((v) => {
+    try { localStorage.setItem("classRequestsShowSide", v ? "0" : "1"); } catch { /* bỏ qua */ }
+    return !v;
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [sort, setSort] = useState("newest");
+  const sort = "newest";
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const selectedIdRef = useRef(null);
 
-  // Modal tạo/sửa lớp: mode "create" | "edit" (chờ xử lý) | "rematch" (đang ghép lại)
+  // Form lớp: mode "create" (modal) | "edit" (đang xử lý) | "rematch" (đang ghép lại); edit/rematch hiện ngay cột giữa (inline).
   const [formModal, setFormModal] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [formError, setFormError] = useState("");
   // Tên phụ huynh đang giữ SĐT vừa nhập, khi khác họ tên trong form
   const [phoneOwner, setPhoneOwner] = useState(null);
-
-  // Modal chi tiết
-  const [detailModalItem, setDetailModalItem] = useState(null);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-
-  // Modal danh sách gia sư ứng tuyển
-  const [applicationsModal, setApplicationsModal] = useState(null); // { request, items }
-  const [isApplicationsLoading, setIsApplicationsLoading] = useState(false);
+  // Các con đã có tài khoản của phụ huynh trùng SĐT (khi tạo lớp mới), để chọn học sinh có sẵn.
+  const [parentChildren, setParentChildren] = useState([]);
 
   // Modal hủy lớp
   const [cancelModalItem, setCancelModalItem] = useState(null);
@@ -309,6 +321,7 @@ export function ClassRequestManagement() {
   const [previewLoadingId, setPreviewLoadingId] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
+  const appToast = useToast();
   const showToast = (msg, isError = false) => {
     setToastMessage({ text: msg, isError });
     setTimeout(() => setToastMessage(null), 3500);
@@ -319,18 +332,25 @@ export function ClassRequestManagement() {
   useEffect(() => {
     const phone = cleanPhone(formData.phone);
     const parentName = formData.parentName.trim();
-    if (formModal?.mode !== "create" || !parentName || !PHONE_PATTERN.test(phone)) {
+    if (formModal?.mode !== "create" || !PHONE_PATTERN.test(phone)) {
       setPhoneOwner(null);
+      setParentChildren([]);
       return undefined;
     }
     let active = true;
     const timer = setTimeout(async () => {
       try {
         const result = await apiCheckParent(phone, parentName, currentToken);
-        if (active) setPhoneOwner(result.exists && !result.nameMatches ? result.parentName : null);
+        if (active) {
+          setPhoneOwner(result.exists && !result.nameMatches ? result.parentName : null);
+          setParentChildren(result.exists && result.nameMatches ? result.childNames || [] : []);
+        }
       } catch {
         // Không kiểm tra được thì không chặn, backend vẫn kiểm tra khi lưu.
-        if (active) setPhoneOwner(null);
+        if (active) {
+          setPhoneOwner(null);
+          setParentChildren([]);
+        }
       }
     }, 400);
     return () => {
@@ -339,41 +359,40 @@ export function ClassRequestManagement() {
     };
   }, [formModal?.mode, formData.phone, formData.parentName, currentToken]);
 
-  // Đổi menu con (đổi tab) thì quay về trang đầu và xóa ô tìm kiếm.
+  // Đổi tab hoặc bộ lọc thì quay về trang đầu.
   useEffect(() => {
     setPage(0);
-    setSearchQuery("");
-  }, [statusFilter]);
+  }, [view, statusFilter, searchQuery]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [listRes, countsRes] = await Promise.all([
-        apiGetClassRequests({ tab: statusFilter, keyword: searchQuery, sort, page, size: 20, token: currentToken }),
-        apiGetClassRequestCounts(currentToken).catch(() => EMPTY_COUNTS),
+      const [listRes, summaryRes] = await Promise.all([
+        apiGetClassRequests({
+          view, status: statusFilter === "ALL" ? "" : statusFilter, keyword: searchQuery, sort, page, size: 20, token: currentToken,
+        }),
+        apiGetInboxSummary(currentToken).catch(() => null),
       ]);
       setRequests(listRes.items || []);
       setTotalPages(listRes.totalPages || 1);
-      if (countsRes) {
-        setCounts(countsRes);
-        window.dispatchEvent(new CustomEvent("class-requests-updated", { detail: countsRes }));
+      if (summaryRes) {
+        setSummary(summaryRes);
+        const c = summaryRes.counts || {};
+        const pending = isAdminRole
+          ? c["all:NEW"]
+          : c["mine:NEW"] === undefined ? undefined : Number(c["mine:NEW"]) + Number(c["mine:WORKING"] || 0);
+        if (pending !== undefined) window.dispatchEvent(new CustomEvent("class-requests-updated", { detail: { new: pending } }));
       }
     } catch (err) {
       showToast(err.message || "Không thể tải danh sách lớp cần gia sư.", true);
     } finally {
       setIsLoading(false);
     }
-  }, [currentToken, statusFilter, searchQuery, sort, page]);
+  }, [currentToken, view, statusFilter, searchQuery, sort, page, isAdminRole]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    setPage(0);
-    loadData();
-  };
 
   // ── Tạo mới / sửa thông tin lớp ───────────────────────────────────────────
   const [feeRates, setFeeRates] = useState({});
@@ -387,14 +406,19 @@ export function ClassRequestManagement() {
     setFormModal({ mode: "create" });
   };
 
-  /** next: "publish" | "confirm" khi mở từ nút Đăng lớp / Xác nhận đơn, form lưu xong sẽ chuyển trạng thái luôn. */
-  const handleOpenEdit = async (req, next = null) => {
+  /**
+   * Nạp form sửa lớp. {@code next}: "publish" khi lưu xong có thể đăng lớp luôn.
+   * {@code inline}: form nằm ở cột giữa (đã có chi tiết sẵn nên không tải lại), {@code readOnly}: chỉ xem.
+   */
+  const handleOpenEdit = async (req, next = null, { inline = false, readOnly = false } = {}) => {
     setFormError("");
     let item = req;
-    try {
-      item = (await apiGetClassRequestDetail(req.id, currentToken)) || req;
-    } catch {
-      // Không tải được chi tiết vẫn cho nhập với dữ liệu sẵn có trên hàng.
+    if (!inline) {
+      try {
+        item = (await apiGetClassRequestDetail(req.id, currentToken)) || req;
+      } catch {
+        // Không tải được chi tiết vẫn cho nhập với dữ liệu sẵn có trên hàng.
+      }
     }
     setFormData({
       ...INITIAL_FORM,
@@ -409,8 +433,8 @@ export function ClassRequestManagement() {
       sessionsPerWeek: item.sessionsPerWeek || "",
       teachingMode: item.teachingMode || "",
       pricePerSession: item.pricePerSession || "",
-      // Chỉ đơn chờ xử lý mới lấy mức mặc định; lớp đã đăng giữ nguyên phí đã chốt.
-      feePercentage: item.status === "NEW" ? initialFee(item.feePercentage, feeRates, item.durationType) : item.feePercentage ?? 40,
+      // Chỉ đơn đang xử lý mới lấy mức mặc định; lớp đã đăng giữ nguyên phí đã chốt.
+      feePercentage: item.status === "WORKING" ? initialFee(item.feePercentage, feeRates, item.durationType) : item.feePercentage ?? 40,
       preferredSchedule: item.preferredSchedule || "",
       tutorRequirement: item.tutorRequirement || "",
       genderRequirement: item.genderRequirement || "",
@@ -419,7 +443,7 @@ export function ClassRequestManagement() {
       ward: item.ward || "",
       address: item.address || "",
     });
-    setFormModal({ mode: req.status === "REMATCH" ? "rematch" : "edit", item, next });
+    setFormModal({ mode: item.status === "REMATCH" ? "rematch" : "edit", item, next, inline, readOnly });
   };
 
   const validateForm = (mode, next = null) => {
@@ -546,7 +570,7 @@ export function ClassRequestManagement() {
             }
           }
           setFormModal(null);
-          loadData();
+          refreshAll();
         } catch (err2) {
           setFormError(err2.message || "Thao tác thất bại.");
         } finally {
@@ -555,9 +579,6 @@ export function ClassRequestManagement() {
       },
     });
   };
-
-  // ── Đăng lớp (Chờ xử lý → Đã đăng): mở form bổ sung thông tin, lưu xong đăng luôn ──
-  const handlePublish = (req) => handleOpenEdit(req, "publish");
 
   const accountNote = (result) =>
     result?.initialPassword
@@ -568,21 +589,7 @@ export function ClassRequestManagement() {
 
   // ── Xác nhận lớp có gia sư chỉ định → Đang dạy thử: bổ sung thông tin rồi xác nhận ──
 
-  // ── Danh sách gia sư ứng tuyển + Chọn gia sư (UC-REC-03) ──────────────────
-  const handleOpenApplications = async (req) => {
-    setApplicationsModal({ request: req, items: [] });
-    setIsApplicationsLoading(true);
-    try {
-      const items = await apiGetClassApplications(req.id, currentToken);
-      setApplicationsModal({ request: req, items: items || [] });
-    } catch (err) {
-      showToast(err.message || "Không thể tải danh sách gia sư ứng tuyển.", true);
-      setApplicationsModal(null);
-    } finally {
-      setIsApplicationsLoading(false);
-    }
-  };
-
+  // ── Gia sư ứng tuyển: xem hồ sơ + Chọn gia sư (UC-REC-03) ─────────────────
   const handlePreviewTutor = async (application) => {
     setPreviewLoadingId(application.applicationId);
     try {
@@ -594,12 +601,11 @@ export function ClassRequestManagement() {
     }
   };
 
-  const handleSelectTutor = (application) => {
-    const req = applicationsModal.request;
+  const handleSelectTutor = (req, application) => {
     setConfirmModal({
       open: true,
       title: "Chọn gia sư",
-      message: `Bạn xác nhận chọn gia sư ${application.tutorName} cho lớp này chứ? Lớp sẽ chuyển sang "Đang dạy thử".`,
+      message: `Bạn xác nhận chọn gia sư ${application.tutorName} cho lớp này chứ? Đơn sẽ tự chuyển sang "Ghép thành công" và lớp bắt đầu dạy thử.`,
       confirmLabel: "Đồng ý",
       confirmTone: "emerald",
       onConfirm: async () => {
@@ -607,11 +613,10 @@ export function ClassRequestManagement() {
         setIsSubmitting(true);
         try {
           const selected = await apiSelectTutor(req.id, application.applicationId, currentToken);
-          setApplicationsModal(null);
           setSuccessPopup(
-            `Đã chọn gia sư ${application.tutorName}! Lớp đã chuyển sang "Đang dạy thử" và đã gửi thông báo tới gia sư.${accountNote(selected)}`
+            `Đã chọn gia sư ${application.tutorName}! Đơn đã chuyển sang "Ghép thành công", lớp bắt đầu dạy thử và đã gửi thông báo tới gia sư.${accountNote(selected)}`
           );
-          loadData();
+          refreshAll();
         } catch (err) {
           showToast(err.message || "Chọn gia sư thất bại.", true);
         } finally {
@@ -670,7 +675,7 @@ export function ClassRequestManagement() {
       setSuccessPopup(
         `Lớp của học sinh ${activateReq.studentName || activateReq.parentName} đã hoàn tất dạy thử và chuyển sang trạng thái "Ghép thành công". Lớp học chính thức (ACTIVE) đã được kích hoạt, khoản phí nhận lớp đã được tạo và thông báo đã gửi tới gia sư ${activateReq.tutorName} cùng học sinh.`
       );
-      loadData();
+      refreshAll();
     } catch (err) {
       setActivateError(err.message || "Xác nhận ghép thành công thất bại.");
     } finally {
@@ -715,12 +720,11 @@ export function ClassRequestManagement() {
         try {
           await apiRematchClassRequest(item.id, reason, currentToken);
           setRematchModalItem(null);
-          navigate("../rematch", { relative: "path" });
           setPage(0);
           setSuccessPopup(
             `Lớp của học sinh ${item.studentName || item.parentName} đã chuyển sang "Đang ghép lại" và mở lại cho gia sư khác ứng tuyển.`
           );
-          loadData();
+          refreshAll();
         } catch (err) {
           setRematchError(err.message || "Ghép lại thất bại.");
         } finally {
@@ -756,7 +760,7 @@ export function ClassRequestManagement() {
           await apiCancelClassRequest(cancelModalItem.id, cancelReason.trim(), currentToken);
           setCancelModalItem(null);
           showToast("Đã hủy lớp cần gia sư.");
-          loadData();
+          refreshAll();
         } catch (err) {
           setCancelError(err.message || "Hủy lớp thất bại.");
         } finally {
@@ -769,10 +773,25 @@ export function ClassRequestManagement() {
   // ── Xem chi tiết ──────────────────────────────────────────────────────────
   const setField = (key, value) => setFormData((current) => ({ ...current, [key]: value }));
   const requiredMark = <span className="text-rose-500"> *</span>;
+  // Đơn của người khác, hoặc chưa ở Đang xử lý: chỉ xem.
+  const formReadOnly = !!formModal?.readOnly;
+  useEffect(() => {
+    setStudentChoice(null);
+  }, [formModal?.item?.id, formModal?.mode, parentChildren]);
+
+  const studentPick = (() => {
+    const kids = formModal?.mode === "edit"
+      ? formModal.item?.accountChildNames || []
+      : formModal?.mode === "create" ? parentChildren : [];
+    const same = (a, b) => (a || "").trim().toLocaleLowerCase("vi") === (b || "").trim().toLocaleLowerCase("vi");
+    const matched = kids.find((k) => same(k, formData.studentName));
+    return { kids, choice: studentChoice ?? matched ?? "__new" };
+  })();
+
   const textField = (key, label, { required, ...props } = {}) => (
     <label className="block space-y-1.5 text-xs font-semibold text-foreground">
       <span>{label}{required && requiredMark}</span>
-      <input type="text" {...props} value={formData[key]} onChange={(e) => setField(key, e.target.value)} className={inputClass} />
+      <input type="text" {...props} disabled={formReadOnly} value={formData[key]} onChange={(e) => setField(key, e.target.value)} className={inputClass} />
     </label>
   );
   // Giá trị cũ không nằm trong danh sách vẫn được giữ làm một lựa chọn.
@@ -782,7 +801,7 @@ export function ClassRequestManagement() {
     return (
       <label className="block space-y-1.5 text-xs font-semibold text-foreground">
         <span>{label}</span>
-        <select value={current} onChange={(e) => { setField(key, e.target.value); onPick?.(e.target.value); }} className={inputClass}>
+        <select value={current} disabled={formReadOnly} onChange={(e) => { setField(key, e.target.value); onPick?.(e.target.value); }} className={inputClass}>
           <option value="">Chưa chọn</option>
           {all.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -790,147 +809,511 @@ export function ClassRequestManagement() {
     );
   };
 
-  const handleViewDetail = async (req) => {
-    if (req.status === "NEW") {
-      handleOpenEdit(req, "publish");
-      return;
-    }
-    setDetailModalItem(req);
-    setIsDetailLoading(true);
+  // ── Mở đơn ở cột giữa ─────────────────────────────────────────────────────
+  const openSelected = async (id) => {
+    selectedIdRef.current = id;
+    setSelectedId(id);
+    setIsSelectedLoading(true);
+    setStatusMenuOpen(false);
     try {
-      const detail = await apiGetClassRequestDetail(req.id, currentToken);
-      if (detail?.status === "NEW") {
-        // Mở từ thông báo chỉ biết id: biết trạng thái rồi mới chuyển sang form.
-        setDetailModalItem(null);
-        handleOpenEdit(detail, "publish");
-      } else if (detail) setDetailModalItem(detail);
-    } catch {
-      // Dùng dữ liệu summary sẵn có
+      const detail = await apiGetClassRequestDetail(id, currentToken);
+      if (selectedIdRef.current !== id) return;
+      setSelected(detail);
+      // Chỉ sửa được khi đơn của mình và đang xử lý (đang ghép lại: chỉ vài trường, backend khóa phần còn lại).
+      const editable = detail.canOperate && detail.status === "WORKING";
+      const rematchEditable = detail.canOperate && detail.status === "REMATCH";
+      await handleOpenEdit(detail, editable ? "publish" : null, { inline: true, readOnly: !(editable || rematchEditable) });
+    } catch (err) {
+      showToast(err.message || "Không thể tải chi tiết đơn.", true);
     } finally {
-      setIsDetailLoading(false);
+      if (selectedIdRef.current === id) setIsSelectedLoading(false);
     }
+  };
+
+  /** Tải lại danh sách và đơn đang mở sau một thao tác. */
+  const refreshAll = () => {
+    loadData();
+    if (selectedIdRef.current) openSelected(selectedIdRef.current);
+  };
+
+  const closeSelected = () => {
+    selectedIdRef.current = null;
+    setSelectedId(null);
+    setSelected(null);
+    setFormModal(null);
+  };
+
+  /** Đóng modal tạo mới rồi trả cột giữa về đơn đang mở. */
+  const closeCreateModal = () => {
+    setFormModal(null);
+    if (selectedIdRef.current) openSelected(selectedIdRef.current);
   };
 
   const [searchParams, setSearchParams] = useSearchParams();
   const requestId = Number(searchParams.get("requestId")) || null;
   useEffect(() => {
     if (!requestId) return;
-    handleViewDetail({ id: requestId });
+    // Mở từ thông báo: đơn có thể không nằm trong bộ lọc hiện tại nên chỉ hiện ở cột giữa.
+    setView("all");
+    setStatusFilter("ALL");
+    openSelected(requestId);
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId]);
 
-  const activeCount = counts[statusFilter] ?? 0;
+  const runAction = async (task, okMessage) => {
+    setIsSubmitting(true);
+    try {
+      await task();
+      showToast(okMessage);
+    } catch (err) {
+      showToast(err.message || "Thao tác thất bại.", true);
+    } finally {
+      setIsSubmitting(false);
+      // Tải lại cả khi lỗi: đơn có thể vừa bị người khác nhận hoặc đổi trạng thái.
+      refreshAll();
+    }
+  };
 
-  const isAdmin = session?.role === "admin";
+  const handleClaim = (req) => runAction(() => apiClaimClassRequest(req.id, currentToken), "Đã nhận xử lý đơn.");
+  const handleStart = (req) => runAction(() => apiStartClassRequest(req.id, currentToken), "Đơn đã chuyển sang Đang xử lý.");
+  const handleRelease = (req) => {
+    setConfirmModal({
+      open: true,
+      title: "Trả đơn về Chưa gán",
+      message: `Bạn trả đơn ${req.requestCode} về mục Chưa gán để lễ tân khác nhận chứ? Đơn sẽ về Chờ xử lý.`,
+      confirmLabel: "Đồng ý",
+      confirmTone: "blue",
+      onConfirm: () => {
+        closeConfirmModal();
+        runAction(() => apiReleaseClassRequest(req.id, currentToken), "Đã trả đơn về mục Chưa gán.");
+      },
+    });
+  };
 
-  /** Người phụ trách tin phụ huynh đăng; Quản trị viên được gán hoặc đổi. */
-  const renderOwner = (req) => {
-    if (req.source !== "POSTING") return null;
+  const requestStatusMeta = (req) => statusMeta[req.status] || { label: req.status, tone: "slate", icon: Info };
+
+  /** Các bước chuyển trạng thái hợp lệ trong menu; Đã đăng / Ghép thành công tự nhảy khi Đăng lớp / Chọn gia sư. */
+  const statusMenuItems = (req) => {
+    if (!req.canOperate) return [];
+    const items = [];
+    if (req.status === "NEW") items.push({ key: "start", label: "Bắt đầu xử lý", icon: Pencil, run: () => handleStart(req) });
+    if (req.status === "TRIAL") {
+      items.push({ key: "activate", label: "Xác nhận ghép thành công", icon: CheckCircle2, run: () => openActivateModal(req) });
+      items.push({ key: "rematch", label: "Ghép lại", icon: RefreshCcw, run: () => handleOpenRematchModal(req) });
+    }
+    if (req.status !== "CANCELLED") {
+      const cancelExpired = req.status === "MATCHED" && req.cancellable === false;
+      items.push({ key: "cancel", label: "Hủy đơn", icon: XCircle, danger: true, disabled: cancelExpired, run: () => handleOpenCancel(req) });
+    }
+    return items;
+  };
+
+  const FLOW = ["NEW", "WORKING", "OPEN", "MATCHED"];
+  const flowIndex = (status) => FLOW.indexOf(status === "REMATCH" ? "OPEN" : status === "TRIAL" ? "MATCHED" : status);
+
+  /** Cột phải: người phụ trách, gia sư ứng tuyển, nguồn đơn, lịch sử. Dùng chung cho cột phải (lg) và cuối cột giữa (mobile). */
+  const renderSidePanel = (req) => {
+    const recruiting = isRecruiting(req);
+    const pendingApps = (req.applications || []).filter((a) => a.status !== "TERMINATED");
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span>Lễ tân phụ trách: <strong className="text-slate-900 dark:text-white">{req.assignedStaffName || "Chưa phân công"}</strong></span>
-        {isAdmin && (
-          <AssignStaffMenu room={req} token={currentToken} onAssign={apiStaffAssignPosting}
-            onAssigned={(owner) => {
-              setDetailModalItem((current) => (current?.id === req.id ? { ...current, ...owner } : current));
-              loadData();
-            }} />
+      <div className="space-y-4 p-4">
+        <SideSection title="Người phụ trách">
+          {req.assignedStaffId ? (
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {initialsOf(req.assignedStaffName)}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">{req.assignedStaffName}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Lễ tân</div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+                <UserX size={16} />
+              </div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">Chưa có người phụ trách</div>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!isAdminRole && !req.canOperate && ["NEW", "WORKING"].includes(req.status) && (
+              <Button size="sm" onClick={() => handleClaim(req)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
+                <Hand size={14} />
+                <span>Nhận xử lý</span>
+              </Button>
+            )}
+            {req.assignedStaffId && req.canOperate && !isAdminRole && (req.status === "NEW" || req.status === "WORKING") && (
+              <Button size="sm" variant="outline" onClick={() => handleRelease(req)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
+                <Undo2 size={14} />
+                <span>Trả về Chưa gán</span>
+              </Button>
+            )}
+            {isAdminRole && (
+              <AssignStaffMenu room={req} token={currentToken} onAssign={apiStaffAssignPosting} onAssigned={() => refreshAll()} />
+            )}
+          </div>
+          {req.assignedStaffId && !req.canOperate && (
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Muốn đổi người phụ trách, nhờ Quản trị viên.</p>
+          )}
+        </SideSection>
+
+        {recruiting && (
+          <SideSection title="Gia sư ứng tuyển" aside={pendingApps.length}>
+            {pendingApps.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">Chưa có gia sư nào ứng tuyển.</p>
+            ) : (
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {pendingApps.map((app) => (
+                  <div key={app.applicationId} className="space-y-2 py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar src={app.tutorAvatarUrl} initials={initialsOf(app.tutorName)} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">{app.tutorName}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{formatTs(app.appliedAt)}</div>
+                      </div>
+                      {app.status !== "APPLIED" && <ApplicationStatusBadge status={app.status} />}
+                    </div>
+                    {app.message && <p className="text-xs italic text-slate-500 dark:text-slate-400">“{app.message}”</p>}
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => handlePreviewTutor(app)} disabled={previewLoadingId === app.applicationId} className="cursor-pointer">
+                        {previewLoadingId === app.applicationId ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
+                        <span>Xem hồ sơ</span>
+                      </Button>
+                      {req.canOperate && app.status === "APPLIED" && (
+                        <Button size="sm" onClick={() => handleSelectTutor(req, app)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
+                          Chọn
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Bấm Chọn, đơn tự chuyển sang Ghép thành công.</p>
+          </SideSection>
         )}
+
+        <SideSection title="Nguồn đơn">
+          <Badge tone={req.source === "CONSULT" ? "violet" : "blue"}>
+            {req.source === "CONSULT" ? "Phụ huynh gửi đơn nhận tư vấn" : req.source === "POSTING" ? "Phụ huynh đăng tin tìm gia sư" : "Lễ tân tạo hộ phụ huynh"}
+          </Badge>
+        </SideSection>
+
+        <SideSection title="Lịch sử">
+          <ol className="space-y-2.5 text-xs text-slate-500 dark:text-slate-400">
+            <li className="relative pl-3.5 before:absolute before:left-0 before:top-1.5 before:h-1.5 before:w-1.5 before:rounded-full before:bg-blue-500">
+              <span className="font-medium text-slate-900 dark:text-white">Đơn được gửi</span>
+              <br />
+              {formatTs(req.createdAt)}
+            </li>
+            {(req.events || []).map((ev, i) => (
+              <li key={i} className="relative pl-3.5 before:absolute before:left-0 before:top-1.5 before:h-1.5 before:w-1.5 before:rounded-full before:bg-blue-500">
+                <span className="font-medium text-slate-900 dark:text-white">
+                  {EVENT_LABEL[ev.action] || ev.action}
+                  {(ev.action === "AUTO_ASSIGN" || ev.action === "TRANSFER") && ev.targetStaffName ? `: ${ev.targetStaffName}` : ""}
+                </span>
+                <br />
+                {ev.actorName && ev.action !== "AUTO_ASSIGN" ? `${ev.actorName} · ` : ""}
+                {formatTs(ev.createdAt)}
+              </li>
+            ))}
+          </ol>
+        </SideSection>
       </div>
     );
   };
 
-  /** Nút thao tác theo trạng thái lớp, dùng chung cho thẻ lớp và modal chi tiết. */
-  const renderActions = (req, widthClass = "") => {
-    if (!req.canOperate) {
-      return req.status
-        ? <p className={`${widthClass} text-xs text-slate-500 dark:text-slate-400`}>Chỉ xem: tin do lễ tân khác phụ trách.</p>
-        : null;
-    }
-    const run = (handler) => () => {
-      setDetailModalItem(null);
-      handler(req);
-    };
-    const pendingCount =
-      req.pendingApplicationCount ?? req.applications?.filter((a) => a.status === "APPLIED").length ?? 0;
-    const cancelExpired = req.status === "MATCHED" && req.cancellable === false;
+  // Tab Tất cả: gom đơn theo lễ tân phụ trách; đơn chưa gán đứng riêng ở dưới, không gom.
+  const groupedRequests = (() => {
+    const unassigned = requests.filter((r) => !r.assignedStaffName);
+    const byStaff = new Map();
+    requests.filter((r) => r.assignedStaffName).forEach((r) => {
+      if (!byStaff.has(r.assignedStaffName)) byStaff.set(r.assignedStaffName, []);
+      byStaff.get(r.assignedStaffName).push(r);
+    });
+    const groups = [...byStaff.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "vi"))
+      .map(([name, items]) => ({ name, items }));
+    return unassigned.length ? [...groups, { name: null, items: unassigned }] : groups;
+  })();
+
+  // Chọn một đơn (vd. mở từ thông báo) thì mở nhóm chứa đơn đó; sau đó người dùng vẫn đóng lại được.
+  useEffect(() => {
+    if (!selected) return;
+    const key = selected.assignedStaffName || "__unassigned";
+    setOpenGroups((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const renderRow = (req) => {
+    const meta = requestStatusMeta(req);
+    const active = req.id === selectedId;
     return (
-      <>
-        {req.status === "REMATCH" && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={run(handleOpenEdit)}
-            disabled={isSubmitting}
-            className={`${widthClass} justify-center cursor-pointer text-xs active:scale-[0.98]`}
-          >
-            <Pencil size={15} />
-            <span>Sửa thông tin</span>
-          </Button>
-        )}
-        {req.status === "NEW" && (
-          <Button
-            size="sm"
-            onClick={run(handlePublish)}
-            disabled={isSubmitting}
-            className={`${widthClass} justify-center bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer shadow-xs active:scale-[0.98]`}
-          >
-            <Megaphone size={15} />
-            <span>Đăng lớp</span>
-          </Button>
-        )}
-        {isRecruiting(req) && (
-          <Button
-            size="sm"
-            onClick={run(handleOpenApplications)}
-            disabled={isSubmitting || pendingCount === 0}
-            title={pendingCount === 0 ? "Chưa có gia sư ứng tuyển" : "Xem danh sách gia sư ứng tuyển"}
-            className={`${widthClass} justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer shadow-xs active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            <Users size={15} />
-            <span>Danh sách ứng tuyển</span>
-          </Button>
-        )}
-        {req.status === "TRIAL" && (
-          <>
-            <Button
-              size="sm"
-              onClick={run(openActivateModal)}
-              disabled={isSubmitting}
-              className={`${widthClass} justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer shadow-xs active:scale-[0.98]`}
-            >
-              <CheckCircle2 size={15} />
-              <span>Xác nhận ghép thành công</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={run(handleOpenRematchModal)}
-              disabled={isSubmitting}
-              className={`${widthClass} justify-center text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40 border-violet-200 dark:border-violet-800/60 cursor-pointer text-xs active:scale-[0.98]`}
-            >
-              <RefreshCcw size={15} />
-              <span>Ghép lại</span>
-            </Button>
-          </>
-        )}
-        {req.status !== "CANCELLED" && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={run(handleOpenCancel)}
-            disabled={isSubmitting || cancelExpired}
-            title={cancelExpired ? "Đã quá 7 ngày kể từ khi ghép thành công" : undefined}
-            className={`${widthClass} justify-center text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 cursor-pointer text-xs active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent`}
-          >
-            <XCircle size={15} />
-            <span>Hủy lớp</span>
-          </Button>
-        )}
-      </>
+      <button
+        key={req.id}
+        type="button"
+        onClick={() => openSelected(req.id)}
+        className={`flex w-full cursor-pointer gap-3 border-b border-l-[3px] border-b-slate-200 px-4 py-3 text-left transition-colors dark:border-b-slate-800 ${
+          active
+            ? "border-l-blue-600 bg-blue-50 dark:border-l-blue-400 dark:bg-blue-950/30"
+            : "border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50"
+        }`}
+      >
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          {initialsOf(req.parentName)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-end gap-2 text-xs text-slate-400 dark:text-slate-500">
+            <span>{formatTs(req.createdAt)}</span>
+          </div>
+          <div className="mt-0.5 truncate font-semibold text-slate-900 dark:text-white">{req.parentName}</div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <Badge tone={meta.tone}>{meta.label}</Badge>
+          </div>
+        </div>
+      </button>
     );
   };
+
+  /** Thông tin thêm theo trạng thái: tài khoản học sinh, gia sư phụ trách, hạn hủy, lý do hủy. */
+  const renderExtras = (req) => (
+    <>
+      {req.classId && (
+        <div className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          {req.classId && (
+            <div className="font-semibold text-blue-600 dark:text-blue-400">
+              Lớp học đã tạo: Mã #{req.classId} (Trạng thái: {req.classStatus})
+            </div>
+          )}
+        </div>
+      )}
+      {["TRIAL", "MATCHED", "REMATCH"].includes(req.status) && (
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <UserCheck size={13} className="text-blue-600 dark:text-blue-400" /> Gia sư phụ trách
+          </div>
+          <div className="grid grid-cols-1 gap-2 text-slate-500 dark:text-slate-400 sm:grid-cols-2">
+            <div>
+              Gia sư:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {req.tutorName || ((req.status === "TRIAL" || req.status === "MATCHED") && req.lastTutorName) || "Không"}
+              </strong>
+            </div>
+            {req.tutorId && <div>Mã gia sư: <strong className="font-mono text-slate-900 dark:text-white">#{req.tutorId}</strong></div>}
+            {req.tutorEmail && <div>Email: <span className="text-slate-900 dark:text-white">{req.tutorEmail}</span></div>}
+            {req.tutorPhone && <div>SĐT: <span className="font-mono text-slate-900 dark:text-white">{req.tutorPhone}</span></div>}
+            {req.status === "REMATCH" && req.lastTutorName && (
+              <div className="sm:col-span-2">Gia sư cũ (đã loại): <span className="text-slate-900 dark:text-white">{req.lastTutorName}</span></div>
+            )}
+          </div>
+        </div>
+      )}
+      <CancelCountdown req={req} />
+      {req.status === "CANCELLED" && req.cancelReason && (
+        <div className="space-y-1 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <XCircle size={14} /> Lý do hủy
+          </div>
+          <p className="leading-relaxed">{req.cancelReason}</p>
+        </div>
+      )}
+    </>
+  );
+
+  const renderRequestForm = () => (
+    <form onSubmit={handleFormSubmit} className="space-y-5">
+      {formModal.mode !== "rematch" && (
+        <FormSection title="Phụ huynh">
+          {textField("parentName", "Họ tên phụ huynh", { required: true, maxLength: 100 })}
+          {textField("phone", "Số điện thoại", { type: "tel", required: true })}
+          {formModal.mode === "edit" && formModal.item.parentId && formData.phone !== formModal.item.parentPhone && (
+            <p className="text-[11px] text-amber-700 dark:text-amber-400 sm:col-span-2">
+              Số này cũng là số đăng nhập của phụ huynh. Lưu xong, phụ huynh đăng nhập bằng số mới.
+            </p>
+          )}
+          {formModal.mode === "edit" && !(formModal.item.source === "CONSULT" && !formModal.item.parentId) && (
+            <>
+              {textField("parentEmail", "Email phụ huynh", { type: "email" })}
+              {textField("parentAddress", "Địa chỉ liên hệ")}
+            </>
+          )}
+          {formModal.mode === "edit" && formModal.item.source === "CONSULT" && (
+            <div className="sm:col-span-2"><ParentAccountNotice detail={formModal.item} /></div>
+          )}
+        </FormSection>
+      )}
+
+      {phoneOwner && (
+        <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
+          <div className="flex items-start gap-2">
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+            <span>
+              Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
+              huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
+            </span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setFormData({ ...formData, parentName: phoneOwner });
+              setPhoneOwner(null);
+            }}
+            className="cursor-pointer active:scale-[0.98]"
+          >
+            <UserCheck size={15} />
+            <span>Dùng phụ huynh {phoneOwner}</span>
+          </Button>
+        </div>
+      )}
+
+      <FormSection title="Thông tin con">
+        {formModal.mode !== "rematch" && (
+          <>
+            {studentPick.kids.length > 0 && (
+              <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
+                <span>Học sinh</span>
+                <select
+                  value={studentPick.choice}
+                  disabled={formReadOnly}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setStudentChoice(v);
+                    setField("studentName", v === "__new" ? "" : v);
+                  }}
+                  className={inputClass}
+                >
+                  {studentPick.kids.map((k) => <option key={k} value={k}>{k} (đã có tài khoản)</option>)}
+                  <option value="__new">Học sinh mới (chưa có tài khoản)</option>
+                </select>
+              </label>
+            )}
+            <div className="space-y-1.5">
+              {textField("studentName", "Họ tên học sinh", {
+                required: true, maxLength: 100, readOnly: studentPick.choice !== "__new" && studentPick.kids.length > 0,
+              })}
+              {formModal.mode === "edit" && <StudentRecordHint detail={formModal.item} name={formData.studentName} />}
+            </div>
+            {selectField("grade", "Khối lớp", GRADE_OPTIONS.map((g) => ({ value: g, label: g })))}
+          </>
+        )}
+        <div className="space-y-1.5 sm:col-span-2">
+          {textField("learningGoal", "Mục đích học", { maxLength: 255 })}
+          {!formReadOnly && <PurposeHints value={formData.learningGoal} onSelect={(v) => setField("learningGoal", v)} />}
+        </div>
+      </FormSection>
+
+      <FormSection title="Yêu cầu gia sư">
+        {formModal.mode !== "rematch" &&
+          selectField("sessionsPerWeek", "Số buổi / tuần", [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} buổi` })))}
+        {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
+        {selectField("tutorRequirement", "Yêu cầu gia sư", TUTOR_OPTIONS)}
+      </FormSection>
+
+      <FormSection title="Lớp học">
+        {formModal.mode !== "rematch" &&
+          selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })))}
+        {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
+          const rate = defaultFee(feeRates, value);
+          if (rate != null) setField("feePercentage", Number(rate));
+        })}
+        {textField("pricePerSession", "Học phí / buổi (VNĐ)", { type: "number", min: 10000, step: 10000, required: true })}
+        {formModal.mode !== "rematch" && textField("feePercentage", "Tỷ lệ phí nhận lớp (%)", { type: "number", min: 0, max: 50, step: 0.5 })}
+        {formModal.mode !== "rematch" && (
+          <div className="space-y-2 sm:col-span-2">
+            {textField("preferredSchedule", "Thời gian có thể học", { maxLength: 255 })}
+            <div className="flex flex-wrap items-center gap-2">
+              {DAYS.map((day) => {
+                const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                const on = days.includes(day);
+                const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
+                return (
+                  <button key={day} type="button" aria-pressed={on} disabled={formReadOnly}
+                    onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
+                    className={"cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors active:scale-[0.98] " + (on
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-border text-muted-foreground hover:border-blue-300")}>
+                    {day}
+                  </button>
+                );
+              })}
+              <select aria-label="Buổi trong ngày" disabled={formReadOnly} className={`${inputClass} sm:!w-auto`}
+                value={parseAvailableTime(formData.preferredSchedule).shift}
+                onChange={(e) => setField("preferredSchedule",
+                  availableTimeText(parseAvailableTime(formData.preferredSchedule).days, e.target.value) || "")}>
+                <option value="">Buổi trong ngày</option>
+                {SHIFTS.map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
+      </FormSection>
+
+      <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"}>
+        {formModal.mode === "edit" && formData.teachingMode === "AT_HOME" && (
+          <>
+            {selectField("province", "Tỉnh / Thành phố", provincesAndDistricts.map((x) => ({ value: x.province, label: x.province })))}
+            {textField("ward", "Phường / Xã", { maxLength: 100 })}
+            <div className="sm:col-span-2">{textField("address", "Địa chỉ chi tiết", { maxLength: 255 })}</div>
+          </>
+        )}
+        <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
+          <span>Mô tả {formModal.mode === "create" && <span className="text-rose-500">*</span>}</span>
+          <textarea rows={3} value={formData.classRequirement}
+            disabled={formReadOnly} onChange={(e) => setField("classRequirement", e.target.value)} className={inputClass} />
+        </label>
+      </FormSection>
+
+      {formError && (
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
+          {formError}
+        </p>
+      )}
+
+      {!formReadOnly && (
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border">
+          {formModal.mode === "edit" && (
+            <Button type="button" variant="outline" disabled={isSubmitting}
+              onClick={() => handleOpenCancel(formModal.item)}
+              className="mr-auto cursor-pointer text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40 active:scale-[0.98]">
+              <XCircle size={15} />
+              <span>Hủy đơn</span>
+            </Button>
+          )}
+          {!formModal.inline && (
+            <Button type="button" variant="outline" onClick={closeCreateModal} disabled={isSubmitting} className="cursor-pointer">
+              Đóng
+            </Button>
+          )}
+          {nextActionOf(formModal.mode, false) && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={(e) => handleFormSubmit(e, true)}
+              disabled={isSubmitting}
+              className="cursor-pointer active:scale-[0.98]"
+            >
+              <Save size={15} />
+              <span>Lưu</span>
+            </Button>
+          )}
+          <Button type="submit" disabled={isSubmitting || !!phoneOwner} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+            {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
+            {nextActionOf(formModal.mode, false) === "publish" && <Megaphone size={15} />}
+            <span>
+              {formModal.mode === "create"
+                ? "Tạo lớp"
+                : nextActionOf(formModal.mode, false) === "publish"
+                  ? "Đăng lớp"
+                  : "Lưu thay đổi"}
+            </span>
+          </Button>
+        </div>
+      )}
+    </form>
+  );
 
   return (
     <div className="space-y-6">
@@ -983,267 +1366,296 @@ export function ClassRequestManagement() {
         onCancel={closeConfirmModal}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <PageHeader
-            eyebrow="Quản lý lớp cần gia sư"
-            title={TAB_TITLES[statusFilter]}
-            description="Tiếp nhận yêu cầu của phụ huynh, chỉ định hoặc đăng tuyển gia sư, theo dõi dạy thử và ghép lớp."
-            className="mb-3"
-          />
-          <Button
-            onClick={handleOpenCreate}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm cursor-pointer"
-          >
-            <PlusCircle size={18} />
-            <span>Tạo mới lớp</span>
-          </Button>
-        </div>
+      <div className="flex justify-end">
+        <Button onClick={handleOpenCreate} className="cursor-pointer active:scale-[0.98]">
+          <PlusCircle size={16} />
+          <span>Tạo mới lớp</span>
+        </Button>
       </div>
 
-      {(() => {
-        const meta = statusMeta[statusFilter.toUpperCase()];
-        const hints = {
-          new: "Cần gọi lại phụ huynh",
-          open: "Gia sư đang ứng tuyển",
-          trial: "Gia sư đang dạy thử",
-          matched: "Đã chính thức",
-          rematch: "Dạy thử chưa thành công",
-          cancelled: "Phụ huynh hủy / không ghép",
-        };
-        return (
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-            <StatCard icon={meta.icon} label={meta.label} value={activeCount} hint={hints[statusFilter]} tone={meta.tone} />
+      <div className={`grid min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:h-[calc(100dvh-11rem)] ${showSide ? "lg:grid-cols-[340px_minmax(0,1fr)_300px]" : "lg:grid-cols-[340px_minmax(0,1fr)]"}`}>
+        {/* ── Cột trái: danh sách ── */}
+        <section className={`${selectedId ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-slate-200 dark:border-slate-800 lg:border-r`}>
+          <div className="px-4 pt-3">
+            <div className="flex gap-5 border-b border-slate-200 dark:border-slate-800">
+              {VIEW_TABS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setView(t.key)}
+                  className={`-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 py-2 text-sm font-medium transition-colors ${
+                    view === t.key
+                      ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
+                      : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {t.label}
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">
+                    {summary.counts?.[`${t.key}:ALL`] ?? 0}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
-        );
-      })()}
-
-      <Card padded={false} className="p-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(0);
-              }}
-              className="rounded-xl border border-border bg-background py-2 px-2.5 text-xs text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-              title="Sắp xếp"
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="oldest">Đăng sớm nhất</option>
-              <option value="applications">Nhiều gia sư ứng tuyển</option>
-            </select>
-            <div className="relative min-w-0 w-full flex-1 basis-full sm:basis-64 sm:w-64">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <div className="space-y-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+            <div className="relative">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo PH, SĐT, HS, gia sư, mã lớp..."
-                className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                placeholder="Tìm mã, phụ huynh, số điện thoại..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white"
               />
             </div>
-            <Button type="submit" variant="secondary" size="sm" className="cursor-pointer">
-              Tìm
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearchQuery("");
-                setPage(0);
-                loadData();
-              }}
-              title="Làm mới"
-              className="cursor-pointer"
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Lọc theo trạng thái"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white"
             >
-              <RotateCcw size={14} />
-            </Button>
-          </form>
-        </div>
-      </Card>
-
-      {isLoading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 rounded-2xl border border-border bg-card p-6 animate-pulse space-y-4">
-              <div className="h-6 w-1/3 bg-muted rounded-md" />
-              <div className="h-4 w-2/3 bg-muted rounded-md" />
-              <div className="h-4 w-1/2 bg-muted rounded-md" />
-            </div>
-          ))}
-        </div>
-      ) : requests.length === 0 ? (
-        <Card className="text-center py-16 space-y-3">
-          <ClipboardList className="w-12 h-12 text-muted-foreground mx-auto stroke-1" />
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-foreground">Không có lớp cần gia sư nào</h3>
-            <p className="text-xs text-muted-foreground">
-              {searchQuery ? "Không có lớp khớp từ khóa tìm kiếm." : "Chưa có lớp cần gia sư nào trong mục này."}
-            </p>
+              {STATUS_FILTERS.map((f) => {
+                const n = summary.counts?.[`${view}:${f.key}`];
+                return <option key={f.key} value={f.key}>{n === undefined ? f.label : `${f.label} (${n})`}</option>;
+              })}
+            </select>
           </div>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          {requests.map((req) => {
-            const meta = statusMeta[req.status] || { label: req.status, tone: "slate", icon: Info };
-            const StatusIcon = meta.icon || Info;
-            const appCount = req.applicationCount || 0;
-            const isRematch = req.status === "REMATCH";
-            const hasClass = req.status === "TRIAL" || req.status === "MATCHED";
-            return (
-              <div
-                key={req.id}
-                className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs hover:border-primary/40 hover:shadow-md transition-all space-y-4"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                  <div className="space-y-3 flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
-                        {req.requestCode}
-                      </span>
-                      <h3 className="text-base font-bold text-foreground tracking-tight">
-                        {req.classRequirement || "Lớp cần gia sư"}
-                      </h3>
-                      <Badge tone={meta.tone}>
-                        <StatusIcon size={12} className="mr-1 inline" />
-                        {meta.label}
-                      </Badge>
-                      {(isRecruiting(req) || appCount > 0) && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                          <Users size={12} /> {appCount} gia sư ứng tuyển
-                        </span>
-                      )}
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {isLoading ? (
+              <div className="space-y-px">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex animate-pulse gap-3 px-4 py-3">
+                    <div className="h-9 w-9 rounded-full bg-slate-200 dark:bg-slate-800" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-1/3 rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
                     </div>
-
-                    <div className={`grid grid-cols-1 sm:grid-cols-2 ${hasClass ? "xl:grid-cols-4" : "xl:grid-cols-3"} gap-3 text-xs pt-1`}>
-                      <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
-                        <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <Phone size={13} className="text-primary shrink-0" />
-                          <span>Phụ huynh:</span>
-                        </div>
-                        <div className="font-bold text-foreground truncate">{req.parentName}</div>
-                        {req.source === "CONSULT" && <Badge tone="violet">Yêu cầu tư vấn</Badge>}
-                        <div className="text-muted-foreground font-mono">{req.parentPhone}</div>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
-                        <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <GraduationCap size={13} className="text-primary shrink-0" />
-                          <span>Học sinh:</span>
-                        </div>
-                        <div className="font-bold text-foreground truncate">{req.studentName || "Chưa cập nhật"}</div>
-                        <div className="text-muted-foreground">{req.grade || "Chưa chọn khối"}</div>
-                      </div>
-                      {hasClass && (
-                      <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
-                        <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <UserCheck size={13} className="text-primary shrink-0" />
-                          <span>Gia sư phụ trách:</span>
-                        </div>
-                        <div className="font-bold text-foreground truncate">
-                          {req.tutorName || req.lastTutorName || "Không"}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {(req.tutorId || req.lastTutorId) && `ID: #${req.tutorId || req.lastTutorId}`}
-                        </div>
-                      </div>
-                      )}
-                      <div className="p-2.5 rounded-xl bg-muted/40 border border-border/70 space-y-1">
-                        <div className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                          <MapPin size={13} className="text-emerald-500 shrink-0" />
-                          <span>Hình thức & phí:</span>
-                        </div>
-                        <div className="font-bold text-foreground truncate">{teachingLabel(req.teachingMode)}</div>
-                        <div className="text-primary font-bold">
-                          {req.pricePerSession ? fmtVND(req.pricePerSession) + "/buổi" : "Chưa chốt"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-                      {req.preferredSchedule && (
-                        <div className="flex items-center gap-1.5">
-                          <Calendar size={13} className="shrink-0" />
-                          <span>{req.preferredSchedule}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-1.5 text-slate-400">
-                        <Clock size={13} className="shrink-0" />
-                        <span>Gửi lúc: {formatTs(req.createdAt)}</span>
-                      </div>
-                    </div>
-
-                    <CancelCountdown req={req} />
-
-                    {isRematch && (
-                      <div className="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800/40 text-xs text-violet-800 dark:text-violet-200 flex items-start gap-1.5">
-                        <UserX size={14} className="shrink-0 mt-0.5" />
-                        <p className="leading-relaxed">
-                          Gia sư <strong>{req.lastTutorName || "cũ"}</strong> đã bị loại sau dạy thử.{" "}
-                          {req.tutorId
-                            ? "Lớp đang tạm ẩn khỏi trang gia sư vì đã có gia sư chỉ định."
-                            : "Lớp đang hiển thị để gia sư khác ứng tuyển."}
-                        </p>
-                      </div>
-                    )}
-
-                    {renderOwner(req)}
-
-                    {req.status === "CANCELLED" && req.cancelReason && (
-                      <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 space-y-1">
-                        <div className="font-bold flex items-center gap-1.5">
-                          <XCircle size={14} className="text-rose-500 shrink-0" />
-                          <span>Lý do hủy:</span>
-                        </div>
-                        <p className="leading-relaxed">{req.cancelReason}</p>
-                      </div>
-                    )}
                   </div>
-
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-col gap-2 shrink-0 lg:w-52 justify-center pt-2 lg:pt-0 border-t lg:border-t-0 border-border">
-                    {renderActions(req, "w-full")}
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleViewDetail(req)}
-                      className="w-full justify-center cursor-pointer text-xs"
-                    >
-                      <Eye size={15} />
-                      <span>Xem chi tiết</span>
-                    </Button>
-                  </div>
-                </div>
+                ))}
               </div>
-            );
-          })}
+            ) : requests.length === 0 ? (
+              <div className="px-6 py-16 text-center">
+                <ClipboardList className="mx-auto h-10 w-10 stroke-1 text-slate-400" />
+                <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">Không có yêu cầu nào</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {searchQuery ? "Không có đơn khớp từ khóa." : "Chưa có đơn nào trong mục này."}
+                </p>
+              </div>
+            ) : (
+              <>
+                {view === "all"
+                  ? groupedRequests.map((g) => {
+                      const key = g.name || "__unassigned";
+                      const open = openGroups.has(key);
+                      return (
+                        <div key={key}>
+                          <button
+                            type="button"
+                            aria-expanded={open}
+                            onClick={() => setOpenGroups((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(key)) next.delete(key); else next.add(key);
+                              return next;
+                            })}
+                            className="flex w-full cursor-pointer items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800/60"
+                          >
+                            <ChevronDown size={15} className={`shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
+                            {g.name
+                              ? <UserCheck size={14} className="shrink-0 text-blue-600 dark:text-blue-400" />
+                              : <UserX size={14} className="shrink-0 text-rose-600 dark:text-rose-400" />}
+                            <span className="min-w-0 flex-1 truncate">{g.name || "Chưa gán"}</span>
+                            <span className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-medium ${g.name
+                              ? "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400"
+                              : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400"}`}>{g.items.length}</span>
+                          </button>
+                          {open && (
+                            <div className={`ml-4 border-l-2 ${g.name ? "border-blue-200 dark:border-blue-900/60" : "border-rose-200 dark:border-rose-900/60"}`}>
+                              {g.items.map(renderRow)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  : requests.map(renderRow)}
+              </>
+            )}
+          </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between py-4 text-xs">
-              <span className="text-muted-foreground">
-                Trang {page + 1} / {totalPages}
-              </span>
+            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-2.5 text-xs dark:border-slate-800">
+              <span className="text-slate-500 dark:text-slate-400">Trang {page + 1} / {totalPages}</span>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="cursor-pointer">
-                  Trang trước
+                  Trước
                 </Button>
                 <Button size="sm" variant="outline" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)} className="cursor-pointer">
-                  Trang sau
+                  Sau
                 </Button>
               </div>
             </div>
           )}
-        </div>
-      )}
+        </section>
+
+        {/* ── Cột giữa: chi tiết và form ── */}
+        <section className={`${selectedId ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-col border-slate-200 dark:border-slate-800 ${showSide ? "lg:border-r" : ""}`}>
+          {!selectedId || (!selected && !isSelectedLoading) ? (
+            <div className="m-auto px-6 py-16 text-center">
+              <ClipboardList className="mx-auto h-10 w-10 stroke-1 text-slate-400" />
+              <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">Chọn một yêu cầu để xem chi tiết</p>
+            </div>
+          ) : !selected ? (
+            <div className="space-y-4 p-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+              ))}
+            </div>
+          ) : (
+            <>
+              <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={closeSelected}
+                  className="cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 lg:hidden"
+                  aria-label="Quay lại danh sách"
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">{selected.parentName}</h2>
+                    <Badge tone={requestStatusMeta(selected).tone}>{requestStatusMeta(selected).label}</Badge>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-mono">{selected.requestCode}</span>
+                    {" · "}
+                    {selected.source === "CONSULT" ? "Yêu cầu tư vấn" : "Tin đăng tìm gia sư"}
+                    {" · "}
+                    {formatTs(selected.createdAt)}
+                  </p>
+                </div>
+                {!isAdminRole && !selected.canOperate && ["NEW", "WORKING"].includes(selected.status) && (
+                  <Button size="sm" onClick={() => handleClaim(selected)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
+                    <Hand size={15} />
+                    <span>Nhận xử lý</span>
+                  </Button>
+                )}
+                {selected.assignedStaffId && !selected.canOperate && (
+                  <Badge tone="slate">
+                    <Lock size={12} className="mr-1 inline" />
+                    Chỉ xem · do {selected.assignedStaffName} phụ trách
+                  </Badge>
+                )}
+                {statusMenuItems(selected).length > 0 && (
+                  <div className="relative">
+                    <Button size="sm" variant="outline" onClick={() => setStatusMenuOpen((o) => !o)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
+                      <span>Chuyển trạng thái</span>
+                      <ChevronDown size={15} />
+                    </Button>
+                    {statusMenuOpen && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setStatusMenuOpen(false)} />
+                        <div className="absolute right-0 top-10 z-20 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                          <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bước tiếp theo</p>
+                          {statusMenuItems(selected).map((item) => {
+                            const ItemIcon = item.icon;
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                disabled={item.disabled}
+                                onClick={() => { setStatusMenuOpen(false); item.run(); }}
+                                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-slate-800 ${
+                                  item.danger ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-slate-200"
+                                }`}
+                              >
+                                <ItemIcon size={15} />
+                                <span>{item.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleSide}
+                  aria-label={showSide ? "Ẩn cột thông tin" : "Hiện cột thông tin"}
+                  title={showSide ? "Ẩn cột thông tin" : "Hiện cột thông tin"}
+                  className="hidden cursor-pointer rounded-lg p-2 text-slate-500 hover:bg-slate-100 active:scale-[0.98] dark:text-slate-400 dark:hover:bg-slate-800 lg:inline-flex"
+                >
+                  {showSide ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+                </button>
+              </header>
+
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50 p-5 dark:bg-slate-950/40">
+                {selected.status !== "CANCELLED" && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {FLOW.map((k, i) => {
+                      const cur = flowIndex(selected.status);
+                      return (
+                        <span key={k} className="flex items-center gap-1.5">
+                          {i > 0 && <span className="text-slate-300 dark:text-slate-600">›</span>}
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs ${
+                              i === cur
+                                ? "bg-blue-600 font-semibold text-white"
+                                : i < cur
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+                                  : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                            }`}
+                          >
+                            {statusMeta[k].label}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {renderExtras(selected)}
+                {formModal?.inline && formModal.item?.id === selected.id ? (
+                  <div className="relative rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    {renderRequestForm()}
+                    {formModal.readOnly && formModal.item.status === "NEW" && formModal.item.canOperate && (
+                      // Form đang khóa vì đơn còn Chờ xử lý: bấm vào đâu cũng nhắc lễ tân đổi trạng thái trước.
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Đơn đang chờ xử lý, cần bắt đầu xử lý trước khi chỉnh sửa"
+                        className="absolute inset-0 z-[5] cursor-not-allowed rounded-2xl"
+                        onClick={() => appToast.warning(WAITING_TOAST)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            appToast.warning(WAITING_TOAST);
+                          }
+                        }}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="h-40 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+                )}
+                <div className="rounded-2xl border border-slate-200 bg-white lg:hidden dark:border-slate-800 dark:bg-slate-900">
+                  {renderSidePanel(selected)}
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* ── Cột phải: phân công, ứng tuyển, lịch sử ── */}
+        {showSide && <aside className="hidden min-h-0 overflow-y-auto lg:block">{selected && renderSidePanel(selected)}</aside>}
+      </div>
 
 
       {/* ── MODAL: TẠO / SỬA LỚP ─────────────────────────────────────────────── */}
-      {formModal && (
+      {formModal && !formModal.inline && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-6 text-card-foreground">
             <button
               type="button"
-              onClick={() => setFormModal(null)}
+              onClick={closeCreateModal}
               className="absolute top-4 right-4 p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               aria-label="Đóng"
             >
@@ -1270,274 +1682,7 @@ export function ClassRequestManagement() {
               </p>
             </div>
 
-            <form onSubmit={handleFormSubmit} className="space-y-5">
-              {formModal.mode !== "rematch" && (
-                <FormSection title="Phụ huynh">
-                  {textField("parentName", "Họ tên phụ huynh", { required: true, maxLength: 100 })}
-                  {textField("phone", "Số điện thoại", { type: "tel", required: true })}
-                  {formModal.mode === "edit" && formModal.item.parentId && formData.phone !== formModal.item.parentPhone && (
-                    <p className="text-[11px] text-amber-700 dark:text-amber-400 sm:col-span-2">
-                      Số này cũng là số đăng nhập của phụ huynh. Lưu xong, phụ huynh đăng nhập bằng số mới.
-                    </p>
-                  )}
-                  {formModal.mode === "edit" && !(formModal.item.source === "CONSULT" && !formModal.item.parentId) && (
-                    <>
-                      {textField("parentEmail", "Email phụ huynh", { type: "email" })}
-                      {textField("parentAddress", "Địa chỉ liên hệ")}
-                    </>
-                  )}
-                  {formModal.mode === "edit" && formModal.item.source === "CONSULT" && (
-                    <div className="sm:col-span-2"><ParentAccountNotice detail={formModal.item} /></div>
-                  )}
-                </FormSection>
-              )}
-
-              {phoneOwner && (
-                <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                    <span>
-                      Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
-                      huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setFormData({ ...formData, parentName: phoneOwner });
-                      setPhoneOwner(null);
-                    }}
-                    className="cursor-pointer active:scale-[0.98]"
-                  >
-                    <UserCheck size={15} />
-                    <span>Dùng phụ huynh {phoneOwner}</span>
-                  </Button>
-                </div>
-              )}
-
-              <FormSection title="Thông tin con">
-                {formModal.mode !== "rematch" && (
-                  <>
-                    <div className="space-y-1.5">
-                      {textField("studentName", "Họ tên học sinh", { required: true, maxLength: 100 })}
-                      {formModal.mode === "edit" && <StudentRecordHint detail={formModal.item} name={formData.studentName} />}
-                    </div>
-                    {selectField("grade", "Khối lớp", GRADE_OPTIONS.map((g) => ({ value: g, label: g })))}
-                  </>
-                )}
-                <div className="space-y-1.5 sm:col-span-2">
-                  {textField("learningGoal", "Mục đích học", { maxLength: 255 })}
-                  <PurposeHints value={formData.learningGoal} onSelect={(v) => setField("learningGoal", v)} />
-                </div>
-              </FormSection>
-
-              <FormSection title="Yêu cầu gia sư">
-                {formModal.mode !== "rematch" &&
-                  selectField("sessionsPerWeek", "Số buổi / tuần", [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} buổi` })))}
-                {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
-                {selectField("tutorRequirement", "Yêu cầu gia sư", TUTOR_OPTIONS)}
-              </FormSection>
-
-              <FormSection title="Lớp học">
-                {formModal.mode !== "rematch" &&
-                  selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })))}
-                {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
-                  const rate = defaultFee(feeRates, value);
-                  if (rate != null) setField("feePercentage", Number(rate));
-                })}
-                {textField("pricePerSession", "Học phí / buổi (VNĐ)", { type: "number", min: 10000, step: 10000, required: true })}
-                {formModal.mode !== "rematch" && textField("feePercentage", "Tỷ lệ phí nhận lớp (%)", { type: "number", min: 0, max: 50, step: 0.5 })}
-                {formModal.mode !== "rematch" && (
-                  <div className="space-y-2 sm:col-span-2">
-                    {textField("preferredSchedule", "Thời gian có thể học", { maxLength: 255 })}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {DAYS.map((day) => {
-                        const { days, shift } = parseAvailableTime(formData.preferredSchedule);
-                        const on = days.includes(day);
-                        const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
-                        return (
-                          <button key={day} type="button" aria-pressed={on}
-                            onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
-                            className={"cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors active:scale-[0.98] " + (on
-                              ? "border-blue-600 bg-blue-600 text-white"
-                              : "border-border text-muted-foreground hover:border-blue-300")}>
-                            {day}
-                          </button>
-                        );
-                      })}
-                      <select aria-label="Buổi trong ngày" className={`${inputClass} sm:!w-auto`}
-                        value={parseAvailableTime(formData.preferredSchedule).shift}
-                        onChange={(e) => setField("preferredSchedule",
-                          availableTimeText(parseAvailableTime(formData.preferredSchedule).days, e.target.value) || "")}>
-                        <option value="">Buổi trong ngày</option>
-                        {SHIFTS.map((x) => <option key={x} value={x}>{x}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                )}
-              </FormSection>
-
-              <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"}>
-                {formModal.mode === "edit" && (
-                  <>
-                    {selectField("province", "Tỉnh / Thành phố", provincesAndDistricts.map((x) => ({ value: x.province, label: x.province })))}
-                    {textField("ward", "Phường / Xã", { maxLength: 100 })}
-                    <div className="sm:col-span-2">{textField("address", "Địa chỉ chi tiết", { maxLength: 255 })}</div>
-                  </>
-                )}
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
-                  <span>Mô tả {formModal.mode === "create" && <span className="text-rose-500">*</span>}</span>
-                  <textarea rows={3} value={formData.classRequirement}
-                    onChange={(e) => setField("classRequirement", e.target.value)} className={inputClass} />
-                </label>
-              </FormSection>
-
-              {formError && (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                  {formError}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border">
-                {formModal.mode === "edit" && (
-                  <Button type="button" variant="outline" disabled={isSubmitting}
-                    onClick={() => { const { item } = formModal; setFormModal(null); handleOpenCancel(item); }}
-                    className="mr-auto cursor-pointer text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40 active:scale-[0.98]">
-                    <XCircle size={15} />
-                    <span>Hủy đơn</span>
-                  </Button>
-                )}
-                <Button type="button" variant="outline" onClick={() => setFormModal(null)} disabled={isSubmitting} className="cursor-pointer">
-                  Đóng
-                </Button>
-                {nextActionOf(formModal.mode, false) && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={(e) => handleFormSubmit(e, true)}
-                    disabled={isSubmitting}
-                    className="cursor-pointer active:scale-[0.98]"
-                  >
-                    Chỉ lưu
-                  </Button>
-                )}
-                <Button type="submit" disabled={isSubmitting || !!phoneOwner} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                  {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
-                  <span>
-                    {formModal.mode === "create"
-                      ? "Tạo lớp"
-                      : nextActionOf(formModal.mode, false) === "publish"
-                        ? "Lưu và đăng lớp"
-                        : nextActionOf(formModal.mode, false) === "confirm"
-                          ? "Lưu và xác nhận"
-                          : "Lưu thay đổi"}
-                  </span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── MODAL: DANH SÁCH GIA SƯ ỨNG TUYỂN ──────────────────── */}
-      {applicationsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-5 text-card-foreground">
-            <button
-              type="button"
-              onClick={() => setApplicationsModal(null)}
-              className="absolute top-4 right-4 p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              aria-label="Đóng"
-            >
-              <X size={18} />
-            </button>
-            <div className="pr-8">
-              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                <Users size={20} className="text-primary" />
-                <span>Gia sư đã ứng tuyển</span>
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Lớp <strong>{applicationsModal.request.requestCode}</strong> — {applicationsModal.request.classRequirement}
-              </p>
-            </div>
-
-            {isApplicationsLoading ? (
-              <div className="py-10 text-center text-muted-foreground text-xs animate-pulse">Đang tải danh sách...</div>
-            ) : applicationsModal.items.length === 0 ? (
-              <div className="py-10 text-center text-muted-foreground text-xs">Chưa có gia sư nào ứng tuyển lớp này.</div>
-            ) : (
-              <div className="space-y-3">
-                {applicationsModal.items.map((app) => (
-                  <div
-                    key={app.applicationId}
-                    className={`p-4 rounded-2xl border border-border bg-muted/30 space-y-2.5 ${app.status === "TERMINATED" ? "opacity-60" : ""}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center shrink-0 overflow-hidden">
-                          {app.tutorAvatarUrl ? (
-                            <img src={app.tutorAvatarUrl} alt={app.tutorName} className="w-full h-full object-cover" />
-                          ) : (
-                            <UserCheck size={18} className="text-blue-600 dark:text-blue-400" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-bold text-foreground truncate">{app.tutorName}</div>
-                          <div className="text-[11px] text-muted-foreground flex items-center gap-1">
-                            <Clock size={11} /> {formatTs(app.appliedAt)}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-stretch gap-2">
-                        {app.status !== "APPLIED" ? (
-                          <div className="self-end">
-                            <ApplicationStatusBadge status={app.status} />
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            onClick={() => handleSelectTutor(app)}
-                            disabled={isSubmitting}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
-                          >
-                            <CheckCircle2 size={15} />
-                            <span>Chọn gia sư</span>
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handlePreviewTutor(app)}
-                          disabled={previewLoadingId === app.applicationId}
-                          className="cursor-pointer"
-                        >
-                          {previewLoadingId === app.applicationId ? (
-                            <Loader2 size={15} className="animate-spin" />
-                          ) : (
-                            <Eye size={15} />
-                          )}
-                          <span>Xem chi tiết</span>
-                        </Button>
-                      </div>
-                    </div>
-                    {app.message && (
-                      <div className="text-xs text-muted-foreground flex items-start gap-1.5 pl-1">
-                        <MessageSquare size={13} className="shrink-0 mt-0.5 text-primary" />
-                        <span className="italic">“{app.message}”</span>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex justify-end pt-2 border-t border-border">
-              <Button variant="secondary" size="sm" onClick={() => setApplicationsModal(null)} className="cursor-pointer">
-                Đóng
-              </Button>
-            </div>
+            {renderRequestForm()}
           </div>
         </div>
       )}
@@ -1904,149 +2049,6 @@ export function ClassRequestManagement() {
         </div>
       )}
 
-      {/* ── MODAL: CHI TIẾT LỚP ────────────────────────────────────────────── */}
-      {detailModalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-6 text-card-foreground">
-            <button
-              type="button"
-              onClick={() => setDetailModalItem(null)}
-              className="absolute top-4 right-4 p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              aria-label="Đóng"
-            >
-              <X size={18} />
-            </button>
-            <div className="pr-8">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                  {detailModalItem.requestCode}
-                </span>
-                {detailModalItem.source === "CONSULT" && <Badge tone="violet">Yêu cầu tư vấn</Badge>}
-                <Badge tone={statusMeta[detailModalItem.status]?.tone || "slate"}>
-                  {statusMeta[detailModalItem.status]?.label || detailModalItem.status}
-                </Badge>
-              </div>
-              <h2 className="text-xl font-bold text-foreground">{detailModalItem.classRequirement || "Lớp cần gia sư"}</h2>
-            </div>
-
-            {isDetailLoading ? (
-              <div className="py-10 text-center text-muted-foreground text-xs animate-pulse">Đang tải thông tin chi tiết...</div>
-            ) : (
-              <div className="space-y-4 text-xs">
-                <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                  <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Phone size={13} className="text-primary" /> Phụ huynh
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-                    <div>Họ tên: <strong className="text-foreground">{detailModalItem.parentName}</strong></div>
-                    <div>SĐT: <strong className="text-foreground font-mono">{detailModalItem.parentPhone}</strong></div>
-                    {detailModalItem.parentEmail && <div className="col-span-2">Email: <span className="text-foreground">{detailModalItem.parentEmail}</span></div>}
-                    {detailModalItem.parentAddress && <div className="col-span-2">Địa chỉ: <span className="text-foreground">{detailModalItem.parentAddress}</span></div>}
-                  </div>
-                  {detailModalItem.source === "CONSULT" && <ParentAccountNotice detail={detailModalItem} />}
-                </div>
-
-                {renderOwner(detailModalItem)}
-
-                {requestSections(detailModalItem).map(([title, fields]) => (
-                  <div key={title} className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                    <div className="font-bold text-foreground uppercase tracking-wider text-[11px]">{title}</div>
-                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {fields.map(([label, value, wide]) => (
-                        <div key={label} className={wide ? "sm:col-span-2" : ""}>
-                          <dt className="inline text-muted-foreground">{label}: </dt>
-                          <dd className={`inline break-words ${value ? "font-semibold text-foreground" : "italic text-muted-foreground"}`}>
-                            {value || "Chưa có"}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                ))}
-
-                {(detailModalItem.studentUsername || detailModalItem.classId) && (
-                  <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2 text-muted-foreground">
-                    {detailModalItem.studentUsername && (
-                      <div>Tài khoản học sinh: <strong className="text-foreground font-mono">{detailModalItem.studentUsername}</strong></div>
-                    )}
-                    {detailModalItem.initialPassword && (
-                      <div>Mật khẩu mặc định: <strong className="text-foreground font-mono">{detailModalItem.initialPassword}</strong></div>
-                    )}
-                    {detailModalItem.classId && (
-                      <div className="text-blue-600 dark:text-blue-400 font-semibold">
-                        Lớp học đã tạo: Mã #{detailModalItem.classId} (Trạng thái: {detailModalItem.classStatus})
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {["TRIAL", "MATCHED", "REMATCH"].includes(detailModalItem.status) && (
-                <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                  <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <UserCheck size={13} className="text-primary" />{" "}
-                    Gia sư phụ trách
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-                    <div>
-                      Gia sư:{" "}
-                      <strong className="text-foreground">
-                        {detailModalItem.tutorName ||
-                          ((detailModalItem.status === "TRIAL" || detailModalItem.status === "MATCHED") && detailModalItem.lastTutorName) ||
-                          "Không"}
-                      </strong>
-                    </div>
-                    {detailModalItem.tutorId && <div>Mã gia sư: <strong className="text-foreground font-mono">#{detailModalItem.tutorId}</strong></div>}
-                    {detailModalItem.tutorEmail && <div>Email: <span className="text-foreground">{detailModalItem.tutorEmail}</span></div>}
-                    {detailModalItem.tutorPhone && <div>SĐT: <span className="text-foreground font-mono">{detailModalItem.tutorPhone}</span></div>}
-                    {detailModalItem.status === "REMATCH" && detailModalItem.lastTutorName && (
-                      <div className="col-span-2">Gia sư cũ (đã loại): <span className="text-foreground">{detailModalItem.lastTutorName}</span></div>
-                    )}
-                  </div>
-                </div>
-                )}
-
-                {detailModalItem.status !== "NEW" && (
-                <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
-                  <div className="font-bold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <Users size={13} className="text-primary" /> Gia sư ứng tuyển ({detailModalItem.applications?.length || 0})
-                  </div>
-                  {detailModalItem.applications && detailModalItem.applications.length > 0 ? (
-                    <ul className="space-y-1.5">
-                      {detailModalItem.applications.map((app) => (
-                        <li key={app.applicationId} className="flex items-center justify-between gap-2">
-                          <span className="text-foreground font-medium truncate">{app.tutorName}</span>
-                          <ApplicationStatusBadge status={app.status} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-muted-foreground">Chưa có gia sư ứng tuyển.</p>
-                  )}
-                </div>
-                )}
-
-                <CancelCountdown req={detailModalItem} />
-
-                {detailModalItem.status === "CANCELLED" && detailModalItem.cancelReason && (
-                  <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-300 space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <XCircle size={14} className="text-rose-500" /> Lý do hủy lớp
-                    </div>
-                    <p className="leading-relaxed">{detailModalItem.cancelReason}</p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
-              <div className="flex flex-wrap items-center gap-2">{renderActions(detailModalItem)}</div>
-              <Button onClick={() => setDetailModalItem(null)} variant="secondary" size="sm" className="cursor-pointer">
-                Đóng
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

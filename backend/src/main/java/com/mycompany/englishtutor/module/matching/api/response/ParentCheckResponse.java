@@ -1,5 +1,7 @@
 package com.mycompany.englishtutor.module.matching.api.response;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -23,4 +25,7 @@ public class ParentCheckResponse {
 
     @Schema(description = "Họ tên phụ huynh đã lưu, null khi SĐT chưa tồn tại")
     String parentName;
+
+    @Schema(description = "Họ tên các con đã có tài khoản học sinh của phụ huynh này (rỗng khi SĐT chưa tồn tại)")
+    List<String> childNames;
 }

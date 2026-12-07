@@ -53,7 +53,7 @@ public enum ErrorCode {
     MATCH_REQUEST_NOT_PENDING(1109, "Chỉ xác nhận được lớp đang chờ xử lý hoặc đang ghép lại", HttpStatus.CONFLICT),
     CLASS_REQUEST_ALREADY_CANCELLED(1110, "Lớp này đã bị hủy trước đó", HttpStatus.CONFLICT),
     MATCH_REQUEST_NOT_TRIAL(1111, "Chỉ có thể duyệt hoàn tất đối với lớp đang ở trạng thái dạy thử", HttpStatus.CONFLICT),
-    CLASS_REQUEST_NOT_NEW(1112, "Chỉ có thể đăng tuyển lớp đang ở trạng thái chờ xử lý", HttpStatus.CONFLICT),
+    CLASS_REQUEST_NOT_NEW(1112, "Chỉ có thể đăng tuyển lớp đang ở trạng thái đang xử lý", HttpStatus.CONFLICT),
     CLASS_REQUEST_NOT_READY(
             1113,
             "Lớp chưa đủ thông tin (yêu cầu lớp, hình thức, học phí, học sinh) để đăng tuyển",
@@ -167,6 +167,11 @@ public enum ErrorCode {
             HttpStatus.CONFLICT),
     PARENT_PHONE_BELONGS_TO_OTHER(
             1171, "Số điện thoại này thuộc về một phụ huynh khác. Vui lòng xác nhận lại với phụ huynh.", HttpStatus.CONFLICT),
+    CLASS_REQUEST_ALREADY_ASSIGNED(1181, "Bạn đang phụ trách đơn này rồi", HttpStatus.CONFLICT),
+    CLASS_REQUEST_LIMIT_REACHED(
+            1182, "Bạn đang giữ đủ số đơn tối đa, hãy xử lý xong bớt đơn trước khi nhận thêm", HttpStatus.CONFLICT),
+    CLASS_REQUEST_INVALID_STATE(1183, "Đơn không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
+    CLASS_REQUEST_NOT_WORKING(1184, "Chuyển đơn sang Đang xử lý trước khi sửa hoặc đăng lớp", HttpStatus.CONFLICT),
     CLASS_REQUEST_PRICE_REQUIRED(
             1172, "Vui lòng bổ sung học phí mỗi buổi trước khi chuyển lớp sang dạy thử.", HttpStatus.CONFLICT),
     TRIAL_REPORT_REASON_REQUIRED(
