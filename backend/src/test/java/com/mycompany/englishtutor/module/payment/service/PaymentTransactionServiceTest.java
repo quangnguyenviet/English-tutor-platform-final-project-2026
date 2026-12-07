@@ -63,7 +63,7 @@ class PaymentTransactionServiceTest {
                 eventRepository, paymentService, gateway, properties, new ObjectMapper(), auditLogService);
         payment = Payment.builder().id(1L).classId(2L).payerType(PayerType.TUTOR)
                 .amount(BigDecimal.valueOf(100)).status(PaymentStatus.UNPAID).build();
-        when(paymentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(payment));
+        lenient().when(paymentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(payment));
         lenient().when(queryRepository.findClassFeeInfo(2L)).thenReturn(Optional.of(
                 new PaymentQueryRepository.ClassFeeInfo(2L, 9L, BigDecimal.TEN, 1)));
     }
@@ -124,5 +124,39 @@ class PaymentTransactionServiceTest {
         assertThat(response.getProviderOrderCode()).isEqualTo("123");
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PENDING);
         verify(eventRepository).save(any());
+    }
+
+    @Test
+    void tutorCannotCreateQrForParentTuition() {
+        payment.setPayerType(PayerType.PARENT);
+
+        assertThatThrownBy(() -> service.createQr(1L, 9L)).isInstanceOf(AppException.class);
+        verify(gateway, org.mockito.Mockito.never()).createPayment(any());
+    }
+
+    @Test
+    void parentQrIsRejectedBeforeAmountIsRequested() {
+        payment.setPayerType(PayerType.PARENT);
+        payment.setAmount(null);
+
+        assertThatThrownBy(() -> service.createParentQr(1L, "/pay/abc")).isInstanceOf(AppException.class);
+        verify(gateway, org.mockito.Mockito.never()).createPayment(any());
+    }
+
+    @Test
+    void syncCancelledQrReleasesPaymentForNewQr() {
+        payment.setStatus(PaymentStatus.PENDING);
+        var existing = com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.builder()
+                .id(7L).payment(payment).providerOrderCode("123").requestedAmount(payment.getAmount())
+                .status(com.mycompany.englishtutor.module.payment.domain.enums.PaymentTransactionStatus.PENDING).build();
+        when(transactionRepository.findPendingByPaymentIdForUpdate(any(), any())).thenReturn(List.of(existing));
+        when(transactionRepository.findByProviderAndProviderOrderCode(any(), any())).thenReturn(Optional.of(existing));
+        when(transactionRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(existing));
+        when(gateway.getPayment("123")).thenReturn(
+                new PayosGateway.PaymentStatusResult("CANCELLED", BigDecimal.ZERO, "{}"));
+
+        service.syncPending(1L);
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.UNPAID);
     }
 }

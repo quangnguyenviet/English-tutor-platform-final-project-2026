@@ -34,7 +34,7 @@ function errorMessage(data, fallback) {
   return fallback;
 }
 
-async function request(path, { method = "GET", json, query } = {}) {
+async function request(path, { method = "GET", json, query, anonymous = false } = {}) {
   const qs = new URLSearchParams();
   Object.entries(query || {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== "") qs.set(k, v);
@@ -45,7 +45,10 @@ async function request(path, { method = "GET", json, query } = {}) {
   try {
     res = await fetch(url, {
       method,
-      headers: authHeaders(json !== undefined ? { "Content-Type": "application/json" } : {}),
+      // Trang công khai không gửi token: token hết hạn trong trình duyệt sẽ làm link bị từ chối.
+      headers: anonymous
+        ? { Accept: "application/json" }
+        : authHeaders(json !== undefined ? { "Content-Type": "application/json" } : {}),
       body: json !== undefined ? JSON.stringify(json) : undefined,
     });
   } catch {
@@ -149,3 +152,44 @@ export const apiApprovePayment = (id, receivedAmount) =>
 /** Kế toán / Admin yêu cầu nộp lại biên lai kèm lý do. */
 export const apiRequestResubmit = (id, reason) =>
   request(`/payments/${id}/request-resubmit`, { method: "POST", json: { reason } });
+
+/** Học phí tháng đầu (lớp Online). Lễ tân / Admin: null khi lớp không thu. */
+export const apiGetClassTuition = (classId) =>
+  request(`/staff/classes/${classId}/tuition`).then((result) => result ?? null);
+
+export const apiRequestTuition = (classId, { sessionsPerWeek, pricePerSession } = {}) =>
+  request(`/staff/classes/${classId}/tuition-request`, { method: "POST", query: { sessionsPerWeek, pricePerSession } });
+
+/** Phụ huynh đăng nhập. */
+export const apiGetMyTuition = () => request("/parent/tuition");
+export const apiCreateTuitionQr = (paymentId) => request(`/parent/tuition/${paymentId}/payos-qr`, { method: "POST" });
+
+/** Link công khai lễ tân gửi qua Zalo. */
+export const apiGetPublicTuition = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}`, { anonymous: true });
+export const apiCreatePublicTuitionQr = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}/payos-qr`, { method: "POST", anonymous: true });
+
+/** Khoản chi cho gia sư (học phí tháng đầu trừ phí nhận lớp). */
+export const apiGetPayouts = (status) => request("/payouts", { query: { status } });
+export const apiGetMyPayouts = () => request("/tutor/payouts");
+
+export function apiPayPayout(id, { recipientName, bankName, bankAccountNumber, file }) {
+  const form = new FormData();
+  form.append("recipientName", recipientName);
+  form.append("bankName", bankName);
+  form.append("bankAccountNumber", bankAccountNumber);
+  form.append("file", file);
+  return fetch(`${BASE}/api/v1/payouts/${id}/pay`, { method: "POST", headers: authHeaders(), body: form })
+    .then(async (res) => {
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(errorMessage(data, `Gửi thất bại (${res.status})`));
+      return data.result;
+    });
+}
+
+/** Hỏi PayOS trạng thái mã đang chờ (khi webhook chưa tới). */
+export const apiSyncTuition = (paymentId) => request(`/parent/tuition/${paymentId}/sync`, { method: "POST" });
+export const apiSyncPublicTuition = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}/sync`, { method: "POST", anonymous: true });
+export const apiSyncClassTuition = (classId) => request(`/staff/classes/${classId}/tuition/sync`, { method: "POST" });

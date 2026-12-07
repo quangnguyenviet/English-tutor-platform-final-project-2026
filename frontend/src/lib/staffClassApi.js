@@ -30,3 +30,16 @@ export function apiGetStaffClasses({ status, q, page = 0, size = 20, token }) {
 export function apiGetStaffClassCounts(token) {
   return request("/api/v1/staff/classes/counts", token, "Không thể lấy số lượng lớp học");
 }
+
+/** Không đồng ý báo cáo dạy thử thành công của gia sư, kèm lý do. */
+export async function apiRejectTrialReport(classId, reason, token) {
+  const res = await fetch(`${BASE}/api/v1/staff/classes/${classId}/trial-report/reject`, {
+    method: "POST",
+    headers: { ...bearerHeader(token), "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.message || `Không thể gửi phản hồi (${res.status})`);
+  }
+}

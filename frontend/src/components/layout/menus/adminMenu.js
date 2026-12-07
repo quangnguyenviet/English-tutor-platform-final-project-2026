@@ -1,7 +1,7 @@
 import {
   Activity,
   BarChart2,
-  Banknote,
+  Banknote, HandCoins,
   Bell,
   BookOpenCheck,
   CreditCard,
@@ -26,7 +26,8 @@ export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pending
       icon: Megaphone,
       badge: pendingMatchCount,
     },
-    { to: "/admin/payments", label: "Phí nhận lớp", icon: Banknote },
+    { to: "/admin/payments", label: "Khoản thu", icon: Banknote },
+    { to: "/admin/payouts", label: "Chi cho gia sư", icon: HandCoins },
     { to: "/admin/payment-transactions", label: "Giao dịch thanh toán", icon: CreditCard },
     {
       to: "/admin/chat",

@@ -176,7 +176,7 @@ export default function TutorClassWorkspace() {
         type: "success",
         message:
           payload.outcome === "SUCCESS"
-            ? "Đã kích hoạt lớp học thành công. Hệ thống tạo khoản phí nhận lớp và thông báo cho lễ tân."
+            ? "Đã gửi báo cáo dạy thử thành công cho trung tâm."
             : "Đã gửi báo cáo dạy thử không thành công cho lễ tân. Bạn vẫn có thể báo cáo lại sau.",
       });
     } catch (err) {

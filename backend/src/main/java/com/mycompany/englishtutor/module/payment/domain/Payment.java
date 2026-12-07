@@ -46,6 +46,10 @@ public class Payment {
     @Column(nullable = false, length = 20)
     PaymentStatus status;
 
+    /** Mã trong link thanh toán công khai của học phí phụ huynh; NULL khi chưa yêu cầu đóng. */
+    @Column(name = "public_token", length = 64)
+    String publicToken;
+
     @Column(name = "paid_at")
     OffsetDateTime paidAt;
 

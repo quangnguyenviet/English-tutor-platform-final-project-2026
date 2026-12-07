@@ -66,7 +66,14 @@ public class PaymentService {
 
     @Transactional
     public PaymentResponse createDraftForClass(Long classId, BigDecimal feePercentage, BigDecimal pricePerSession) {
-        return createForClassWithFeeInfo(classId, feePercentage, 1, pricePerSession);
+        if (!paymentQueryRepository.isOnlineClass(classId))
+            return createForClassWithFeeInfo(classId, feePercentage, 1, pricePerSession);
+        // Lớp Online: phụ huynh đóng tháng đầu cho trung tâm; gia sư không đóng phí riêng.
+        // Chưa có số tiền cho tới khi lễ tân yêu cầu đóng (sau dạy thử).
+        Payment payment = paymentRepository.saveAndFlush(Payment.builder().classId(classId).payerType(PayerType.PARENT)
+                .feePercentage(feePercentage == null ? properties.getDefaultFeePercentage() : feePercentage)
+                .status(PaymentStatus.UNPAID).build());
+        return getDetail(payment.getId(), null);
     }
 
     @Transactional
@@ -87,20 +94,29 @@ public class PaymentService {
     }
 
     @Transactional
+    public void createTutorPayout(Long classId) {
+        paymentQueryRepository.createTutorPayout(classId);
+    }
+
+    @Transactional
     public void cancelDraftPayment(Long classId) {
-        paymentRepository.findFirstByClassIdAndPayerType(classId, PayerType.TUTOR).ifPresent(payment -> {
-            if (payment.getStatus() != PaymentStatus.PAID) {
-                payment.setStatus(PaymentStatus.CANCELLED);
-                paymentRepository.saveAndFlush(payment);
-            }
-        });
+        for (PayerType payerType : PayerType.values()) {
+            paymentRepository.findFirstByClassIdAndPayerType(classId, payerType).ifPresent(payment -> {
+                if (payment.getStatus() != PaymentStatus.PAID) {
+                    payment.setStatus(PaymentStatus.CANCELLED);
+                    payment.setPublicToken(null);
+                    paymentRepository.saveAndFlush(payment);
+                }
+            });
+        }
     }
 
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> getMyPayments(PaymentStatus status, int page, int size) {
         Actor actor = currentActor();
         PageResponse<PaymentResponse> result =
-                paymentQueryRepository.search(null, status, null, actor.id(), clampPage(page), clampSize(size));
+                paymentQueryRepository.search(null, status, null, actor.id(), PayerType.TUTOR,
+                        clampPage(page), clampSize(size));
         result.getItems().forEach(PaymentService::hideLockedContact);
         return result;
     }
@@ -108,7 +124,7 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> search(String keyword, PaymentStatus status, YearMonth month, Long tutorId,
             int page, int size) {
-        return paymentQueryRepository.search(keyword, status, month, tutorId, clampPage(page), clampSize(size));
+        return paymentQueryRepository.search(keyword, status, month, tutorId, null, clampPage(page), clampSize(size));
     }
 
     private static void hideLockedContact(PaymentResponse response) {
@@ -126,6 +142,11 @@ public class PaymentService {
         Payment payment = getPaymentForUpdate(paymentId);
         if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
+        // Học phí phụ huynh đóng không đổi theo tỷ lệ; tỷ lệ chỉ quyết định phần trung tâm giữ lại.
+        if (payment.getPayerType() == PayerType.PARENT) {
+            payment.setFeePercentage(feePercentage);
+            return getDetail(paymentRepository.saveAndFlush(payment).getId(), currentActor());
+        }
         ClassFeeInfo info = paymentQueryRepository.findClassFeeInfo(payment.getClassId())
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_CLASS_NOT_FOUND));
         payment.setFeePercentage(feePercentage);
@@ -151,7 +172,8 @@ public class PaymentService {
     private PaymentResponse getDetail(Long id, Actor actor) {
         PaymentResponse response = paymentQueryRepository.findDetail(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
-        if (actor != null && actor.isTutor() && !actor.id().equals(response.getTutorId()))
+        if (actor != null && actor.isTutor()
+                && (!actor.id().equals(response.getTutorId()) || response.getPayerType() == PayerType.PARENT))
             throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
         if (actor != null && actor.isTutor()) hideLockedContact(response);
         return response;

@@ -121,9 +121,11 @@ public class TrialReportTaskRepository {
         }
         for (Map<String, Object> row :
                 assignedTo == null
-                        ? jdbcTemplate.queryForList("SELECT status, COUNT(*) AS n FROM trial_report_tasks GROUP BY status")
+                        ? jdbcTemplate.queryForList("SELECT t.status, COUNT(*) AS n FROM trial_report_tasks t"
+                                + " JOIN trial_reports r ON r.id = t.trial_report_id WHERE r.outcome = 'FAILED' GROUP BY t.status")
                         : jdbcTemplate.queryForList(
-                                "SELECT status, COUNT(*) AS n FROM trial_report_tasks WHERE assigned_to = ? GROUP BY status",
+                                "SELECT t.status, COUNT(*) AS n FROM trial_report_tasks t JOIN trial_reports r ON r.id = t.trial_report_id"
+                                        + " WHERE r.outcome = 'FAILED' AND t.assigned_to = ? GROUP BY t.status",
                                 assignedTo)) {
             counts.put((String) row.get("status"), ((Number) row.get("n")).longValue());
         }

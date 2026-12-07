@@ -274,7 +274,9 @@ export default function ClassOverview() {
                       Báo cáo kết quả dạy thử
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {detail.trialReport?.outcome === "FAILED"
+                      {detail.trialReport?.outcome === "SUCCESS"
+                        ? "Đã báo dạy thử thành công. Chờ lễ tân duyệt và phụ huynh đóng học phí tháng đầu."
+                        : detail.trialReport?.outcome === "FAILED"
                         ? "Buổi dạy thử đã được báo không thành công. Bạn vẫn có thể báo cáo lại nếu tình hình thay đổi."
                         : "Sau buổi dạy thử, hãy báo cáo kết quả để trung tâm kích hoạt lớp hoặc xử lý tiếp."}
                     </p>
@@ -290,14 +292,16 @@ export default function ClassOverview() {
                   </div>
                 )}
 
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => openReportForm(null)}
-                  className="cursor-pointer bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700"
-                >
-                  <ClipboardCheck size={14} /> Báo cáo kết quả dạy thử
-                </Button>
+                {detail.trialReport?.outcome !== "SUCCESS" && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => openReportForm(null)}
+                    className="cursor-pointer bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700"
+                  >
+                    <ClipboardCheck size={14} /> Báo cáo kết quả dạy thử
+                  </Button>
+                )}
               </div>
             )}
           </div>
