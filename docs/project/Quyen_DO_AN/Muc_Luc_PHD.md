@@ -36,7 +36,8 @@
   - 1.3.3. Hệ thống xếp hạng Elo trong giáo dục
   - 1.3.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
   - 1.3.5. Mô hình ngôn ngữ lớn
-- **1.4. Kết luận chương 1**
+- **1.4. Nền tảng và công nghệ sử dụng** *(bảng công nghệ theo từng khối và lý do lựa chọn)*
+- **1.5. Kết luận chương 1**
 
 ## CHƯƠNG 2. PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
 
@@ -101,10 +102,9 @@
 ## CHƯƠNG 4. CÀI ĐẶT, KIỂM THỬ VÀ ĐÁNH GIÁ (PENDING)
 
 - **4.1. Môi trường cài đặt và triển khai**
-  - 4.1.1. Nền tảng và công nghệ sử dụng
-  - 4.1.2. Môi trường phát triển
-  - 4.1.3. Triển khai bằng Docker Compose
-  - 4.1.4. Tích hợp liên tục với GitHub Actions
+  - 4.1.1. Môi trường phát triển
+  - 4.1.2. Triển khai bằng Docker Compose
+  - 4.1.3. Tích hợp liên tục với GitHub Actions
 - **4.2. Cấu trúc mã nguồn**
 - **4.3. Kết quả cài đặt**
   - 4.3.1. Cổng công khai và Phụ huynh
