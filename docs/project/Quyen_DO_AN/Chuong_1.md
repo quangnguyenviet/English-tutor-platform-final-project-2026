@@ -1,6 +1,6 @@
 # CHƯƠNG 1. GIỚI THIỆU HỆ THỐNG VÀ CƠ SỞ LÝ THUYẾT
 
-Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; cuối cùng trình bày cơ sở lý thuyết về học tập, đánh giá người học và mô hình ngôn ngữ lớn.
+Chương này giới thiệu bối cảnh, vấn đề và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; trình bày cơ sở lý thuyết về học tập, đánh giá người học và mô hình ngôn ngữ lớn; cuối cùng nêu các nền tảng, công nghệ sử dụng và lý do lựa chọn.
 
 ## 1.1. Giới thiệu hệ thống
 
@@ -138,11 +138,38 @@ Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp l
 
 **Hạn chế khi sinh nội dung giáo dục.** LLM có thể **ảo giác** (hallucination), tức sinh nội dung sai nhưng trình bày tự tin [15]; với quiz là đánh sai đáp án, có hai đáp án cùng đúng hoặc lời giải mâu thuẫn. Ngoài ra còn các hạn chế: gán độ khó CEFR có thể thiếu chính xác, kết quả không tất định, định dạng không ổn định. Vì vậy đề tài đặt ra nguyên tắc: gia sư luôn duyệt và kiểm tra chất lượng câu hỏi, đáp án do LLM sinh ra trước khi giao bài tập cho học sinh; LLM là công cụ hỗ trợ gia sư, không thay thế gia sư.
 
-## 1.4. Kết luận chương 1
+## 1.4. Nền tảng và công nghệ sử dụng
 
-Chương 1 đã giới thiệu bối cảnh nhu cầu học tiếng Anh và quy trình của một trung tâm gia sư, xác định bốn nhóm vấn đề: phụ thuộc vào nhân viên trung gian, dữ liệu phân tán, mất kết nối sau khi chốt lớp, website chưa phát huy được hết khả năng. Từ đó, chương giới thiệu hệ thống EnglishPath cùng mục đích và phạm vi của hệ thống.
+Hệ thống EnglishPath gồm nhiều khối cùng làm việc: giao diện Web, máy chủ nghiệp vụ, dịch vụ AI, cơ sở dữ liệu, kho lưu tệp và hạ tầng nhắn tin. Các công nghệ nhóm sử dụng cho từng khối được tổng hợp ở Bảng 1.5, sau đó là lý do lựa chọn.
 
-Chương cũng trình bày cơ sở lý thuyết của giải pháp: học tập thích ứng, phản hồi tức thì, CEFR, Elo, ôn tập ngắt quãng và LLM. Chương 2 sẽ phân tích và thiết kế chi tiết hệ thống.
+*Bảng 1.5. Công nghệ sử dụng trong hệ thống và lý do lựa chọn*
+
+| Khối | Công nghệ | Vai trò và lý do lựa chọn |
+| --- | --- | --- |
+| Frontend | React 19, React Router 7, Vite, Tailwind CSS v4 | SPA phục vụ mọi cổng; tuyến bảo vệ theo vai trò; Vite khởi động và cập nhật nóng nhanh; Tailwind giúp giao diện đồng nhất, hỗ trợ sáng/tối |
+| Backend | Java 21, Spring Boot 3.2, Spring Security, Spring Data JPA, Flyway | Hỗ trợ sẵn giao dịch khai báo (`@Transactional`) và tác vụ định kỳ (`@Scheduled`); JWT, đăng nhập Google, phân quyền `@PreAuthorize`; khóa bi quan `SELECT ... FOR UPDATE`; Flyway quản lý phiên bản lược đồ, Hibernate chạy chế độ `validate` |
+| AI Service | Python 3.11, FastAPI, Pydantic | Tận dụng hệ sinh thái AI; Pydantic kiểm định đầu ra LLM theo schema; hỗ trợ API tương thích OpenAI và Anthropic, đổi nhà cung cấp bằng biến môi trường |
+| CSDL | PostgreSQL 16 | Giao dịch ACID, khóa mức hàng, chỉ mục một phần, khóa tư vấn; nguồn sự thật duy nhất |
+| Lưu tệp | MinIO | Kho đối tượng tương thích S3; tệp riêng tư truy cập qua liên kết ký có hạn; dễ chuyển sang dịch vụ đám mây |
+| Nhắn tin | Rocket.Chat 8.9 (MongoDB nội bộ), ứng dụng `pii-guard` | Chat mã nguồn mở tự triển khai, có REST API; MongoDB chỉ là CSDL nội bộ của Rocket.Chat, hệ thống không truy cập trực tiếp; `pii-guard` phát hiện số điện thoại, email trong tin nhắn và báo về Backend |
+| Triển khai | Docker Compose, GitHub Actions | Docker Compose khởi chạy các dịch vụ hạ tầng (PostgreSQL, MinIO, Rocket.Chat cùng MongoDB, NATS) và AI Service, giúp môi trường ba thành viên giống nhau; Backend và Frontend hiện chạy trực tiếp trên máy phát triển. GitHub Actions hiện chỉ chạy kiểm tra cho Frontend; các bước kiểm tra Backend và AI Service đã viết nhưng đang tắt |
+
+Nhóm là sinh viên, chỉ có ba thành viên và thời gian làm đồ án có hạn, nên việc chọn công nghệ không dựa trên một cuộc so sánh kỹ lưỡng nhiều phương án. Nhóm ưu tiên những công nghệ phổ biến, miễn phí, có nhiều tài liệu và ví dụ để tự học khi gặp lỗi, và chạy được trên máy cá nhân. Lý do cụ thể cho từng khối như sau:
+
+- **Backend dùng Java và Spring Boot.** Đây là framework phổ biến, tài liệu nhiều và đã có sẵn các phần nhóm cần như đăng nhập, phân quyền theo vai trò, giao dịch với cơ sở dữ liệu và tác vụ chạy định kỳ, nên nhóm không phải tự viết lại. Backend được chia thành các module trong cùng một ứng dụng (modular monolith) thay vì nhiều dịch vụ riêng (microservices), vì với ba người thì một ứng dụng duy nhất dễ viết, dễ chạy và dễ sửa lỗi hơn.
+- **AI Service viết riêng bằng Python và FastAPI.** Các thư viện làm việc với LLM chủ yếu có sẵn và được hướng dẫn nhiều bằng Python. Tách riêng khỏi Backend giúp nhóm đổi nhà cung cấp LLM hoặc sửa prompt mà không phải sửa Backend. Pydantic giúp kiểm tra đầu ra của LLM có đúng định dạng hay không, vì LLM đôi khi trả về nội dung sai cấu trúc.
+- **PostgreSQL làm cơ sở dữ liệu.** Đây là cơ sở dữ liệu quan hệ miễn phí, phổ biến. Hệ thống có dữ liệu tiền và lớp học nên cần giao dịch đảm bảo hoặc lưu đủ hoặc không lưu gì, và PostgreSQL đáp ứng được điều này. Phiên bản cấu trúc bảng được quản lý bằng Flyway để các thành viên luôn dùng cùng một cấu trúc dữ liệu.
+- **Frontend dùng React, Vite và Tailwind.** Hệ thống có nhiều cổng nhưng nhiều thành phần giao diện dùng chung, và React cho phép viết một lần dùng lại nhiều nơi. Vite chạy và tải lại trang nhanh khi sửa code. Tailwind giúp nhóm làm giao diện nhanh, đồng nhất giữa các trang và có chế độ sáng, tối.
+- **Nhắn tin dùng Rocket.Chat.** Tự viết một hệ thống chat gồm kết nối thời gian thực, lưu lịch sử, thông báo tin mới sẽ tốn nhiều thời gian hơn khả năng của nhóm. Rocket.Chat là mã nguồn mở, tự cài được và có API, nên nhóm chỉ cần tích hợp và viết thêm phần kiểm tra số điện thoại, email trong tin nhắn.
+- **MinIO để lưu tệp.** Tài liệu và ảnh không nên lưu thẳng trong cơ sở dữ liệu. MinIO chạy được trên máy cá nhân và dùng giao thức giống dịch vụ lưu trữ S3 của đám mây, nên sau này muốn chuyển sang đám mây thì ít phải sửa code.
+- **Docker Compose và GitHub Actions.** Hệ thống cần chạy cùng lúc nhiều dịch vụ (cơ sở dữ liệu, kho tệp, chat...). Docker Compose giúp ba thành viên khởi động đúng cùng một môi trường chỉ bằng một lệnh, đỡ mất thời gian cài từng thứ. GitHub Actions dùng để chạy kiểm tra tự động khi đẩy code lên GitHub, vì nhóm vốn đã quản lý code trên GitHub.
+- **Dịch vụ bên ngoài.** Nhóm dùng PayOS vì cần thu phí nhận lớp bằng mã QR và hệ thống nhận được thông báo giao dịch, thay cho việc kiểm tra thủ công; tự xây cổng thanh toán là không khả thi với một đồ án. Nhà cung cấp LLM là dịch vụ trả phí theo lượt gọi, vì chạy mô hình lớn trên máy của nhóm không đủ cấu hình.
+
+## 1.5. Kết luận chương 1
+
+Chương 1 đã giới thiệu bối cảnh nhu cầu học tiếng Anh và quy trình của một trung tâm gia sư, xác định hai nhóm vấn đề: phụ thuộc vào nhân viên trung gian, và chưa phát huy đầy đủ giá trị dịch vụ sau khi hình thành lớp học. Từ đó, chương giới thiệu hệ thống EnglishPath cùng mục đích và phạm vi của hệ thống.
+
+Chương cũng trình bày cơ sở lý thuyết của giải pháp: học tập thích ứng, phản hồi tức thì, CEFR, Elo, ôn tập ngắt quãng và LLM. Tiếp đó, chương nêu các nền tảng, công nghệ được sử dụng và lý do lựa chọn. Chương 2 sẽ phân tích và thiết kế chi tiết hệ thống.
 
 ---
 
