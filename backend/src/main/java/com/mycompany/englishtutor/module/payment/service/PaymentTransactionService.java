@@ -85,7 +85,9 @@ public class PaymentTransactionService {
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
         PaymentTransaction pending = findPending(payment.getId());
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)) {
+        // Lễ tân tính lại học phí thì mã cũ sai số tiền, phải tạo mã mới.
+        if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)
+                && pending.getRequestedAmount().compareTo(payment.getAmount()) == 0) {
             return toQrResponse(pending);
         }
         if (pending != null) expirePending(pending);

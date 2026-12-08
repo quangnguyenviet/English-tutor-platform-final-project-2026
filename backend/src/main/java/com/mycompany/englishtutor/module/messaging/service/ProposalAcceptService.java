@@ -167,9 +167,6 @@ public class ProposalAcceptService {
                 "INSERT INTO chat_pii_events (room_id, user_id, type, detail) VALUES (?, ?, 'PHONE_UNLOCKED', ?::jsonb)",
                 roomId, access.userId(), "{\"proposalId\":" + proposalId + "}");
 
-        outbox.enqueueSystemMessage(roomId, "PROPOSAL_ACCEPTED",
-                "Phụ huynh đã đồng ý đề xuất #" + p.get("version") + " cho học sinh " + studentName
-                        + ". Lớp học thử đã được tạo và số điện thoại phụ huynh đã được chia sẻ với gia sư.");
         outbox.notifyUser(tutorId, "Đề xuất được đồng ý",
                 "Phụ huynh đã đồng ý đề xuất cho học sinh " + studentName + ". Lớp dạy thử đã được tạo, số điện thoại phụ huynh đã được mở khóa.",
                 "CLASS", classId);

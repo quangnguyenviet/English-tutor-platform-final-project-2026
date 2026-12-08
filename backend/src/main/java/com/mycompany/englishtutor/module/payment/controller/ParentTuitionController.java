@@ -55,6 +55,16 @@ public class ParentTuitionController {
         return ok(tuitionService.request(classId, sessionsPerWeek, pricePerSession));
     }
 
+    @PostMapping("/staff/classes/{classId}/tuition/payos-qr")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Mã QR học phí để lễ tân gửi phụ huynh; trùng mã phụ huynh đang thấy")
+    public ApiResponse<PayosQrResponse> qrByClass(@PathVariable Long classId) {
+        reviewService.requireOperator(classId);
+        TuitionResponse tuition = tuitionService.findByClass(classId)
+                .orElseThrow(() -> new AppException(ErrorCode.PARENT_TUITION_NOT_APPLICABLE));
+        return ok(transactionService.createParentQr(tuition.getPaymentId(), "/pay/" + tuition.getToken()));
+    }
+
     @GetMapping("/parent/tuition")
     @PreAuthorize("hasRole('PARENT')")
     public ApiResponse<List<TuitionResponse>> mine(Authentication authentication) {
