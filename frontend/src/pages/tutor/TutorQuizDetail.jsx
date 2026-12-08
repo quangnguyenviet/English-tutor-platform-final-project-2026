@@ -28,7 +28,7 @@ export default function TutorQuizDetail() {
   const backTo = `/tutor/classes/${classId}/exercises`;
   const lessonId = quiz?.lessonId ?? searchParams.get("lessonId");
   const editHref = lessonId
-    ? `/tutor/classes/${classId}/lessons/quiz/${lessonId}?quizId=${quiz.quizId}&from=exercises`
+    ? `/tutor/classes/${classId}/lessons/quiz/${lessonId}?quizId=${quiz?.quizId ?? ""}&from=exercises`
     : backTo;
   const status = QUIZ_STATUS_META[quiz?.status] || { label: quiz?.status || "Không xác định", tone: "slate" };
 
