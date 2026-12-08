@@ -116,59 +116,23 @@ def _parse_payload(raw: str) -> QuizChatResponse:
     )
 
 
-def generate_mock(req: QuizChatRequest) -> QuizChatResponse:
-    """Sinh câu mẫu ổn định cho local demo, bám CEFR và số câu yêu cầu."""
-    count = 5
-    import re
-    match = re.search(r"Tạo đúng\s+(\d+)", req.message or "")
-    if match:
-        count = min(20, max(1, int(match.group(1))))
-    cefr = req.cefr_hint or "B1"
-    questions = []
-    message_lower = (req.message or "").lower()
-    matched_skill_id = None
-    for item in req.class_skills or []:
-        name = str(item.get("skill_name") or "").lower()
-        description = str(item.get("description") or "").lower()
-        if name and (name in message_lower or any(token in message_lower for token in name.split() if len(token) > 2)):
-            matched_skill_id = item.get("class_skill_id")
-            break
-        if description and any(token in message_lower for token in description.split() if len(token) > 2):
-            matched_skill_id = item.get("class_skill_id")
-            break
-    for index in range(count):
-        n = index + 1
-        questions.append(DraftQuestion(
-            content=f"{n}. Choose the correct answer for this {cefr} practice question.",
-            options={"A": "went", "B": "go", "C": "goes", "D": "going"},
-            correct="A",
-            explanation="Đáp án A phù hợp với ngữ cảnh của câu hỏi.",
-            cefr=cefr,
-            skill=None,
-            class_skill_id=matched_skill_id,
-            index=None,
-        ))
-    return QuizChatResponse(reply=f"Đã tạo {count} câu bản xem trước theo cấu hình.", questions=questions)
-
-
 class LLMError(RuntimeError):
     """LLM không khả dụng (thiếu key, gọi API thất bại...) — backend map AI_SERVICE_UNAVAILABLE."""
 
 
 def generate(req: QuizChatRequest, catalog_note: str = "") -> QuizChatResponse:
-    """Điểm vào: gọi LLM theo LLM_PROVIDER (mặc định openai; lỗi → LLMError).
-
-    Provider mock được dùng khi cấu hình ``LLM_PROVIDER=mock`` hoặc chưa có API
-    key, giúp demo/test form cấu hình không phụ thuộc dịch vụ bên ngoài.
-    """
-    provider = os.environ.get("LLM_PROVIDER", "").strip().lower()
-    if provider == "mock" or not os.environ.get("LLM_API_KEY", "").strip():
-        return generate_mock(req)
+    """Điểm vào: gọi LLM thật theo LLM_PROVIDER; lỗi cấu hình → LLMError."""
+    provider = os.environ.get("LLM_PROVIDER", "openai").strip().lower() or "openai"
+    if not os.environ.get("LLM_API_KEY", "").strip():
+        raise LLMError("LLM_API_KEY chưa được cấu hình")
+    if provider not in {"openai", "anthropic"}:
+        raise LLMError(
+            f"LLM_PROVIDER không hợp lệ: {provider!r} (cho phép: openai, anthropic)"
+        )
 
     if not catalog_note:
         catalog_note = build_catalog_note(req.class_skills)
 
-    provider = os.environ.get("LLM_PROVIDER", "openai").strip().lower() or "openai"
     if provider == "anthropic":
         runner = generate_anthropic
     elif provider == "openai":

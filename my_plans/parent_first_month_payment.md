@@ -28,7 +28,7 @@ Lớp Online đang dạy thử từ trước khi triển khai (không có phí `
 Mỗi giai đoạn sửa từng bước nhỏ, kiểm tra xong mới sang bước sau.
 
 ### GĐ1: Khoản phí phụ huynh (backend)
-- `V16__parent_tuition_payment.sql`: thêm `payments.public_token` (unique, cho phép null). Kiểm tra lại số version trước khi tạo.
+- Schema baseline `V1__create_englishpath_schema.sql`: chứa `payments.public_token` (unique, cho phép null); reset database development trước khi chạy lại Flyway.
 - `PaymentService`:
   - `createDraftForClass`: lớp Online tạo `PARENT` (amount null) thay cho `TUTOR`.
   - Thêm `requestParentTuition(classId, sessionsPerWeek)`; thiếu số buổi hoặc học phí thì báo lỗi.

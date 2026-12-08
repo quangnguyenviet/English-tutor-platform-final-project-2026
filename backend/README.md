@@ -53,7 +53,7 @@ modules.
 ## Tài khoản seed
 
 Trên cơ sở dữ liệu mới (chạy xong migration Flyway), các tài khoản mẫu được tạo
-bởi `V6__seed_sample_data.sql` — tất cả dùng mật khẩu chung `123456` (chưa ép đổi):
+bởi `V2__seed_dev_data.sql` — tất cả dùng mật khẩu chung `123456` (chưa ép đổi):
 
 | Vai trò | Tên đăng nhập | Mật khẩu |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ bởi `V6__seed_sample_data.sql` — tất cả dùng mật khẩu chung `123456
 | Học viên | `student` | `123456` |
 
 > `ApplicationInitConfig` chỉ tự tạo tài khoản (mật khẩu = tên đăng nhập, ép đổi
-> lần đầu) khi tên chưa tồn tại. Vì `V6` đã tạo sẵn, mật khẩu thực dụng là `123456`.
+> lần đầu) khi tên chưa tồn tại. Vì `V2` đã tạo sẵn, mật khẩu thực dụng là `123456`.
 
 ## Start application
 `mvn spring-boot:run`

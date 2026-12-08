@@ -4135,6 +4135,69 @@ WHERE qq.class_skill_id IS NOT NULL
 GROUP BY qa.student_id, qq.class_skill_id, l.class_id;
 DROP TABLE public.skills;
 
+-- Development baseline additions formerly maintained as V15-V17.
+
+-- Class request inbox workflow.
+ALTER TABLE public.class_requests DROP CONSTRAINT IF EXISTS chk_class_requests_status;
+ALTER TABLE public.class_requests ADD CONSTRAINT chk_class_requests_status
+    CHECK (status IN ('NEW', 'WORKING', 'OPEN', 'MATCHED', 'REMATCH', 'CANCELLED'));
+
+ALTER TABLE public.class_requests DROP CONSTRAINT IF EXISTS chk_class_requests_ready;
+ALTER TABLE public.class_requests ADD CONSTRAINT chk_class_requests_ready CHECK (
+    (status IN ('NEW', 'WORKING', 'CANCELLED') OR class_requirement IS NOT NULL)
+    AND (status IN ('NEW', 'WORKING', 'OPEN', 'CANCELLED') OR student_id IS NOT NULL)
+);
+
+ALTER TABLE public.class_requests
+    ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS unassigned_reminded_at TIMESTAMPTZ;
+
+UPDATE public.class_requests
+SET assigned_at = created_at
+WHERE assigned_staff_id IS NOT NULL AND assigned_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_class_requests_status_assigned
+    ON public.class_requests (status, assigned_staff_id);
+
+CREATE TABLE public.class_request_events (
+    id BIGSERIAL PRIMARY KEY,
+    class_request_id BIGINT NOT NULL REFERENCES public.class_requests (id) ON DELETE CASCADE,
+    actor_id BIGINT REFERENCES public.users (id),
+    target_staff_id BIGINT REFERENCES public.users (id),
+    action VARCHAR(20) NOT NULL
+        CHECK (action IN ('AUTO_ASSIGN', 'CLAIM', 'RELEASE', 'START', 'TRANSFER')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_class_request_events_request
+    ON public.class_request_events (class_request_id, created_at);
+
+-- Public payment link for the parent's first tuition payment.
+ALTER TABLE public.payments ADD COLUMN public_token VARCHAR(64);
+CREATE UNIQUE INDEX uq_payments_public_token
+    ON public.payments (public_token)
+    WHERE public_token IS NOT NULL;
+
+-- Tutor payout after the parent's first tuition payment.
+CREATE TABLE public.tutor_payouts (
+    id BIGSERIAL PRIMARY KEY,
+    payment_id BIGINT NOT NULL UNIQUE REFERENCES public.payments (id),
+    tutor_id BIGINT NOT NULL REFERENCES public.users (id),
+    amount NUMERIC(12,0) NOT NULL CHECK (amount >= 0),
+    due_date DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PAID')),
+    paid_amount NUMERIC(12,0),
+    recipient_name VARCHAR(100),
+    bank_name VARCHAR(100),
+    bank_account_number VARCHAR(30),
+    proof_url VARCHAR(500),
+    paid_by BIGINT REFERENCES public.users (id),
+    paid_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_tutor_payouts_tutor_id ON public.tutor_payouts (tutor_id);
+
 -- PostgreSQL database dump complete
 --
 

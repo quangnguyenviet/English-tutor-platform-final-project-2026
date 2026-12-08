@@ -43,7 +43,7 @@ Nguyên tắc:
 {{
   "reply": "<nhận xét ngắn bằng tiếng Việt về bộ câu hỏi vừa soạn/sửa>",
   "skill_action": "NONE|PROPOSE_NEW|CONFIRM_NEW",
-  "proposed_skill": {"name": "...", "description": "...", "question_indexes": [1, 2]}
+  "proposed_skill": {{"name": "...", "description": "...", "question_indexes": [1, 2]}}
     hoặc null,
   "questions": [
     {{
