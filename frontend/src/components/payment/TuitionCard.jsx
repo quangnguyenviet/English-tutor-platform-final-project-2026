@@ -66,8 +66,8 @@ export default function TuitionCard({ tuition, createQr, sync, reload }) {
   const check = useRef(null);
   check.current = () => sync().catch(() => {}).then(reload);
 
-  // PENDING: đã có mã, kể cả khi phụ huynh vừa quay về từ trang PayOS.
-  const waiting = tuition.status === "PENDING" || (Boolean(qr) && !paid && !cancelled);
+  // Đã có mã QR đang chờ, kể cả khi phụ huynh vừa quay về từ trang PayOS.
+  const waiting = Boolean(qr) && !paid && !cancelled;
   useEffect(() => {
     if (!waiting) return undefined;
     check.current();

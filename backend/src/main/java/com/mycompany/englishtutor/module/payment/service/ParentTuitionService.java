@@ -68,7 +68,7 @@ public class ParentTuitionService {
         if (!"TRIAL".equals(cl.get("status"))) throw new AppException(ErrorCode.CLASS_NOT_TRIAL);
         Payment payment = activeTuition(classId)
                 .orElseThrow(() -> new AppException(ErrorCode.PARENT_TUITION_NOT_APPLICABLE));
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
+        if (payment.getStatus() == PaymentStatus.PAID)
             return findByPaymentId(payment.getId());
 
         // Lễ tân chỉ duyệt thu tiền sau khi gia sư báo buổi dạy thử thành công.

@@ -79,7 +79,11 @@ public class PayosHttpGateway implements PayosGateway {
                     data.path("amount").decimalValue(),
                     textOrNull(data, "checkoutUrl"),
                     textOrNull(data, "qrCode"),
-                    expiresAt);
+                    expiresAt,
+                    textOrNull(data, "description"),
+                    textOrNull(data, "bin"),
+                    textOrNull(data, "accountNumber"),
+                    textOrNull(data, "accountName"));
         } catch (AppException e) {
             log.warn("PayOS từ chối tạo QR, orderCode={}, amount={}, errorCode={}",
                     request.orderCode(), request.amount(), e.getErrorCode().getCode());

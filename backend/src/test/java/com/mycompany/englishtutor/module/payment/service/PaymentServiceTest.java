@@ -155,8 +155,8 @@ class PaymentServiceTest {
     }
 
     @Test
-    void createForClassWithFeeInfo_paidOrPendingKeepsExisting() {
-        payment.setStatus(PaymentStatus.PENDING);
+    void createForClassWithFeeInfo_paidKeepsExisting() {
+        payment.setStatus(PaymentStatus.PAID);
         when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.TUTOR))
                 .thenReturn(Optional.of(payment));
 

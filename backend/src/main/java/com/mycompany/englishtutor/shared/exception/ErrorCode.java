@@ -202,7 +202,6 @@ public enum ErrorCode {
     RECEIVED_AMOUNT_INVALID(1208, "Số tiền thực nhận không hợp lệ", HttpStatus.BAD_REQUEST),
     RESUBMIT_REASON_REQUIRED(1209, "Vui lòng nhập lý do yêu cầu nộp lại", HttpStatus.BAD_REQUEST),
     PAYMENT_METHOD_NOT_ALLOWED(1210, "Phương thức thanh toán không hợp lệ cho vai trò này", HttpStatus.BAD_REQUEST),
-    PAYMENT_PENDING(1211, "Khoản phí đang có giao dịch chờ thanh toán", HttpStatus.CONFLICT),
     PAYMENT_ALREADY_PAID(1212, "Khoản phí đã được thanh toán", HttpStatus.CONFLICT),
     PAYOS_NOT_CONFIGURED(1213, "Thanh toán PayOS hiện chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE),
     PAYOS_CREATE_FAILED(1214, "Không thể tạo mã QR PayOS, vui lòng thử lại", HttpStatus.BAD_GATEWAY),

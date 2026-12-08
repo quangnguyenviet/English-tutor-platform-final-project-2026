@@ -7,7 +7,6 @@ package com.mycompany.englishtutor.module.payment.domain.enums;
  */
 public enum PaymentStatus {
     UNPAID,
-    PENDING,
     PAID,
     FAILED,
     CANCELLED,

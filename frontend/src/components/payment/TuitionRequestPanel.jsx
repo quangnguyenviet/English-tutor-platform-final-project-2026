@@ -74,7 +74,7 @@ export default function TuitionRequestPanel({ classId, reportedSuccess, sessions
       {error && <p role="alert" className="break-all text-rose-600 dark:text-rose-400">{error}</p>}
       {!paid && (
         <div className="flex flex-wrap gap-2">
-          {tuition.status !== "PENDING" && (requested || reportedSuccess) && (
+          {(requested || reportedSuccess) && (
             <Button type="button" size="sm" onClick={requestPayment} disabled={busy} className="cursor-pointer">
               {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
               {requested ? "Tính lại số tiền" : "Duyệt và yêu cầu đóng học phí"}

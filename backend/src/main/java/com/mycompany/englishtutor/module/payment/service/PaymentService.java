@@ -86,7 +86,7 @@ public class PaymentService {
         BigDecimal fee = feePercentage == null ? properties.getDefaultFeePercentage() : feePercentage;
         Payment payment = existing.orElseGet(() -> Payment.builder().classId(classId).payerType(PayerType.TUTOR)
                 .build());
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
+        if (payment.getStatus() == PaymentStatus.PAID)
             return getDetail(payment.getId(), null);
         payment.setFeePercentage(fee);
         payment.setAmount(FeeCalculator.calculate(fee, sessionsPerWeek, pricePerSession));
@@ -113,12 +113,11 @@ public class PaymentService {
     }
 
     /**
-     * Tab "Chưa thanh toán" của gia sư gộp mọi trạng thái chưa có tiền vào ví (kể cả PENDING đang
-     * chờ webhook PayOS) — khớp {@code canPay} phía frontend. UNPAID/PENDING là 2 trạng thái nội bộ
-     * khác nhau (phục vụ khóa chống tạo QR trùng + webhook) nhưng với gia sư là cùng một việc: chưa đóng.
+     * Tab "Chưa thanh toán" của gia sư gộp mọi trạng thái chưa có tiền vào ví —
+     * khớp {@code canPay} phía frontend.
      */
     private static final List<PaymentStatus> UNPAID_TAB_STATUSES = List.of(
-            PaymentStatus.UNPAID, PaymentStatus.PENDING, PaymentStatus.FAILED,
+            PaymentStatus.UNPAID, PaymentStatus.FAILED,
             PaymentStatus.CANCELLED, PaymentStatus.EXPIRED);
 
     @Transactional(readOnly = true)
@@ -153,7 +152,7 @@ public class PaymentService {
                 || feePercentage.compareTo(properties.getMaxFeePercentage()) > 0)
             throw new AppException(ErrorCode.FEE_PERCENTAGE_OUT_OF_RANGE);
         Payment payment = getPaymentForUpdate(paymentId);
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
+        if (payment.getStatus() == PaymentStatus.PAID)
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
         // Học phí phụ huynh đóng không đổi theo tỷ lệ; tỷ lệ chỉ quyết định phần trung tâm giữ lại.
         if (payment.getPayerType() == PayerType.PARENT) {

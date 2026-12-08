@@ -8,7 +8,8 @@ public interface PayosGateway {
             String returnUrl, String cancelUrl) {}
 
     record CreatePaymentResponse(String orderCode, BigDecimal amount, String checkoutUrl,
-            String qrCode, OffsetDateTime expiresAt) {}
+            String qrCode, OffsetDateTime expiresAt, String description,
+            String bin, String accountNumber, String accountName) {}
 
     record WebhookNotification(String orderCode, String eventId, String status,
             BigDecimal amount, String description, String rawPayload) {}

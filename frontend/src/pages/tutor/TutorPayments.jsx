@@ -55,7 +55,7 @@ export default function TutorPayments() {
       />
 
       {counts ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4">
           <StatCard icon={CreditCard} label="Chưa thanh toán" value={counts.UNPAID ?? 0} tone="blue" />
           <StatCard icon={CheckCircle} label="Đã đóng" value={counts.PAID ?? 0} tone="emerald" />
         </div>

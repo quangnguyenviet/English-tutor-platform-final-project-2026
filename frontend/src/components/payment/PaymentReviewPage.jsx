@@ -71,9 +71,8 @@ export default function PaymentReviewPage() {
       />
 
       {counts ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4">
           <StatCard icon={AlertTriangle} label="Chưa thanh toán" value={counts.UNPAID ?? 0} tone="blue" />
-          <StatCard icon={AlertTriangle} label="Đang chờ" value={counts.PENDING ?? 0} tone="amber" />
           <StatCard icon={AlertTriangle} label="Đã đóng" value={counts.PAID ?? 0} tone="emerald" />
         </div>
       ) : (

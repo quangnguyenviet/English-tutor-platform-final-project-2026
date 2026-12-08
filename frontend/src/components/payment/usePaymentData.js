@@ -31,7 +31,7 @@ export function usePaymentList(fetcher, deps) {
 /**
  * Đếm số khoản theo từng trạng thái (mỗi trạng thái 1 lần gọi size=1).
  * `statuses` mặc định là bộ 4 trạng thái minh chứng cũ; truyền
- * `PAYOS_TRACKED_STATUSES` cho luồng PayOS (UNPAID/PENDING/PAID).
+ * `PAYOS_TRACKED_STATUSES` cho luồng PayOS (UNPAID/PAID).
  */
 export function useStatusCounts(fetchByStatus, reloadKey, statuses = TRACKED_STATUSES) {
   const [counts, setCounts] = useState(null);

@@ -93,9 +93,8 @@ test("countByStatus: đếm theo trạng thái", () => {
   assert.equal(counts.NOT_SUBMITTED, 0);
 });
 
-test("canPay: cho tạo/mở lại QR khi UNPAID/PENDING/FAILED/CANCELLED/EXPIRED", () => {
+test("canPay: cho tạo/mở lại QR khi UNPAID/FAILED/CANCELLED/EXPIRED", () => {
   assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.UNPAID }), true);
-  assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.PENDING }), true);
   assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.FAILED }), true);
   assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.CANCELLED }), true);
   assert.equal(canPay({ status: PAYOS_PAYMENT_STATUS.EXPIRED }), true);
@@ -105,12 +104,11 @@ test("canPay: cho tạo/mở lại QR khi UNPAID/PENDING/FAILED/CANCELLED/EXPIRE
 
 test("PAYOS_PAYMENT_STATUS_META: tone badge đúng theo thiết kế", () => {
   assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.UNPAID].tone, "blue");
-  assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.PENDING].tone, "blue");
   assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.PAID].tone, "emerald");
   assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.FAILED].tone, "rose");
   assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.CANCELLED].tone, "rose");
   assert.equal(PAYOS_PAYMENT_STATUS_META[PAYOS_PAYMENT_STATUS.EXPIRED].tone, "rose");
-  assert.equal(PAYOS_PAYMENT_TABS.length, 6);
+  assert.equal(PAYOS_PAYMENT_TABS.length, 5);
 });
 
 test("TRANSACTION_STATUS_META: tone badge giao dịch", () => {
@@ -121,7 +119,6 @@ test("TRANSACTION_STATUS_META: tone badge giao dịch", () => {
 });
 
 test("PAYMENT_ERROR_MESSAGES: có tiếng Việt cho mã PayOS", () => {
-  assert.match(PAYMENT_ERROR_MESSAGES[1211], /giao dịch chờ/);
   assert.match(PAYMENT_ERROR_MESSAGES[1212], /thanh toán/);
   assert.match(PAYMENT_ERROR_MESSAGES[1214], /QR/);
   assert.match(PAYMENT_ERROR_MESSAGES[1218], /gắn/);

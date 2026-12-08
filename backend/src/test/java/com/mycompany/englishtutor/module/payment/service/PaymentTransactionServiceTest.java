@@ -70,7 +70,6 @@ class PaymentTransactionServiceTest {
 
     @Test
     void reusesUnexpiredPendingQrWithoutCallingPayos() {
-        payment.setStatus(PaymentStatus.PENDING);
         var existing = com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.builder()
                 .id(7L).payment(payment).providerOrderCode("old").requestedAmount(payment.getAmount())
                 .status(com.mycompany.englishtutor.module.payment.domain.enums.PaymentTransactionStatus.PENDING)
@@ -87,14 +86,14 @@ class PaymentTransactionServiceTest {
 
     @Test
     void expiresPendingQrBeforeCreatingReplacement() {
-        payment.setStatus(PaymentStatus.PENDING);
         var existing = com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.builder()
                 .id(7L).payment(payment).providerOrderCode("old").requestedAmount(payment.getAmount())
                 .status(com.mycompany.englishtutor.module.payment.domain.enums.PaymentTransactionStatus.PENDING)
                 .expiresAt(OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1)).build();
         when(transactionRepository.findPendingByPaymentIdForUpdate(any(), any())).thenReturn(List.of(existing));
         when(gateway.createPayment(any())).thenReturn(new PayosGateway.CreatePaymentResponse(
-                "123", BigDecimal.valueOf(100), "https://pay", "qr", OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15)));
+                "123", BigDecimal.valueOf(100), "https://pay", "qr", OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15),
+                "Phi nhan lop 1", "970436", "VQ123456", "NGUYEN VAN A"));
         when(transactionRepository.saveAndFlush(any())).thenAnswer(inv -> {
             var transaction = inv.getArgument(0, com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.class);
             if (transaction.getId() == null) transaction.setId(5L);
@@ -108,9 +107,10 @@ class PaymentTransactionServiceTest {
     }
 
     @Test
-    void createsQrAndMovesPaymentToPending() {
+    void createsQrWithoutChangingPaymentStatus() {
         when(gateway.createPayment(any())).thenReturn(new PayosGateway.CreatePaymentResponse(
-                "123", BigDecimal.valueOf(100), "https://pay", "qr", null));
+                "123", BigDecimal.valueOf(100), "https://pay", "qr", null,
+                "Phi nhan lop 1", "970436", "VQ123456", "NGUYEN VAN A"));
         when(transactionRepository.saveAndFlush(any())).thenAnswer(inv -> {
             var transaction = inv.getArgument(0, com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.class);
             transaction.setId(5L);
@@ -122,7 +122,7 @@ class PaymentTransactionServiceTest {
         verify(gateway).createPayment(requestCaptor.capture());
         assertThat(requestCaptor.getValue().orderCode()).matches(Pattern.compile("\\d{10,15}"));
         assertThat(response.getProviderOrderCode()).isEqualTo("123");
-        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.UNPAID);
         verify(eventRepository).save(any());
     }
 
@@ -145,7 +145,6 @@ class PaymentTransactionServiceTest {
 
     @Test
     void syncCancelledQrReleasesPaymentForNewQr() {
-        payment.setStatus(PaymentStatus.PENDING);
         var existing = com.mycompany.englishtutor.module.payment.domain.PaymentTransaction.builder()
                 .id(7L).payment(payment).providerOrderCode("123").requestedAmount(payment.getAmount())
                 .status(com.mycompany.englishtutor.module.payment.domain.enums.PaymentTransactionStatus.PENDING).build();
