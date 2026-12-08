@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.quiz.controller;
 
 import java.util.List;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.mycompany.englishtutor.module.quiz.api.request.AiChatQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.CreateQuizRequest;
@@ -175,6 +177,19 @@ public class QuizController {
                 ApiResponse.<AiChatQuizResponse>builder()
                         .result(aiQuizService.aiChatQuiz(lessonId, request))
                         .build());
+    }
+
+    @PostMapping(
+            value = "/lessons/{lessonId}/quizzes/ai-chat/stream",
+            produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(
+            summary = "Trợ lý AI soạn/sửa quiz (SSE stream): phát status, reply_delta, done, error",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public SseEmitter aiChatQuizStream(
+            @PathVariable Long lessonId,
+            @Valid @RequestBody AiChatQuizRequest request,
+            HttpServletRequest httpRequest) {
+        return aiQuizService.aiChatQuizStream(lessonId, request);
     }
 
     @GetMapping("/classes/{classId}/skill-profile")

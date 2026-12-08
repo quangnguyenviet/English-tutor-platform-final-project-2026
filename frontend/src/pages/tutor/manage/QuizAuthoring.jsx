@@ -33,7 +33,7 @@ import {
 } from "../../../lib/quizMergeModel";
 import { mergeImported } from "../../../lib/quizImportModel";
 import {
-  apiAiChatQuiz,
+  apiAiChatQuizStream,
   apiAssignQuiz,
   apiCreateLessonQuiz,
   apiGetQuiz,
@@ -375,7 +375,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     }
     setGenerating(true);
     try {
-      const result = await apiAiChatQuiz(token, lessonId, {
+      const result = await apiAiChatQuizStream(token, lessonId, {
         message: buildGenerationMessage(config, skills),
         cefrHint: config.cefr,
         ...(isEditing ? { quizId: Number(quizIdParam) } : {}),

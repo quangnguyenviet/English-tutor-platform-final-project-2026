@@ -1,12 +1,21 @@
 package com.mycompany.englishtutor.module.quiz.service;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.mycompany.englishtutor.module.quiz.ai.AiClient;
 import com.mycompany.englishtutor.module.quiz.ai.dto.AiChatPayload;
@@ -42,6 +51,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AiQuizService {
 
+    private static final ObjectMapper JSON = Jackson2ObjectMapperBuilder.json().build();
+
     /** Giới hạn tin hội thoại gửi kèm mỗi lượt (backend giữ tối đa 10). */
     private static final int MAX_RECENT_MESSAGES = 10;
 
@@ -50,10 +61,94 @@ public class AiQuizService {
     private final QuizRepository quizRepository;
     private final UserRepository userRepository;
 
+    private record PreparedChatContext(AiChatPayload payload, Set<Long> validClassSkillIds) {}
+
     // ============================================================= AI CHAT
 
     @Transactional(readOnly = true)
     public AiChatQuizResponse aiChatQuiz(Long lessonId, AiChatQuizRequest request) {
+        PreparedChatContext ctx = prepareChatContext(lessonId, request);
+        AiChatResult result = aiClient.quizChat(ctx.payload());
+        return buildChatResponse(result, ctx.validClassSkillIds());
+    }
+
+    @Transactional(readOnly = true)
+    public SseEmitter aiChatQuizStream(Long lessonId, AiChatQuizRequest request) {
+        PreparedChatContext ctx = prepareChatContext(lessonId, request);
+        SseEmitter emitter = new SseEmitter(135_000L);
+        AtomicBoolean closed = new AtomicBoolean(false);
+        emitter.onCompletion(() -> closed.set(true));
+        emitter.onTimeout(() -> closed.set(true));
+        emitter.onError(ex -> closed.set(true));
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                sendEvent(emitter, closed, "status", Map.of(
+                        "stage", "context",
+                        "message", "Đang kết nối trợ lý AI..."));
+
+                aiClient.quizChatStream(ctx.payload(), (eventName, dataJson) -> {
+                    if (closed.get()) {
+                        return;
+                    }
+                    try {
+                        if ("done".equals(eventName)) {
+                            AiChatResult result = JSON.readValue(dataJson, AiChatResult.class);
+                            AiChatQuizResponse response =
+                                    buildChatResponse(result, ctx.validClassSkillIds());
+                            sendEvent(emitter, closed, "done", response);
+                        } else {
+                            sendRawJsonEvent(emitter, closed, eventName, dataJson);
+                        }
+                    } catch (Exception ex) {
+                        sendEvent(emitter, closed, "error", Map.of(
+                                "message", ex.getMessage() != null
+                                        ? ex.getMessage()
+                                        : "Lỗi xử lý phản hồi từ AI."));
+                    }
+                });
+
+                if (!closed.get()) {
+                    emitter.complete();
+                }
+            } catch (Exception ex) {
+                if (!closed.get()) {
+                    sendEvent(emitter, closed, "error", Map.of(
+                            "message", ex.getMessage() != null
+                                    ? ex.getMessage()
+                                    : "Dịch vụ AI đang không khả dụng."));
+                    emitter.complete();
+                }
+            }
+        });
+
+        return emitter;
+    }
+
+    private static void sendEvent(SseEmitter emitter, AtomicBoolean closed, String name, Object data) {
+        if (closed.get()) {
+            return;
+        }
+        try {
+            emitter.send(SseEmitter.event().name(name).data(data, MediaType.APPLICATION_JSON));
+        } catch (IOException | IllegalStateException ex) {
+            closed.set(true);
+        }
+    }
+
+    private static void sendRawJsonEvent(
+            SseEmitter emitter, AtomicBoolean closed, String name, String jsonData) {
+        if (closed.get()) {
+            return;
+        }
+        try {
+            emitter.send(SseEmitter.event().name(name).data(jsonData, MediaType.APPLICATION_JSON));
+        } catch (IOException | IllegalStateException ex) {
+            closed.set(true);
+        }
+    }
+
+    private PreparedChatContext prepareChatContext(Long lessonId, AiChatQuizRequest request) {
         Long currentUserId = getCurrentUserId();
         String message = request.getMessage();
         if (message == null || message.isBlank()) {
@@ -112,10 +207,14 @@ public class AiQuizService {
                         message.trim(),
                         trimToNull(request.getCefrHint()));
 
-        AiChatResult result = aiClient.quizChat(payload);
         Set<Long> validClassSkillIds = classSkills.stream()
                 .map(AiSkillInfo::classSkillId)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return new PreparedChatContext(payload, validClassSkillIds);
+    }
+
+    private AiChatQuizResponse buildChatResponse(
+            AiChatResult result, Set<Long> validClassSkillIds) {
         List<AiDraftQuestionResponse> draft =
                 result.safeQuestions().stream()
                         .map(q -> toDraftResponse(q, validClassSkillIds))

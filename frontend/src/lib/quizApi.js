@@ -171,6 +171,106 @@ export function apiAiChatQuiz(token, lessonId, payload) {
   );
 }
 
+function parseSseBlock(block) {
+  let name = "message";
+  const dataLines = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) name = line.slice(6).trim();
+    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+  }
+  if (dataLines.length === 0) return null;
+  const text = dataLines.join("\n");
+  try {
+    return { name, data: JSON.parse(text) };
+  } catch {
+    return { name, data: text };
+  }
+}
+
+/**
+ * Phiên bản SSE streaming của trợ lý AI soạn/sửa quiz:
+ * nhận dần các event `status`, `reply_delta`, `done`, `error`.
+ * Trả về Promise resolve với payload `done` (cùng shape với `apiAiChatQuiz`).
+ */
+export async function apiAiChatQuizStream(
+  token,
+  lessonId,
+  payload,
+  { onStatus, onReplyDelta, signal } = {}
+) {
+  let res;
+  try {
+    res = await fetch(
+      `${BASE}/api/v1/lessons/${encodeURIComponent(lessonId)}/quizzes/ai-chat/stream`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          ...bearerHeader(token),
+        },
+        body: JSON.stringify(payload),
+        signal,
+      }
+    );
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    throw new Error("Không kết nối được máy chủ. Vui lòng thử lại.");
+  }
+
+  if (!res.ok) {
+    const data = await readJson(res);
+    const err = new Error(extractErrorMessage(data, `Yêu cầu thất bại (${res.status}).`));
+    err.status = res.status;
+    err.code = data?.code;
+    throw err;
+  }
+  if (!res.body) {
+    throw new Error("Trình duyệt không hỗ trợ đọc stream phản hồi.");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResult = null;
+
+  const handleEvent = (evt) => {
+    if (!evt) return;
+    if (evt.name === "status") {
+      onStatus?.(evt.data);
+    } else if (evt.name === "reply_delta") {
+      if (evt.data?.text) onReplyDelta?.(evt.data.text);
+    } else if (evt.name === "done") {
+      finalResult = evt.data;
+    } else if (evt.name === "error") {
+      throw new Error(evt.data?.message || "Dịch vụ AI đang không khả dụng.");
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (value) {
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let idx;
+      while ((idx = buffer.indexOf("\n\n")) >= 0) {
+        const raw = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        handleEvent(parseSseBlock(raw));
+      }
+    }
+    if (done) break;
+  }
+
+  if (buffer.trim()) {
+    handleEvent(parseSseBlock(buffer.trim()));
+  }
+
+  if (!finalResult) {
+    throw new Error("Kết nối stream AI bị ngắt trước khi hoàn tất.");
+  }
+  return finalResult;
+}
+
 /**
  * Bảng thống kê hồ sơ kỹ năng học sinh của lớp (drawer SKP, FR-13).
  * Sắp theo tỷ lệ sai giảm dần + thời gian chưa ôn. Rỗng nếu chưa có dữ

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Loader2, Send, RotateCw, AlertCircle } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
-import { apiAiChatQuiz } from "../../lib/quizApi";
+import { apiAiChatQuizStream } from "../../lib/quizApi";
 
 /**
  * Panel trò chuyện với trợ lý AI soạn quiz (FR-13, UC-T06) — gọi backend thật.
@@ -72,38 +72,69 @@ export default function QuizAiAssistant({
     const trimmed = (text ?? "").trim();
     if (!trimmed || thinking) return;
     const userMsg = { id: `u-${Date.now()}`, role: "user", text: trimmed };
-    setMessages((prev) => [...prev, userMsg]);
+    const streamId = `a-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      { id: streamId, role: "assistant", text: "", streaming: true, statusText: "Đang kết nối..." },
+    ]);
     setDraft("");
     setError("");
     setThinking(true);
 
     try {
       const pending = pendingRef.current;
-      const res = await apiAiChatQuiz(token, lessonId, {
-        message: trimmed,
-        ...(generationConfig?.cefr ? { cefrHint: generationConfig.cefr } : {}),
-        ...(quizId ? { quizId } : {}),
-        ...(recentMessages.length ? { recentMessages } : {}),
-        // Gửi kèm bài đang soạn để AI hiểu "câu số k" và không sinh câu trùng.
-        ...(pending?.length ? { pendingQuestions: pending } : {}),
-      });
+      const res = await apiAiChatQuizStream(
+        token,
+        lessonId,
+        {
+          message: trimmed,
+          ...(generationConfig?.cefr ? { cefrHint: generationConfig.cefr } : {}),
+          ...(quizId ? { quizId } : {}),
+          ...(recentMessages.length ? { recentMessages } : {}),
+          // Gửi kèm bài đang soạn để AI hiểu "câu số k" và không sinh câu trùng.
+          ...(pending?.length ? { pendingQuestions: pending } : {}),
+        },
+        {
+          onStatus: (st) => {
+            if (!st?.message) return;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === streamId ? { ...m, statusText: st.message } : m))
+            );
+          },
+          onReplyDelta: (delta) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamId ? { ...m, text: (m.text || "") + delta } : m
+              )
+            );
+          },
+        }
+      );
       const hasDrafts = Array.isArray(res?.draftQuestions) && res.draftQuestions.length > 0;
       const deleteIndexes = Array.isArray(res?.deleteIndexes) ? res.deleteIndexes : [];
       const hasDeletes = deleteIndexes.length > 0;
-      const aiMsg = {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        text:
-          res?.reply ||
-          (hasDrafts || hasDeletes
-            ? "Đã tạo bản xem trước. Hãy kiểm tra diff và chọn đề xuất trước khi áp dụng."
-            : "AI chưa đề xuất câu mới — hãy mô tả cụ thể hơn (chủ điểm, độ khó, số câu)."),
-        // Lưu lại để render thẻ câu hỏi đầy đủ ngay trong chat.
-        questions: hasDrafts ? res.draftQuestions : [],
-        skillProposal: res?.proposedSkill || null,
-        skillAction: res?.skillAction || "NONE",
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+      const finalText =
+        res?.reply ||
+        (hasDrafts || hasDeletes
+          ? "Đã tạo bản xem trước. Hãy kiểm tra diff và chọn đề xuất trước khi áp dụng."
+          : "AI chưa đề xuất câu mới — hãy mô tả cụ thể hơn (chủ điểm, độ khó, số câu).");
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === streamId
+            ? {
+                ...m,
+                text: finalText,
+                streaming: false,
+                statusText: "",
+                questions: hasDrafts ? res.draftQuestions : [],
+                skillProposal: res?.proposedSkill || null,
+                skillAction: res?.skillAction || "NONE",
+              }
+            : m
+        )
+      );
       if (hasDrafts || hasDeletes) {
         onDrafts?.(res.draftQuestions || [], deleteIndexes);
       }
@@ -114,17 +145,21 @@ export default function QuizAiAssistant({
         onSkillProposal?.({ ...res.proposedSkill, confirmed: true });
       }
     } catch (err) {
-      // Timeout 60s / lỗi mạng / AI không khả dụng → cho phép thử lại (4a).
-      setError(err?.message || "Dịch vụ AI đang không khả dụng.");
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `e-${Date.now()}`,
-          role: "assistant",
-          text: "",
-          error: err?.message || "Dịch vụ AI đang không khả dụng. Vui lòng thử lại sau ít phút.",
-        },
-      ]);
+      // Timeout / lỗi mạng / AI không khả dụng → cho phép thử lại (4a).
+      const errText = err?.message || "Dịch vụ AI đang không khả dụng.";
+      setError(errText);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === streamId
+            ? {
+                id: `e-${Date.now()}`,
+                role: "assistant",
+                text: "",
+                error: err?.message || "Dịch vụ AI đang không khả dụng. Vui lòng thử lại sau ít phút.",
+              }
+            : m
+        )
+      );
     } finally {
       setThinking(false);
     }
@@ -200,6 +235,12 @@ export default function QuizAiAssistant({
                 }
               >
                 {m.text}
+                {m.streaming && (
+                  <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-400">
+                    <Loader2 size={12} className="animate-spin" />
+                    <span>{m.statusText || "AI đang soạn..."}</span>
+                  </div>
+                )}
                 {m.skillProposal && (
                   <div className="mt-2 rounded-lg border border-amber-300/70 bg-amber-50/70 p-2 text-xs dark:border-amber-800 dark:bg-amber-950/30">
                     <p className="font-semibold">Đề xuất skill: {m.skillProposal.name}</p>
@@ -210,11 +251,6 @@ export default function QuizAiAssistant({
               </div>
             </div>
           )
-        )}
-        {thinking && (
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Loader2 size={14} className="animate-spin" /> AI đang soạn...
-          </div>
         )}
         {error && !thinking && (
           <Button variant="secondary" size="sm" onClick={retry} className="mt-1">
