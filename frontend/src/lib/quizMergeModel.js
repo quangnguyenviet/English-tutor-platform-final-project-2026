@@ -73,11 +73,17 @@ export function eligiblePositions(questions) {
 /**
  * Xác định câu AI sẽ thay câu nào trong bài hiện tại.
  *
+ * Khi "index" trỏ tới một câu KHÔNG tồn tại (AI hiểu lầm, hoặc gia sư nhắc
+ * tới số câu ngoài phạm vi bài, ví dụ "tăng độ khó câu 8" khi bài chỉ có 7
+ * câu), KHÔNG được coi đó là câu mới và tự thêm vào bài — gia sư không yêu
+ * cầu thêm câu, AI chỉ hiểu lầm có câu đó. Trường hợp này trả `mode: "invalid"`
+ * để nơi gọi BỎ QUA hẳn câu này (không ghi gì vào bài) và chỉ cảnh báo.
+ *
  * @param {Object} draft - câu AI đề xuất
  * @param {number} total - số câu KHÔNG RỖNG đang có (tức số câu AI nhìn thấy)
- * @returns {{mode: "replace"|"append", index: number, warning: string|null}}
+ * @returns {{mode: "replace"|"append"|"invalid", index: number, warning: string|null}}
  *   `index` là 0-based trong danh sách câu không rỗng khi mode = "replace";
- *   null khi mode = "append".
+ *   null khi mode = "append" (câu mới hợp lệ) hoặc "invalid" (bỏ qua).
  */
 export function resolveDraftTarget(draft, total) {
   const raw = draft?.index;
@@ -88,17 +94,17 @@ export function resolveDraftTarget(draft, total) {
   const k = Number(raw);
   if (!Number.isInteger(k)) {
     return {
-      mode: "append",
+      mode: "invalid",
       index: null,
-      warning: `AI trả về vị trí câu không hợp lệ ("${raw}") — đã thêm câu vào cuối bài.`,
+      warning: `AI trả về vị trí câu không hợp lệ ("${raw}") — đã bỏ qua, không thêm câu nào.`,
     };
   }
 
   if (k < 1 || k > total) {
     return {
-      mode: "append",
+      mode: "invalid",
       index: null,
-      warning: `AI trả về vị trí câu ${k} không hợp lệ (bài đang có ${total} câu) — đã thêm câu vào cuối bài.`,
+      warning: `AI muốn sửa câu ${k} nhưng bài hiện chỉ có ${total} câu — đã bỏ qua, không thêm câu nào.`,
     };
   }
 
@@ -151,14 +157,47 @@ export function resolveInsertPosition(draft, positions) {
 }
 
 /**
+ * Chuyển `deleteIndexes` (số thứ tự 1-based, theo cách đánh số bản nháp mà AI
+ * nhìn thấy — xem {@link eligiblePositions}) do AI trả về khi gia sư yêu cầu
+ * XÓA câu, thành vị trí 0-based trong mảng câu hỏi hiện tại.
+ *
+ * @param {Array<number>} deleteIndexes - các số thứ tự AI muốn xóa
+ * @param {number[]} positions - vị trí (0-based) của các câu KHÔNG rỗng
+ * @returns {{positions: number[], warnings: string[]}}
+ *   `positions` đã loại trùng, KHÔNG sắp thứ tự; vị trí ngoài phạm vi bị bỏ
+ *   qua kèm cảnh báo (không suy diễn xóa nhầm câu khác).
+ */
+export function resolveDeleteTargets(deleteIndexes, positions) {
+  const total = Array.isArray(positions) ? positions.length : 0;
+  const list = Array.isArray(deleteIndexes) ? deleteIndexes : [];
+  const warnings = [];
+  const seen = new Set();
+
+  for (const raw of list) {
+    const k = Number(raw);
+    if (!Number.isInteger(k) || k < 1 || k > total) {
+      warnings.push(
+        `AI muốn xóa câu ${raw} nhưng bài hiện chỉ có ${total} câu — đã bỏ qua, không xóa câu nào.`
+      );
+      continue;
+    }
+    seen.add(positions[k - 1]);
+  }
+
+  return { positions: [...seen], warnings };
+}
+
+/**
  * Gộp một loạt câu AI vào danh sách câu hiện tại.
  *
  * Quy tắc:
  *  - Câu không có nội dung → bỏ qua.
  *  - `index` hợp lệ → thay in-place tại đúng câu (giữ nguyên thứ tự, độ dài).
- *  - `index` lệch → thêm vào cuối kèm cảnh báo.
+ *  - `index` lệch (trỏ tới câu không tồn tại) → BỎ QUA hẳn, không thêm câu
+ *    mới, kèm cảnh báo (gia sư không yêu cầu thêm câu, AI chỉ hiểu lầm).
  *  - Nhiều câu cùng nhắm một vị trí → câu SAU thắng, câu trước bị bỏ qua kèm cảnh báo.
- *  - Câu mới ưu tiên lấp ô trống trước (form mới mở luôn có 1 câu rỗng ở đầu).
+ *  - Câu mới (index null) ưu tiên lấp ô trống trước (form mới mở luôn có 1
+ *    câu rỗng ở đầu), trừ khi có `insertAfter` chỉ định vị trí cụ thể.
  *
  * @param {Array<Object>} questions - câu hỏi hiện tại trên form
  * @param {Array<Object>} drafts - câu AI đề xuất
@@ -203,11 +242,11 @@ export function applyDrafts(questions, drafts) {
       continue;
     }
 
-    if (target.warning) {
-      // Fallback từ "index" lệch — câu này KHÔNG phải câu mới thật, bỏ qua
-      // insertAfter và nối vào cuối như trước.
+    if (target.mode === "invalid") {
+      // "index" trỏ tới câu không tồn tại — gia sư không yêu cầu thêm câu
+      // mới, AI chỉ hiểu lầm có câu đó. BỎ QUA hẳn, không ghi gì vào bài.
       warnings.push(target.warning);
-      appends.push(draft);
+      skipped += 1;
       continue;
     }
 
@@ -300,27 +339,52 @@ export function buildPendingQuestions(questions) {
 
 /**
  * Tạo danh sách preview-diff từ kết quả AI mà không thay đổi form.
- * `targetIndex` là vị trí 0-based trong state questions mà proposal THAY
- * (replace), null nếu là câu mới. `insertAt` (chỉ có ở câu mới) là vị trí
- * 0-based mà câu mới cần được chèn vào TRƯỚC (theo `draft.insertAfter`),
- * null nếu gia sư không yêu cầu vị trí cụ thể (mặc định thêm vào cuối).
+ *
+ * Mỗi proposal có `kind`: "replace" (sửa câu có sẵn, `targetIndex` là vị trí
+ * 0-based bị thay), "insert" (câu mới, `insertAt` là vị trí 0-based cần chèn
+ * vào TRƯỚC — null nếu gia sư không yêu cầu vị trí cụ thể, mặc định thêm vào
+ * cuối), hoặc "delete" (xóa câu có sẵn, `targetIndex` là vị trí 0-based cần
+ * xóa, `draft` = null).
+ *
+ * @param {Array<Object>} questions - câu hỏi hiện tại trên form
+ * @param {Array<Object>} drafts - câu AI đề xuất (thêm/sửa)
+ * @param {Array<number>} [deleteIndexes] - số thứ tự 1-based các câu AI yêu
+ *   cầu xóa (`AiChatQuizResponse.deleteIndexes`)
  */
-export function buildProposals(questions, drafts) {
+export function buildProposals(questions, drafts, deleteIndexes = []) {
   const base = Array.isArray(questions) ? questions : [];
   const list = Array.isArray(drafts) ? drafts : [];
   const positions = eligiblePositions(base);
   const proposals = [];
   const warnings = [];
 
+  const del = resolveDeleteTargets(deleteIndexes, positions);
+  warnings.push(...del.warnings);
+  del.positions.forEach((pos, i) => {
+    proposals.push({
+      id: `ai-delete-${Date.now()}-${i}`,
+      kind: "delete",
+      draft: null,
+      original: base[pos],
+      targetIndex: pos,
+      insertAt: null,
+      status: "PENDING",
+    });
+  });
+
   list.forEach((draft, draftIndex) => {
     if (isBlankDraft(draft)) return;
     const target = resolveDraftTarget(draft, positions.length);
+    if (target.mode === "invalid") {
+      // "index" trỏ tới câu không tồn tại — không tạo preview "câu mới" giả,
+      // chỉ cảnh báo để gia sư biết AI hiểu lầm.
+      warnings.push(target.warning);
+      return;
+    }
     let targetIndex = null;
     let insertAt = null;
     if (target.mode === "replace") {
       targetIndex = positions[target.index];
-    } else if (target.warning) {
-      warnings.push(target.warning);
     } else {
       const insertResult = resolveInsertPosition(draft, positions);
       if (insertResult.warning) warnings.push(insertResult.warning);
@@ -328,6 +392,7 @@ export function buildProposals(questions, drafts) {
     }
     proposals.push({
       id: `ai-proposal-${Date.now()}-${draftIndex}`,
+      kind: target.mode === "replace" ? "replace" : "insert",
       draft: draftToFormQuestion(draft),
       original: targetIndex == null ? null : base[targetIndex],
       targetIndex,
@@ -346,32 +411,54 @@ export function applyProposals(questions, proposals) {
   const touched = [];
   let appended = 0;
   let replaced = 0;
+  let deleted = 0;
 
   const accepted = (Array.isArray(proposals) ? proposals : []).filter(
     (p) => p && p.status === "ACCEPTED"
   );
 
-  // Thay in-place trước (không đổi độ dài mảng) — xử lý trước để các vị trí
-  // chèn (insertAt) bên dưới không bị lệch do mảng dài ra.
+  // 1. Xóa trước (giảm độ dài mảng) — xóa từ vị trí LỚN xuống NHỎ để không
+  // cần tính lại vị trí giữa các lượt xóa trong cùng lượt này.
+  const deleteTargets = [
+    ...new Set(
+      accepted
+        .filter((p) => p.kind === "delete" && Number.isInteger(p.targetIndex))
+        .map((p) => p.targetIndex)
+    ),
+  ];
+  for (const pos of [...deleteTargets].sort((a, b) => b - a)) {
+    if (pos < 0 || pos >= next.length) continue;
+    next.splice(pos, 1);
+    deleted += 1;
+  }
+  // Vị trí thay/chèn bên dưới được tính trên mảng GỐC (`base`) — phải dịch
+  // lại trừ đi số câu đã bị xóa phía TRƯỚC vị trí đó.
+  const deletedAsc = [...deleteTargets].sort((a, b) => a - b);
+  const shiftAfterDelete = (pos) => pos - deletedAsc.filter((dp) => dp < pos).length;
+
+  // 2. Thay in-place (không đổi độ dài mảng) — xử lý trước insert để vị trí
+  // chèn bên dưới không bị lệch do mảng dài ra.
   const toInsert = [];
   const toAppend = [];
   for (const proposal of accepted) {
+    if (proposal.kind === "delete") continue;
     const item = {
       ...proposal.draft,
       options: [...(proposal.draft.options || ["", "", "", ""])],
-      ...(Number.isInteger(proposal.targetIndex) && next[proposal.targetIndex]?.questionId != null
-        ? { questionId: next[proposal.targetIndex].questionId }
-        : {}),
       aiFromAi: true,
     };
-    if (Number.isInteger(proposal.targetIndex) && next[proposal.targetIndex]) {
-      next[proposal.targetIndex] = item;
-      touched.push(proposal.targetIndex);
-      replaced += 1;
-      continue;
+    if (Number.isInteger(proposal.targetIndex)) {
+      const pos = shiftAfterDelete(proposal.targetIndex);
+      if (next[pos]) {
+        if (next[pos].questionId != null) item.questionId = next[pos].questionId;
+        next[pos] = item;
+        touched.push(pos);
+        replaced += 1;
+        continue;
+      }
     }
     if (Number.isInteger(proposal.insertAt)) {
-      toInsert.push({ item, pos: proposal.insertAt });
+      toInsert.push({ item, pos: shiftAfterDelete(proposal.insertAt) });
     } else {
       toAppend.push(item);
     }
@@ -407,5 +494,5 @@ export function applyProposals(questions, proposals) {
     appended += 1;
   }
 
-  return { questions: next, touched, replaced, appended };
+  return { questions: next, touched, replaced, appended, deleted };
 }

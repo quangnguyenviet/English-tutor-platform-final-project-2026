@@ -52,6 +52,7 @@ def generate_openai(req: QuizChatRequest, catalog_note: str = "") -> QuizChatRes
         questions=questions,
         skill_action=payload.get("skill_action", "NONE"),
         proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
+        delete_indexes=payload.get("delete_indexes") or [],
     )
 
 
@@ -113,6 +114,7 @@ def _parse_payload(raw: str) -> QuizChatResponse:
         questions=questions,
         skill_action=payload.get("skill_action", "NONE"),
         proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
+        delete_indexes=payload.get("delete_indexes") or [],
     )
 
 

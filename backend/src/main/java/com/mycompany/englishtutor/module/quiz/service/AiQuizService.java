@@ -130,6 +130,7 @@ public class AiQuizService {
                         .description(proposal.description())
                         .questionIndexes(proposal.questionIndexes() == null ? List.of() : proposal.questionIndexes())
                         .build())
+                .deleteIndexes(result.safeDeleteIndexes())
                 .build();
     }
 

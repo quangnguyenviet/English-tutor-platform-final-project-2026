@@ -156,9 +156,12 @@ export function apiGetSkills(token) {
  *          nhìn thấy bài đang soạn và hiểu "câu số k" khi sửa câu.
  * @returns {Promise<{reply: string, skillAction: string, proposedSkill: Object|null, draftQuestions: Array<{
  *   questionText, optionA, optionB, optionC, optionD, correctAnswer,
- *   explanation, cefrLevel, classSkillId, index }>}>}
+ *   explanation, cefrLevel, classSkillId, index, insertAfter }>, deleteIndexes: Array<number>}>}
  *   `index` = số thứ tự (1-based) câu trong bản nháp hiện tại mà câu này THAY
- *   thế (gia sư nói "sửa câu số k"); null = câu mới → thêm vào cuối.
+ *   thế (gia sư nói "sửa câu số k"); null = câu mới. `insertAfter` (chỉ có
+ *   nghĩa khi `index` null): vị trí 1-based câu có sẵn mà câu mới cần nằm
+ *   ngay SAU; null = thêm vào cuối. `deleteIndexes`: số thứ tự (1-based) các
+ *   câu gia sư yêu cầu XÓA khỏi bài (gia sư nói "xóa câu k").
  */
 export function apiAiChatQuiz(token, lessonId, payload) {
   return request(

@@ -88,12 +88,14 @@ export default function QuizAiAssistant({
         ...(pending?.length ? { pendingQuestions: pending } : {}),
       });
       const hasDrafts = Array.isArray(res?.draftQuestions) && res.draftQuestions.length > 0;
+      const deleteIndexes = Array.isArray(res?.deleteIndexes) ? res.deleteIndexes : [];
+      const hasDeletes = deleteIndexes.length > 0;
       const aiMsg = {
         id: `a-${Date.now()}`,
         role: "assistant",
         text:
           res?.reply ||
-          (hasDrafts
+          (hasDrafts || hasDeletes
             ? "Đã tạo bản xem trước. Hãy kiểm tra diff và chọn đề xuất trước khi áp dụng."
             : "AI chưa đề xuất câu mới — hãy mô tả cụ thể hơn (chủ điểm, độ khó, số câu)."),
         // Lưu lại để render thẻ câu hỏi đầy đủ ngay trong chat.
@@ -102,8 +104,8 @@ export default function QuizAiAssistant({
         skillAction: res?.skillAction || "NONE",
       };
       setMessages((prev) => [...prev, aiMsg]);
-      if (hasDrafts) {
-        onDrafts?.(res.draftQuestions);
+      if (hasDrafts || hasDeletes) {
+        onDrafts?.(res.draftQuestions || [], deleteIndexes);
       }
       if (res?.proposedSkill && res?.skillAction === "PROPOSE_NEW") {
         onSkillProposal?.(res.proposedSkill);

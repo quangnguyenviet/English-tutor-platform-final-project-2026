@@ -82,6 +82,32 @@ function isQuestionComplete(q) {
 }
 
 function ProposalDiff({ proposal, onDecision, skills = [], totalQuestions = 0 }) {
+  if (proposal.kind === "delete") {
+    const toDelete = proposal.original;
+    return (
+      <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-900/50 dark:bg-rose-950/20">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+            AI đề xuất XÓA câu này
+          </p>
+          <Badge tone="amber" size="xs">Chờ quyết định</Badge>
+        </div>
+        <div className="rounded-lg bg-white p-2 text-xs leading-5 dark:bg-slate-900">
+          <p className="text-rose-800 line-through dark:text-rose-200">{toDelete?.questionText}</p>
+          <div className="mt-2 space-y-1 text-rose-700 dark:text-rose-300">
+            {(toDelete?.options || []).map((option, index) => (
+              <p key={ANSWER_LETTERS[index]} className="line-through">{ANSWER_LETTERS[index]}. {option}</p>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3 flex justify-end gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => onDecision("REJECTED")}>Giữ lại</Button>
+          <Button size="sm" onClick={() => onDecision("ACCEPTED")} className="bg-rose-600 hover:bg-rose-700 focus-visible:outline-rose-600">Đồng ý xóa</Button>
+        </div>
+      </div>
+    );
+  }
+
   const oldQuestion = proposal.original;
   const nextQuestion = proposal.draft;
   const isNew = !oldQuestion;
@@ -328,13 +354,15 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 
-  /** AI trả về đề xuất → chỉ tạo preview-diff, chưa thay đổi form. */
-  function handleAiDrafts(drafts) {
-    if (!Array.isArray(drafts) || drafts.length === 0) return;
-    const result = buildProposals(questionsRef.current, drafts);
+  /** AI trả về đề xuất (thêm/sửa/xóa) → chỉ tạo preview-diff, chưa thay đổi form. */
+  function handleAiDrafts(drafts, deleteIndexes = []) {
+    const hasDrafts = Array.isArray(drafts) && drafts.length > 0;
+    const hasDeletes = Array.isArray(deleteIndexes) && deleteIndexes.length > 0;
+    if (!hasDrafts && !hasDeletes) return;
+    const result = buildProposals(questionsRef.current, hasDrafts ? drafts : [], deleteIndexes);
+    result.warnings.forEach((w) => toast.warning(w));
     if (result.proposals.length === 0) return;
     setAiProposals((prev) => [...prev, ...result.proposals]);
-    result.warnings.forEach((w) => toast.warning(w));
     toast.info(`${result.proposals.length} đề xuất AI đang chờ duyệt.`);
   }
 
@@ -353,9 +381,11 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         ...(isEditing ? { quizId: Number(quizIdParam) } : {}),
         ...(pendingQuestions.length ? { pendingQuestions } : {}),
       });
-      handleAiDrafts(result?.draftQuestions || []);
+      handleAiDrafts(result?.draftQuestions || [], result?.deleteIndexes || []);
       setSkillTab("assistant");
-      if (!result?.draftQuestions?.length) toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+      if (!result?.draftQuestions?.length && !result?.deleteIndexes?.length) {
+        toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+      }
     } catch (err) {
       toast.error(err?.message || "Không thể sinh quiz. Vui lòng thử lại.");
     } finally {

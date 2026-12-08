@@ -117,3 +117,8 @@ class QuizChatResponse(BaseModel):
     questions: list = Field(default_factory=list)
     skill_action: Literal["NONE", "PROPOSE_NEW", "CONFIRM_NEW"] = "NONE"
     proposed_skill: Optional[SkillProposal] = None
+    delete_indexes: list[int] = Field(
+        default_factory=list,
+        description="Số thứ tự (1-based, theo cách đánh số bản nháp) các câu"
+        " gia sư yêu cầu XÓA khỏi bài. Rỗng nếu không có yêu cầu xóa.",
+    )
