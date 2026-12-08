@@ -111,10 +111,10 @@ function readQuestion(item, number, skillCodes, errors, warnings) {
   const correctAnswer = readCorrectAnswer(item.correctAnswer ?? item.answer, options);
   if (!correctAnswer) return fail("đáp án đúng (correctAnswer) phải là A, B, C hoặc D.");
 
-  let cefrLevel = asText(item.cefrLevel).toUpperCase();
-  if (cefrLevel && !CEFR_LEVELS.includes(cefrLevel)) {
-    warnings.push(`Câu ${number}: bỏ qua mức CEFR không hợp lệ “${cefrLevel}”.`);
-    cefrLevel = "";
+  const cefrLevel = asText(item.cefrLevel).toUpperCase();
+  if (!cefrLevel) return fail("thiếu mức CEFR (cefrLevel).");
+  if (!CEFR_LEVELS.includes(cefrLevel)) {
+    return fail(`mức CEFR không hợp lệ “${cefrLevel}”.`);
   }
 
   let skillCode = asText(item.skillCode);

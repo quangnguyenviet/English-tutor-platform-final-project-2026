@@ -33,7 +33,7 @@ import {
 } from "../../../lib/quizMergeModel";
 import { mergeImported } from "../../../lib/quizImportModel";
 import {
-  apiAiChatQuiz,
+  apiAiChatQuizStream,
   apiAssignQuiz,
   apiCreateLessonQuiz,
   apiGetQuiz,
@@ -76,21 +76,54 @@ function toIso(value) {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
-/** Câu đã "đủ": có nội dung câu hỏi + cả 4 lựa chọn A–D (vì validate bắt buộc). */
+/** Câu đã "đủ": có nội dung câu hỏi + cả 4 lựa chọn A–D + mức CEFR (vì validate bắt buộc). */
 function isQuestionComplete(q) {
-  return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
+  return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim()) && Boolean(q.cefrLevel);
 }
 
-function ProposalDiff({ proposal, onDecision, skills = [] }) {
+function ProposalDiff({ proposal, onDecision, skills = [], totalQuestions = 0 }) {
+  if (proposal.kind === "delete") {
+    const toDelete = proposal.original;
+    return (
+      <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-900/50 dark:bg-rose-950/20">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+            AI đề xuất XÓA câu này
+          </p>
+          <Badge tone="amber" size="xs">Chờ quyết định</Badge>
+        </div>
+        <div className="rounded-lg bg-white p-2 text-xs leading-5 dark:bg-slate-900">
+          <p className="text-rose-800 line-through dark:text-rose-200">{toDelete?.questionText}</p>
+          <div className="mt-2 space-y-1 text-rose-700 dark:text-rose-300">
+            {(toDelete?.options || []).map((option, index) => (
+              <p key={ANSWER_LETTERS[index]} className="line-through">{ANSWER_LETTERS[index]}. {option}</p>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3 flex justify-end gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => onDecision("REJECTED")}>Giữ lại</Button>
+          <Button size="sm" onClick={() => onDecision("ACCEPTED")} className="bg-rose-600 hover:bg-rose-700 focus-visible:outline-rose-600">Đồng ý xóa</Button>
+        </div>
+      </div>
+    );
+  }
+
   const oldQuestion = proposal.original;
   const nextQuestion = proposal.draft;
   const isNew = !oldQuestion;
+  const positionLabel = isNew && Number.isInteger(proposal.insertAt)
+    ? (proposal.insertAt === 0
+        ? " — chèn lên đầu bài"
+        : proposal.insertAt >= totalQuestions
+          ? " — chèn vào cuối bài"
+          : ` — chèn ngay trước câu ${proposal.insertAt + 1}`)
+    : "";
 
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900/50 dark:bg-blue-950/20">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
-          {isNew ? "Câu hỏi mới do AI đề xuất" : "So sánh thay đổi"}
+          {isNew ? `Câu hỏi mới do AI đề xuất${positionLabel}` : "So sánh thay đổi"}
         </p>
         <Badge tone="amber" size="xs">Chờ quyết định</Badge>
       </div>
@@ -321,13 +354,15 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 
-  /** AI trả về đề xuất → chỉ tạo preview-diff, chưa thay đổi form. */
-  function handleAiDrafts(drafts) {
-    if (!Array.isArray(drafts) || drafts.length === 0) return;
-    const result = buildProposals(questionsRef.current, drafts);
+  /** AI trả về đề xuất (thêm/sửa/xóa) → chỉ tạo preview-diff, chưa thay đổi form. */
+  function handleAiDrafts(drafts, deleteIndexes = []) {
+    const hasDrafts = Array.isArray(drafts) && drafts.length > 0;
+    const hasDeletes = Array.isArray(deleteIndexes) && deleteIndexes.length > 0;
+    if (!hasDrafts && !hasDeletes) return;
+    const result = buildProposals(questionsRef.current, hasDrafts ? drafts : [], deleteIndexes);
+    result.warnings.forEach((w) => toast.warning(w));
     if (result.proposals.length === 0) return;
     setAiProposals((prev) => [...prev, ...result.proposals]);
-    result.warnings.forEach((w) => toast.warning(w));
     toast.info(`${result.proposals.length} đề xuất AI đang chờ duyệt.`);
   }
 
@@ -340,15 +375,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     }
     setGenerating(true);
     try {
-      const result = await apiAiChatQuiz(token, lessonId, {
+      const result = await apiAiChatQuizStream(token, lessonId, {
         message: buildGenerationMessage(config, skills),
         cefrHint: config.cefr,
         ...(isEditing ? { quizId: Number(quizIdParam) } : {}),
         ...(pendingQuestions.length ? { pendingQuestions } : {}),
       });
-      handleAiDrafts(result?.draftQuestions || []);
+      handleAiDrafts(result?.draftQuestions || [], result?.deleteIndexes || []);
       setSkillTab("assistant");
-      if (!result?.draftQuestions?.length) toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+      if (!result?.draftQuestions?.length && !result?.deleteIndexes?.length) {
+        toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+      }
     } catch (err) {
       toast.error(err?.message || "Không thể sinh quiz. Vui lòng thử lại.");
     } finally {
@@ -511,6 +548,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       }
       if (q.options.some((o) => !o.trim())) {
         perQuestion[i] = perQuestion[i] || "Lựa chọn A–D chưa đủ.";
+        if (firstBad === -1) firstBad = i;
+      }
+      if (!q.cefrLevel) {
+        perQuestion[i] = perQuestion[i] || "Chưa chọn mức CEFR.";
         if (firstBad === -1) firstBad = i;
       }
     }
@@ -1020,7 +1061,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     </div>
                     <Badge tone="amber" size="xs">{aiProposals.length} chờ quyết định</Badge>
                   </div>
-                  {aiProposals.filter((p) => p.targetIndex == null).map((proposal) => (
+                  {aiProposals.filter((p) => p.targetIndex == null && p.insertAt == null).map((proposal) => (
                     <ProposalDiff key={proposal.id} proposal={proposal} skills={skills} onDecision={(status) => updateProposal(proposal.id, status)} />
                   ))}
                 </Card>
@@ -1038,14 +1079,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                       "border-violet-300 bg-violet-50/40 dark:border-violet-800 dark:bg-violet-950/20"
                   )}
                 >
-                  {aiProposals.filter((p) => p.targetIndex === i).map((proposal) => (
-                    <ProposalDiff
-                      key={proposal.id}
-                      proposal={proposal}
-                      skills={skills}
-                      onDecision={(status) => updateProposal(proposal.id, status)}
-                    />
-                  ))}
+                  {aiProposals
+                    .filter((p) => p.targetIndex === i || p.insertAt === i)
+                    .map((proposal) => (
+                      <ProposalDiff
+                        key={proposal.id}
+                        proposal={proposal}
+                        skills={skills}
+                        totalQuestions={questions.length}
+                        onDecision={(status) => updateProposal(proposal.id, status)}
+                      />
+                    ))}
 
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1113,38 +1157,40 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   )}
 
                   {/* Giải thích + CEFR + kỹ năng */}
+                  <div>
+                    <label
+                      htmlFor={`q-${i}-explanation`}
+                      className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
+                    >
+                      Giải thích (tuỳ chọn)
+                    </label>
+                    <textarea
+                      id={`q-${i}-explanation`}
+                      rows={3}
+                      value={q.explanation}
+                      onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
+                      disabled={!canEditQuestions}
+                      placeholder="Lý do đáp án đúng..."
+                      className={clsx(inputClass, "resize-y")}
+                    />
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor={`q-${i}-explanation`}
-                        className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
-                      >
-                        Giải thích (tuỳ chọn)
-                      </label>
-                      <input
-                        id={`q-${i}-explanation`}
-                        value={q.explanation}
-                        onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
-                        disabled={!canEditQuestions}
-                        placeholder="Lý do đáp án đúng..."
-                        className={inputClass}
-                      />
-                    </div>
                     <div>
                       <label
                         htmlFor={`q-${i}-cefr`}
                         className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
                       >
-                        Mức CEFR (tuỳ chọn)
+                        Mức CEFR <span className="text-rose-500">*</span>
                       </label>
                       <select
                         id={`q-${i}-cefr`}
                         value={q.cefrLevel}
                         onChange={(e) => updateQuestion(i, { cefrLevel: e.target.value })}
                         disabled={!canEditQuestions}
-                        className={inputClass}
+                        aria-invalid={!q.cefrLevel}
+                        className={clsx(inputClass, !q.cefrLevel && "border-rose-500!")}
                       >
-                        <option value="">Không xác định</option>
+                        <option value="">-- Chọn mức CEFR --</option>
                         {CEFR_LEVELS.map((lvl) => (
                           <option key={lvl} value={lvl}>
                             {lvl}
@@ -1152,36 +1198,43 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                         ))}
                       </select>
                     </div>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`q-${i}-skill`}
-                      className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
-                    >
-                      Gắn kỹ năng (tuỳ chọn)
-                    </label>
-                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className={q.classSkillId ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
-                        {q.cefrLevel || "B1"} · {q.classSkillId ? "Đã gắn skill" : "Chưa gắn skill"}
-                      </span>
+                    <div>
+                      <label
+                        htmlFor={`q-${i}-skill`}
+                        className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
+                      >
+                        Gắn kỹ năng (tuỳ chọn)
+                      </label>
+                      <select
+                        id={`q-${i}-skill`}
+                        value={q.classSkillId ?? ""}
+                        onChange={(e) => updateQuestion(i, { classSkillId: e.target.value ? Number(e.target.value) : null })}
+                        disabled={!canEditQuestions}
+                        className={inputClass}
+                      >
+                        <option value="">Chưa gắn skill</option>
+                        {skills.map((sk) => (
+                          <option key={sk.classSkillId} value={sk.classSkillId}>
+                            {sk.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <select
-                      id={`q-${i}-skill`}
-                      value={q.classSkillId ?? ""}
-                      onChange={(e) => updateQuestion(i, { classSkillId: e.target.value ? Number(e.target.value) : null })}
-                      disabled={!canEditQuestions}
-                      className={inputClass}
-                    >
-                      <option value="">Chưa gắn skill</option>
-                      {skills.map((sk) => (
-                        <option key={sk.classSkillId} value={sk.classSkillId}>
-                          {sk.name}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                 </Card>
               ))}
+
+              {aiProposals
+                .filter((p) => p.insertAt === questions.length && questions.length > 0)
+                .map((proposal) => (
+                  <ProposalDiff
+                    key={proposal.id}
+                    proposal={proposal}
+                    skills={skills}
+                    totalQuestions={questions.length}
+                    onDecision={(status) => updateProposal(proposal.id, status)}
+                  />
+                ))}
 
               {questions.length === 0 && (
                 <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-400 dark:border-slate-700">

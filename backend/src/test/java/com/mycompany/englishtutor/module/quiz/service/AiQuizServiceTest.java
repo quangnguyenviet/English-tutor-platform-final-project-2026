@@ -144,7 +144,9 @@ class AiQuizServiceTest {
                                         "Quá khứ đơn.",
                                         "B1",
                                         "narrative_tense",
-                                        0)));
+                                        null,
+                                        0,
+                                        null)));
         when(aiClient.quizChat(any(AiChatPayload.class))).thenReturn(ai);
 
         AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Tạo 1 câu B1"));
@@ -284,7 +286,9 @@ class AiQuizServiceTest {
                                                 "gt",
                                                 "B1",
                                                 null,
-                                                2),
+                                                null,
+                                                2,
+                                                null),
                                         new AiDraftQuestion(
                                                 "Câu mới.",
                                                 Map.of("A", "a", "B", "b", "C", "c", "D", "d"),
@@ -292,13 +296,47 @@ class AiQuizServiceTest {
                                                 "gt",
                                                 "B1",
                                                 null,
-                                                null))));
+                                                null,
+                                                null,
+                                                1))));
 
         AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Sửa câu 2"));
 
         assertEquals(2, result.getDraftQuestions().size());
         assertEquals(Integer.valueOf(2), result.getDraftQuestions().get(0).getIndex());
         assertNull(result.getDraftQuestions().get(1).getIndex());
+        // insert_after do AI trả cho câu mới phải truyền nguyên vẹn qua response
+        // để giao diện chèn đúng vị trí (không chỉ append vào cuối).
+        assertEquals(Integer.valueOf(1), result.getDraftQuestions().get(1).getInsertAfter());
+    }
+
+    @Test
+    void aiChat_mapsDeleteIndexesToResponse() {
+        // delete_indexes do AI trả về (gia sư yêu cầu xóa câu) phải truyền
+        // nguyên vẹn qua response để giao diện tạo đề xuất xóa.
+        when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OWNED_LESSON));
+        when(skillProfileRepository.findStudentContext(CLASS_ID)).thenReturn(Optional.of(STUDENT_CTX));
+        when(skillProfileRepository.findStudentSkillStats(STUDENT_ID)).thenReturn(List.of());
+        when(quizRepository.findSkills()).thenReturn(List.of());
+        when(aiClient.quizChat(any()))
+                .thenReturn(new AiChatResult("Đã xóa câu 5.", List.of(), "NONE", null, List.of(5)));
+
+        AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Xóa câu 5"));
+
+        assertEquals(List.of(5), result.getDeleteIndexes());
+    }
+
+    @Test
+    void aiChat_missingDeleteIndexes_mapsToEmptyList() {
+        when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OWNED_LESSON));
+        when(skillProfileRepository.findStudentContext(CLASS_ID)).thenReturn(Optional.of(STUDENT_CTX));
+        when(skillProfileRepository.findStudentSkillStats(STUDENT_ID)).thenReturn(List.of());
+        when(quizRepository.findSkills()).thenReturn(List.of());
+        when(aiClient.quizChat(any())).thenReturn(new AiChatResult("ok", List.of()));
+
+        AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Xin chào"));
+
+        assertEquals(List.of(), result.getDeleteIndexes());
     }
 
     // --------------------------------------------------------------- SKILL PROFILE

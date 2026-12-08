@@ -316,8 +316,6 @@ public class QuizRepository {
             int questionNumber,
             QuizQuestionRequest question,
             Long skillId) {
-        // Mức CEFR là trường tuỳ chọn: gia sư để "Không xác định" thì lưu NULL.
-        String cefrLevel = trimToNull(question.getCefrLevel());
         jdbcTemplate.update(
                 """
                 INSERT INTO quiz_questions (
@@ -334,12 +332,11 @@ public class QuizRepository {
                 question.getOptionD().trim(),
                 question.getCorrectAnswer().trim().toUpperCase(),
                 trimToNull(question.getExplanation()),
-                cefrLevel == null ? null : cefrLevel.toUpperCase(),
+                question.getCefrLevel().trim().toUpperCase(),
                 skillId);
     }
 
     public void updateExistingQuizQuestion(Long quizId, int questionNumber, QuizQuestionRequest question, Long skillId) {
-        String cefrLevel = trimToNull(question.getCefrLevel());
         jdbcTemplate.update(
                 """
                 UPDATE quiz_questions
@@ -350,7 +347,7 @@ public class QuizRepository {
                 question.getQuestionText().trim(), question.getOptionA().trim(), question.getOptionB().trim(),
                 question.getOptionC().trim(), question.getOptionD().trim(),
                 question.getCorrectAnswer().trim().toUpperCase(), trimToNull(question.getExplanation()),
-                cefrLevel == null ? null : cefrLevel.toUpperCase(), skillId, quizId, questionNumber);
+                question.getCefrLevel().trim().toUpperCase(), skillId, quizId, questionNumber);
     }
 
     /** Xoá toàn bộ câu hỏi của quiz (bước 1 của cập nhật DRAFT: ghi đè danh sách). */

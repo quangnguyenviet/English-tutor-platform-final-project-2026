@@ -1,11 +1,14 @@
+import json
 import logging
 import time
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
 
-from .llm import LLMError, generate
+from .llm import LLMError, generate, generate_stream
 from .schemas import QuizChatRequest, QuizChatResponse
 
 log = logging.getLogger(__name__)
@@ -23,6 +26,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    log.warning("422 Validation error on %s: %s", request.url.path, exc.errors())
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 
 @app.get("/")
@@ -65,3 +74,33 @@ def quiz_chat(req: QuizChatRequest) -> QuizChatResponse:
         time.monotonic() - start,
     )
     return result
+
+
+@app.post("/api/v1/ai/quiz/chat/stream")
+def quiz_chat_stream(req: QuizChatRequest) -> StreamingResponse:
+    """Stream SSE các sự kiện soạn/sửa quiz: status, reply_delta, done, error."""
+    start = time.monotonic()
+
+    def event_generator():
+        try:
+            for event_name, payload in generate_stream(req):
+                if event_name == "done":
+                    log.info(
+                        "quiz/chat/stream student=%s cefr=%s out_q=%d elapsed=%.1fs",
+                        req.student_code,
+                        req.cefr_hint or "-",
+                        len(payload.get("questions") or []),
+                        time.monotonic() - start,
+                    )
+                yield f"event: {event_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+        except LLMError as exc:
+            yield f"event: error\ndata: {json.dumps({'message': str(exc)}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )

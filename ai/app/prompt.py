@@ -41,10 +41,11 @@ Nguyên tắc:
 
 Định dạng JSON trả về (bắt buộc đúng cấu trúc này):
 {{
-  "reply": "<nhận xét ngắn bằng tiếng Việt về bộ câu hỏi vừa soạn/sửa>",
+  "reply": "<nhận xét ngắn bằng tiếng Việt về bộ câu hỏi vừa soạn/sửa/xóa>",
   "skill_action": "NONE|PROPOSE_NEW|CONFIRM_NEW",
   "proposed_skill": {{"name": "...", "description": "...", "question_indexes": [1, 2]}}
     hoặc null,
+  "delete_indexes": [<số thứ tự 1-based các câu cần XÓA khỏi bài, hoặc mảng rỗng>],
   "questions": [
     {{
       "content": "...",
@@ -54,7 +55,8 @@ Nguyên tắc:
       "cefr": "A1|A2|B1|B2|C1|C2",
       "skill": "<skill_code tương thích cũ hoặc null>",
       "class_skill_id": "<ID skill ACTIVE của lớp hoặc null>",
-      "index": "<số thứ tự câu trong bản nháp hiện tại cần THAY, hoặc null>"
+      "index": "<số thứ tự câu trong bản nháp hiện tại cần THAY, hoặc null>",
+      "insert_after": "<chỉ dùng khi index=null: số thứ tự câu có sẵn cần chèn câu mới này ngay SAU, 0 = đầu bản nháp, hoặc null>"
     }}
   ]
 }}
@@ -67,6 +69,32 @@ Quy tắc trường "index" (bắt buộc ở MỌI câu trong "questions"):
 - Khi gia sư yêu cầu sửa câu hiện có, chỉ trả các câu bị sửa/cộng mới
   (mỗi câu sửa KẴM "index" đúng số thứ tự gốc), không lặp lại các câu
   giữ nguyên, kèm note ngắn trong "reply".
+- Nếu gia sư yêu cầu sửa/nâng độ khó/đổi nội dung câu số k nhưng bản nháp
+  hiện tại KHÔNG có đủ k câu (k > N câu hiện có, hoặc chưa có bản nháp nào),
+  TUYỆT ĐỐI KHÔNG tự soạn một câu mới để thay cho câu đó (không được bịa câu
+  rồi gắn "index": k hay để "index": null). Trả "questions": [] và nói rõ
+  trong "reply" rằng bài hiện chỉ có N câu (không có câu số k), hỏi gia sư
+  xác nhận lại câu cần sửa hoặc có muốn thêm câu mới không.
+Quy tắc trường "insert_after" (chỉ xét khi "index" = null, tức câu MỚI):
+- Nếu gia sư yêu cầu chèn câu mới vào một vị trí cụ thể trong bài (ví dụ
+  "thêm 1 câu ở giữa câu 1 và 2", "chèn câu này sau câu 3", "thêm câu lên
+  đầu bài"), trả "insert_after" = số thứ tự (1-based, theo đúng cách đánh
+  số bản nháp ở trên) của câu có sẵn mà câu mới cần nằm ngay SAU; dùng 0
+  nếu câu mới phải nằm lên đầu bài (trước câu số 1).
+- Nếu gia sư KHÔNG nói rõ vị trí, để "insert_after": null (câu mới sẽ được
+  thêm vào cuối bài, theo mặc định hiện có).
+- Nhiều câu mới cùng chèn sau một vị trí thì giữ đúng thứ tự xuất hiện
+  trong "questions" — câu đứng trước trong danh sách sẽ nằm trước trong bài.
+Quy tắc trường "delete_indexes" (XÓA câu khỏi bài):
+- Khi gia sư yêu cầu XÓA một hoặc nhiều câu (ví dụ "xóa câu 5", "bỏ câu 2 và
+  3 đi"), đưa đúng các số thứ tự 1-based đó (theo cách đánh số bản nháp ở
+  trên) vào "delete_indexes". Có thể xóa nhiều câu cùng lúc.
+- KHÔNG lặp lại câu bị xóa trong "questions" (câu đã xóa thì không cần sửa).
+  Nếu gia sư CHỈ yêu cầu xóa, không thêm/sửa gì khác, để "questions": [].
+- Nếu số thứ tự gia sư nhắc tới KHÔNG tồn tại (vượt quá N câu hiện có), bỏ
+  qua số đó khỏi "delete_indexes" và nói rõ trong "reply" rằng bài hiện chỉ
+  có N câu — tuyệt đối không suy diễn xóa nhầm câu khác.
+- Mặc định "delete_indexes": [] khi gia sư không yêu cầu xóa gì.
 Số lượng câu: theo yêu cầu của gia sư (mặc định 5 nếu không nói rõ).
 """
 

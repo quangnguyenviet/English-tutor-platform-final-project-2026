@@ -148,7 +148,8 @@ class QuizServiceTest {
     }
 
     private void mockSkillLookup() {
-        when(quizRepository.findSkillIdByCode("past_simple")).thenReturn(Optional.of(5L));
+        when(quizRepository.findClassSkillIdsByCodes(CLASS_ID, List.of("past_simple")))
+                .thenReturn(List.of(5L));
     }
 
     // --------------------------------------------------------------- CREATE
@@ -199,8 +200,8 @@ class QuizServiceTest {
     @Test
     void createQuizForLesson_unknownSkillCode_shouldThrow1405WithoutPartialWrite() {
         when(quizRepository.findLessonOwnership(LESSON_ID)).thenReturn(Optional.of(OWNED_LESSON));
-        when(quizRepository.findSkillIdByCode("ma_em_khong_cua"))
-                .thenReturn(Optional.empty());
+        when(quizRepository.findClassSkillIdsByCodes(CLASS_ID, List.of("ma_em_khong_cua")))
+                .thenReturn(List.of());
         CreateQuizRequest request =
                 CreateQuizRequest.builder()
                         .title("Quiz X")

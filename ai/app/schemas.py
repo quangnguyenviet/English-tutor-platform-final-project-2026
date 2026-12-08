@@ -65,6 +65,13 @@ class DraftQuestion(BaseModel):
         description="Vị trí (1-based) trong bản nháp hiện tại cần THAY, nếu câu này"
         " sửa một câu có sẵn; null nếu là câu mới.",
     )
+    insert_after: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="Chỉ áp dụng khi index = null (câu mới): vị trí (1-based) câu"
+        " có sẵn trong bản nháp mà câu mới này cần chèn ngay SAU; 0 = chèn lên"
+        " đầu bản nháp; null = không yêu cầu vị trí cụ thể (thêm vào cuối).",
+    )
 
 
 class QuizChatRequest(BaseModel):
@@ -110,3 +117,8 @@ class QuizChatResponse(BaseModel):
     questions: list = Field(default_factory=list)
     skill_action: Literal["NONE", "PROPOSE_NEW", "CONFIRM_NEW"] = "NONE"
     proposed_skill: Optional[SkillProposal] = None
+    delete_indexes: list[int] = Field(
+        default_factory=list,
+        description="Số thứ tự (1-based, theo cách đánh số bản nháp) các câu"
+        " gia sư yêu cầu XÓA khỏi bài. Rỗng nếu không có yêu cầu xóa.",
+    )

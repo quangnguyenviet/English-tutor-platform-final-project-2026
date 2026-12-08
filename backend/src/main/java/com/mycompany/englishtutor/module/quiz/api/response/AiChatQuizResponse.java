@@ -37,6 +37,9 @@ public class AiChatQuizResponse {
     @com.fasterxml.jackson.annotation.JsonProperty("proposed_skill")
     ProposedSkillResponse proposedSkill;
 
+    @Schema(description = "Số thứ tự (1-based, theo bản nháp đã gửi AI) các câu gia sư yêu cầu XÓA khỏi bài")
+    List<Integer> deleteIndexes;
+
     @Data
     @Builder
     @NoArgsConstructor

@@ -8,7 +8,9 @@ import {
   draftToFormQuestion,
   eligiblePositions,
   isBlankDraft,
+  resolveDeleteTargets,
   resolveDraftTarget,
+  resolveInsertPosition,
 } from "./quizMergeModel.js";
 
 /** Câu form mẫu. Câu rỗng thật sự (chưa nhập gì) có options toàn rỗng. */
@@ -20,7 +22,7 @@ function q(text, opts = ["a", "b", "c", "d"], extra = {}) {
     correctAnswer: "A",
     explanation: "",
     cefrLevel: "",
-    skillCode: "",
+    classSkillId: null,
     ...extra,
   };
 }
@@ -33,7 +35,7 @@ function blank() {
     correctAnswer: "A",
     explanation: "",
     cefrLevel: "",
-    skillCode: "",
+    classSkillId: null,
   };
 }
 
@@ -48,7 +50,7 @@ function d(text, extra = {}) {
     correctAnswer: "B",
     explanation: "giải thích",
     cefrLevel: "B1",
-    skillCode: "past_simple",
+    classSkillId: 12,
     index: null,
     ...extra,
   };
@@ -62,7 +64,7 @@ test("draftToFormQuestion: map đủ 4 lựa chọn và metadata", () => {
   assert.deepEqual(r.options, ["w", "x", "y", "z"]);
   assert.equal(r.correctAnswer, "C");
   assert.equal(r.cefrLevel, "B1");
-  assert.equal(r.skillCode, "past_simple");
+  assert.equal(r.classSkillId, 12);
 });
 
 test("draftToFormQuestion: thiếu trường → dùng giá trị mặc định an toàn", () => {
@@ -111,25 +113,92 @@ test("resolveDraftTarget: index null → append, không cảnh báo", () => {
   assert.equal(r.warning, null);
 });
 
-test("resolveDraftTarget: index vượt số câu → append + cảnh báo", () => {
+test("resolveDraftTarget: index vượt số câu → invalid + cảnh báo rõ số câu hiện có", () => {
   const r = resolveDraftTarget({ index: 9 }, 5);
-  assert.equal(r.mode, "append");
-  assert.match(r.warning, /không hợp lệ/);
+  assert.equal(r.mode, "invalid");
+  assert.match(r.warning, /chỉ có 5 câu/);
 });
 
-test("resolveDraftTarget: index <= 0 → append + cảnh báo", () => {
+test("resolveDraftTarget: index <= 0 → invalid + cảnh báo", () => {
   const r = resolveDraftTarget({ index: 0 }, 5);
-  assert.equal(r.mode, "append");
+  assert.equal(r.mode, "invalid");
+  assert.match(r.warning, /chỉ có 5 câu/);
+});
+
+test("resolveDraftTarget: index không phải số nguyên → invalid + cảnh báo", () => {
+  const r = resolveDraftTarget({ index: "abc" }, 5);
+  assert.equal(r.mode, "invalid");
   assert.match(r.warning, /không hợp lệ/);
 });
 
-test("resolveDraftTarget: index không phải số nguyên → append + cảnh báo", () => {
-  const r = resolveDraftTarget({ index: "abc" }, 5);
-  assert.equal(r.mode, "append");
+// ── resolveInsertPosition ───────────────────────────────────────────────────
+
+test("resolveInsertPosition: insertAfter null → không yêu cầu vị trí", () => {
+  const r = resolveInsertPosition({ insertAfter: null }, [0, 1]);
+  assert.deepEqual(r, { pos: null, warning: null });
+});
+
+test("resolveInsertPosition: insertAfter 1 → chèn ngay sau câu 1", () => {
+  const r = resolveInsertPosition({ insertAfter: 1 }, [0, 1, 2]);
+  assert.equal(r.pos, 1);
+  assert.equal(r.warning, null);
+});
+
+test("resolveInsertPosition: insertAfter 0 → chèn lên đầu", () => {
+  const r = resolveInsertPosition({ insertAfter: 0 }, [0, 1, 2]);
+  assert.equal(r.pos, 0);
+});
+
+test("resolveInsertPosition: insertAfter vượt số câu → cảnh báo, không có vị trí", () => {
+  const r = resolveInsertPosition({ insertAfter: 5 }, [0, 1]);
+  assert.equal(r.pos, null);
   assert.match(r.warning, /không hợp lệ/);
+});
+
+// ── resolveDeleteTargets ─────────────────────────────────────────────────────
+
+test("resolveDeleteTargets: số thứ tự hợp lệ → map đúng vị trí 0-based", () => {
+  const r = resolveDeleteTargets([2], [0, 2, 4]);
+  assert.deepEqual(r.positions, [2]);
+  assert.deepEqual(r.warnings, []);
+});
+
+test("resolveDeleteTargets: nhiều số thứ tự, loại trùng", () => {
+  const r = resolveDeleteTargets([1, 1, 3], [0, 2, 4]);
+  assert.deepEqual(r.positions, [0, 4]);
+});
+
+test("resolveDeleteTargets: số thứ tự vượt phạm vi → bỏ qua kèm cảnh báo, không suy diễn câu khác", () => {
+  const r = resolveDeleteTargets([8], [0, 2, 4]);
+  assert.deepEqual(r.positions, []);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /chỉ có 3 câu/);
 });
 
 // ── applyDrafts ─────────────────────────────────────────────────────────────
+
+test("applyDrafts: insertAfter 1 → chèn giữa câu 1 và 2 (không phải cuối bài)", () => {
+  const r = applyDrafts([q("Q1"), q("Q2"), q("Q3")], [d("Chèn giữa", { insertAfter: 1 })]);
+  assert.equal(r.questions.length, 4);
+  assert.equal(r.questions[0].questionText, "Q1");
+  assert.equal(r.questions[1].questionText, "Chèn giữa");
+  assert.equal(r.questions[2].questionText, "Q2");
+  assert.equal(r.questions[3].questionText, "Q3");
+  assert.equal(r.appended, 1);
+});
+
+test("applyDrafts: nhiều câu cùng insertAfter → giữ đúng thứ tự xuất hiện", () => {
+  const r = applyDrafts([q("Q1"), q("Q2")], [
+    d("Chèn A", { insertAfter: 1 }),
+    d("Chèn B", { insertAfter: 1 }),
+  ]);
+  assert.deepEqual(
+    r.questions.map((it) => it.questionText),
+    ["Q1", "Chèn A", "Chèn B", "Q2"]
+  );
+});
+
+
 
 test("applyDrafts: câu mới (index null) → thêm vào cuối", () => {
   const r = applyDrafts([q("Q1"), q("Q2")], [d("Mới")]);
@@ -150,12 +219,13 @@ test("applyDrafts: index hợp lệ → thay in-place, KHÔNG đổi thứ tự 
   assert.deepEqual(r.warnings, []);
 });
 
-test("applyDrafts: index lệch → append kèm cảnh báo, bài vẫn dùng được", () => {
+test("applyDrafts: index lệch (câu không tồn tại) → bỏ qua hẳn, KHÔNG tạo câu mới", () => {
   const r = applyDrafts([q("Q1")], [d("Lệch", { index: 7 })]);
-  assert.equal(r.questions.length, 2);
-  assert.equal(r.appended, 1);
+  assert.equal(r.questions.length, 1);
+  assert.equal(r.appended, 0);
+  assert.equal(r.skipped, 1);
   assert.equal(r.warnings.length, 1);
-  assert.match(r.warnings[0], /không hợp lệ/);
+  assert.match(r.warnings[0], /chỉ có 1 câu/);
 });
 
 test("applyDrafts: hai câu cùng index → câu SAU thắng, câu trước bị bỏ qua + cảnh báo", () => {
@@ -180,14 +250,14 @@ test("applyDrafts: index đánh theo câu KHÔNG rỗng (khớp cách LLM đếm
   assert.deepEqual(r.warnings, []);
 });
 
-test("applyDrafts: index vượt số câu AI nhìn thấy → append + cảnh báo", () => {
+test("applyDrafts: index vượt số câu AI nhìn thấy → bỏ qua, KHÔNG đụng câu nào", () => {
   // AI nhìn thấy 2 câu (form: 1 ô trống + 2 câu) → index 3 là lệch.
   const r = applyDrafts([blank(), q("Q1"), q("Q2")], [d("Lệch", { index: 3 })]);
-  // Câu mới lấp ô trống đầu → không tăng độ dài.
   assert.equal(r.questions.length, 3);
-  assert.equal(r.questions[0].questionText, "Lệch");
-  assert.equal(r.appended, 1);
-  assert.match(r.warnings[0], /không hợp lệ/);
+  assert.equal(r.questions[0].questionText, ""); // ô trống KHÔNG bị lấp bởi câu lệch
+  assert.equal(r.appended, 0);
+  assert.equal(r.skipped, 1);
+  assert.match(r.warnings[0], /chỉ có 2 câu/);
 });
 
 test("applyDrafts: câu mới lấp ô trống ở đầu thay vì nối thêm", () => {
@@ -263,10 +333,82 @@ test("buildProposals: tạo preview thay câu nhưng không mutate form", () => 
   assert.equal(original[1].questionText, "Q2");
 });
 
+test("buildProposals: index vượt số câu → không tạo proposal giả, chỉ cảnh báo", () => {
+  const result = buildProposals([q("Q1"), q("Q2")], [d("Lệch", { index: 5 })]);
+  assert.equal(result.proposals.length, 0);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /chỉ có 2 câu/);
+});
+
 test("buildProposals: index null tạo preview câu mới", () => {
   const result = buildProposals([q("Q1")], [d("Câu mới")]);
   assert.equal(result.proposals[0].targetIndex, null);
   assert.equal(result.proposals[0].original, null);
+});
+
+test("buildProposals: insertAfter tạo preview với insertAt đúng vị trí", () => {
+  const result = buildProposals([q("Q1"), q("Q2")], [d("Chèn giữa", { insertAfter: 1 })]);
+  assert.equal(result.proposals[0].targetIndex, null);
+  assert.equal(result.proposals[0].insertAt, 1);
+});
+
+test("applyProposals: insertAt → chèn đúng vị trí, không nối cuối bài", () => {
+  const result = applyProposals([q("Q1"), q("Q2")], [
+    { targetIndex: null, insertAt: 1, draft: draftToFormQuestion(d("Chèn giữa")), status: "ACCEPTED" },
+  ]);
+  assert.deepEqual(
+    result.questions.map((it) => it.questionText),
+    ["Q1", "Chèn giữa", "Q2"]
+  );
+  assert.equal(result.appended, 1);
+});
+
+test("buildProposals: deleteIndexes tạo proposal kind=delete, không tạo câu mới", () => {
+  const original = [q("Q1"), q("Q2"), q("Q3")];
+  const result = buildProposals(original, [], [2]);
+  assert.equal(result.proposals.length, 1);
+  assert.equal(result.proposals[0].kind, "delete");
+  assert.equal(result.proposals[0].targetIndex, 1);
+  assert.equal(result.proposals[0].draft, null);
+  assert.equal(original.length, 3); // không mutate form gốc
+});
+
+test("buildProposals: deleteIndexes vượt phạm vi → không tạo proposal, chỉ cảnh báo", () => {
+  const result = buildProposals([q("Q1")], [], [5]);
+  assert.equal(result.proposals.length, 0);
+  assert.match(result.warnings[0], /chỉ có 1 câu/);
+});
+
+test("applyProposals: kind=delete ACCEPTED → xóa đúng câu khỏi bài", () => {
+  const result = applyProposals([q("Q1"), q("Q2"), q("Q3")], [
+    { kind: "delete", targetIndex: 1, draft: null, status: "ACCEPTED" },
+  ]);
+  assert.deepEqual(
+    result.questions.map((it) => it.questionText),
+    ["Q1", "Q3"]
+  );
+  assert.equal(result.deleted, 1);
+});
+
+test("applyProposals: kind=delete PENDING → KHÔNG xóa gì", () => {
+  const result = applyProposals([q("Q1"), q("Q2")], [
+    { kind: "delete", targetIndex: 0, draft: null, status: "PENDING" },
+  ]);
+  assert.equal(result.questions.length, 2);
+  assert.equal(result.deleted, 0);
+});
+
+test("applyProposals: xóa + thay trong cùng lượt → vị trí thay được dịch lại đúng", () => {
+  // Xóa câu ở vị trí 0 (Q1), đồng thời thay câu ở vị trí 2 (Q3, gốc) →
+  // sau khi xóa, Q3 trượt về vị trí 1, phải thay đúng Q3 chứ không phải Q2.
+  const result = applyProposals([q("Q1"), q("Q2"), q("Q3")], [
+    { kind: "delete", targetIndex: 0, draft: null, status: "ACCEPTED" },
+    { kind: "replace", targetIndex: 2, draft: draftToFormQuestion(d("Q3 đã sửa")), status: "ACCEPTED" },
+  ]);
+  assert.deepEqual(
+    result.questions.map((it) => it.questionText),
+    ["Q2", "Q3 đã sửa"]
+  );
 });
 
 test("applyProposals: chỉ áp dụng proposal ACCEPTED", () => {
@@ -307,7 +449,7 @@ test("buildPendingQuestions: map đúng shape PendingQuestion của backend", ()
       correctAnswer: "B",
       explanation: "  vì sao  ",
       cefrLevel: "B1",
-      skillCode: "past_simple",
+      classSkillId: 12,
     }),
   ]);
   assert.deepEqual(r[0], {
@@ -319,7 +461,7 @@ test("buildPendingQuestions: map đúng shape PendingQuestion của backend", ()
     correctAnswer: "B",
     explanation: "vì sao",
     cefrLevel: "B1",
-    skillCode: "past_simple",
+    classSkillId: 12,
   });
 });
 
@@ -327,7 +469,7 @@ test("buildPendingQuestions: trường rỗng → null (backend có @Pattern/@Si
   const r = buildPendingQuestions([q("Hỏi?", ["A1", "B2", "C3", "D4"])]);
   assert.equal(r[0].explanation, null);
   assert.equal(r[0].cefrLevel, null);
-  assert.equal(r[0].skillCode, null);
+  assert.equal(r[0].classSkillId, null);
 });
 
 test("buildPendingQuestions: input rỗng → mảng rỗng", () => {

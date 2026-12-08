@@ -60,8 +60,9 @@ public class QuizQuestionRequest {
     @Schema(description = "Giải thích đáp án (tuỳ chọn)", example = "Last summer là dấu hiệu quá khứ đơn")
     String explanation;
 
+    @NotBlank(message = "Mức CEFR không được để trống")
     @Pattern(regexp = "^(A1|A2|B1|B2|C1|C2)$", message = "Mức CEFR phải là A1, A2, B1, B2, C1 hoặc C2")
-    @Schema(description = "Mức CEFR (A1..C2), tuỳ chọn", example = "A2")
+    @Schema(description = "Mức CEFR (A1..C2), bắt buộc", example = "A2")
     String cefrLevel;
 
     @Schema(description = "ID skill thuộc lớp gắn cho câu (tuỳ chọn)", example = "12")
