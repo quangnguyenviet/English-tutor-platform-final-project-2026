@@ -1157,23 +1157,24 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   )}
 
                   {/* Giải thích + CEFR + kỹ năng */}
+                  <div>
+                    <label
+                      htmlFor={`q-${i}-explanation`}
+                      className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
+                    >
+                      Giải thích (tuỳ chọn)
+                    </label>
+                    <textarea
+                      id={`q-${i}-explanation`}
+                      rows={3}
+                      value={q.explanation}
+                      onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
+                      disabled={!canEditQuestions}
+                      placeholder="Lý do đáp án đúng..."
+                      className={clsx(inputClass, "resize-y")}
+                    />
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor={`q-${i}-explanation`}
-                        className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
-                      >
-                        Giải thích (tuỳ chọn)
-                      </label>
-                      <input
-                        id={`q-${i}-explanation`}
-                        value={q.explanation}
-                        onChange={(e) => updateQuestion(i, { explanation: e.target.value })}
-                        disabled={!canEditQuestions}
-                        placeholder="Lý do đáp án đúng..."
-                        className={inputClass}
-                      />
-                    </div>
                     <div>
                       <label
                         htmlFor={`q-${i}-cefr`}
@@ -1197,36 +1198,28 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                         ))}
                       </select>
                     </div>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`q-${i}-skill`}
-                      className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
-                    >
-                      Gắn kỹ năng (tuỳ chọn)
-                    </label>
-                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className={q.cefrLevel ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
-                        {q.cefrLevel || "Chưa chọn CEFR"}
-                      </span>
-                      <span className={q.classSkillId ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
-                        {q.classSkillId ? "Đã gắn skill" : "Chưa gắn skill"}
-                      </span>
+                    <div>
+                      <label
+                        htmlFor={`q-${i}-skill`}
+                        className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
+                      >
+                        Gắn kỹ năng (tuỳ chọn)
+                      </label>
+                      <select
+                        id={`q-${i}-skill`}
+                        value={q.classSkillId ?? ""}
+                        onChange={(e) => updateQuestion(i, { classSkillId: e.target.value ? Number(e.target.value) : null })}
+                        disabled={!canEditQuestions}
+                        className={inputClass}
+                      >
+                        <option value="">Chưa gắn skill</option>
+                        {skills.map((sk) => (
+                          <option key={sk.classSkillId} value={sk.classSkillId}>
+                            {sk.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <select
-                      id={`q-${i}-skill`}
-                      value={q.classSkillId ?? ""}
-                      onChange={(e) => updateQuestion(i, { classSkillId: e.target.value ? Number(e.target.value) : null })}
-                      disabled={!canEditQuestions}
-                      className={inputClass}
-                    >
-                      <option value="">Chưa gắn skill</option>
-                      {skills.map((sk) => (
-                        <option key={sk.classSkillId} value={sk.classSkillId}>
-                          {sk.name}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                 </Card>
               ))}
