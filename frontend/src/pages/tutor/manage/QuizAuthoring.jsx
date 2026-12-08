@@ -208,8 +208,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         if (!configTouchedRef.current) {
           setGenerationConfig((current) => ({
             ...current,
-            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => String(skill.classSkillId)),
-            topic: current.topic || detail?.title || "",
+            skills: [],
+            description: current.description || detail?.title || "",
           }));
         }
       })
@@ -339,7 +339,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       return;
     }
     setGenerating(true);
-    if (config.title && !title.trim()) setTitle(config.title);
     try {
       const result = await apiAiChatQuiz(token, lessonId, {
         message: buildGenerationMessage(config, skills),
@@ -1313,19 +1312,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   disabled={!isDraft}
                   onChange={updateGenerationConfig}
                   onGenerate={generateFromConfig}
-                  onCreateSkill={async () => {
-                    const name = window.prompt("Tên skill riêng cho lớp");
-                    if (!name?.trim()) return;
-                    const description = window.prompt("Mô tả skill (tuỳ chọn)") || "";
-                    try {
-                      const created = await apiCreateClassSkill(token, classId, { name: name.trim(), description });
-                      setSkills((prev) => [...prev, created]);
-                      updateGenerationConfig({ ...generationConfig, skills: [...generationConfig.skills, String(created.classSkillId)] });
-                      toast.success("Đã thêm skill riêng cho lớp.");
-                    } catch (err) {
-                      toast.error(err?.message || "Không thể tạo skill riêng.");
-                    }
-                  }}
                   render={skillTab === "config"}
                 />
                 <QuizAiAssistant
