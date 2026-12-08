@@ -3,6 +3,7 @@ package com.mycompany.englishtutor.module.payment.service;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -85,7 +86,7 @@ public class PaymentService {
         BigDecimal fee = feePercentage == null ? properties.getDefaultFeePercentage() : feePercentage;
         Payment payment = existing.orElseGet(() -> Payment.builder().classId(classId).payerType(PayerType.TUTOR)
                 .build());
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
+        if (payment.getStatus() == PaymentStatus.PAID)
             return getDetail(payment.getId(), null);
         payment.setFeePercentage(fee);
         payment.setAmount(FeeCalculator.calculate(fee, sessionsPerWeek, pricePerSession));
@@ -111,11 +112,22 @@ public class PaymentService {
         }
     }
 
+    /**
+     * Tab "Chưa thanh toán" của gia sư gộp mọi trạng thái chưa có tiền vào ví —
+     * khớp {@code canPay} phía frontend.
+     */
+    private static final List<PaymentStatus> UNPAID_TAB_STATUSES = List.of(
+            PaymentStatus.UNPAID, PaymentStatus.FAILED,
+            PaymentStatus.CANCELLED, PaymentStatus.EXPIRED);
+
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> getMyPayments(PaymentStatus status, int page, int size) {
         Actor actor = currentActor();
+        List<PaymentStatus> statuses = status == null ? null
+                : status == PaymentStatus.UNPAID ? UNPAID_TAB_STATUSES
+                : List.of(status);
         PageResponse<PaymentResponse> result =
-                paymentQueryRepository.search(null, status, null, actor.id(), PayerType.TUTOR,
+                paymentQueryRepository.search(null, statuses, null, actor.id(), PayerType.TUTOR,
                         clampPage(page), clampSize(size));
         result.getItems().forEach(PaymentService::hideLockedContact);
         return result;
@@ -140,7 +152,7 @@ public class PaymentService {
                 || feePercentage.compareTo(properties.getMaxFeePercentage()) > 0)
             throw new AppException(ErrorCode.FEE_PERCENTAGE_OUT_OF_RANGE);
         Payment payment = getPaymentForUpdate(paymentId);
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.PENDING)
+        if (payment.getStatus() == PaymentStatus.PAID)
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
         // Học phí phụ huynh đóng không đổi theo tỷ lệ; tỷ lệ chỉ quyết định phần trung tâm giữ lại.
         if (payment.getPayerType() == PayerType.PARENT) {

@@ -156,7 +156,6 @@ export function formatDateTime(value) {
 /** Trạng thái khoản phí theo máy PayOS (backend PaymentStatus). */
 export const PAYOS_PAYMENT_STATUS = {
   UNPAID: "UNPAID",
-  PENDING: "PENDING",
   PAID: "PAID",
   FAILED: "FAILED",
   CANCELLED: "CANCELLED",
@@ -166,7 +165,6 @@ export const PAYOS_PAYMENT_STATUS = {
 /** Badge + nhãn tiếng Việt cho từng trạng thái khoản phí (tone theo AGENTS.md). */
 export const PAYOS_PAYMENT_STATUS_META = {
   [PAYOS_PAYMENT_STATUS.UNPAID]: { label: "Chưa thanh toán", tone: "blue" },
-  [PAYOS_PAYMENT_STATUS.PENDING]: { label: "Chưa thanh toán", tone: "blue" },
   [PAYOS_PAYMENT_STATUS.PAID]: { label: "Đã đóng", tone: "emerald" },
   [PAYOS_PAYMENT_STATUS.FAILED]: { label: "Thất bại", tone: "rose" },
   [PAYOS_PAYMENT_STATUS.CANCELLED]: { label: "Đã huỷ", tone: "rose" },
@@ -176,17 +174,15 @@ export const PAYOS_PAYMENT_STATUS_META = {
 /** Tab lọc trạng thái cho trang khoản phí của gia sư. */
 export const PAYOS_PAYMENT_TABS = [
   { key: PAYOS_PAYMENT_STATUS.UNPAID, label: "Chưa thanh toán" },
-  { key: PAYOS_PAYMENT_STATUS.PENDING, label: "Đang chờ" },
   { key: PAYOS_PAYMENT_STATUS.PAID, label: "Đã đóng" },
   { key: PAYOS_PAYMENT_STATUS.FAILED, label: "Thất bại" },
   { key: PAYOS_PAYMENT_STATUS.CANCELLED, label: "Đã huỷ" },
   { key: PAYOS_PAYMENT_STATUS.EXPIRED, label: "Hết hạn" },
 ];
 
-/** 3 trạng thái hiển thị trên hàng stat card của gia sư. */
+/** 2 trạng thái hiển thị trên hàng stat card của gia sư. */
 export const PAYOS_TRACKED_STATUSES = [
   PAYOS_PAYMENT_STATUS.UNPAID,
-  PAYOS_PAYMENT_STATUS.PENDING,
   PAYOS_PAYMENT_STATUS.PAID,
 ];
 
@@ -223,15 +219,11 @@ export const TRANSACTION_EVENT_LABEL = {
   MANUAL_LINKED: "Gắn thủ công",
 };
 
-/**
- * Cho phép mở lại/tạo lại QR khi đang PENDING; backend sẽ khóa khoản phí,
- * kết thúc mã cũ rồi tạo mã mới trong cùng giao dịch nghiệp vụ.
- */
+/** Cho phép mở/tạo lại QR khi khoản phí chưa được thanh toán. */
 export function canPay(payment) {
   const s = payment?.status;
   return (
     s === PAYOS_PAYMENT_STATUS.UNPAID ||
-    s === PAYOS_PAYMENT_STATUS.PENDING ||
     s === PAYOS_PAYMENT_STATUS.FAILED ||
     s === PAYOS_PAYMENT_STATUS.CANCELLED ||
     s === PAYOS_PAYMENT_STATUS.EXPIRED
@@ -246,7 +238,6 @@ export function canPay(payment) {
 export const PAYMENT_ERROR_MESSAGES = {
   1200: "Khoản phí hoặc giao dịch không tồn tại.",
   1204: "Bạn không có quyền với khoản phí này.",
-  1211: "Khoản phí đang có giao dịch chờ thanh toán, vui lòng thử lại sau.",
   1212: "Khoản phí đã được thanh toán, không thể tạo QR mới.",
   1213: "Thanh toán PayOS hiện chưa được cấu hình.",
   1214: "Không thể tạo mã QR PayOS, vui lòng thử lại.",

@@ -50,6 +50,15 @@ public class PaymentTransaction {
     @Column(name = "transfer_description", columnDefinition = "TEXT")
     String transferDescription;
 
+    @Column(name = "bank_bin", length = 20)
+    String bankBin;
+
+    @Column(name = "bank_account_number", length = 50)
+    String bankAccountNumber;
+
+    @Column(name = "bank_account_name", length = 200)
+    String bankAccountName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     PaymentTransactionStatus status;
@@ -78,9 +87,6 @@ public class PaymentTransaction {
 
     @Column(name = "cancelled_at")
     OffsetDateTime cancelledAt;
-
-    @Column(name = "expired_at")
-    OffsetDateTime expiredAt;
 
     /** Thời điểm PayOS trả về khi tạo QR; NULL với các giao dịch không có QR (mồ côi, gắn thủ công). */
     @Column(name = "expires_at")

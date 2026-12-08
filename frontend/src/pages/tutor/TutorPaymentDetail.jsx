@@ -6,7 +6,6 @@ import {
   Banknote,
   CalendarDays,
   CheckCircle2,
-  Clock,
   CreditCard,
   FileWarning,
   History,
@@ -40,7 +39,6 @@ const PAGE_SIZE = 10;
 
 function statusIcon(status) {
   if (status === PAYOS_PAYMENT_STATUS.PAID) return CheckCircle2;
-  if (status === PAYOS_PAYMENT_STATUS.PENDING) return Clock;
   if (status === PAYOS_PAYMENT_STATUS.UNPAID) return Banknote;
   return FileWarning;
 }
@@ -154,7 +152,7 @@ export default function TutorPaymentDetail() {
         <Card className="flex flex-col justify-between gap-5 lg:col-span-2">
           <div>
             <div className="flex items-center gap-2"><ShieldCheck size={18} className="text-emerald-600 dark:text-emerald-400" /><h2 className="text-sm font-semibold text-slate-900 dark:text-white">Thanh toán an toàn</h2></div>
-            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Quét mã QR bằng ứng dụng ngân hàng. Hệ thống sẽ tự đối soát khi nhận được xác nhận từ PayOS.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Quét mã QR bằng ứng dụng ngân hàng để thanh toán. Trạng thái sẽ tự động cập nhật khi thanh toán thành công.</p>
           </div>
           <Button className="w-full" disabled={!paymentEnabled} onClick={() => setQrOpen(true)}><CreditCard size={16} /> Mở mã QR thanh toán</Button>
           {!paymentEnabled && <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"><Info size={14} /> Khoản phí này hiện không thể thanh toán.</p>}

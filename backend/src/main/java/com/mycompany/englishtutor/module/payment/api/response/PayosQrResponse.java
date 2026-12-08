@@ -15,4 +15,8 @@ public class PayosQrResponse {
     private OffsetDateTime expiresAt;
     private String checkoutUrl;
     private String qrCode;
+    private String transferContent;
+    private String bankBin;
+    private String bankAccountNumber;
+    private String bankAccountName;
 }

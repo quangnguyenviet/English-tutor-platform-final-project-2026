@@ -88,11 +88,7 @@ public class PaymentTransactionService {
         if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)) {
             return toQrResponse(pending);
         }
-        if (pending != null) {
-            expirePending(pending, now);
-            payment.setStatus(PaymentStatus.UNPAID);
-            paymentRepository.saveAndFlush(payment);
-        }
+        if (pending != null) expirePending(pending);
         if (!properties.isConfigured()) throw new AppException(ErrorCode.PAYOS_NOT_CONFIGURED);
 
         String orderCode = createPayosOrderCode();
@@ -108,9 +104,8 @@ public class PaymentTransactionService {
         return pending.isEmpty() ? null : pending.get(0);
     }
 
-    private void expirePending(PaymentTransaction transaction, OffsetDateTime now) {
+    private void expirePending(PaymentTransaction transaction) {
         transaction.setStatus(PaymentTransactionStatus.EXPIRED);
-        transaction.setExpiredAt(now);
         transactionRepository.saveAndFlush(transaction);
         saveEvent(transaction, PaymentTransactionStatus.PENDING, PaymentTransactionStatus.EXPIRED,
                 "STATUS_CHANGED", "expire:" + transaction.getId(), null, null);
@@ -120,7 +115,10 @@ public class PaymentTransactionService {
         return PayosQrResponse.builder().transactionId(transaction.getId())
                 .providerOrderCode(transaction.getProviderOrderCode())
                 .amount(transaction.getRequestedAmount()).expiresAt(transaction.getExpiresAt())
-                .checkoutUrl(transaction.getCheckoutUrl()).qrCode(transaction.getQrCode()).build();
+                .checkoutUrl(transaction.getCheckoutUrl()).qrCode(transaction.getQrCode())
+                .transferContent(transaction.getTransferDescription())
+                .bankBin(transaction.getBankBin()).bankAccountNumber(transaction.getBankAccountNumber())
+                .bankAccountName(transaction.getBankAccountName()).build();
     }
 
     private static String createPayosOrderCode() {
@@ -134,18 +132,19 @@ public class PaymentTransactionService {
         Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
         if (payment.getStatus() == PaymentStatus.PAID) throw new AppException(ErrorCode.PAYMENT_ALREADY_PAID);
-        if (payment.getStatus() == PaymentStatus.PENDING) throw new AppException(ErrorCode.PAYMENT_PENDING);
         PaymentTransaction transaction = transactionRepository.saveAndFlush(PaymentTransaction.builder()
                 .payment(payment).provider(PaymentProvider.PAYOS).providerOrderCode(response.orderCode())
                 .requestedAmount(response.amount()).status(PaymentTransactionStatus.PENDING)
-                .expiresAt(response.expiresAt()).checkoutUrl(response.checkoutUrl()).qrCode(response.qrCode()).build());
-        payment.setStatus(PaymentStatus.PENDING);
-        paymentRepository.saveAndFlush(payment);
+                .expiresAt(response.expiresAt()).checkoutUrl(response.checkoutUrl()).qrCode(response.qrCode())
+                .transferDescription(response.description()).bankBin(response.bin())
+                .bankAccountNumber(response.accountNumber()).bankAccountName(response.accountName()).build());
         saveEvent(transaction, null, PaymentTransactionStatus.PENDING, "QR_CREATED",
                 "qr:" + transaction.getId(), null, null);
         return PayosQrResponse.builder().transactionId(transaction.getId()).providerOrderCode(response.orderCode())
                 .amount(response.amount()).expiresAt(response.expiresAt()).checkoutUrl(response.checkoutUrl())
-                .qrCode(response.qrCode()).build();
+                .qrCode(response.qrCode()).transferContent(response.description())
+                .bankBin(response.bin()).bankAccountNumber(response.accountNumber())
+                .bankAccountName(response.accountName()).build();
     }
 
     /**
@@ -205,10 +204,6 @@ public class PaymentTransactionService {
                         "Học phí tháng đầu đã được thanh toán. Lớp có thể hoàn tất sau dạy thử.", payment.getId());
             }
             locked.setPaidAt(OffsetDateTime.now(ZoneOffset.UTC));
-        } else if (payment != null && payment.getStatus() == PaymentStatus.PENDING) {
-            // Mã này đã chết: trả khoản phí về chưa thanh toán để tạo được mã mới.
-            payment.setStatus(PaymentStatus.UNPAID);
-            paymentRepository.saveAndFlush(payment);
         }
         locked.setStatus(next);
         transactionRepository.saveAndFlush(locked);
