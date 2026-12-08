@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   CalendarClock,
+  NotebookText,
   User,
   Sparkles,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { apiGetClassDetail, mapClassDetail } from "../../lib/classroomApi";
 const NAV_ITEMS = [
   { to: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { to: "schedule", label: "Lịch dạy", icon: CalendarClock },
+  { to: "teaching-logs", label: "Nhật ký dạy học", icon: NotebookText },
   { to: "path", label: "Lộ trình học", icon: GraduationCap },
   { to: "lessons", label: "Bài giảng", icon: CalendarDays },
   { to: "exercises", label: "Bài tập", icon: BookOpen },

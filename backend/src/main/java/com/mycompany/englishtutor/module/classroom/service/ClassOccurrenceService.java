@@ -480,6 +480,20 @@ public class ClassOccurrenceService {
         return row != null ? toLogResponse(row, false) : null;
     }
 
+    /** Toàn bộ nhật ký dạy học của lớp (mới nhất trước) — cho menu "Nhật ký dạy học" tập trung. */
+    @Transactional(readOnly = true)
+    public List<TeachingLogResponse> listLogs(Long classId) {
+        Long userId = currentUserId();
+        ClassState state =
+                classroomRepository
+                        .findClassState(classId)
+                        .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        requireClassOwner(state, userId);
+        return classroomRepository.findAllTeachingLogs(classId).stream()
+                .map(row -> toLogResponse(row, false))
+                .toList();
+    }
+
     private TeachingLogResponse toLogResponse(TeachingLogRow row, boolean firstPublish) {
         boolean hasContent = row.knowledge() != null || row.homework() != null;
         return TeachingLogResponse.builder()

@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.classroom.controller;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -61,6 +62,16 @@ public class ClassOccurrenceController {
             @RequestParam String startTime) {
         return ResponseEntity.ok(ApiResponse.<TeachingLogResponse>builder()
                 .result(classOccurrenceService.getLog(id, logDate, LocalTime.parse(startTime)))
+                .build());
+    }
+
+    @GetMapping("/classes/{id}/logs/all")
+    @Operation(
+            summary = "Toàn bộ nhật ký dạy học của lớp (mới nhất trước) — menu \"Nhật ký dạy học\" tập trung",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<TeachingLogResponse>>> getAllLogs(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.<List<TeachingLogResponse>>builder()
+                .result(classOccurrenceService.listLogs(id))
                 .build());
     }
 

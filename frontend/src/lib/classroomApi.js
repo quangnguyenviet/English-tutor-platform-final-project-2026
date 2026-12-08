@@ -181,6 +181,11 @@ export function apiGetTeachingLog(token, classId, logDate, startTime) {
   );
 }
 
+/** Toàn bộ nhật ký dạy học của lớp (mới nhất trước) — menu "Nhật ký dạy học" tập trung. */
+export function apiGetClassTeachingLogs(token, classId) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/logs/all`);
+}
+
 // -------------------------------------------------- BÀI GIẢNG (lessons, tab riêng)
 
 /** Tạo bài giảng mới cho lớp (driver nhúng, không lên lịch). */
@@ -547,6 +552,19 @@ export function mapLessonListItem(item) {
     ...item,
     materials: Array.isArray(item.materials) ? item.materials.map(mapLessonMaterial) : [],
     createdAtLabel: item.createdAt ? formatSessionDate(String(item.createdAt).slice(0, 10)) : "",
+  };
+}
+
+/** Chuẩn hóa 1 dòng nhật ký dạy học — cho menu "Nhật ký dạy học" tập trung của lớp. */
+export function mapTeachingLogItem(item) {
+  if (!item) return null;
+  const [year, month, day] = String(item.logDate).split("-").map(Number);
+  const isoDay = new Date(year, month - 1, day).getDay() || 7;
+  return {
+    ...item,
+    dateLabel: formatSessionDate(item.logDate),
+    dayLabel: dayOfWeekLabel(isoDay),
+    timeLabel: `${formatSessionTime(item.startTime)} - ${formatSessionTime(item.endTime)}`,
   };
 }
 
