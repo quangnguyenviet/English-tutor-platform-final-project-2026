@@ -50,6 +50,8 @@ async function request(path, { method = "GET", body, token } = {}, fallbackMessa
 // ---------------------------------------------------------------- phụ huynh
 
 export const apiGetParentProfile = (token) => request("/api/v1/parents/me", { token }, "Không thể tải hồ sơ phụ huynh");
+export const apiGetChildAccount = (studentId, token) =>
+  request(`/api/v1/parents/me/children/${studentId}/account`, { token }, "Không thể tải tài khoản của con");
 export const apiSaveParentProfile = (payload, token) =>
   request("/api/v1/parents/me/profile", { method: "PUT", body: payload, token }, "Không thể lưu thông tin");
 

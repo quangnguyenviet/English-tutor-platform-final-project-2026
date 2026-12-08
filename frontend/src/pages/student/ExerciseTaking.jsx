@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -180,6 +180,9 @@ export default function ExerciseTaking() {
     return summary;
   }, [token, quizId]);
 
+  // "Xem kết quả" từ trang giới thiệu: chỉ đọc lượt đã nộp, không tạo lượt làm lại.
+  const viewOnly = useSearchParams()[0].get("view") === "result";
+
   const start = useCallback(async () => {
     if (!token) return;
     setPhase("loading");
@@ -202,6 +205,14 @@ export default function ExerciseTaking() {
         completed: false,
         attemptId: null,
       };
+
+      if (viewOnly) {
+        setAttempt({ ...base, completed: true });
+        await loadResult();
+        setCurrentIndex(0);
+        setPhase("summary");
+        return;
+      }
 
       // Chưa hoàn thành thì làm tiếp; đã hoàn thành thì bắt đầu lượt retake mới.
       const state = await apiStartAttempt(token, quizId);
@@ -236,7 +247,7 @@ export default function ExerciseTaking() {
       setError(err.message);
       setPhase("error");
     }
-  }, [token, quizId, loadResult]);
+  }, [token, quizId, loadResult, viewOnly]);
 
   /** Làm lại: tạo một lượt mới (lượt COMPLETED không chặn), giữ nguyên lịch sử lượt trước. */
   const retake = useCallback(async () => {

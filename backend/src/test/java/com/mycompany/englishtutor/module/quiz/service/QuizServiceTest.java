@@ -387,11 +387,11 @@ class QuizServiceTest {
                 .thenReturn(Optional.of(new QuizRow(QUIZ_ID, "Quiz A", "ASSIGNED", LESSON_ID, 1)));
         when(quizRepository.findQuizQuestions(QUIZ_ID)).thenReturn(List.of());
 
-        QuizDetailResponse result = quizService.assignQuiz(QUIZ_ID, httpRequest);
+        QuizDetailResponse result = quizService.assignQuiz(QUIZ_ID, null, httpRequest);
 
         assertEquals("ASSIGNED", result.getStatus());
-        verify(quizRepository).markQuizAssigned(QUIZ_ID);
-        verify(quizRepository).insertQuizAssignedNotification(STUDENT_ID, "Quiz A", CLASS_ID);
+        verify(quizRepository).markQuizAssigned(QUIZ_ID, null, null);
+        verify(quizRepository).insertQuizAssignedNotification(STUDENT_ID, "Quiz A", QUIZ_ID);
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("ASSIGN_QUIZ"), eq("QUIZ"), eq(QUIZ_ID), any(), eq(httpRequest));
     }
@@ -401,9 +401,9 @@ class QuizServiceTest {
         when(quizRepository.lockQuiz(QUIZ_ID)).thenReturn(Optional.of(ASSIGNED_QUIZ));
 
         assertErrorCode(
-                () -> quizService.assignQuiz(QUIZ_ID, httpRequest),
+                () -> quizService.assignQuiz(QUIZ_ID, null, httpRequest),
                 ErrorCode.QUIZ_INVALID_STATE);
-        verify(quizRepository, never()).markQuizAssigned(anyLong());
+        verify(quizRepository, never()).markQuizAssigned(anyLong(), any(), any());
         verify(quizRepository, never())
                 .insertQuizAssignedNotification(anyLong(), anyString(), anyLong());
     }

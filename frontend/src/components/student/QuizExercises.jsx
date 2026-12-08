@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { History, X } from "lucide-react";
 import { apiGetQuizAttempts } from "../../lib/studentApi";
-import { eloChangeTone, formatEloChange, quizProgressPercent, quizWorkState, QUIZ_WORK_STATE_META } from "../../lib/studentModel";
+import { eloChangeTone, formatEloChange, formatDeadline, isPastDeadline, quizProgressPercent, quizWorkState, QUIZ_WORK_STATE_META } from "../../lib/studentModel";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../ui/Badge";
 import Card from "../ui/Card";
@@ -139,6 +139,11 @@ export function QuizExerciseCard({ quiz, onHistory }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={meta.tone}>{meta.label}</Badge>
             {quiz.sessionTitle && <Badge tone="slate">{quiz.sessionTitle}</Badge>}
+            {quiz.deadline && (
+              <Badge tone={workState !== "COMPLETED" && isPastDeadline(quiz.deadline) ? "rose" : "amber"}>
+                Hạn {formatDeadline(quiz.deadline)}
+              </Badge>
+            )}
           </div>
           <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">{quiz.title}</h2>
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">

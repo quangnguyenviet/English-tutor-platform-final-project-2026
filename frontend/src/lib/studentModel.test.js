@@ -9,6 +9,7 @@ import {
   eloChangeTone,
   formatEloChange,
   isStudentSessionLearned,
+  studentSessionState,
   materialAction,
   normalizeQuestion,
   quizProgressPercent,
@@ -56,14 +57,15 @@ test("sessionLogState: Chưa có / Gia sư chưa gửi nhật ký / đã có", (
   assert.equal(sessionLogState({ status: "COMPLETED", logKnowledge: "Thì hiện tại đơn" }).kind, "ready");
 });
 
-test("isStudentSessionLearned: nhận diện ca đã qua của lịch tổng và loại ca hủy/vắng", () => {
-  const now = new Date(2026, 10, 8, 10, 30);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-07", endTime: "20:30" }, now), true);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-08", endTime: "09:00" }, now), true);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-08", endTime: "20:30" }, now), false);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-09", endTime: "09:00" }, now), false);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-07", status: "CANCELLED" }, now), false);
-  assert.equal(isStudentSessionLearned({ date: "2026-11-09", hasLog: true }, now), true);
+test("trạng thái buổi học: chỉ có nhật ký mới là đã học xong", () => {
+  const now = new Date(2026, 10, 8, 10, 0);
+  const label = (session) => studentSessionState(session, now).label;
+  assert.equal(label({ date: "2026-11-09", hasLog: true }), "Đã học xong");
+  assert.equal(label({ date: "2026-11-07", endTime: "20:30" }), "Chờ gia sư ghi nhận");
+  assert.equal(label({ date: "2026-11-08", startTime: "09:00", endTime: "11:00" }), "Đang diễn ra");
+  assert.equal(label({ date: "2026-11-08", startTime: "19:00", endTime: "20:30" }), "Chưa học");
+  assert.equal(label({ date: "2026-11-07", status: "CANCELLED" }), "Đã hủy");
+  assert.equal(isStudentSessionLearned({ date: "2026-11-07", endTime: "20:30" }), false);
 });
 
 test("sortSessionsDesc: mới nhất trước", () => {

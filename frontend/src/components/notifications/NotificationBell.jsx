@@ -4,7 +4,7 @@ import NotificationList from "./NotificationList";
 import CountBadge from "./CountBadge";
 import { useNotifications } from "./useNotifications";
 
-/** Chuông thông báo của phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem. */
+/** Chuông thông báo của học viên, phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem. */
 export default function NotificationBell() {
   const { items, error, unread, openItem, markAll } = useNotifications();
   const [open, setOpen] = useState(false);

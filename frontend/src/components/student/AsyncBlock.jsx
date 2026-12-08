@@ -33,7 +33,22 @@ export function ErrorBox({ message, onRetry }) {
   );
 }
 
-export function EmptyState({ icon: Icon, title, description }) {
+export function EmptyState({ icon: Icon, title, description, compact = false }) {
+  if (compact) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-3 py-3 dark:border-slate-800">
+        {Icon && (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+            <Icon size={18} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-900 dark:text-white">{title}</p>
+          {description && <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 p-10 text-center dark:border-slate-800">
       {Icon && (

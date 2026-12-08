@@ -20,6 +20,7 @@ import com.mycompany.englishtutor.module.classroom.service.ClassOccurrenceServic
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AnswerResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AddReviewCardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AttemptStateResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloInfo;
@@ -123,8 +124,22 @@ public class StudentPortalService {
                         "Dời từ " + moved.originalDate().format(DAY_MONTH)));
             }
         }
+        dropLoggedSlots(items);
         items.sort(Comparator.comparing(StudentSessionItem::date).thenComparing(StudentSessionItem::startTime));
         return new StudentScheduleResponse(monday, items);
+    }
+
+    /** Ca đã ghi nhật ký chỉ hiện một lần (bản đã hoàn thành): bỏ ô lịch cùng lớp, ngày, giờ, kể cả ca thử và ca dời. */
+    private static void dropLoggedSlots(List<StudentSessionItem> items) {
+        var logged = items.stream()
+                .filter(StudentSessionItem::hasLog)
+                .map(StudentPortalService::slotKey)
+                .collect(java.util.stream.Collectors.toSet());
+        items.removeIf(item -> !item.hasLog() && !"CANCELLED".equals(item.status()) && logged.contains(slotKey(item)));
+    }
+
+    private static String slotKey(StudentSessionItem item) {
+        return item.classId() + "_" + item.date() + "_" + item.startTime();
     }
 
     /** Buổi sắp tới gần nhất trong 4 tuần tới, tính cả ca lịch cố định gia sư đã đặt nhưng chưa tạo buổi. */
@@ -282,6 +297,13 @@ public class StudentPortalService {
         return new DashboardResponse(student, elo, next, last, pending, unread, errors);
     }
 
+    /** Elo cuối mỗi tuần trong N tuần gần nhất (1–12, mặc định 6) cho biểu đồ nhỏ. */
+    @Transactional(readOnly = true)
+    public List<EloPoint> getEloHistory(Integer weeks) {
+        int n = weeks == null ? 6 : Math.max(1, Math.min(weeks, 12));
+        return repository.findEloHistory(currentUserId(), n);
+    }
+
     private <T> T area(Map<String, String> errors, String key, Supplier<T> loader) {
         try {
             return loader.get();
@@ -434,6 +456,22 @@ public class StudentPortalService {
         return new AnswerResultResponse(
                 correct, selected, question.correctAnswer(), question.explanation(),
                 elo.before(), elo.after(), elo.change(), summary[2], total, completed, inReview);
+    }
+
+    @Transactional(readOnly = true)
+    public com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizIntro getQuizIntro(
+            Long quizId) {
+        Long studentId = currentUserId();
+        // findQuizzes chỉ trả bài đã giao của chính học sinh nên cũng là bước kiểm tra quyền.
+        var quiz = repository.findQuizzes(studentId, null, null, null).stream()
+                .filter(item -> item.id().equals(quizId))
+                .findFirst()
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_AVAILABLE));
+        var materials = repository.findClassWorkspaceMaterials(quiz.classId(), studentId).stream()
+                .filter(material -> material.lessonId().equals(quiz.sessionId()))
+                .toList();
+        return new com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizIntro(
+                quiz, repository.findQuizTutorNote(quizId).orElse(null), repository.findQuizSkillNames(quizId), materials);
     }
 
     @Transactional(readOnly = true)

@@ -1153,8 +1153,21 @@ public class ClassroomQueryRepository {
                 VALUES (?, ?, ?, 'CLASS', ?)
                 """,
                 studentId,
-                "Nhật ký buổi học mới",
-                "Gia sư đã cập nhật nhật ký buổi học " + className + " ngày " + logDate,
+                "Nhật ký mới",
+                logDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " · " + className,
+                classId);
+    }
+
+    /** Báo học sinh khi gia sư đổi lịch; bấm vào mở lịch của lớp. */
+    public void insertScheduleChangeNotification(Long studentId, Long classId, String title, String content) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
+                VALUES (?, ?, ?, 'CLASS_SCHEDULE', ?)
+                """,
+                studentId,
+                title,
+                content,
                 classId);
     }
 

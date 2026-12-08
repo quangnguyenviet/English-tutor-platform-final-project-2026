@@ -1,7 +1,12 @@
 /** Đường dẫn mở khi bấm thông báo, theo vai trò người nhận; null thì chỉ đánh dấu đã đọc. */
 export function notificationPath(role, item) {
-  const { linkEntityType: type, linkEntityId: id, linkUrl } = item;
+  const { linkEntityType: type, linkEntityId: id, linkUrl, title } = item;
   if (id) {
+    if (type === "QUIZ" && role === "student") return `/student/exercises/${id}`;
+    // Thông báo quiz cũ chỉ lưu mã lớp: mở tab bài tập của lớp.
+    if (type === "CLASS" && role === "student" && title === "Quiz mới được giao") return `/student/classes/${id}/exercises`;
+    if (type === "CLASS" && role === "student") return `/student/classes/${id}`;
+    if (type === "CLASS_SCHEDULE" && role === "student") return `/student/classes/${id}/schedule`;
     if (type === "CLASS_REQUEST") {
       if (role === "receptionist" || role === "admin") return `/${role}/class-requests?requestId=${id}`;
       if (role === "parent") return `/parent/postings?postingId=${id}`;

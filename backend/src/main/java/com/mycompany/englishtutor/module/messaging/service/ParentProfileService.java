@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.matching.service.StudentAccountService;
 import com.mycompany.englishtutor.module.messaging.api.ParentProfileRequest;
 import com.mycompany.englishtutor.module.messaging.api.ParentProfileResponse;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor.ParentRef;
@@ -32,6 +33,29 @@ public class ParentProfileService {
     @Transactional(readOnly = true)
     public ParentProfileResponse getMyProfile() {
         return toResponse(actor.requireParent());
+    }
+
+    /** Tài khoản của một con thuộc phụ huynh đang đăng nhập; mật khẩu lưu dạng hash nên chỉ lộ được mật khẩu mặc định chưa đổi. */
+    @Transactional(readOnly = true)
+    public ParentProfileResponse.ChildAccount getChildAccount(Long studentId) {
+        ParentRef parent = actor.requireParent();
+        List<ParentProfileResponse.ChildAccount> rows = jdbcTemplate.query(
+                """
+                SELECT u.id, u.full_name, u.username, u.must_change_password
+                FROM students s JOIN users u ON u.id = s.id
+                WHERE s.id = ? AND s.parent_id = ?
+                """,
+                (rs, i) -> {
+                    boolean changed = !rs.getBoolean("must_change_password");
+                    return new ParentProfileResponse.ChildAccount(rs.getLong("id"), rs.getString("full_name"),
+                            rs.getString("username"), changed,
+                            changed ? null : StudentAccountService.DEFAULT_STUDENT_PASSWORD);
+                },
+                studentId, parent.parentId());
+        if (rows.isEmpty()) {
+            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+        }
+        return rows.get(0);
     }
 
     @Transactional

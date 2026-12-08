@@ -112,6 +112,11 @@ export function apiGetMyDashboard(token) {
 
 // ---------- Quiz, Elo (3.7) ----------
 
+/** Elo cuối mỗi tuần trong N tuần gần nhất (mặc định 6) — vẽ biểu đồ nhỏ ở trang tổng quan. */
+export function apiGetEloHistory(token, weeks = 6) {
+  return request(token, `/api/v1/students/me/elo-history?weeks=${enc(weeks)}`);
+}
+
 export function apiGetMyQuizzes(token, status, classId) {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
@@ -145,6 +150,11 @@ export function apiAnswerQuestion(token, quizId, questionId, selectedAnswer) {
 
 export function apiGetQuizResult(token, quizId) {
   return request(token, `/api/v1/quizzes/${enc(quizId)}/result`);
+}
+
+/** Thông tin xem trước khi làm bài; không tạo lượt làm. */
+export function apiGetQuizIntro(token, quizId) {
+  return request(token, `/api/v1/students/me/quizzes/${enc(quizId)}`);
 }
 
 /** Lịch sử tất cả lượt làm quiz, mới nhất trước. */

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewStatsResponse;
@@ -185,6 +186,24 @@ public class StudentPortalRepository {
                 (rs, i) -> rs.getObject(1, Integer.class),
                 studentId);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /** Elo cuối mỗi tuần (T2 làm mốc) trong {@code weeks} tuần gần nhất; chỉ gồm tuần có làm bài. */
+    public List<EloPoint> findEloHistory(Long studentId, int weeks) {
+        String sql =
+                """
+                SELECT DISTINCT ON (date_trunc('week', answered_at))
+                       date_trunc('week', answered_at)::date AS week_start, elo_after
+                FROM quiz_answers
+                WHERE student_id = ? AND elo_after IS NOT NULL
+                  AND answered_at >= date_trunc('week', NOW()) - (? * INTERVAL '1 week')
+                ORDER BY date_trunc('week', answered_at), answered_at DESC, id DESC
+                """;
+        return jdbc.query(
+                sql,
+                (rs, i) -> new EloPoint(rs.getObject("week_start", LocalDate.class), rs.getInt("elo_after")),
+                studentId,
+                weeks - 1);
     }
 
     public int countUnreadNotifications(Long userId) {
@@ -527,6 +546,25 @@ public class StudentPortalRepository {
                 studentId);
     }
 
+    public Optional<String> findQuizTutorNote(Long quizId) {
+        return jdbc.queryForList("SELECT tutor_note FROM quizzes WHERE id = ?", String.class, quizId)
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .findFirst();
+    }
+
+    public List<String> findQuizSkillNames(Long quizId) {
+        return jdbc.queryForList(
+                """
+                SELECT DISTINCT cs.name FROM quiz_questions qq
+                JOIN class_skills cs ON cs.id = qq.class_skill_id
+                WHERE qq.quiz_id = ?
+                ORDER BY cs.name
+                """,
+                String.class,
+                quizId);
+    }
+
     public List<StudentClassMaterialItem> findClassWorkspaceMaterials(Long classId, Long studentId) {
         return jdbc.query(
                 """
@@ -632,8 +670,9 @@ public class StudentPortalRepository {
         String sql =
                 """
                 SELECT * FROM (
-                    SELECT q.id, q.title, q.total_questions, q.lesson_id,
+                    SELECT q.id, q.title, q.total_questions, q.lesson_id, q.deadline,
                            l.title AS session_title, t.full_name AS tutor_name, c.id AS class_id,
+                           c.class_name,
                            q.status AS eff_status,
                            (SELECT ta.status FROM quiz_attempts ta
                             WHERE ta.quiz_id = q.id AND ta.student_id = c.student_id
@@ -666,7 +705,10 @@ public class StudentPortalRepository {
                         rs.getInt("answered"),
                         rs.getLong("lesson_id"),
                         rs.getString("session_title"),
-                        rs.getString("tutor_name")),
+                        rs.getString("tutor_name"),
+                        rs.getLong("class_id"),
+                        rs.getString("class_name"),
+                        rs.getObject("deadline", OffsetDateTime.class)),
                 studentId,
                 status,
                 status,

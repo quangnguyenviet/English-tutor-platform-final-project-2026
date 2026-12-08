@@ -193,6 +193,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
 
   const [showAssign, setShowAssign] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const [deadline, setDeadline] = useState(""); // giá trị ô datetime-local, giờ máy của gia sư
+  const [tutorNote, setTutorNote] = useState("");
   // Nút "Nhảy tới câu": popover danh sách chip — đặt ở footer cột phải
   // (desktop) và trong thanh hành động dưới (mobile) → luôn thấy khi cuộn.
   const [navOpen, setNavOpen] = useState(false);
@@ -627,6 +629,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
 
   /** Lưu nội dung đang có trên form rồi giao bài. */
   const handleConfirmAssign = async () => {
+    if (deadline && new Date(deadline) <= new Date()) {
+      setFormError("Hạn nộp phải sau thời điểm hiện tại.");
+      return;
+    }
     setAssigning(true);
     setFormError("");
     try {
@@ -636,7 +642,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         setAssigning(false);
         return;
       }
-      await apiAssignQuiz(token, id);
+      await apiAssignQuiz(token, id, {
+        deadline: deadline ? new Date(deadline).toISOString() : null,
+        tutorNote: tutorNote.trim(),
+      });
       setShowAssign(false);
       toast.success("Đã giao quiz cho học sinh.");
       navigate(returnTo);
@@ -1456,8 +1465,20 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
             </div>
 
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Học sinh sẽ nhận được thông báo và có thể làm bài bất cứ lúc nào.
+              Học sinh sẽ nhận được thông báo. Quá hạn vẫn làm được nhưng bị ghi là nộp muộn.
             </p>
+
+            <label className="block text-xs font-semibold text-slate-900 dark:text-white">
+              Hạn nộp (không bắt buộc)
+              <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:[color-scheme:dark]" />
+            </label>
+            <label className="block text-xs font-semibold text-slate-900 dark:text-white">
+              Lời dặn cho học sinh (không bắt buộc)
+              <textarea rows={3} maxLength={500} value={tutorNote} onChange={(e) => setTutorNote(e.target.value)}
+                placeholder="Ví dụ: Xem lại slide trang 3–5 trước khi làm."
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+            </label>
 
             {formError && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
