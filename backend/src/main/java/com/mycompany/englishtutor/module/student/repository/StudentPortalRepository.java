@@ -850,7 +850,7 @@ public class StudentPortalRepository {
         return jdbc.query(
                 """
                 SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b, qq.option_c,
-                       qq.option_d, qq.cefr_level, sk.skill_name, qq.correct_answer, qq.explanation,
+                       qq.option_d, qq.cefr_level, cs.name AS skill_name, qq.correct_answer, qq.explanation,
                        a.selected_answer, a.is_correct
                 FROM quiz_questions qq
                 LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
@@ -878,7 +878,7 @@ public class StudentPortalRepository {
         return jdbc.query(
                 """
                 SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b, qq.option_c,
-                       qq.option_d, qq.cefr_level, sk.skill_name, qq.correct_answer, qq.explanation,
+                       qq.option_d, qq.cefr_level, cs.name AS skill_name, qq.correct_answer, qq.explanation,
                        a.selected_answer, a.is_correct
                 FROM quiz_questions qq
                 LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
@@ -1104,7 +1104,7 @@ public class StudentPortalRepository {
                         )
                         SELECT ? AS student_id, ? AS deck_id,
                                qq.question_text, qq.option_a, qq.option_b, qq.option_c, qq.option_d,
-                               qq.correct_answer, qq.explanation, sk.skill_name, qq.cefr_level,
+                               qq.correct_answer, qq.explanation, cs.name, qq.cefr_level,
                                NOW()
                         FROM quiz_questions qq
                         LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
