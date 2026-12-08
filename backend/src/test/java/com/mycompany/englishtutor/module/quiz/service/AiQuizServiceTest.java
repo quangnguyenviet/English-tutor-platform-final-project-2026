@@ -145,7 +145,8 @@ class AiQuizServiceTest {
                                         "B1",
                                         "narrative_tense",
                                         null,
-                                        0)));
+                                        0,
+                                        null)));
         when(aiClient.quizChat(any(AiChatPayload.class))).thenReturn(ai);
 
         AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Tạo 1 câu B1"));
@@ -286,7 +287,8 @@ class AiQuizServiceTest {
                                                 "B1",
                                                 null,
                                                 null,
-                                                2),
+                                                2,
+                                                null),
                                         new AiDraftQuestion(
                                                 "Câu mới.",
                                                 Map.of("A", "a", "B", "b", "C", "c", "D", "d"),
@@ -295,13 +297,17 @@ class AiQuizServiceTest {
                                                 "B1",
                                                 null,
                                                 null,
-                                                null))));
+                                                null,
+                                                1))));
 
         AiChatQuizResponse result = aiQuizService.aiChatQuiz(LESSON_ID, chatRequest("Sửa câu 2"));
 
         assertEquals(2, result.getDraftQuestions().size());
         assertEquals(Integer.valueOf(2), result.getDraftQuestions().get(0).getIndex());
         assertNull(result.getDraftQuestions().get(1).getIndex());
+        // insert_after do AI trả cho câu mới phải truyền nguyên vẹn qua response
+        // để giao diện chèn đúng vị trí (không chỉ append vào cuối).
+        assertEquals(Integer.valueOf(1), result.getDraftQuestions().get(1).getInsertAfter());
     }
 
     // --------------------------------------------------------------- SKILL PROFILE

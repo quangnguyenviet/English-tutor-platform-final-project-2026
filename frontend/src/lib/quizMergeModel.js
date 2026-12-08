@@ -106,6 +106,51 @@ export function resolveDraftTarget(draft, total) {
 }
 
 /**
+ * Xác định vị trí chèn một câu MỚI theo `draft.insertAfter` (chỉ có nghĩa khi
+ * `draft.index` là null — câu mới). `insertAfter` là số thứ tự 1-based (như
+ * AI đếm, tức theo `positions`) của câu có sẵn mà câu mới cần nằm ngay SAU;
+ * `0` = chèn lên đầu bản nháp.
+ *
+ * @param {Object} draft - câu AI đề xuất
+ * @param {number[]} positions - vị trí (0-based trong mảng câu hỏi) của các
+ *   câu KHÔNG rỗng, như {@link eligiblePositions} trả về
+ * @returns {{pos: number|null, warning: string|null}}
+ *   `pos` là vị trí 0-based trong mảng câu hỏi HIỆN TẠI (trước khi chèn) mà
+ *   câu mới cần được chèn vào trước (splice); `null` = không yêu cầu vị trí
+ *   cụ thể → dùng hành vi mặc định (lấp ô trống/thêm cuối).
+ */
+export function resolveInsertPosition(draft, positions) {
+  const raw = draft?.insertAfter;
+  if (raw === null || raw === undefined || raw === "") {
+    return { pos: null, warning: null };
+  }
+
+  const total = Array.isArray(positions) ? positions.length : 0;
+  if (total === 0) {
+    // Không có câu nào để làm mốc — dùng hành vi mặc định, không cảnh báo.
+    return { pos: null, warning: null };
+  }
+
+  const k = Number(raw);
+  if (!Number.isInteger(k) || k < 0) {
+    return {
+      pos: null,
+      warning: `AI trả về vị trí chèn không hợp lệ ("${raw}") — đã thêm câu vào cuối bài.`,
+    };
+  }
+
+  if (k > total) {
+    return {
+      pos: null,
+      warning: `AI trả về vị trí chèn ${k} không hợp lệ (bài đang có ${total} câu) — đã thêm câu vào cuối bài.`,
+    };
+  }
+
+  const pos = k === 0 ? positions[0] : positions[k - 1] + 1;
+  return { pos, warning: null };
+}
+
+/**
  * Gộp một loạt câu AI vào danh sách câu hiện tại.
  *
  * Quy tắc:
@@ -138,6 +183,7 @@ export function applyDrafts(questions, drafts) {
 
   // Gom các câu "thay" theo vị trí — câu sau ghi đè câu trước.
   const replaceAt = new Map();
+  const inserts = [];
   const appends = [];
 
   for (const draft of list) {
@@ -157,8 +203,21 @@ export function applyDrafts(questions, drafts) {
       continue;
     }
 
-    if (target.warning) warnings.push(target.warning);
-    appends.push(draft);
+    if (target.warning) {
+      // Fallback từ "index" lệch — câu này KHÔNG phải câu mới thật, bỏ qua
+      // insertAfter và nối vào cuối như trước.
+      warnings.push(target.warning);
+      appends.push(draft);
+      continue;
+    }
+
+    const insertAt = resolveInsertPosition(draft, positions);
+    if (insertAt.warning) warnings.push(insertAt.warning);
+    if (insertAt.pos != null) {
+      inserts.push({ draft, pos: insertAt.pos });
+    } else {
+      appends.push(draft);
+    }
   }
 
   // Áp các câu "thay" vào đúng vị trí trên form.
@@ -171,7 +230,22 @@ export function applyDrafts(questions, drafts) {
     replaced += 1;
   }
 
-  // Các câu mới: lấp ô trống trước, không có thì thêm vào cuối.
+  // Các câu mới có vị trí chỉ định (insertAfter) → chèn (splice), giữ
+  // nguyên thứ tự xuất hiện trong `list` khi trùng vị trí.
+  const sortedInserts = inserts
+    .map((entry, i) => ({ ...entry, order: i }))
+    .sort((a, b) => a.pos - b.pos || a.order - b.order);
+  let insertOffset = 0;
+  for (const { draft, pos } of sortedInserts) {
+    const actualPos = pos + insertOffset;
+    next.splice(actualPos, 0, draftToFormQuestion(draft));
+    touched.push(actualPos);
+    insertOffset += 1;
+    appended += 1;
+  }
+
+  // Các câu mới không có vị trí chỉ định: lấp ô trống trước, không có thì
+  // thêm vào cuối.
   for (const draft of appends) {
     const blankPos = next.findIndex(
       (q) => !String(q.questionText || "").trim() && q.options.every((o) => !String(o || "").trim())
@@ -226,7 +300,10 @@ export function buildPendingQuestions(questions) {
 
 /**
  * Tạo danh sách preview-diff từ kết quả AI mà không thay đổi form.
- * `targetIndex` là vị trí 0-based trong state questions; null là câu mới.
+ * `targetIndex` là vị trí 0-based trong state questions mà proposal THAY
+ * (replace), null nếu là câu mới. `insertAt` (chỉ có ở câu mới) là vị trí
+ * 0-based mà câu mới cần được chèn vào TRƯỚC (theo `draft.insertAfter`),
+ * null nếu gia sư không yêu cầu vị trí cụ thể (mặc định thêm vào cuối).
  */
 export function buildProposals(questions, drafts) {
   const base = Array.isArray(questions) ? questions : [];
@@ -239,16 +316,22 @@ export function buildProposals(questions, drafts) {
     if (isBlankDraft(draft)) return;
     const target = resolveDraftTarget(draft, positions.length);
     let targetIndex = null;
+    let insertAt = null;
     if (target.mode === "replace") {
       targetIndex = positions[target.index];
     } else if (target.warning) {
       warnings.push(target.warning);
+    } else {
+      const insertResult = resolveInsertPosition(draft, positions);
+      if (insertResult.warning) warnings.push(insertResult.warning);
+      insertAt = insertResult.pos;
     }
     proposals.push({
       id: `ai-proposal-${Date.now()}-${draftIndex}`,
       draft: draftToFormQuestion(draft),
       original: targetIndex == null ? null : base[targetIndex],
       targetIndex,
+      insertAt,
       status: "PENDING",
     });
   });
@@ -264,8 +347,15 @@ export function applyProposals(questions, proposals) {
   let appended = 0;
   let replaced = 0;
 
-  for (const proposal of Array.isArray(proposals) ? proposals : []) {
-    if (!proposal || proposal.status !== "ACCEPTED") continue;
+  const accepted = (Array.isArray(proposals) ? proposals : []).filter(
+    (p) => p && p.status === "ACCEPTED"
+  );
+
+  // Thay in-place trước (không đổi độ dài mảng) — xử lý trước để các vị trí
+  // chèn (insertAt) bên dưới không bị lệch do mảng dài ra.
+  const toInsert = [];
+  const toAppend = [];
+  for (const proposal of accepted) {
     const item = {
       ...proposal.draft,
       options: [...(proposal.draft.options || ["", "", "", ""])],
@@ -280,6 +370,29 @@ export function applyProposals(questions, proposals) {
       replaced += 1;
       continue;
     }
+    if (Number.isInteger(proposal.insertAt)) {
+      toInsert.push({ item, pos: proposal.insertAt });
+    } else {
+      toAppend.push(item);
+    }
+  }
+
+  // Câu mới có vị trí chỉ định → chèn (splice), giữ nguyên thứ tự ban đầu
+  // khi trùng vị trí.
+  const sortedInserts = toInsert
+    .map((entry, i) => ({ ...entry, order: i }))
+    .sort((a, b) => a.pos - b.pos || a.order - b.order);
+  let insertOffset = 0;
+  for (const { item, pos } of sortedInserts) {
+    const actualPos = pos + insertOffset;
+    next.splice(actualPos, 0, item);
+    touched.push(actualPos);
+    insertOffset += 1;
+    appended += 1;
+  }
+
+  // Câu mới không có vị trí chỉ định: lấp ô trống trước, không có thì thêm vào cuối.
+  for (const item of toAppend) {
     const blankIndex = next.findIndex(
       (q) => !String(q?.questionText || "").trim()
         && (q?.options || []).every((option) => !String(option || "").trim())

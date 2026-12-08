@@ -9,6 +9,7 @@ import {
   eligiblePositions,
   isBlankDraft,
   resolveDraftTarget,
+  resolveInsertPosition,
 } from "./quizMergeModel.js";
 
 /** Câu form mẫu. Câu rỗng thật sự (chưa nhập gì) có options toàn rỗng. */
@@ -129,7 +130,54 @@ test("resolveDraftTarget: index không phải số nguyên → append + cảnh b
   assert.match(r.warning, /không hợp lệ/);
 });
 
+// ── resolveInsertPosition ───────────────────────────────────────────────────
+
+test("resolveInsertPosition: insertAfter null → không yêu cầu vị trí", () => {
+  const r = resolveInsertPosition({ insertAfter: null }, [0, 1]);
+  assert.deepEqual(r, { pos: null, warning: null });
+});
+
+test("resolveInsertPosition: insertAfter 1 → chèn ngay sau câu 1", () => {
+  const r = resolveInsertPosition({ insertAfter: 1 }, [0, 1, 2]);
+  assert.equal(r.pos, 1);
+  assert.equal(r.warning, null);
+});
+
+test("resolveInsertPosition: insertAfter 0 → chèn lên đầu", () => {
+  const r = resolveInsertPosition({ insertAfter: 0 }, [0, 1, 2]);
+  assert.equal(r.pos, 0);
+});
+
+test("resolveInsertPosition: insertAfter vượt số câu → cảnh báo, không có vị trí", () => {
+  const r = resolveInsertPosition({ insertAfter: 5 }, [0, 1]);
+  assert.equal(r.pos, null);
+  assert.match(r.warning, /không hợp lệ/);
+});
+
 // ── applyDrafts ─────────────────────────────────────────────────────────────
+
+test("applyDrafts: insertAfter 1 → chèn giữa câu 1 và 2 (không phải cuối bài)", () => {
+  const r = applyDrafts([q("Q1"), q("Q2"), q("Q3")], [d("Chèn giữa", { insertAfter: 1 })]);
+  assert.equal(r.questions.length, 4);
+  assert.equal(r.questions[0].questionText, "Q1");
+  assert.equal(r.questions[1].questionText, "Chèn giữa");
+  assert.equal(r.questions[2].questionText, "Q2");
+  assert.equal(r.questions[3].questionText, "Q3");
+  assert.equal(r.appended, 1);
+});
+
+test("applyDrafts: nhiều câu cùng insertAfter → giữ đúng thứ tự xuất hiện", () => {
+  const r = applyDrafts([q("Q1"), q("Q2")], [
+    d("Chèn A", { insertAfter: 1 }),
+    d("Chèn B", { insertAfter: 1 }),
+  ]);
+  assert.deepEqual(
+    r.questions.map((it) => it.questionText),
+    ["Q1", "Chèn A", "Chèn B", "Q2"]
+  );
+});
+
+
 
 test("applyDrafts: câu mới (index null) → thêm vào cuối", () => {
   const r = applyDrafts([q("Q1"), q("Q2")], [d("Mới")]);
@@ -267,6 +315,23 @@ test("buildProposals: index null tạo preview câu mới", () => {
   const result = buildProposals([q("Q1")], [d("Câu mới")]);
   assert.equal(result.proposals[0].targetIndex, null);
   assert.equal(result.proposals[0].original, null);
+});
+
+test("buildProposals: insertAfter tạo preview với insertAt đúng vị trí", () => {
+  const result = buildProposals([q("Q1"), q("Q2")], [d("Chèn giữa", { insertAfter: 1 })]);
+  assert.equal(result.proposals[0].targetIndex, null);
+  assert.equal(result.proposals[0].insertAt, 1);
+});
+
+test("applyProposals: insertAt → chèn đúng vị trí, không nối cuối bài", () => {
+  const result = applyProposals([q("Q1"), q("Q2")], [
+    { targetIndex: null, insertAt: 1, draft: draftToFormQuestion(d("Chèn giữa")), status: "ACCEPTED" },
+  ]);
+  assert.deepEqual(
+    result.questions.map((it) => it.questionText),
+    ["Q1", "Chèn giữa", "Q2"]
+  );
+  assert.equal(result.appended, 1);
 });
 
 test("applyProposals: chỉ áp dụng proposal ACCEPTED", () => {

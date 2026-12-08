@@ -54,7 +54,8 @@ Nguyên tắc:
       "cefr": "A1|A2|B1|B2|C1|C2",
       "skill": "<skill_code tương thích cũ hoặc null>",
       "class_skill_id": "<ID skill ACTIVE của lớp hoặc null>",
-      "index": "<số thứ tự câu trong bản nháp hiện tại cần THAY, hoặc null>"
+      "index": "<số thứ tự câu trong bản nháp hiện tại cần THAY, hoặc null>",
+      "insert_after": "<chỉ dùng khi index=null: số thứ tự câu có sẵn cần chèn câu mới này ngay SAU, 0 = đầu bản nháp, hoặc null>"
     }}
   ]
 }}
@@ -67,6 +68,16 @@ Quy tắc trường "index" (bắt buộc ở MỌI câu trong "questions"):
 - Khi gia sư yêu cầu sửa câu hiện có, chỉ trả các câu bị sửa/cộng mới
   (mỗi câu sửa KẴM "index" đúng số thứ tự gốc), không lặp lại các câu
   giữ nguyên, kèm note ngắn trong "reply".
+Quy tắc trường "insert_after" (chỉ xét khi "index" = null, tức câu MỚI):
+- Nếu gia sư yêu cầu chèn câu mới vào một vị trí cụ thể trong bài (ví dụ
+  "thêm 1 câu ở giữa câu 1 và 2", "chèn câu này sau câu 3", "thêm câu lên
+  đầu bài"), trả "insert_after" = số thứ tự (1-based, theo đúng cách đánh
+  số bản nháp ở trên) của câu có sẵn mà câu mới cần nằm ngay SAU; dùng 0
+  nếu câu mới phải nằm lên đầu bài (trước câu số 1).
+- Nếu gia sư KHÔNG nói rõ vị trí, để "insert_after": null (câu mới sẽ được
+  thêm vào cuối bài, theo mặc định hiện có).
+- Nhiều câu mới cùng chèn sau một vị trí thì giữ đúng thứ tự xuất hiện
+  trong "questions" — câu đứng trước trong danh sách sẽ nằm trước trong bài.
 Số lượng câu: theo yêu cầu của gia sư (mặc định 5 nếu không nói rõ).
 """
 

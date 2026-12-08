@@ -63,4 +63,12 @@ public class AiDraftQuestionResponse {
                     + "k lệch (out-of-range/trùng) → fallback thành câu mới kèm cảnh báo.",
             example = "2")
     Integer index;
+
+    @Schema(
+            description =
+                    "Chỉ có nghĩa khi index = null (câu mới): số thứ tự (1-based) câu có sẵn"
+                    + " mà câu này cần chèn ngay SAU; 0 = chèn lên đầu bài; null = không yêu"
+                    + " cầu vị trí cụ thể → giao diện thêm vào cuối.",
+            example = "1")
+    Integer insertAfter;
 }

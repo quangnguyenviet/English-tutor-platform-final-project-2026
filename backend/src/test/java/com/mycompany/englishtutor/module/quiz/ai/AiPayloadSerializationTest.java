@@ -46,7 +46,8 @@ class AiPayloadSerializationTest {
                                         "A1",
                                         "present_simple",
                                         1L,
-                                        0)),
+                                        0,
+                                        null)),
                         List.of(new AiRecentMessage("user", "Tạo 5 câu")),
                         "Tạo 5 câu B1",
                         "B1");
@@ -169,6 +170,7 @@ class AiPayloadSerializationTest {
                                         "A1",
                                         "present_simple",
                                         1L,
+                                        null,
                                         null)),
                         List.of(),
                         "Tạo 5 câu B1",

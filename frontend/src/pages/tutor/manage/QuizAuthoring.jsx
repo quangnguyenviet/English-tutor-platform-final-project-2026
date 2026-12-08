@@ -81,16 +81,23 @@ function isQuestionComplete(q) {
   return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim()) && Boolean(q.cefrLevel);
 }
 
-function ProposalDiff({ proposal, onDecision, skills = [] }) {
+function ProposalDiff({ proposal, onDecision, skills = [], totalQuestions = 0 }) {
   const oldQuestion = proposal.original;
   const nextQuestion = proposal.draft;
   const isNew = !oldQuestion;
+  const positionLabel = isNew && Number.isInteger(proposal.insertAt)
+    ? (proposal.insertAt === 0
+        ? " — chèn lên đầu bài"
+        : proposal.insertAt >= totalQuestions
+          ? " — chèn vào cuối bài"
+          : ` — chèn ngay trước câu ${proposal.insertAt + 1}`)
+    : "";
 
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900/50 dark:bg-blue-950/20">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
-          {isNew ? "Câu hỏi mới do AI đề xuất" : "So sánh thay đổi"}
+          {isNew ? `Câu hỏi mới do AI đề xuất${positionLabel}` : "So sánh thay đổi"}
         </p>
         <Badge tone="amber" size="xs">Chờ quyết định</Badge>
       </div>
@@ -1024,7 +1031,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     </div>
                     <Badge tone="amber" size="xs">{aiProposals.length} chờ quyết định</Badge>
                   </div>
-                  {aiProposals.filter((p) => p.targetIndex == null).map((proposal) => (
+                  {aiProposals.filter((p) => p.targetIndex == null && p.insertAt == null).map((proposal) => (
                     <ProposalDiff key={proposal.id} proposal={proposal} skills={skills} onDecision={(status) => updateProposal(proposal.id, status)} />
                   ))}
                 </Card>
@@ -1042,14 +1049,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                       "border-violet-300 bg-violet-50/40 dark:border-violet-800 dark:bg-violet-950/20"
                   )}
                 >
-                  {aiProposals.filter((p) => p.targetIndex === i).map((proposal) => (
-                    <ProposalDiff
-                      key={proposal.id}
-                      proposal={proposal}
-                      skills={skills}
-                      onDecision={(status) => updateProposal(proposal.id, status)}
-                    />
-                  ))}
+                  {aiProposals
+                    .filter((p) => p.targetIndex === i || p.insertAt === i)
+                    .map((proposal) => (
+                      <ProposalDiff
+                        key={proposal.id}
+                        proposal={proposal}
+                        skills={skills}
+                        totalQuestions={questions.length}
+                        onDecision={(status) => updateProposal(proposal.id, status)}
+                      />
+                    ))}
 
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1190,6 +1200,18 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   </div>
                 </Card>
               ))}
+
+              {aiProposals
+                .filter((p) => p.insertAt === questions.length && questions.length > 0)
+                .map((proposal) => (
+                  <ProposalDiff
+                    key={proposal.id}
+                    proposal={proposal}
+                    skills={skills}
+                    totalQuestions={questions.length}
+                    onDecision={(status) => updateProposal(proposal.id, status)}
+                  />
+                ))}
 
               {questions.length === 0 && (
                 <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-400 dark:border-slate-700">

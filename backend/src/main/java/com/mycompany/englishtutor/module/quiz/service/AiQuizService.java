@@ -158,6 +158,7 @@ public class AiQuizService {
                                         q.cefrLevel(),
                                         q.skillCode(),
                                         q.classSkillId(),
+                                        null,
                                         null))
                 .toList();
     }
@@ -186,6 +187,7 @@ public class AiQuizService {
                                         trimToNull(p.getCefrLevel()),
                                         trimToNull(p.getSkillCode()),
                                         p.getClassSkillId(),
+                                        null,
                                         null))
                 .toList();
     }
@@ -251,6 +253,7 @@ public class AiQuizService {
                 .skillCode(q.skill())
                 .classSkillId(classSkillId)
                 .index(q.index())
+                .insertAfter(q.insertAfter())
                 .build();
     }
 
