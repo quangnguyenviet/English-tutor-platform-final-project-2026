@@ -47,16 +47,10 @@ public class StaffMessagingService {
 
     @Transactional(readOnly = true)
     public List<PostingStaffItem> listPostings(String status) {
-        String filter = status == null || status.isBlank() ? "cr.status IN ('NEW', 'OPEN')" : "cr.status = ?";
+        String filter = status == null || status.isBlank() ? "cr.status IN ('NEW', 'WORKING', 'OPEN')" : "cr.status = ?";
         java.util.ArrayList<Object> args = new java.util.ArrayList<>();
         if (status != null && !status.isBlank()) {
             args.add(status);
-        }
-        // Tin chờ duyệt chỉ người phụ trách và Quản trị viên thấy.
-        Long viewerId = postingOwner.restrictedViewerId();
-        if (viewerId != null) {
-            filter += " AND (cr.status <> 'NEW' OR cr.assigned_staff_id IS NULL OR cr.assigned_staff_id = ?)";
-            args.add(viewerId);
         }
         return jdbcTemplate.query(
                 """
@@ -79,10 +73,10 @@ public class StaffMessagingService {
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
         }
-        if (!"NEW".equals(rows.get(0).get("status"))) {
+        if (!"WORKING".equals(rows.get(0).get("status"))) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update("UPDATE class_requests SET status = 'OPEN', handled_by = ?, updated_at = NOW() WHERE id = ?", userId, id);
         Long parentUserId = jdbcTemplate.queryForObject(
@@ -101,10 +95,10 @@ public class StaffMessagingService {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
         }
         String status = (String) rows.get(0).get("status");
-        if (!"NEW".equals(status) && !"OPEN".equals(status)) {
+        if (!"NEW".equals(status) && !"WORKING".equals(status) && !"OPEN".equals(status)) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         Long userId = actor.currentUserId();
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'CANCELLED', cancel_reason = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.matching.service.ClassRequestAssignmentService;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -28,7 +29,8 @@ class PostingOwnerServiceTest {
     private final MessagingActor actor = mock(MessagingActor.class);
     private final StaffAssignmentService assignment = mock(StaffAssignmentService.class);
     private final PostingOwnerService service = new PostingOwnerService(
-            jdbc, actor, assignment, mock(ChatOutboxService.class), mock(AuditLogService.class));
+            jdbc, actor, assignment, mock(ChatOutboxService.class), mock(AuditLogService.class),
+            mock(ClassRequestAssignmentService.class));
 
     private void ownerIs(Long ownerId) {
         when(jdbc.queryForList(contains("assigned_staff_id FROM class_requests"), org.mockito.ArgumentMatchers.eq(Long.class), any(Object[].class)))
@@ -60,10 +62,26 @@ class PostingOwnerServiceTest {
     }
 
     @Test
+    void unassignedRequest_needsClaimBeforeReceptionistCanOperate() {
+        when(actor.currentUserId()).thenReturn(9L);
+
+        ownerIs(null);
+        AppException error = assertThrows(AppException.class, () -> service.requireOwnsRequest(1L));
+        assertEquals(ErrorCode.POSTING_NOT_OWNER, error.getErrorCode());
+
+        ownerIs(9L);
+        assertDoesNotThrow(() -> service.requireOwnsRequest(1L));
+
+        ownerIs(null);
+        when(actor.hasRole("ADMIN")).thenReturn(true);
+        assertDoesNotThrow(() -> service.requireOwnsRequest(1L));
+    }
+
+    @Test
     void transfer_movesEveryRoomOfThePosting() {
         when(actor.currentUserId()).thenReturn(1L);
         when(assignment.isActiveReceptionist(12L)).thenReturn(true);
-        when(jdbc.queryForList(contains("source = 'POSTING'"), any(Object[].class)))
+        when(jdbc.queryForList(contains("assigned_staff_id FROM class_requests WHERE id = ? FOR UPDATE"), any(Object[].class)))
                 .thenReturn(List.of(Map.of("assigned_staff_id", 9L)));
         when(jdbc.queryForList(contains("FROM chat_rooms r"), any(Object[].class)))
                 .thenReturn(List.of(room(5L, 9L), room(6L, 11L), room(7L, 12L)));

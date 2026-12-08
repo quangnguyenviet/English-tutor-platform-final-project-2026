@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.matching.service.ClassRequestAssignmentService;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantItem;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantsResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CreatePostingRequest;
@@ -43,7 +44,7 @@ public class ParentPostingService {
     private final AuditLogService auditLogService;
     private final PiiDetector piiDetector;
     private final ChatOutboxService outbox;
-    private final StaffAssignmentService assignment;
+    private final ClassRequestAssignmentService classRequestAssignment;
 
     @Transactional
     public PostingItem create(CreatePostingRequest request, HttpServletRequest http) {
@@ -75,20 +76,21 @@ public class ParentPostingService {
         }
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
         String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
-        Long ownerId = assignment.pickPostingOwner().orElse(null);
         Long id = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
                                             teaching_mode, price_per_session, sessions_per_week, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
-                                            student_name, student_grade, student_learning_goal, student_id, assigned_staff_id)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                            student_name, student_grade, student_learning_goal, student_id)
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
                 request.referencePrice(), request.sessionsPerWeek(), parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
-                studentName, studentGrade, purpose, request.studentId(), ownerId);
+                studentName, studentGrade, purpose, request.studentId());
+        // Chỉ lễ tân đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
+        Long ownerId = classRequestAssignment.autoAssign(id).orElse(null);
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
@@ -159,7 +161,7 @@ public class ParentPostingService {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
         }
         String status = (String) rows.get(0).get("status");
-        if (!"NEW".equals(status) && !"OPEN".equals(status)) {
+        if (!"NEW".equals(status) && !"WORKING".equals(status) && !"OPEN".equals(status)) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
         String cleanReason = reason == null || reason.isBlank() ? "Phụ huynh đóng tin" : reason.strip();
@@ -186,13 +188,18 @@ public class ParentPostingService {
         if (status.isEmpty()) {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
         }
-        if ("NEW".equals(status.get(0))) {
+        if ("NEW".equals(status.get(0)) || "WORKING".equals(status.get(0))) {
             cancel(postingId, "Phụ huynh xóa tin", http);
         } else if (!"CANCELLED".equals(status.get(0))) {
             throw new AppException(ErrorCode.POSTING_INVALID_STATE);
         }
         jdbcTemplate.update("UPDATE class_requests SET parent_hidden_at = NOW() WHERE id = ?", postingId);
         auditLogService.log(parent.userId(), "DELETE_POSTING", "CLASS_REQUEST", postingId, null, http);
+    }
+
+    /** Phụ huynh chỉ biết "chờ duyệt"; Đang xử lý là bước nội bộ của lễ tân. */
+    private static String parentVisibleStatus(String status) {
+        return "WORKING".equals(status) ? "NEW" : status;
     }
 
     private PostingItem find(Long id, Long parentId) {
@@ -205,7 +212,7 @@ public class ParentPostingService {
     }
 
     private static PostingItem map(java.sql.ResultSet rs) throws java.sql.SQLException {
-        return new PostingItem(rs.getLong("id"), rs.getString("status"), rs.getString("student_name"),
+        return new PostingItem(rs.getLong("id"), parentVisibleStatus(rs.getString("status")), rs.getString("student_name"),
                 rs.getString("student_grade"), rs.getString("purpose"), rs.getString("province"),
                 rs.getString("ward"), rs.getObject("sessions_per_week") == null ? null : rs.getInt("sessions_per_week"),
                 rs.getBigDecimal("price_per_session"), rs.getString("teaching_mode"), rs.getString("class_requirement"),

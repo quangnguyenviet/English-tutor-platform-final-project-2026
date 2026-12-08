@@ -20,6 +20,7 @@ import org.springframework.stereotype.Repository;
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
+import com.mycompany.englishtutor.module.matching.api.response.ClassRequestEventResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.service.MatchingLifecycleSupport;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -134,15 +135,17 @@ public class StaffClassRequestQueryRepository {
     JdbcTemplate jdbcTemplate;
 
     public PageResponse<ClassRequestSummaryResponse> findClassRequests(
-            String tab, String keyword, String sort, Integer page, Integer size, Long restrictedViewerId) {
+            String tab, String status, String view, Long viewerId, String keyword, String sort, Integer page,
+            Integer size) {
         int pageIndex = PublicSearchSupport.clampPage(page);
         int pageSize = PublicSearchSupport.clampSize(size);
 
         StringBuilder where = new StringBuilder(" WHERE TRUE ");
         List<Object> params = new ArrayList<>();
         applyTabFilter(where, tab);
+        where.append(statusCondition(status));
+        where.append(viewCondition(view, viewerId));
         applyKeywordFilter(where, keyword, params);
-        applyViewerFilter(where, restrictedViewerId, params);
 
         String countSql = "SELECT COUNT(*) FROM class_requests cr "
                 + " LEFT JOIN parents p ON p.id = cr.parent_id "
@@ -173,6 +176,7 @@ public class StaffClassRequestQueryRepository {
         }
         ClassRequestDetailResponse detail = list.get(0);
         detail.setApplications(findApplications(id));
+        detail.setEvents(findEvents(id));
         applyLatestTrialReport(detail, id);
         return Optional.of(detail);
     }
@@ -210,30 +214,89 @@ public class StaffClassRequestQueryRepository {
         return jdbcTemplate.query(APPLICATIONS_QUERY, new ApplicationRowMapper(), classRequestId);
     }
 
-    public Map<String, Long> getTabCounts(Long restrictedViewerId) {
+    public Map<String, Long> getTabCounts() {
         String base = "SELECT COUNT(*) FROM class_requests cr " + LATEST_CLASS_JOIN + " WHERE TRUE ";
         Map<String, Long> counts = new HashMap<>();
         for (String tab : List.of("new", "open", "trial", "matched", "rematch", "cancelled")) {
             StringBuilder where = new StringBuilder();
             applyTabFilter(where, tab);
-            List<Object> params = new ArrayList<>();
-            applyViewerFilter(where, restrictedViewerId, params);
-            counts.put(tab, count(base + where, params));
+            counts.put(tab, count(base + where, List.of()));
         }
-        StringBuilder all = new StringBuilder();
-        List<Object> params = new ArrayList<>();
-        applyViewerFilter(all, restrictedViewerId, params);
-        counts.put("total", count(base + all, params));
+        counts.put("total", count(base, List.of()));
         return counts;
     }
 
-    /** Lễ tân (id khác {@code null}) không thấy tin đang chờ duyệt do người khác phụ trách. */
-    private void applyViewerFilter(StringBuilder where, Long restrictedViewerId, List<Object> params) {
-        if (restrictedViewerId == null) {
-            return;
+    private static final List<String> INBOX_STATUSES =
+            List.of("ALL", "ACTIVE", "NEW", "WORKING", "OPEN", "REMATCH", "MATCHED", "CANCELLED");
+
+    /** Số đếm cho 3 tab (mine, unassigned, all) x các trạng thái, tính trong một câu truy vấn. */
+    public Map<String, Long> getInboxCounts(Long viewerId) {
+        List<String> views = List.of("mine", "unassigned", "all");
+        StringBuilder select = new StringBuilder("SELECT ");
+        List<String> keys = new ArrayList<>();
+        for (String view : views) {
+            for (String status : INBOX_STATUSES) {
+                if (!keys.isEmpty()) {
+                    select.append(", ");
+                }
+                select.append("COUNT(*) FILTER (WHERE TRUE ")
+                        .append(statusCondition(status)).append(viewCondition(view, viewerId)).append(")");
+                keys.add(view + ":" + status);
+            }
         }
-        where.append(" AND (cr.status <> 'NEW' OR cr.assigned_staff_id IS NULL OR cr.assigned_staff_id = ?) ");
-        params.add(restrictedViewerId);
+        select.append(" FROM class_requests cr ").append(LATEST_CLASS_JOIN);
+        return jdbcTemplate.query(select.toString(), rs -> {
+            Map<String, Long> counts = new HashMap<>();
+            if (rs.next()) {
+                for (int i = 0; i < keys.size(); i++) {
+                    counts.put(keys.get(i), rs.getLong(i + 1));
+                }
+            }
+            return counts;
+        });
+    }
+
+    /** Điều kiện lọc theo trạng thái hiển thị trong hộp thư (Đang dạy thử được tính là Ghép thành công). */
+    private String statusCondition(String status) {
+        if (status == null || status.isBlank()) {
+            return "";
+        }
+        return switch (status.toUpperCase()) {
+            case "ACTIVE" -> " AND cr.status IN ('NEW', 'WORKING', 'OPEN', 'REMATCH') ";
+            case "NEW", "WORKING", "OPEN", "REMATCH" -> " AND cr.status = '" + status.toUpperCase() + "' ";
+            case "MATCHED" -> " AND cr.status = 'MATCHED' AND COALESCE(c.status, '') <> 'CANCELLED' ";
+            case "CANCELLED" -> " AND (cr.status = 'CANCELLED' OR (cr.status = 'MATCHED' AND c.status = 'CANCELLED')) ";
+            default -> "";
+        };
+    }
+
+    /** Tab Của tôi / Chưa gán / Tất cả. {@code viewerId} là Long nên nối thẳng vào SQL không có rủi ro chèn mã. */
+    private String viewCondition(String view, Long viewerId) {
+        if ("mine".equalsIgnoreCase(view)) {
+            return viewerId == null ? " AND FALSE " : " AND cr.assigned_staff_id = " + viewerId + " ";
+        }
+        if ("unassigned".equalsIgnoreCase(view)) {
+            return " AND cr.assigned_staff_id IS NULL AND cr.status IN ('NEW', 'WORKING') ";
+        }
+        return "";
+    }
+
+    public List<ClassRequestEventResponse> findEvents(Long classRequestId) {
+        return jdbcTemplate.query(
+                """
+                SELECT e.action, e.created_at, a.full_name AS actor_name, t.full_name AS target_name
+                FROM class_request_events e
+                LEFT JOIN users a ON a.id = e.actor_id
+                LEFT JOIN users t ON t.id = e.target_staff_id
+                WHERE e.class_request_id = ?
+                ORDER BY e.created_at, e.id
+                """,
+                (rs, i) -> new ClassRequestEventResponse(
+                        rs.getString("action"),
+                        rs.getString("actor_name"),
+                        rs.getString("target_name"),
+                        rs.getObject("created_at", OffsetDateTime.class)),
+                classRequestId);
     }
 
     private Long count(String sql, List<Object> params) {
@@ -283,7 +346,17 @@ public class StaffClassRequestQueryRepository {
         if ("oldest".equalsIgnoreCase(sort)) {
             return " ORDER BY cr.created_at ASC, cr.id ASC ";
         }
-        return " ORDER BY cr.created_at DESC, cr.id DESC ";
+        // Mặc định: Chờ xử lý, Đang xử lý, Đã đăng, Đang ghép lại, Ghép thành công (gồm đang dạy thử), Đã hủy; trong mỗi nhóm đơn mới nhất trước.
+        return """
+                 ORDER BY CASE
+                     WHEN cr.status = 'CANCELLED' OR (cr.status = 'MATCHED' AND c.status = 'CANCELLED') THEN 6
+                     WHEN cr.status = 'NEW' THEN 1
+                     WHEN cr.status = 'WORKING' THEN 2
+                     WHEN cr.status = 'OPEN' THEN 3
+                     WHEN cr.status = 'REMATCH' THEN 4
+                     ELSE 5 END,
+                 cr.created_at DESC, cr.id DESC
+                """;
     }
 
     /** Trạng thái hiển thị của lớp cần gia sư. */

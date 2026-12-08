@@ -3,7 +3,7 @@ export function notificationPath(role, item) {
   const { linkEntityType: type, linkEntityId: id, linkUrl } = item;
   if (id) {
     if (type === "CLASS_REQUEST") {
-      if (role === "receptionist") return `/receptionist/class-requests/new?requestId=${id}`;
+      if (role === "receptionist" || role === "admin") return `/${role}/class-requests?requestId=${id}`;
       if (role === "parent") return `/parent/postings?postingId=${id}`;
       if (role === "tutor") return `/tutor/available-classes/${id}`;
     }

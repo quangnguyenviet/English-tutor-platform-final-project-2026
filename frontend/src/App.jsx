@@ -201,8 +201,8 @@ export default function App() {
             <Route path="tutors" element={<TutorManagement />} />
             <Route path="students" element={<StudentManagement />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
-            <Route path="class-requests" element={<Navigate to="new" replace />} />
-            <Route path="class-requests/:tab" element={<ClassRequestManagement />} />
+            <Route path="class-requests" element={<ClassRequestManagement />} />
+            <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
@@ -330,8 +330,8 @@ export default function App() {
           >
             <Route index element={<ReceptionistDashboard />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
-            <Route path="class-requests" element={<Navigate to="new" replace />} />
-            <Route path="class-requests/:tab" element={<ReceptionistClassRequests />} />
+            <Route path="class-requests" element={<ReceptionistClassRequests />} />
+            <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
             <Route path="tutors" element={<ReceptionistTutorList />} />

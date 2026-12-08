@@ -10,7 +10,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
-import { classManagementChildren, classRequestChildren } from "./subMenus";
+import { classManagementChildren } from "./subMenus";
 
 export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, unreadNotifCount, openTrialTaskCount }) {
   return [
@@ -20,8 +20,6 @@ export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, 
       label: "Quản lý lớp cần gia sư",
       icon: Megaphone,
       badge: pendingMatchCount,
-      collapsible: true,
-      children: classRequestChildren("/receptionist/class-requests", pendingMatchCount),
     },
     { to: "/receptionist/payments", label: "Phí nhận lớp", icon: Banknote },
     { to: "/receptionist/chat", label: "Hội thoại", icon: MessageCircle },

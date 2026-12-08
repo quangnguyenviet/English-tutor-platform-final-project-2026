@@ -37,21 +37,6 @@ public class StaffAssignmentService {
         return byLoad.stream().filter(presence::isOnline).findFirst().or(() -> byLoad.stream().findFirst());
     }
 
-    /** Người phụ trách tin mới: tính cả tin đang mở và đoạn chat đang giữ, ưu tiên lễ tân đang online. */
-    public Optional<Long> pickPostingOwner() {
-        List<Long> byLoad = jdbcTemplate.queryForList(
-                """
-                SELECT u.id FROM users u
-                WHERE u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
-                ORDER BY (SELECT COUNT(*) FROM class_requests cr
-                          WHERE cr.assigned_staff_id = u.id AND cr.status IN ('NEW', 'OPEN', 'REMATCH'))
-                       + (SELECT COUNT(*) FROM chat_rooms r
-                          WHERE r.assigned_staff_id = u.id AND r.status = 'ACTIVE' AND r.disabled_at IS NULL), u.id
-                """,
-                Long.class);
-        return byLoad.stream().filter(presence::isOnline).findFirst().or(() -> byLoad.stream().findFirst());
-    }
-
     /** Người phụ trách tin của đoạn chat, chỉ khi còn là lễ tân đang hoạt động. */
     private Optional<Long> postingOwnerOfRoom(Long roomId) {
         return jdbcTemplate
