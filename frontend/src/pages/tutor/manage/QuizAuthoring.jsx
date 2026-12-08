@@ -76,9 +76,9 @@ function toIso(value) {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
-/** Câu đã "đủ": có nội dung câu hỏi + cả 4 lựa chọn A–D (vì validate bắt buộc). */
+/** Câu đã "đủ": có nội dung câu hỏi + cả 4 lựa chọn A–D + mức CEFR (vì validate bắt buộc). */
 function isQuestionComplete(q) {
-  return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
+  return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim()) && Boolean(q.cefrLevel);
 }
 
 function ProposalDiff({ proposal, onDecision, skills = [] }) {
@@ -511,6 +511,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       }
       if (q.options.some((o) => !o.trim())) {
         perQuestion[i] = perQuestion[i] || "Lựa chọn A–D chưa đủ.";
+        if (firstBad === -1) firstBad = i;
+      }
+      if (!q.cefrLevel) {
+        perQuestion[i] = perQuestion[i] || "Chưa chọn mức CEFR.";
         if (firstBad === -1) firstBad = i;
       }
     }
@@ -1135,16 +1139,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                         htmlFor={`q-${i}-cefr`}
                         className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
                       >
-                        Mức CEFR (tuỳ chọn)
+                        Mức CEFR <span className="text-rose-500">*</span>
                       </label>
                       <select
                         id={`q-${i}-cefr`}
                         value={q.cefrLevel}
                         onChange={(e) => updateQuestion(i, { cefrLevel: e.target.value })}
                         disabled={!canEditQuestions}
-                        className={inputClass}
+                        aria-invalid={!q.cefrLevel}
+                        className={clsx(inputClass, !q.cefrLevel && "border-rose-500!")}
                       >
-                        <option value="">Không xác định</option>
+                        <option value="">-- Chọn mức CEFR --</option>
                         {CEFR_LEVELS.map((lvl) => (
                           <option key={lvl} value={lvl}>
                             {lvl}
@@ -1161,8 +1166,11 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                       Gắn kỹ năng (tuỳ chọn)
                     </label>
                     <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className={q.cefrLevel ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+                        {q.cefrLevel || "Chưa chọn CEFR"}
+                      </span>
                       <span className={q.classSkillId ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
-                        {q.cefrLevel || "B1"} · {q.classSkillId ? "Đã gắn skill" : "Chưa gắn skill"}
+                        {q.classSkillId ? "Đã gắn skill" : "Chưa gắn skill"}
                       </span>
                     </div>
                     <select

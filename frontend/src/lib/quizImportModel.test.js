@@ -8,6 +8,7 @@ const item = (extra = {}) => ({
   questionText: "She ___ home.",
   options: ["go", "goes", "went", "gone"],
   correctAnswer: "C",
+  cefrLevel: "A2",
   ...extra,
 });
 
@@ -29,7 +30,7 @@ test("parseQuizImport: object có tiêu đề và câu hỏi đầy đủ", () =
 
 test("parseQuizImport: mảng câu hỏi, dạng optionA–D và options object", () => {
   const result = parse([
-    { question: "Q1", optionA: "a", optionB: "b", optionC: "c", optionD: "d", answer: "b" },
+    { question: "Q1", optionA: "a", optionB: "b", optionC: "c", optionD: "d", answer: "b", cefrLevel: "A2" },
     item({ options: { A: "a", B: "b", C: "c", D: "d" } }),
   ]);
   assert.equal(result.questions.length, 2);
@@ -67,11 +68,20 @@ test("parseQuizImport: câu lỗi bị loại và báo đúng số câu", () => 
   assert.match(result.errors[3], /^Câu 5: lựa chọn B/);
 });
 
-test("parseQuizImport: mã kỹ năng / CEFR lạ chỉ cảnh báo", () => {
-  const result = parse([item({ cefrLevel: "Z9", skillCode: "unknown" })]);
-  assert.equal(result.questions[0].cefrLevel, "");
+test("parseQuizImport: mã kỹ năng lạ chỉ cảnh báo", () => {
+  const result = parse([item({ skillCode: "unknown" })]);
   assert.equal(result.questions[0].skillCode, "");
-  assert.equal(result.warnings.length, 2);
+  assert.equal(result.warnings.length, 1);
+});
+
+test("parseQuizImport: thiếu hoặc sai mức CEFR bị loại câu", () => {
+  const missing = parse([item({ cefrLevel: undefined })]);
+  assert.equal(missing.questions.length, 0);
+  assert.match(missing.errors[0], /thiếu mức CEFR/);
+
+  const invalid = parse([item({ cefrLevel: "Z9" })]);
+  assert.equal(invalid.questions.length, 0);
+  assert.match(invalid.errors[0], /mức CEFR không hợp lệ/);
 });
 
 test("parseQuizImport: JSON hỏng, rỗng hoặc không có câu hỏi", () => {

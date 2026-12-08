@@ -1,7 +1,6 @@
 package com.mycompany.englishtutor.module.quiz.repository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockingDetails;
 
 import org.junit.jupiter.api.Test;
@@ -13,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.mycompany.englishtutor.module.quiz.api.request.QuizQuestionRequest;
 
-/** Lưu câu hỏi quiz: mức CEFR là trường tuỳ chọn. */
+/** Lưu câu hỏi quiz: mức CEFR là trường bắt buộc (validate ở {@code QuizQuestionRequest}). */
 @ExtendWith(MockitoExtension.class)
 class QuizRepositoryTest {
 
@@ -27,13 +26,13 @@ class QuizRepositoryTest {
     QuizRepository quizRepository;
 
     @Test
-    void insertsNullWhenCefrLevelIsMissing() {
-        assertNull(insertedCefrLevel(null));
+    void insertsCefrLevelWhenProvided() {
+        assertEquals("B1", insertedCefrLevel("B1"));
     }
 
     @Test
-    void insertsCefrLevelWhenProvided() {
-        assertEquals("B1", insertedCefrLevel("B1"));
+    void insertsCefrLevelUppercased() {
+        assertEquals("B1", insertedCefrLevel("b1"));
     }
 
     private Object insertedCefrLevel(String cefrLevel) {
