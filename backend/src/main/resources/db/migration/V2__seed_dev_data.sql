@@ -620,6 +620,13 @@ SELECT pg_catalog.setval('public.classes_id_seq', 1, true);
 
 
 --
+-- Name: class_skills_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.class_skills_id_seq', 2, true);
+
+
+--
 -- Name: complaint_attachments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
