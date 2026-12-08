@@ -42,6 +42,7 @@ import ManageLearningPathRoute from "./pages/tutor/manage/ManageLearningPathRout
 import ManageSessionsRoute from "./pages/tutor/manage/ManageSessionsRoute";
 import QuizAuthoringRoute from "./pages/tutor/manage/QuizAuthoringRoute";
 import ClassScheduleRoute from "./pages/tutor/manage/ClassScheduleRoute";
+import ManageTeachingLogsRoute from "./pages/tutor/manage/ManageTeachingLogsRoute";
 import ClassSkillManagement from "./pages/tutor/manage/ClassSkillManagement";
 import ManageAssignmentsRoute from "./pages/tutor/manage/ManageAssignmentsRoute";
 import AddAssignmentPage from "./pages/tutor/manage/AddAssignmentPage";
@@ -264,6 +265,9 @@ export default function App() {
             </Route>
             <Route path="classes/:classId/schedule" element={<TutorClassWorkspace />}>
               <Route index element={<ClassScheduleRoute />} />
+            </Route>
+            <Route path="classes/:classId/teaching-logs" element={<TutorClassWorkspace />}>
+              <Route index element={<ManageTeachingLogsRoute />} />
             </Route>
             <Route path="classes/:classId/skills" element={<TutorClassWorkspace />}>
               <Route index element={<ClassSkillManagement />} />

@@ -795,6 +795,23 @@ public class ClassroomQueryRepository {
                 "DELETE FROM teaching_logs WHERE id = ? AND class_id = ?", logId, classId);
     }
 
+    /** Toàn bộ nhật ký dạy học của lớp, mới nhất trước — cho menu "Nhật ký dạy học" tập trung. */
+    public List<TeachingLogRow> findAllTeachingLogs(Long classId) {
+        return jdbcTemplate.query(
+                        """
+                        SELECT id, log_date, start_time, end_time, knowledge, homework,
+                               (knowledge IS NULL AND homework IS NULL) AS first_publish,
+                               created_at, updated_at
+                        FROM teaching_logs
+                        WHERE class_id = ?
+                        ORDER BY log_date DESC, start_time DESC, id DESC
+                        """,
+                        new TeachingLogRowMapper(),
+                        classId)
+                .stream()
+                .toList();
+    }
+
     // ------------------------------------------------- BÀI GIẢNG (lessons, V16)
 
     /**
