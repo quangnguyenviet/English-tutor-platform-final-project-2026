@@ -39,6 +39,7 @@ export function normalizeGenerationConfig(config) {
 export function validateGenerationConfig(config) {
   const value = normalizeGenerationConfig(config);
   if (!value.topic) return "Vui lòng nhập chủ điểm cần sinh câu hỏi.";
+  if (value.skills.length === 0) return "Vui lòng chọn ít nhất một kỹ năng cần kiểm tra.";
   return "";
 }
 

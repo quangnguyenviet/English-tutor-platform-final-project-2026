@@ -211,7 +211,7 @@ export default function QuizAiAssistant({
         )}
         {thinking && (
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Loader2 size={14} className="animate-spin" /> AI đang soạn (tối đa 60s)...
+            <Loader2 size={14} className="animate-spin" /> AI đang soạn...
           </div>
         )}
         {error && !thinking && (

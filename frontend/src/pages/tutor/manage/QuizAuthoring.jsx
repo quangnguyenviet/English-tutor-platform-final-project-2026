@@ -208,7 +208,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         if (!configTouchedRef.current) {
           setGenerationConfig((current) => ({
             ...current,
-            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => skill.skillCode),
+            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => String(skill.classSkillId)),
             topic: current.topic || detail?.title || "",
           }));
         }
@@ -1381,7 +1381,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
             ) : (
               !isDraft && (
                 <p className="mt-0.5 text-slate-400 dark:text-slate-500">
-                  Quiz không còn nháp — chỉ xem được.
+                  Quiz đã giao — không thể thêm, xóa câu hoặc giao lại.
                 </p>
               )
             )}

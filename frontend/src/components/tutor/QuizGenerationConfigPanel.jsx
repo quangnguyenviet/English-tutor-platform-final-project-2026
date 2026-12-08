@@ -70,7 +70,7 @@ export default function QuizGenerationConfigPanel({ config, skills, busy, disabl
             <select className={`${inputClass} mb-2`} value="" onChange={(event) => {
       if (event.target.value === "__create__") onCreateSkill?.();
       else if (event.target.value) toggleSkill(event.target.value);
-    }} disabled={disabled || skills.length === 0}>
+    }} disabled={disabled}>
               <option value="">+ Thêm kỹ năng</option>
               {skills.filter((skill) => !config.skills.includes(String(skill.classSkillId))).map((skill) => (
                 <option key={skill.classSkillId} value={skill.classSkillId}>{skill.name}</option>
@@ -88,7 +88,7 @@ export default function QuizGenerationConfigPanel({ config, skills, busy, disabl
               })}
               {config.skills.length === 0 && <span className="text-xs text-slate-400">Chưa chọn kỹ năng</span>}
             </div>
-            {skills.length === 0 && <p className="mt-1 text-xs text-slate-400">Chưa tải được danh mục kỹ năng.</p>}
+            {skills.length === 0 && <p className="mt-1 text-xs text-slate-400">Chưa có kỹ năng cho lớp này.</p>}
           </div>
         </Card>
       </div>
