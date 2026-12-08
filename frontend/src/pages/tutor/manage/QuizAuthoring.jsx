@@ -23,11 +23,17 @@ import Button from "../../../components/ui/Button";
 import clsx from "clsx";
 import { useToast } from "../../../hooks/useToast";
 import QuizAiAssistant from "../../../components/tutor/QuizAiAssistant";
+import QuizGenerationConfigPanel from "../../../components/tutor/QuizGenerationConfigPanel";
 import QuizImportModal from "../../../components/tutor/QuizImportModal";
 import SkillProfilePanel from "../../../components/tutor/SkillProfilePanel";
-import { applyDrafts, buildPendingQuestions } from "../../../lib/quizMergeModel";
+import {
+  applyProposals,
+  buildPendingQuestions,
+  buildProposals,
+} from "../../../lib/quizMergeModel";
 import { mergeImported } from "../../../lib/quizImportModel";
 import {
+  apiAiChatQuiz,
   apiAssignQuiz,
   apiCreateLessonQuiz,
   apiGetQuiz,
@@ -36,6 +42,12 @@ import {
   apiUpdateQuiz,
   QUIZ_STATUS_META,
 } from "../../../lib/quizApi";
+import {
+  buildGenerationMessage,
+  createDefaultGenerationConfig,
+  normalizeGenerationConfig,
+  validateGenerationConfig,
+} from "../../../lib/quizGenerationConfig";
 
 /** Câu hỏi trắc nghiệm A–D trong form (UI): 4 lựa chọn + radio đáp án đúng. */
 function blankQuestion() {
@@ -66,6 +78,57 @@ function toIso(value) {
 /** Câu đã "đủ": có nội dung câu hỏi + cả 4 lựa chọn A–D (vì validate bắt buộc). */
 function isQuestionComplete(q) {
   return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
+}
+
+function ProposalDiff({ proposal, onDecision }) {
+  const oldQuestion = proposal.original;
+  const nextQuestion = proposal.draft;
+  const isNew = !oldQuestion;
+
+  return (
+    <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+          {isNew ? "Câu hỏi mới do AI đề xuất" : "So sánh thay đổi"}
+        </p>
+        <Badge tone="amber" size="xs">Chờ quyết định</Badge>
+      </div>
+      <div className={clsx("grid gap-3", isNew ? "grid-cols-1" : "md:grid-cols-2")}>
+        <div className={isNew ? "max-w-3xl" : undefined}>
+          <p className="mb-1 text-[10px] font-bold uppercase text-emerald-600">{isNew ? "Nội dung câu hỏi" : "Đề xuất mới"}</p>
+          <div className="rounded-lg bg-white p-2 text-xs leading-5 dark:bg-slate-900">
+            <p className="font-medium text-emerald-800 dark:text-emerald-200">{nextQuestion.questionText}</p>
+            <div className="mt-2 space-y-1 text-slate-600 dark:text-slate-300">
+              {nextQuestion.options.map((option, index) => (
+                <p key={ANSWER_LETTERS[index]} className={nextQuestion.correctAnswer === ANSWER_LETTERS[index] ? "font-semibold text-emerald-700 dark:text-emerald-300" : ""}>
+                  {ANSWER_LETTERS[index]}. {option}{nextQuestion.correctAnswer === ANSWER_LETTERS[index] ? " · Đáp án đúng" : ""}
+                </p>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              Giải thích: {nextQuestion.explanation || "Chưa có"} · Level: {nextQuestion.cefrLevel || "Chưa gắn"}
+            </p>
+          </div>
+        </div>
+        {!isNew && (
+          <div>
+            <p className="mb-1 text-[10px] font-bold uppercase text-rose-600">Nội dung hiện tại</p>
+            <div className="rounded-lg bg-white p-2 text-xs leading-5 dark:bg-slate-900">
+              <p className="text-rose-800 line-through dark:text-rose-200">{oldQuestion.questionText}</p>
+              <div className="mt-2 space-y-1 text-rose-700 dark:text-rose-300">
+                {oldQuestion.options.map((option, index) => <p key={ANSWER_LETTERS[index]} className="line-through">{ANSWER_LETTERS[index]}. {option}</p>)}
+              </div>
+              <p className="mt-2 text-[11px]">Giải thích: {oldQuestion.explanation || "Chưa có"} · Level: {oldQuestion.cefrLevel || "Chưa gắn"}</p>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mt-3 flex justify-end gap-1.5">
+        <Button variant="secondary" size="sm" onClick={() => onDecision("REJECTED")}>Từ chối</Button>
+        <Button size="sm" onClick={() => onDecision("ACCEPTED")}>Đồng ý</Button>
+      </div>
+    </div>
+  );
 }
 
 export default function QuizAuthoring({ token, classId, basePath, detail, hideAssistant = false }) {
@@ -106,19 +169,25 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const navFabBtnRef = useRef(null);
   const navBarBtnRef = useRef(null);
 
-  // Trợ lý AI: hồ sơ kỹ năng (SKP). Câu hỏi AI trả về được GỘP THẲNG vào
-  // form (không còn bước xem trước) — xem handleAiDrafts.
+  // Trợ lý AI: hồ sơ kỹ năng (SKP) và các đề xuất preview-diff.
   const [skillProfile, setSkillProfile] = useState([]);
+  const [aiProposals, setAiProposals] = useState([]);
   const [skillProfileLoading, setSkillProfileLoading] = useState(true);
-  // Tab hiện trong cột điều khiển phải: "assistant" (chat AI, mặc định) hoặc
-  // "skills" (hồ sơ kỹ năng). Hai panel VẪN mount (ẩn bằng CSS) nên chat giữ
-  // nguyên state khi chuyển tab, và khung không xê dịch.
+  // Tab hiện trong cột điều khiển phải: cấu hình, chat AI hoặc hồ sơ kỹ năng.
+  // Các panel vẫn mount (ẩn bằng CSS) để không mất trạng thái khi chuyển tab.
   const [skillTab, setSkillTab] = useState("assistant");
   // Cờ "quiz này có câu do AI sinh" → ghi quizzes.source = AI_DIRECT lúc tạo mới.
   const [hasAiContent, setHasAiContent] = useState(false);
   // Nắp undo cho thao tác gộp câu AI (mỗi bước = snapshot câu hỏi trước khi gộp).
   const [undoStack, setUndoStack] = useState([]);
   const [showImport, setShowImport] = useState(false);
+
+  // Cấu hình sinh quiz (form có cấu trúc). Chỉ là state của phiên soạn —
+  // không ghi xuống DB; lưu quiz vẫn dùng luồng create/update hiện có.
+  const [generationConfig, setGenerationConfig] = useState(() => createDefaultGenerationConfig(detail));
+  const [generating, setGenerating] = useState(false);
+  // Gia sư đã tự chỉnh cấu hình → không tự đồng bộ lại khi catalog kỹ năng tải xong.
+  const configTouchedRef = useRef(false);
 
   // Đồng bộ `questions` để handler onDrafts đọc được giá trị mới nhất (tránh closure).
   const questionsRef = useRef(questions);
@@ -132,7 +201,17 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   useEffect(() => {
     if (!token) return;
     apiGetSkills(token)
-      .then((items) => setSkills(items || []))
+      .then((items) => {
+        const list = items || [];
+        setSkills(list);
+        if (!configTouchedRef.current) {
+          setGenerationConfig((current) => ({
+            ...current,
+            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => skill.skillCode),
+            topic: current.topic || detail?.title || "",
+          }));
+        }
+      })
       .catch(() => setSkills([]));
   }, [token]);
 
@@ -241,44 +320,76 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 
-  /**
-   * AI trả về câu hỏi → GỘP THẲNG vào form (không có bước xem trước).
-   *
-   * - `index` hợp lệ → thay in-place câu tương ứng (ngữ nghĩa "sửa câu số k").
-   * - `index` lệch / null → thêm vào cuối bài (kèm cảnh báo nếu lệch).
-   * - Mỗi lần gộp đều có thể Hoàn tác (nút ở footer hành động).
-   */
+  /** AI trả về đề xuất → chỉ tạo preview, chưa thay đổi form. */
   function handleAiDrafts(drafts) {
     if (!Array.isArray(drafts) || drafts.length === 0) return;
-    if (!isDraft) {
-      toast.warning("Quiz đã giao chỉ được sửa nội dung câu hiện có, không thể thêm câu từ AI.");
-      return;
-    }
-
-    const before = questionsRef.current;
-    const result = applyDrafts(before, drafts);
-    const merged = result.replaced + result.appended;
-    if (merged === 0) {
-      result.warnings.forEach((w) => toast.warning(w));
-      return;
-    }
-
-    // Lưu snapshot để Hoàn tác (cờ aiFromAi gắn trên từng câu nên restore đúng).
-    setUndoStack((prev) => [...prev.slice(-9), before]);
-    const marked = result.questions.map((question, qi) =>
-      result.touched.includes(qi) ? { ...question, aiFromAi: true } : question
-    );
-    // Đồng bộ ref NGAY (không chờ useEffect) để lượt AI kế tiếp đọc đúng
-    // trạng thái vừa cập nhật, kể cả khi hai lượt về liền nhau.
-    questionsRef.current = marked;
-    setQuestions(marked);
-    setHasAiContent(true);
-
-    const parts = [];
-    if (result.replaced) parts.push(`${result.replaced} câu được thay`);
-    if (result.appended) parts.push(`${result.appended} câu được thêm`);
-    toast.success(`AI đã cập nhật bài: ${parts.join(", ")}.`, { duration: 7000 });
+    const result = buildProposals(questionsRef.current, drafts);
+    if (result.proposals.length === 0) return;
+    setAiProposals((prev) => [...prev, ...result.proposals]);
     result.warnings.forEach((w) => toast.warning(w));
+    toast.info(`${result.proposals.length} đề xuất AI đang chờ duyệt.`);
+  }
+
+  async function generateFromConfig() {
+    const config = normalizeGenerationConfig(generationConfig);
+    const validation = validateGenerationConfig(config);
+    if (validation) {
+      toast.warning(validation);
+      return;
+    }
+    setGenerating(true);
+    if (config.title && !title.trim()) setTitle(config.title);
+    try {
+      const result = await apiAiChatQuiz(token, lessonId, {
+        message: buildGenerationMessage(config, skills),
+        cefrHint: config.cefr,
+        ...(isEditing ? { quizId: Number(quizIdParam) } : {}),
+        ...(pendingQuestions.length ? { pendingQuestions } : {}),
+      });
+      handleAiDrafts(result?.draftQuestions || []);
+      setSkillTab("assistant");
+      if (!result?.draftQuestions?.length) toast.info(result?.reply || "AI chưa tạo được câu hỏi theo cấu hình.");
+    } catch (err) {
+      toast.error(err?.message || "Không thể sinh quiz. Vui lòng thử lại.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function updateGenerationConfig(next) {
+    configTouchedRef.current = true;
+    setGenerationConfig(next);
+  }
+
+  function applyProposalsWithStatus(proposals) {
+    const accepted = proposals.filter((p) => p.status === "ACCEPTED");
+    if (accepted.length === 0) return;
+    const before = questionsRef.current;
+    const result = applyProposals(before, accepted);
+    setUndoStack((prev) => [...prev.slice(-9), before]);
+    questionsRef.current = result.questions;
+    setQuestions(result.questions);
+    setHasAiContent(true);
+  }
+
+  function updateProposal(id, status) {
+    const next = aiProposals.map((p) => (p.id === id ? { ...p, status } : p));
+    applyProposalsWithStatus(next.filter((p) => p.id === id));
+    setAiProposals((prev) => prev.filter((p) => p.id !== id));
+    toast.success(status === "ACCEPTED" ? "Đã đồng ý đề xuất AI." : "Đã từ chối đề xuất AI.");
+  }
+
+  function decideAllProposals(status) {
+    const next = aiProposals.map((p) => ({ ...p, status }));
+    applyProposalsWithStatus(next);
+    setAiProposals([]);
+    toast.success(status === "ACCEPTED" ? "Đã đồng ý tất cả đề xuất AI." : "Đã từ chối tất cả đề xuất AI.");
+  }
+
+  function acceptPendingBeforeChat() {
+    if (aiProposals.length === 0) return;
+    applyProposalsWithStatus(aiProposals.map((p) => ({ ...p, status: "ACCEPTED" })));
+    setAiProposals([]);
   }
 
   /** Đưa câu hỏi nhập từ JSON vào form (hoàn tác được như câu AI gộp). */
@@ -306,14 +417,20 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     toast.info("Đã hoàn tác thay đổi gần nhất.");
   }
 
+  function discardProposalsForQuestion(idx) {
+    setAiProposals((prev) => prev.filter((proposal) => proposal.targetIndex !== idx));
+  }
+
   function updateQuestion(idx, patch) {
-    // Gia sư tự sửa câu → bỏ dấu "do AI" (nội dung đã khác bản AI).
+    // Gia sư tự sửa câu → preview liên quan trở nên stale, không được ghi đè.
+    discardProposalsForQuestion(idx);
     setQuestions((prev) =>
       prev.map((q, i) => (i === idx ? { ...q, ...patch, aiFromAi: false } : q))
     );
   }
 
   function updateOption(qIdx, optIdx, value) {
+    discardProposalsForQuestion(qIdx);
     setQuestions((prev) =>
       prev.map((q, i) => {
         if (i !== qIdx) return q;
@@ -870,9 +987,22 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </div>
               </div>
 
-              {/* Điều hướng nhanh tới câu hỏi: chuyển sang nút "Nhảy tới câu"
-                  (popover) ở footer cột phải / thanh hành động dưới → không
-                  phải lướt lên đầu form mỗi lần muốn nhảy câu. */}
+              {/* Preview-diff luôn nằm trong vùng nội dung quiz để gia sư
+                  đối chiếu đề xuất ngay tại câu hỏi trước khi áp dụng. */}
+              {aiProposals.length > 0 && (
+                <Card className="space-y-3 border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Câu hỏi mới do AI đề xuất</p>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Kiểm tra đầy đủ câu hỏi, đáp án, giải thích và level trước khi quyết định.</p>
+                    </div>
+                    <Badge tone="amber" size="xs">{aiProposals.length} chờ quyết định</Badge>
+                  </div>
+                  {aiProposals.filter((p) => p.targetIndex == null).map((proposal) => (
+                    <ProposalDiff key={proposal.id} proposal={proposal} onDecision={(status) => updateProposal(proposal.id, status)} />
+                  ))}
+                </Card>
+              )}
 
               {questions.map((q, i) => (
                 <Card
@@ -886,6 +1016,14 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                       "border-violet-300 bg-violet-50/40 dark:border-violet-800 dark:bg-violet-950/20"
                   )}
                 >
+                  {aiProposals.filter((p) => p.targetIndex === i).map((proposal) => (
+                    <ProposalDiff
+                      key={proposal.id}
+                      proposal={proposal}
+                      onDecision={(status) => updateProposal(proposal.id, status)}
+                    />
+                  ))}
+
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-400">
@@ -1024,6 +1162,42 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </p>
               )}
             </div>
+
+            {/* Thanh duyệt nhanh đề xuất AI (floating pill trong cột trái):
+                không che footer Lưu nháp / Giao bài ở cột phải trên desktop. */}
+            {aiProposals.length > 0 && (
+              <div className="sticky bottom-20 z-30 pt-2 lg:bottom-3">
+                <div className="mx-auto flex max-w-2xl flex-col gap-2.5 rounded-2xl border border-blue-200/90 bg-white/95 px-4 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md dark:border-blue-800/70 dark:bg-slate-900/95 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Badge tone="amber" size="xs" className="shrink-0">
+                      {aiProposals.length} chờ duyệt
+                    </Badge>
+                    <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                      Đề xuất AI đang chờ quyết định
+                    </p>
+                  </div>
+                  <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => decideAllProposals("REJECTED")}
+                      className="justify-center border-rose-200 text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/70 dark:text-rose-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
+                    >
+                      <X size={14} />
+                      Từ chối tất cả
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => decideAllProposals("ACCEPTED")}
+                      className="justify-center bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                      <Check size={14} />
+                      Đồng ý tất cả ({aiProposals.length})
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Cột phải (2/5): "bảng điều khiển" cao bằng cột trái.
@@ -1048,6 +1222,21 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 aria-label="Cột điều khiển phải"
                 className="flex shrink-0 items-center gap-1 border-b border-slate-200 px-2 pt-2 dark:border-slate-800"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={skillTab === "config"}
+                  onClick={() => setSkillTab("config")}
+                  className={clsx(
+                    "flex items-center gap-2 rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition",
+                    "cursor-pointer active:scale-[0.98]",
+                    skillTab === "config"
+                      ? "border-blue-600 text-blue-700 dark:border-cyan-400 dark:text-cyan-300"
+                      : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  )}
+                >
+                  <Wand2 size={15} /> Cấu hình
+                </button>
                 <button
                   type="button"
                   role="tab"
@@ -1087,14 +1276,24 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </button>
               </div>
 
-              {/* Thân tab: cả hai panel luôn mount, ẩn/hiện bằng CSS. */}
+              {/* Thân tab: các panel luôn mount, ẩn/hiện bằng CSS. */}
               <div className="min-h-0 flex-1">
+                <QuizGenerationConfigPanel
+                  config={generationConfig}
+                  skills={skills}
+                  busy={generating}
+                  disabled={!isDraft}
+                  onChange={updateGenerationConfig}
+                  onGenerate={generateFromConfig}
+                  render={skillTab === "config"}
+                />
                 <QuizAiAssistant
                   token={token}
                   lessonId={lessonId}
                   quizId={isEditing ? Number(quizIdParam) : undefined}
                   pendingQuestions={pendingQuestions}
                   onDrafts={handleAiDrafts}
+                  onBeforeSend={acceptPendingBeforeChat}
                   render={skillTab === "assistant"}
                   keepHeader
                 />

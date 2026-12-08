@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useState, useEffect } from "react";
-import { apiGetClassRequestCounts } from "../../lib/staffClassRequestApi";
+import { apiGetInboxSummary } from "../../lib/staffClassRequestApi";
 import { apiGetTrialReportTaskCounts } from "../../lib/trialReportTaskApi";
 import { apiGetUnreadCount } from "../../lib/notificationApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
@@ -125,10 +125,13 @@ function AppShellInner() {
 
     async function loadCounts() {
       try {
-        const counts = await apiGetClassRequestCounts(currentToken);
-        if (isMounted && counts && counts.new !== undefined) {
-          setRealPendingMatchCount(Number(counts.new));
-        }
+        const summary = await apiGetInboxSummary(currentToken);
+        // Lễ tân thấy số đơn Chờ xử lý + Đang xử lý của mình; Quản trị viên thấy tổng đơn Chờ xử lý.
+        const c = summary?.counts || {};
+        const total = isReceptionist
+          ? (c["mine:NEW"] === undefined ? undefined : Number(c["mine:NEW"]) + Number(c["mine:WORKING"] || 0))
+          : (c["all:NEW"] === undefined ? undefined : Number(c["all:NEW"]));
+        if (isMounted && total !== undefined) setRealPendingMatchCount(total);
       } catch {
         // keep current count
       }

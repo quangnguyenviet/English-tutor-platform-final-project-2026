@@ -38,6 +38,10 @@ public class AiChatQuizRequest {
     @Schema(description = "ID quiz DRAFT đang sửa (null nếu soạn mới)", example = "42")
     Long quizId;
 
+    @Pattern(regexp = "^(A1|A2|B1|B2|C1|C2)$", message = "Mức CEFR phải là A1, A2, B1, B2, C1 hoặc C2")
+    @Schema(description = "CEFR mục tiêu từ form cấu hình", example = "B1")
+    String cefrHint;
+
     @Size(max = 10, message = "Gửi tối đa 10 tin hội thoại gần nhất")
     @Schema(description = "Tin hội thoại gần nhất (mỗi tin: role user|assistant + content)")
     List<ChatMessage> recentMessages;

@@ -110,6 +110,9 @@ public class ClassRequestDetailResponse {
     @Schema(description = "Danh sách gia sư đã ứng tuyển")
     List<ClassApplicationResponse> applications;
 
+    @Schema(description = "Lịch sử phân công và xử lý của đơn")
+    List<ClassRequestEventResponse> events;
+
     @Schema(description = "Thời điểm tạo / đăng lớp")
     OffsetDateTime createdAt;
 

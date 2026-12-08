@@ -70,7 +70,7 @@ Xuất phát từ những lý do trên, nhóm lựa chọn đề tài "Nền t�
 
 Ngoài phần Mở đầu, Kết luận, Tài liệu tham khảo và Phụ lục, đồ án gồm 4 chương:
 
-- **Chương 1. Giới thiệu hệ thống và cơ sở lý thuyết:** giới thiệu bối cảnh, quy trình hiện tại của trung tâm gia sư, các vấn đề cần giải quyết và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; cuối cùng trình bày cơ sở lý thuyết về học tập, đánh giá người học và mô hình ngôn ngữ lớn.
+- **Chương 1. Giới thiệu hệ thống và cơ sở lý thuyết:** giới thiệu bối cảnh, quy trình hiện tại của trung tâm gia sư, các vấn đề cần giải quyết và hệ thống EnglishPath; nêu mục đích, phạm vi của hệ thống; trình bày cơ sở lý thuyết về học tập, đánh giá người học và mô hình ngôn ngữ lớn; cuối cùng nêu các nền tảng, công nghệ được sử dụng và lý do lựa chọn.
 - **Chương 2. Phân tích và thiết kế hệ thống:** xác định yêu cầu và tác nhân; xây dựng biểu đồ use case tổng quát và các use case đặc trưng, máy trạng thái, biểu đồ lớp, biểu đồ tuần tự và thiết kế cơ sở dữ liệu.
 - **Chương 3. Kiến trúc và giải pháp kỹ thuật:** trình bày các kiểu kiến trúc phần mềm, kiến trúc tổng thể, các quyết định kiến trúc (ADR), và phương án đồng bộ dữ liệu.
-- **Chương 4. Cài đặt, kiểm thử và đánh giá:** trình bày nền tảng và công nghệ sử dụng; mô tả môi trường triển khai và kết quả cài đặt; trình bày kết quả kiểm thử, đánh giá chất lượng câu hỏi do AI sinh ra, thời gian phản hồi, chi phí và mô phỏng sự hội tụ của điểm Elo.
+- **Chương 4. Cài đặt, kiểm thử và đánh giá:** mô tả môi trường triển khai và kết quả cài đặt; trình bày kết quả kiểm thử, đánh giá chất lượng câu hỏi do AI sinh ra, thời gian phản hồi, chi phí và mô phỏng sự hội tụ của điểm Elo.

@@ -32,6 +32,7 @@ public class ConsultationService {
     JdbcTemplate jdbcTemplate;
     PhoneRateLimiter rateLimiter;
     MatchingLifecycleSupport lifecycle;
+    ClassRequestAssignmentService assignment;
 
     @Transactional
     public void submit(ConsultationRequest request) {
@@ -44,7 +45,7 @@ public class ConsultationService {
         }
         // Đang có yêu cầu chờ gọi lại cho số này thì không tạo thêm.
         Integer waiting = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM class_requests WHERE source = 'CONSULT' AND status = 'NEW' AND contact_phone = ?",
+                "SELECT COUNT(*) FROM class_requests WHERE source = 'CONSULT' AND status IN ('NEW', 'WORKING') AND contact_phone = ?",
                 Integer.class, phone);
         if (waiting != null && waiting > 0) {
             return;
@@ -56,8 +57,13 @@ public class ConsultationService {
                 VALUES (?, 'NEW', 'CONSULT', ?, ?) RETURNING id
                 """,
                 Long.class, currentParentId(), fullName, phone);
-        lifecycle.notifyReceptionists("Yêu cầu tư vấn mới",
-                fullName + " (" + phone + ") cần được gọi lại tư vấn.", "CLASS_REQUEST", id);
+        Long ownerId = assignment.autoAssign(id).orElse(null);
+        String content = fullName + " (" + phone + ") cần được gọi lại tư vấn.";
+        if (ownerId == null) {
+            lifecycle.notifyReceptionists("Yêu cầu tư vấn mới", content, "CLASS_REQUEST", id);
+        } else {
+            lifecycle.notifyUser(ownerId, "Yêu cầu tư vấn mới", content, "CLASS_REQUEST", id);
+        }
     }
 
     private Long currentParentId() {

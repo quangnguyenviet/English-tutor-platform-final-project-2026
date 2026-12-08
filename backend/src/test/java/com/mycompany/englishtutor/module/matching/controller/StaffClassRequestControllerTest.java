@@ -98,7 +98,7 @@ class StaffClassRequestControllerTest {
                 .items(List.of(summaryItem()))
                 .build();
 
-        when(service.getClassRequests(any(), any(), any(), any(), any())).thenReturn(pageResponse);
+        when(service.getClassRequests(any(), any(), any(), any(), any(), any(), any())).thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/v1/class-requests")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))

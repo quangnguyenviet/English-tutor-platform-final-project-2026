@@ -24,6 +24,7 @@ import com.mycompany.englishtutor.module.matching.api.request.SelectTutorRequest
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
+import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
 import com.mycompany.englishtutor.module.matching.repository.StaffClassRequestQueryRepository;
@@ -73,22 +74,23 @@ public class StaffClassRequestService {
     StudentAccountService studentAccountService;
     ParentAccountService parentAccountService;
     PostingOwnerService postingOwner;
+    ClassRequestAssignmentService assignmentService;
 
     // ------------------------------------------------------------------ READ
 
     @Transactional(readOnly = true)
     public PageResponse<ClassRequestSummaryResponse> getClassRequests(
-            String tab, String keyword, String sort, Integer page, Integer size) {
+            String tab, String status, String view, String keyword, String sort, Integer page, Integer size) {
         PageResponse<ClassRequestSummaryResponse> result = queryRepository.findClassRequests(
-                tab, keyword, sort, page, size, postingOwner.restrictedViewerId());
-        result.getItems().forEach(item -> item.setCanOperate(postingOwner.canOperate(item.getAssignedStaffId())));
+                tab, status, view, getCurrentUserId(), keyword, sort, page, size);
+        result.getItems().forEach(item -> item.setCanOperate(postingOwner.canOperateRequest(item.getAssignedStaffId())));
         return result;
     }
 
     @Transactional(readOnly = true)
     public ClassRequestDetailResponse getClassRequest(Long id) {
         ClassRequestDetailResponse detail = loadVisibleDetail(id);
-        detail.setCanOperate(postingOwner.canOperate(detail.getAssignedStaffId()));
+        detail.setCanOperate(postingOwner.canOperateRequest(detail.getAssignedStaffId()));
         // Người chỉ được xem thì không nhận mật khẩu khởi tạo của gia đình.
         if (detail.isCanOperate()) {
             detail.setInitialPassword(findUnchangedDefaultPassword(id));
@@ -108,7 +110,15 @@ public class StaffClassRequestService {
 
     @Transactional(readOnly = true)
     public Map<String, Long> getTabCounts() {
-        return queryRepository.getTabCounts(postingOwner.restrictedViewerId());
+        return queryRepository.getTabCounts();
+    }
+
+    /** Số đếm các tab Của tôi / Chưa gán / Tất cả theo trạng thái, kèm số đơn đang giữ và giới hạn. */
+    @Transactional(readOnly = true)
+    public InboxSummaryResponse getInboxSummary() {
+        Long me = getCurrentUserId();
+        return new InboxSummaryResponse(
+                queryRepository.getInboxCounts(me), assignmentService.activeLoad(me), assignmentService.maxActive());
     }
 
     /** Lễ tân kiểm tra SĐT trong lúc nhập form: SĐT đã có của phụ huynh nào, họ tên có khớp không. */
@@ -119,8 +129,10 @@ public class StaffClassRequestService {
                         .exists(true)
                         .nameMatches(ParentResolver.sameName(parent.fullName(), request.getParentName()))
                         .parentName(parent.fullName())
+                        .childNames(parentAccountService.childNames(parent.id()))
                         .build())
-                .orElseGet(() -> ParentCheckResponse.builder().exists(false).nameMatches(true).build());
+                .orElseGet(() -> ParentCheckResponse.builder()
+                        .exists(false).nameMatches(true).childNames(List.of()).build());
     }
 
     // ----------------------------------------------------------------- WRITE
@@ -135,6 +147,8 @@ public class StaffClassRequestService {
         }
         Long parentId = parent.id();
         Long currentUserId = getCurrentUserId();
+        // Lễ tân tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
+        Long ownerId = postingOwner.isAdminActor() ? null : currentUserId;
 
         Long classRequestId = jdbcTemplate.queryForObject(
                 """
@@ -142,8 +156,8 @@ public class StaffClassRequestService {
                     parent_id, class_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
                     student_name, student_grade, student_school, student_learning_goal,
-                    status, created_by
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'NEW', ?) RETURNING id
+                    status, created_by, assigned_staff_id, assigned_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -158,7 +172,9 @@ public class StaffClassRequestService {
                 trimToNull(request.getGrade()),
                 trimToNull(request.getSchool()),
                 trimToNull(request.getLearningGoal()),
-                currentUserId);
+                currentUserId,
+                ownerId,
+                ownerId == null ? null : java.sql.Timestamp.from(java.time.Instant.now()));
 
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
@@ -175,11 +191,13 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse update(Long id, UpdateClassRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         String status = (String) row.get("status");
         boolean rematch = "REMATCH".equalsIgnoreCase(status);
-        if (!rematch && !"NEW".equalsIgnoreCase(status)) {
-            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_EDITABLE);
+        if (!rematch && !"WORKING".equalsIgnoreCase(status)) {
+            // Đơn Chờ xử lý phải chuyển sang Đang xử lý trước khi sửa.
+            throw new AppException("NEW".equalsIgnoreCase(status)
+                    ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_EDITABLE);
         }
         if (rematch && touchesLockedField(request)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_FIELD_LOCKED);
@@ -231,9 +249,10 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse publish(Long id, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
-        if (!"NEW".equalsIgnoreCase((String) row.get("status"))) {
-            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_NEW);
+        postingOwner.requireOwnsRequest(id);
+        if (!"WORKING".equalsIgnoreCase((String) row.get("status"))) {
+            throw new AppException("NEW".equalsIgnoreCase((String) row.get("status"))
+                    ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_NEW);
         }
         boolean ready = (row.get("student_id") != null || notBlank(row.get("student_name")))
                 && notBlank(row.get("class_requirement"))
@@ -265,7 +284,7 @@ public class StaffClassRequestService {
     @Transactional
     public ClassRequestDetailResponse selectTutor(Long id, SelectTutorRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         String requestStatus = (String) row.get("status");
         if (!"OPEN".equalsIgnoreCase(requestStatus) && !"REMATCH".equalsIgnoreCase(requestStatus)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_SELECTABLE);
@@ -392,7 +411,7 @@ public class StaffClassRequestService {
     public ClassRequestDetailResponse complete(
             Long id, CompleteMatchRequest body, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
@@ -595,7 +614,7 @@ public class StaffClassRequestService {
     public void rematchClass(
             Long id, String reason, boolean allowActive, boolean skipStatusGuard, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         String status = (String) row.get("status");
         if ("CANCELLED".equalsIgnoreCase(status)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
@@ -657,7 +676,7 @@ public class StaffClassRequestService {
     @Transactional
     public void cancel(Long id, CancelClassRequest request, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
-        postingOwner.requireCanOperate(id);
+        postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
@@ -699,12 +718,9 @@ public class StaffClassRequestService {
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND));
     }
 
-    /** Tin đang chờ duyệt của người khác thì coi như không tồn tại. */
+    /** Lễ tân xem được mọi đơn (đơn người khác chỉ xem); thao tác bị chặn ở {@code requireOwnsRequest}. */
     private ClassRequestDetailResponse loadVisibleDetail(Long id) {
         ClassRequestDetailResponse detail = loadDetail(id);
-        if ("NEW".equalsIgnoreCase(detail.getStatus()) && !postingOwner.canOperate(detail.getAssignedStaffId())) {
-            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
-        }
         return detail;
     }
 

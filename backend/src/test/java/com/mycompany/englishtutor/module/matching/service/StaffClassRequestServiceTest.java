@@ -261,7 +261,7 @@ class StaffClassRequestServiceTest {
 
     @Test
     void publish_withPendingStudentName_doesNotCreateAccount() {
-        Map<String, Object> row = givenRequest("NEW", null, null, "Lê Hoàng Nam");
+        Map<String, Object> row = givenRequest("WORKING", null, null, "Lê Hoàng Nam");
         row.put("class_requirement", "IELTS 6.5");
         row.put("teaching_mode", "ONLINE");
         row.put("price_per_session", BigDecimal.valueOf(300000));
@@ -276,7 +276,7 @@ class StaffClassRequestServiceTest {
 
     @Test
     void publish_consultWithoutParent_createsParentFromContact() {
-        Map<String, Object> row = givenRequest("NEW", null, null, "Lê Hoàng Nam");
+        Map<String, Object> row = givenRequest("WORKING", null, null, "Lê Hoàng Nam");
         row.put("parent_id", null);
         row.put("contact_name", "Trần Thị Lan");
         row.put("contact_phone", "0987654321");
@@ -292,8 +292,17 @@ class StaffClassRequestServiceTest {
 
 
     @Test
+    void publish_fromNew_requiresStartingProcessingFirst() {
+        givenRequest("NEW", null, null, "Lê Hoàng Nam");
+
+        AppException ex = assertThrows(AppException.class, () -> service.publish(REQUEST_ID, null));
+
+        assertEquals(ErrorCode.CLASS_REQUEST_NOT_WORKING, ex.getErrorCode());
+    }
+
+    @Test
     void publish_missingStudentInfo_throwsNotReady() {
-        Map<String, Object> row = givenRequest("NEW", null, null, null);
+        Map<String, Object> row = givenRequest("WORKING", null, null, null);
         row.put("class_requirement", "IELTS 6.5");
         row.put("teaching_mode", "ONLINE");
         row.put("price_per_session", BigDecimal.valueOf(300000));
@@ -308,7 +317,7 @@ class StaffClassRequestServiceTest {
 
     @Test
     void selectTutor_onNewRequest_throwsNotSelectable() {
-        givenRequest("NEW", null, null, "Lê Hoàng Nam");
+        givenRequest("WORKING", null, null, "Lê Hoàng Nam");
 
         AppException ex = assertThrows(AppException.class,
                 () -> service.selectTutor(REQUEST_ID, new SelectTutorRequest(1L), null));
@@ -354,7 +363,7 @@ class StaffClassRequestServiceTest {
 
     @Test
     void update_newRequest_savesSessionsPerWeek() {
-        givenRequest("NEW", null, null, "Lê Hoàng Nam");
+        givenRequest("WORKING", null, null, "Lê Hoàng Nam");
         givenDetail();
 
         service.update(REQUEST_ID, UpdateClassRequest.builder().sessionsPerWeek(3).build(), null);
@@ -375,7 +384,7 @@ class StaffClassRequestServiceTest {
 
     @Test
     void update_newRequestWithoutAccount_keepsStudentOnRequest() {
-        givenRequest("NEW", TUTOR_ID, null, null);
+        givenRequest("WORKING", TUTOR_ID, null, null);
         givenDetail();
 
         service.update(REQUEST_ID, UpdateClassRequest.builder().studentName("Lê Hoàng Nam").build(), null);

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soạn quiz · EnglishPath</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <style>
+    :root {
+      --canvas:#f8fafc; --surface:#fff; --surface-2:#f1f5f9;
+      --ink:#0f172a; --muted:#64748b;
+      --line:#e2e8f0; --line-strong:#cbd5e1;
+      --success:#059669; --success-soft:#ecfdf5;
+    }
+    html.dark {
+      --canvas:#0a0f1c; --surface:#111827; --surface-2:#1e293b;
+      --ink:#f1f5f9; --muted:#94a3b8;
+      --line:#1e293b; --line-strong:#334155;
+      --success:#34d399; --success-soft:#064e3b;
+    }
+    html { scroll-behavior:smooth; }
+    body { background:var(--canvas); color:var(--ink); font-family:'Inter',ui-sans-serif,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    .surface { background:var(--surface); border-color:var(--line); }
+    .soft { background:var(--surface-2); }
+    .muted { color:var(--muted); }
+    .line { border-color:var(--line); }
+    .field {
+      width:100%; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+      border-radius:.6rem; padding:.5rem .65rem; font-size:.75rem; line-height:1.4; outline:none;
+      transition:border-color .15s, box-shadow .15s;
+    }
+    .field:hover { border-color:var(--line-strong); }
+    .field:focus { border-color:#818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.18); }
+    .field::placeholder { color:var(--muted); opacity:.75; }
+
+    .badge { display:inline-flex; align-items:center; gap:.25rem; padding:.15rem .5rem; border-radius:9999px; font-size:10px; font-weight:700; }
+    .badge-indigo { background:#eef2ff; color:#4338ca; }
+    .badge-violet { background:#f5f3ff; color:#6d28d9; }
+    .badge-emerald { background:#ecfdf5; color:#047857; }
+    .badge-amber { background:#fffbeb; color:#b45309; }
+    .badge-slate { background:var(--surface-2); color:var(--muted); }
+    html.dark .badge-indigo { background:#1e1b4b; color:#a5b4fc; }
+    html.dark .badge-violet { background:#2e1065; color:#c4b5fd; }
+    html.dark .badge-emerald { background:#064e3b; color:#6ee7b7; }
+    html.dark .badge-amber { background:#451a03; color:#fcd34d; }
+
+    .chip { border:1px solid var(--line); background:var(--surface); color:var(--muted); transition:all .15s; font-size:11px; padding:.3rem .65rem; border-radius:9999px; font-weight:600; }
+    .chip:hover { border-color:#c4b5fd; color:#7c3aed; }
+    .chip.active { border-color:#a78bfa; background:#f5f3ff; color:#6d28d9; box-shadow:0 0 0 3px rgba(167,139,250,.12); }
+    html.dark .chip.active { background:#2e1065; color:#c4b5fd; }
+
+    .question-card { transition:box-shadow .2s, border-color .2s; }
+    .question-card:hover { border-color:#c7d2fe; box-shadow:0 6px 20px -6px rgba(79,70,229,.15); }
+
+    .option-row { transition:border-color .15s, background-color .15s; }
+    .option-row:hover { border-color:var(--line-strong); }
+    .option-row:has(input[type="radio"]:checked) { border-color:var(--success); background:var(--success-soft); }
+    .option-row:has(input[type="radio"]:checked) .option-letter { background:var(--success); color:#fff; }
+
+    .tab { position:relative; transition:color .15s, background-color .15s; }
+    .tab.active { color:#4f46e5; }
+    .tab.active::after { content:''; position:absolute; left:8px; right:8px; bottom:-1px; height:2px; border-radius:2px; background:#4f46e5; }
+    html.dark .tab.active { color:#a5b4fc; }
+    html.dark .tab.active::after { background:#a5b4fc; }
+
+    .suggestion-card { border-color:#ddd6fe; background:linear-gradient(180deg,#faf5ff 0%,#f5f3ff 100%); }
+    html.dark .suggestion-card { border-color:#4c1d95; background:linear-gradient(180deg,#1e1b4b 0%,#2e1065 100%); }
+
+    .toast { animation:toast .28s cubic-bezier(.2,.9,.3,1.2) both; }
+    @keyframes toast { from { opacity:0; transform:translate(-50%,12px) scale(.96); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
+    .fade-in { animation:fadeIn .25s ease both; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+    /* Form panel scroll chuyên nghiệp */
+    #formPanel::-webkit-scrollbar { width:6px; }
+    #formPanel::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:3px; }
+
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 border-b backdrop-blur-xl" style="background:color-mix(in srgb,var(--surface) 85%,transparent);border-color:var(--line)">
+    <div class="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 lg:px-8">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-[11px] font-extrabold text-white shadow-sm">EP</div>
+        <span class="text-sm font-bold tracking-tight">EnglishPath</span>
+        <span class="hidden text-[10px] font-semibold uppercase tracking-widest muted sm:inline">Gia sư</span>
+      </a>
+      <div class="hidden h-6 w-px sm:block" style="background:var(--line)"></div>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-xs font-semibold">Lớp 8A · Nguyễn Minh Khôi</p>
+        <p class="truncate text-[11px] muted">Past Simple &amp; Past Continuous</p>
+      </div>
+      <button id="themeBtn" class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold line transition hover:bg-[var(--surface-2)]">
+        <svg id="themeIcon" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="hidden sm:inline">Chế độ tối</span>
+      </button>
+      <button class="hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold line transition hover:bg-[var(--surface-2)] sm:flex">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Quay lại
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">
+
+    <!-- HERO -->
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <div class="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+          <span class="text-indigo-600 dark:text-indigo-400">Soạn quiz</span>
+          <span class="h-1 w-1 rounded-full" style="background:var(--line-strong)"></span>
+          <span class="badge badge-slate">Bản nháp</span>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight lg:text-[28px]">Quiz ôn tập thì quá khứ</h1>
+        <p class="mt-1.5 max-w-xl text-sm muted">Form có cấu trúc · AI chỉ thêm câu sau khi bạn duyệt</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="saveBtn" class="flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold line transition hover:bg-[var(--surface-2)]">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+          Lưu nháp
+        </button>
+        <button class="flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-700 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-indigo-600/20 transition hover:from-indigo-700 hover:to-indigo-800">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+          Giao bài
+        </button>
+      </div>
+    </div>
+
+    <div class="grid items-start gap-6 lg:grid-cols-5">
+
+      <!-- ===== WORKSPACE (cột trái - chỉ chứa câu hỏi) ===== -->
+      <section class="space-y-4 lg:col-span-3">
+
+        <!-- Step 3 header + config summary + actions -->
+        <div class="surface flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm">
+          <div class="flex min-w-0 items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white shadow-sm shadow-emerald-600/20">3</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-bold">Câu hỏi trong quiz</p>
+                <span class="badge badge-slate" id="approvedCount">3</span>
+              </div>
+              <p class="mt-0.5 truncate text-[11px] muted" id="configSummary">Cấu hình: 5 câu · B1 · Ngữ pháp, Từ vựng</p>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button onclick="switchTab('form')" class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold line transition hover:bg-[var(--surface-2)]">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              Cấu hình
+            </button>
+            <button class="flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-indigo-700">
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Thêm
+            </button>
+          </div>
+        </div>
+
+        <!-- Approved list -->
+        <div id="approvedList" class="space-y-3"></div>
+
+        <!-- Pending section -->
+        <article id="pendingSection" class="hidden rounded-2xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-900/60 dark:bg-violet-950/20">
+          <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="flex items-center gap-1.5 text-sm font-bold text-violet-900 dark:text-violet-200">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+                Câu hỏi AI đề xuất
+                <span class="badge badge-amber" id="pendingCount">3 câu</span>
+              </p>
+              <p class="mt-1 text-xs text-violet-800/70 dark:text-violet-300/70">Duyệt từng câu để đưa vào quiz. Không câu nào được thêm tự động.</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="rejectAll" class="rounded-lg border bg-white px-2.5 py-1.5 text-[11px] font-bold text-violet-700 line transition hover:bg-violet-50 dark:bg-slate-900 dark:hover:bg-slate-800">Từ chối tất cả</button>
+              <button id="approveAll" class="rounded-lg bg-violet-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-violet-700">Duyệt tất cả</button>
+            </div>
+          </div>
+          <div id="pendingList" class="space-y-3"></div>
+        </article>
+
+        <!-- Empty hint khi chưa có pending -->
+        <div id="emptyHint" class="surface rounded-2xl border border-dashed p-6 text-center">
+          <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-500 dark:bg-violet-950/40">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+          </div>
+          <p class="mt-2 text-sm font-semibold">Sẵn sàng sinh câu hỏi</p>
+          <p class="mx-auto mt-1 max-w-xs text-xs muted">Mở tab <b class="text-violet-600">Cấu hình</b> bên phải, điều chỉnh thông số rồi nhấn <b>Sinh bản xem trước</b>.</p>
+          <button onclick="switchTab('form')" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-violet-700">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+            Mở cấu hình
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== SIDEBAR 3 TABS ===== -->
+      <aside class="surface flex flex-col overflow-hidden rounded-2xl border shadow-sm lg:sticky lg:top-20 lg:col-span-2 lg:h-[calc(100vh-6rem)]">
+
+        <!-- Tabs -->
+        <div class="flex shrink-0 items-center gap-0.5 border-b px-2 pt-2 line">
+          <button data-tab="ai" class="tab active flex-1 rounded-t-lg px-2 py-2.5 text-xs font-bold sm:text-sm">
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+              Trợ lý AI
+            </span>
+          </button>
+          <button data-tab="form" class="tab flex-1 rounded-t-lg px-2 py-2.5 text-xs font-bold muted sm:text-sm">
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              Cấu hình
+            </span>
+          </button>
+          <button data-tab="skill" class="tab flex-1 rounded-t-lg px-2 py-2.5 text-xs font-bold muted sm:text-sm">
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+              Kỹ năng
+              <span class="rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">4</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- ===== AI PANEL ===== -->
+        <div id="aiPanel" class="flex min-h-0 flex-1 flex-col">
+          <div class="shrink-0 border-b p-3.5 soft line">
+            <p class="flex items-center gap-1.5 text-xs font-bold">
+              <svg class="h-3.5 w-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+              Cách dùng prototype
+            </p>
+            <p class="mt-1 text-[11px] leading-5 muted">Mở tab <b>Cấu hình</b> để điều chỉnh thông số. Chat dưới đây cho các yêu cầu chỉnh sửa linh hoạt sau khi duyệt.</p>
+          </div>
+
+          <div id="chat" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
+            <div class="flex gap-2">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-sm">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+              </div>
+              <div class="max-w-[85%] rounded-2xl rounded-tl-md px-3 py-2 text-xs leading-5" style="background:var(--surface-2)">
+                <p class="mb-0.5 text-[10px] font-bold uppercase tracking-wide muted">Trợ lý AI</p>
+                <p>Hồ sơ học sinh cho thấy em cần luyện thêm ngữ pháp thì quá khứ. Hãy mở tab <b>Cấu hình</b> để sinh 5 câu B1.</p>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <div class="max-w-[85%] rounded-2xl rounded-tr-md bg-indigo-600 px-3 py-2 text-xs leading-5 text-white shadow-sm">
+                <p class="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-200">Bạn</p>
+                <p>Tạo câu hỏi theo chủ điểm Past Simple và Past Continuous, ưu tiên tình huống đời sống.</p>
+              </div>
+            </div>
+            <div class="rounded-xl border p-3 soft line">
+              <p class="flex items-center gap-1.5 text-[11px] font-bold">
+                <svg class="h-3 w-3 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+                Gợi ý chỉnh sửa
+              </p>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <button class="quick rounded-full border px-2.5 py-1 text-[11px] font-semibold line transition hover:border-indigo-300 hover:text-indigo-600">Giảm độ khó câu 2</button>
+                <button class="quick rounded-full border px-2.5 py-1 text-[11px] font-semibold line transition hover:border-indigo-300 hover:text-indigo-600">Tạo thêm 2 câu</button>
+                <button class="quick rounded-full border px-2.5 py-1 text-[11px] font-semibold line transition hover:border-indigo-300 hover:text-indigo-600">Giải thích tiếng Việt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="shrink-0 border-t p-3 line">
+            <div class="flex items-end gap-2">
+              <textarea id="chatInput" class="field resize-none" rows="2" placeholder="Ví dụ: sửa câu 2 dễ hơn..."></textarea>
+              <button id="sendBtn" class="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-700 active:scale-95" aria-label="Gửi">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== FORM PANEL ===== -->
+        <div id="formPanel" class="hidden flex min-h-0 flex-1 flex-col">
+
+          <!-- Scrollable body -->
+          <div class="min-h-0 flex-1 overflow-y-auto">
+
+            <!-- Section 1 -->
+            <section class="border-b p-4 line">
+              <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-[10px] font-bold text-white">1</span>
+                <p class="text-xs font-bold">Thông tin quiz</p>
+                <span class="badge badge-indigo ml-auto">Bắt buộc</span>
+              </div>
+              <div class="space-y-2.5">
+                <label class="block">
+                  <span class="mb-1 flex items-center gap-1 text-[11px] font-semibold">Tiêu đề <span class="text-rose-500">*</span></span>
+                  <input id="title" class="field" value="Quiz ôn tập thì quá khứ" />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-[11px] font-semibold">Mục tiêu kiểm tra</span>
+                  <textarea class="field resize-none" rows="2">Kiểm tra khả năng sử dụng Past Simple và Past Continuous trong ngữ cảnh đời sống.</textarea>
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-[11px] font-semibold">Bài giảng</span>
+                  <input class="field" value="Past Simple &amp; Past Continuous" readonly />
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="block">
+                    <span class="mb-1 block text-[11px] font-semibold">Số câu</span>
+                    <input id="count" class="field" type="number" min="1" max="20" value="5" />
+                  </label>
+                  <label class="block">
+                    <span class="mb-1 block text-[11px] font-semibold">CEFR</span>
+                    <select class="field" data-cefr>
+                      <option>A2</option>
+                      <option selected>B1</option>
+                      <option>B2</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 2 -->
+            <section class="p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-6 w-6 items-center justify-center rounded-md bg-violet-600 text-[10px] font-bold text-white">2</span>
+                <p class="text-xs font-bold">Sinh câu hỏi</p>
+                <span class="badge badge-violet ml-auto">
+                  <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+                  AI
+                </span>
+              </div>
+              <div class="space-y-2.5">
+                <label class="block">
+                  <span class="mb-1 block text-[11px] font-semibold">Độ khó</span>
+                  <select class="field" data-difficulty>
+                    <option>Dễ</option>
+                    <option selected>Trung bình</option>
+                    <option>Khó</option>
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-[11px] font-semibold">Chủ điểm</span>
+                  <input class="field" value="Past Simple, Past Continuous, daily routines" />
+                </label>
+                <div>
+                  <p class="mb-1.5 text-[11px] font-semibold">Kỹ năng cần kiểm tra</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button class="chip active">Ngữ pháp</button>
+                    <button class="chip active">Từ vựng</button>
+                    <button class="chip">Đọc hiểu</button>
+                    <button class="chip">Nghe</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Sticky footer -->
+          <div class="shrink-0 border-t p-3 line">
+            <div class="mb-2 flex items-center justify-between text-[11px]">
+              <span class="muted">Sẵn sàng sinh</span>
+              <span class="font-bold text-violet-600 dark:text-violet-400" id="formFooterSummary">5 câu · B1</span>
+            </div>
+            <button onclick="generate()" class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2.5 text-xs font-bold text-white shadow-sm shadow-violet-600/25 transition hover:bg-violet-700 active:scale-[.98]">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+              Sinh bản xem trước
+            </button>
+            <p class="mt-2 text-center text-[10px] muted">Câu hỏi sẽ xuất hiện bên trái để bạn duyệt</p>
+          </div>
+        </div>
+
+        <!-- ===== SKILL PANEL ===== -->
+        <div id="skillPanel" class="hidden flex-1 overflow-y-auto p-4">
+          <div class="mb-3">
+            <p class="text-sm font-bold">Hồ sơ kỹ năng học sinh</p>
+            <p class="mt-1 text-xs muted">Ưu tiên kỹ năng có tỷ lệ sai cao và lâu chưa ôn.</p>
+          </div>
+          <div class="mb-3 rounded-xl border border-rose-200 bg-gradient-to-br from-rose-50 to-amber-50 p-3.5 dark:border-rose-900/60 dark:from-rose-950/30 dark:to-amber-950/20">
+            <p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+              Ưu tiên ôn tập
+            </p>
+            <p class="mt-1.5 text-sm font-bold">Past Simple</p>
+            <p class="mt-0.5 text-[11px] muted">42% sai · 8 ngày chưa ôn</p>
+          </div>
+          <div class="space-y-2">
+            <div class="rounded-xl border p-3 soft line">
+              <div class="flex justify-between text-xs"><span class="font-semibold">Past Simple</span><b class="text-rose-600 dark:text-rose-400">42% sai</b></div>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-full w-[42%] rounded-full bg-gradient-to-r from-rose-500 to-rose-400"></div></div>
+              <p class="mt-1.5 text-[11px] muted">Lần cuối ôn: 8 ngày trước</p>
+            </div>
+            <div class="rounded-xl border p-3 soft line">
+              <div class="flex justify-between text-xs"><span class="font-semibold">Past Continuous</span><b class="text-amber-600 dark:text-amber-400">29% sai</b></div>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-full w-[29%] rounded-full bg-gradient-to-r from-amber-500 to-amber-400"></div></div>
+              <p class="mt-1.5 text-[11px] muted">Lần cuối ôn: 5 ngày trước</p>
+            </div>
+            <div class="rounded-xl border p-3 soft line">
+              <div class="flex justify-between text-xs"><span class="font-semibold">Daily routines</span><b class="text-emerald-600 dark:text-emerald-400">12% sai</b></div>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-full w-[12%] rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400"></div></div>
+              <p class="mt-1.5 text-[11px] muted">Lần cuối ôn: 2 ngày trước</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl shadow-slate-900/25">
+    <svg id="toastIcon" class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    <span id="toastMsg"></span>
+  </div>
+
+<script>
+  /* ========== Data ========== */
+  const approved = [
+    {text:'Yesterday, I ______ to the library after school.', opts:['went','go','goes','going'], correct:0, skill:'Past Simple'},
+    {text:'While I was cooking, my brother ______ the dishes.', opts:['washed','was washing','washes','is washing'], correct:1, skill:'Past Continuous'},
+    {text:'They ______ football when it started to rain.', opts:['play','played','were playing','are playing'], correct:2, skill:'Past Continuous'}
+  ];
+  const generated = [
+    {text:'What did Anna do after she finished her homework yesterday?', opts:['She watched TV.','She watches TV.','She watching TV.','She watch TV.'], correct:0, skill:'Past Simple'},
+    {text:'At 8 p.m. last night, Minh ______ a book.', opts:['reads','read','was reading','is reading'], correct:2, skill:'Past Continuous'},
+    {text:'We ______ to the museum last Sunday.', opts:['go','went','were go','going'], correct:1, skill:'Past Simple'}
+  ];
+  const letters = ['A','B','C','D'];
+  const approvedList = document.getElementById('approvedList');
+  const pendingSection = document.getElementById('pendingSection');
+  const pendingList = document.getElementById('pendingList');
+  const emptyHint = document.getElementById('emptyHint');
+
+  /* ========== Tab switching ========== */
+  const panelMap = { ai: 'aiPanel', form: 'formPanel', skill: 'skillPanel' };
+  function switchTab(name) {
+    Object.keys(panelMap).forEach(k => {
+      const el = document.getElementById(panelMap[k]);
+      const active = k === name;
+      el.classList.toggle('hidden', !active);
+      if (k === 'form') el.classList.toggle('flex', active);
+    });
+    document.querySelectorAll('[data-tab]').forEach(t => {
+      t.classList.toggle('active', t.dataset.tab === name);
+      t.classList.toggle('muted', t.dataset.tab !== name);
+    });
+  }
+  document.querySelectorAll('[data-tab]').forEach(t => {
+    t.addEventListener('click', () => switchTab(t.dataset.tab));
+  });
+
+  /* ========== Summary ========== */
+  function getActiveSkills() {
+    const chips = [...document.querySelectorAll('.chip.active')];
+    return chips.length ? chips.map(c => c.textContent.trim()).join(', ') : 'Chưa chọn';
+  }
+  function updateAllSummaries() {
+    const cefr = document.querySelector('[data-cefr]').value;
+    const count = document.getElementById('count').value || '?';
+    const diff = document.querySelector('[data-difficulty]').value;
+    const diffShort = diff;
+    const skills = getActiveSkills();
+    document.getElementById('configSummary').textContent = `${count} câu · ${cefr} · ${diffShort} · ${skills}`;
+    document.getElementById('formFooterSummary').textContent = `${count} câu · ${cefr}`;
+  }
+  document.getElementById('title').addEventListener('input', updateAllSummaries);
+  document.querySelector('[data-cefr]').addEventListener('change', updateAllSummaries);
+  document.getElementById('count').addEventListener('input', updateAllSummaries);
+  document.querySelector('[data-difficulty]').addEventListener('change', updateAllSummaries);
+
+  /* ========== Question cards ========== */
+  function questionCard(q, i) {
+    return `<article class="question-card surface fade-in rounded-xl border p-4">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-[11px] font-bold text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">${i+1}</span>
+          <span class="text-[11px] font-bold muted">Trắc nghiệm · B1</span>
+          <span class="badge badge-emerald">
+            <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            Đã duyệt
+          </span>
+        </div>
+        <button class="rounded-md p-1 text-xs muted transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40" aria-label="Xóa">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+      <textarea class="field resize-none" rows="2">${q.text}</textarea>
+      <div class="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+        ${q.opts.map((o,n)=>`
+          <label class="option-row flex items-center gap-2 rounded-lg border p-2 cursor-pointer" style="border-color:var(--line)">
+            <input type="radio" name="approved-${i}" ${n===q.correct?'checked':''} class="peer sr-only" />
+            <span class="option-letter flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold transition" style="background:var(--surface-2);color:var(--muted)">${letters[n]}</span>
+            <input class="min-w-0 flex-1 bg-transparent text-xs outline-none" value="${o}" />
+            <svg class="peer-checked:block hidden h-3.5 w-3.5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </label>`).join('')}
+      </div>
+      <div class="mt-2.5 grid gap-2 sm:grid-cols-2">
+        <input class="field" value="Lời giải thích cho đáp án đúng." />
+        <select class="field"><option selected>B1 · ${q.skill}</option></select>
+      </div>
+    </article>`;
+  }
+
+  function renderApproved() {
+    if (!approved.length) {
+      approvedList.innerHTML = `<div class="surface rounded-xl border border-dashed p-8 text-center">
+        <p class="text-sm font-semibold">Chưa có câu hỏi nào</p>
+        <p class="mt-1 text-xs muted">Duyệt câu từ AI hoặc thêm thủ công.</p>
+      </div>`;
+    } else {
+      approvedList.innerHTML = approved.map(questionCard).join('');
+    }
+    document.getElementById('approvedCount').textContent = approved.length;
+    emptyHint.classList.toggle('hidden', generated.length > 0);
+  }
+
+  function pendingCard(q, i) {
+    return `<article class="suggestion-card fade-in rounded-xl border p-3">
+      <div class="flex items-start gap-2.5">
+        <input class="pending-check mt-1 accent-violet-600" type="checkbox" data-index="${i}" checked />
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <p class="text-xs font-bold">Câu đề xuất ${i+1}</p>
+            <span class="badge badge-violet">AI · ${q.skill}</span>
+            <span class="badge badge-amber">Chờ duyệt</span>
+          </div>
+          <p class="mt-2 text-sm font-semibold leading-relaxed">${q.text}</p>
+          <div class="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+            ${q.opts.map((o,n)=>`<span class="flex items-center gap-1.5 ${n===q.correct?'font-bold text-emerald-600 dark:text-emerald-400':'muted'}">
+              <span class="flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold ${n===q.correct?'bg-emerald-100 dark:bg-emerald-950':'bg-slate-100 dark:bg-slate-800'}">${letters[n]}</span>
+              ${o}${n===q.correct?' · Đáp án đúng':''}
+            </span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="mt-2.5 flex justify-end gap-2">
+        <button class="rounded-lg border bg-white px-2.5 py-1.5 text-[11px] font-bold muted line transition hover:bg-violet-50 dark:bg-slate-900 dark:hover:bg-slate-800">Chỉnh sửa</button>
+        <button class="approve-one rounded-lg bg-violet-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-violet-700" data-index="${i}">Duyệt câu này</button>
+      </div>
+    </article>`;
+  }
+
+  /* ========== Generate ========== */
+  function generate() {
+    pendingSection.classList.remove('hidden');
+    pendingList.innerHTML = generated.map(pendingCard).join('');
+    emptyHint.classList.add('hidden');
+    document.getElementById('pendingCount').textContent = `${generated.length} câu`;
+    pendingSection.scrollIntoView({behavior:'smooth', block:'start'});
+    toast('Đã sinh 3 câu đề xuất. Duyệt trước khi thêm vào quiz.', 'info');
+  }
+
+  /* ========== Toast ========== */
+  let toastTimer;
+  function toast(msg, type='success') {
+    const el = document.getElementById('toast');
+    const icon = document.getElementById('toastIcon');
+    document.getElementById('toastMsg').textContent = msg;
+    if (type === 'info') {
+      icon.innerHTML = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
+      icon.classList.remove('text-emerald-400'); icon.classList.add('text-indigo-300');
+    } else {
+      icon.innerHTML = '<path d="M20 6 9 17l-5-5"/>';
+      icon.classList.remove('text-indigo-300'); icon.classList.add('text-emerald-400');
+    }
+    el.classList.remove('hidden');
+    el.classList.remove('toast'); void el.offsetWidth; el.classList.add('toast');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  /* ========== Bindings ========== */
+  document.getElementById('approveAll').onclick = () => {
+    approved.push(...generated);
+    generated.length = 0;
+    pendingSection.classList.add('hidden');
+    renderApproved();
+    emptyHint.classList.remove('hidden');
+    toast('Đã duyệt tất cả câu hỏi vào quiz.');
+  };
+  document.getElementById('rejectAll').onclick = () => {
+    pendingSection.classList.add('hidden');
+    emptyHint.classList.remove('hidden');
+    toast('Đã từ chối các câu đề xuất.', 'info');
+  };
+  pendingList.addEventListener('click', e => {
+    if (e.target.classList.contains('approve-one')) {
+      const i = Number(e.target.dataset.index);
+      approved.push(generated[i]);
+      generated.splice(i, 1);
+      if (!generated.length) {
+        pendingSection.classList.add('hidden');
+        emptyHint.classList.remove('hidden');
+      } else {
+        pendingList.innerHTML = generated.map(pendingCard).join('');
+        document.getElementById('pendingCount').textContent = `${generated.length} câu`;
+      }
+      renderApproved();
+      toast('Đã thêm câu được duyệt vào quiz.');
+    }
+  });
+  document.getElementById('saveBtn').onclick = () => toast('Đã lưu bản nháp quiz.');
+
+  document.getElementById('themeBtn').onclick = () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    document.getElementById('themeBtn').querySelector('span').textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
+    const icon = document.getElementById('themeIcon');
+    icon.innerHTML = isDark
+      ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  };
+
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    b.classList.toggle('active');
+    updateAllSummaries();
+  });
+  document.querySelectorAll('.quick').forEach(b => b.onclick = () => {
+    const input = document.getElementById('chatInput');
+    input.value = b.textContent; input.focus();
+  });
+  document.getElementById('sendBtn').onclick = () => {
+    const input = document.getElementById('chatInput');
+    if (input.value.trim()) {
+      toast('Đã gửi yêu cầu chỉnh sửa cho AI.', 'info');
+      input.value = '';
+    }
+  };
+
+  /* ========== Init ========== */
+  renderApproved();
+  updateAllSummaries();
+</script>
+</body>
+</html>
