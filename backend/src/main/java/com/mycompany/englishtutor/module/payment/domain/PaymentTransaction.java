@@ -88,9 +88,6 @@ public class PaymentTransaction {
     @Column(name = "cancelled_at")
     OffsetDateTime cancelledAt;
 
-    @Column(name = "expired_at")
-    OffsetDateTime expiredAt;
-
     /** Thời điểm PayOS trả về khi tạo QR; NULL với các giao dịch không có QR (mồ côi, gắn thủ công). */
     @Column(name = "expires_at")
     OffsetDateTime expiresAt;

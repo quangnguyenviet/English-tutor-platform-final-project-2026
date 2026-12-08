@@ -88,7 +88,7 @@ public class PaymentTransactionService {
         if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)) {
             return toQrResponse(pending);
         }
-        if (pending != null) expirePending(pending, now);
+        if (pending != null) expirePending(pending);
         if (!properties.isConfigured()) throw new AppException(ErrorCode.PAYOS_NOT_CONFIGURED);
 
         String orderCode = createPayosOrderCode();
@@ -104,9 +104,8 @@ public class PaymentTransactionService {
         return pending.isEmpty() ? null : pending.get(0);
     }
 
-    private void expirePending(PaymentTransaction transaction, OffsetDateTime now) {
+    private void expirePending(PaymentTransaction transaction) {
         transaction.setStatus(PaymentTransactionStatus.EXPIRED);
-        transaction.setExpiredAt(now);
         transactionRepository.saveAndFlush(transaction);
         saveEvent(transaction, PaymentTransactionStatus.PENDING, PaymentTransactionStatus.EXPIRED,
                 "STATUS_CHANGED", "expire:" + transaction.getId(), null, null);
