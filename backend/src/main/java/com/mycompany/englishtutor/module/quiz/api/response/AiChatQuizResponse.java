@@ -28,4 +28,22 @@ public class AiChatQuizResponse {
 
     @Schema(description = "Câu hỏi do AI đề xuất (mappable trực tiếp vào form quiz)")
     List<AiDraftQuestionResponse> draftQuestions;
+
+    @Schema(description = "NONE, PROPOSE_NEW hoặc CONFIRM_NEW")
+    @com.fasterxml.jackson.annotation.JsonProperty("skill_action")
+    String skillAction;
+
+    @Schema(description = "Đề xuất skill tạm thời, chưa ghi database")
+    @com.fasterxml.jackson.annotation.JsonProperty("proposed_skill")
+    ProposedSkillResponse proposedSkill;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ProposedSkillResponse {
+        String name;
+        String description;
+        List<Integer> questionIndexes;
+    }
 }

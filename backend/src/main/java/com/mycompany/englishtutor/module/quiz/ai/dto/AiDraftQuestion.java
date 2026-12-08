@@ -25,4 +25,5 @@ public record AiDraftQuestion(
         @JsonProperty("explanation") String explanation,
         @JsonProperty("cefr") String cefr,
         @JsonProperty("skill") String skill,
+        @JsonProperty("class_skill_id") Long classSkillId,
         @JsonProperty("index") Integer index) {}

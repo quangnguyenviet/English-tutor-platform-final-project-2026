@@ -12,12 +12,19 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AiSkillInfo(
         @JsonProperty("skill_code") String skillCode,
+        @JsonProperty("class_skill_id") Long classSkillId,
         @JsonProperty("skill_name") String skillName,
+        @JsonProperty("description") String description,
         @JsonProperty("category") String category,
         @JsonProperty("error_rate") Double errorRate,
         @JsonProperty("last_practiced_at") String lastPracticedAt) {
 
-    public static AiSkillInfo catalog(String skillCode, String skillName, String category) {
-        return new AiSkillInfo(skillCode, skillName, category, null, null);
+    public static AiSkillInfo profile(String skillCode, String skillName, String category,
+            Double errorRate, String lastPracticedAt) {
+        return new AiSkillInfo(skillCode, null, skillName, null, category, errorRate, lastPracticedAt);
+    }
+
+    public static AiSkillInfo catalog(Long classSkillId, String skillName, String description) {
+        return new AiSkillInfo(null, classSkillId, skillName, description, null, null, null);
     }
 }

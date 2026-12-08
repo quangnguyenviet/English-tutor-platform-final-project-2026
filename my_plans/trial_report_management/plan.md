@@ -91,7 +91,7 @@ Kiểm tra: `npm run build` ✅; chưa walkthrough dark mode/mobile.
   - [x] Mục 2.5: khối "Hàng đợi dạy thử thất bại" (`trial_report_tasks.status`) — dropdown 3 trạng thái, quy tắc `assigned_to` / `resolved_by`+`resolved_at`, rematch idempotent
   - [x] Mục 3.5: endpoint `POST /classes/{id}/trial-report` cho TUTOR (guard 1 báo cáo/lớp, flow SUCCESS/FAILED)
   - [x] Mục 3.5: bảng endpoint staff `/api/v1/trial-report-tasks` (8 endpoint, mã lỗi 1175–1179)
-  - [x] Mục 5: dòng V31, V32; footnote "hiện có V1–V32"
+  - [x] Mục 5: cập nhật theo baseline migration V1/V2
   - [x] Mục 6 ma trận phân quyền: 2 hàng mới (báo cáo TUTOR, hàng đợi staff)
 
 ## Verification tổng

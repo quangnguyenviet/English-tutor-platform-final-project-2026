@@ -25,7 +25,7 @@ export const BLANK_QUESTION = {
   correctAnswer: "A",
   explanation: "",
   cefrLevel: "",
-  skillCode: "",
+  classSkillId: null,
 };
 
 /**
@@ -41,7 +41,7 @@ export function draftToFormQuestion(d) {
     correctAnswer: d?.correctAnswer || "A",
     explanation: d?.explanation || "",
     cefrLevel: d?.cefrLevel || "",
-    skillCode: d?.skillCode || "",
+    classSkillId: d?.classSkillId ?? null,
   };
 }
 
@@ -220,7 +220,7 @@ export function buildPendingQuestions(questions) {
       correctAnswer: q.correctAnswer || "A",
       explanation: (q.explanation || "").trim() || null,
       cefrLevel: q.cefrLevel || null,
-      skillCode: q.skillCode || null,
+      classSkillId: q.classSkillId ?? null,
     }));
 }
 

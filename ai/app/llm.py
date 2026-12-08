@@ -18,7 +18,7 @@ import os
 import requests
 
 from .prompt import build_catalog_note, build_messages
-from .schemas import DraftQuestion, QuizChatRequest, QuizChatResponse
+from .schemas import DraftQuestion, QuizChatRequest, QuizChatResponse, SkillProposal
 
 log = logging.getLogger(__name__)
 
@@ -46,9 +46,12 @@ def generate_openai(req: QuizChatRequest, catalog_note: str = "") -> QuizChatRes
     payload = json.loads(text)
 
     questions = [DraftQuestion.model_validate(q) for q in payload.get("questions", [])]
+    proposal = payload.get("proposed_skill")
     return QuizChatResponse(
         reply=payload.get("reply", "Đã soạn bộ câu hỏi theo yêu cầu."),
         questions=questions,
+        skill_action=payload.get("skill_action", "NONE"),
+        proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
     )
 
 
@@ -104,35 +107,13 @@ def _parse_payload(raw: str) -> QuizChatResponse:
             text = text[4:]
     payload = json.loads(text)
     questions = [DraftQuestion.model_validate(q) for q in payload.get("questions", [])]
+    proposal = payload.get("proposed_skill")
     return QuizChatResponse(
         reply=payload.get("reply", "Đã soạn bộ câu hỏi theo yêu cầu."),
         questions=questions,
+        skill_action=payload.get("skill_action", "NONE"),
+        proposed_skill=SkillProposal.model_validate(proposal) if proposal else None,
     )
-
-
-def generate_mock(req: QuizChatRequest) -> QuizChatResponse:
-    """Sinh câu mẫu ổn định cho local demo, bám CEFR và số câu yêu cầu."""
-    count = 5
-    import re
-    match = re.search(r"Tạo đúng\s+(\d+)", req.message or "")
-    if match:
-        count = min(20, max(1, int(match.group(1))))
-    cefr = req.cefr_hint or "B1"
-    skill = (req.skill_profile or req.skill_catalog or [{}])[0]
-    skill_code = skill.get("skill_code") if isinstance(skill, dict) else None
-    questions = []
-    for index in range(count):
-        n = index + 1
-        questions.append(DraftQuestion(
-            content=f"{n}. Choose the correct answer for this {cefr} practice question.",
-            options={"A": "went", "B": "go", "C": "goes", "D": "going"},
-            correct="A",
-            explanation="Đáp án A phù hợp với ngữ cảnh của câu hỏi.",
-            cefr=cefr,
-            skill=skill_code,
-            index=None,
-        ))
-    return QuizChatResponse(reply=f"Đã tạo {count} câu bản xem trước theo cấu hình.", questions=questions)
 
 
 class LLMError(RuntimeError):
@@ -140,19 +121,18 @@ class LLMError(RuntimeError):
 
 
 def generate(req: QuizChatRequest, catalog_note: str = "") -> QuizChatResponse:
-    """Điểm vào: gọi LLM theo LLM_PROVIDER (mặc định openai; lỗi → LLMError).
-
-    Provider mock được dùng khi cấu hình ``LLM_PROVIDER=mock`` hoặc chưa có API
-    key, giúp demo/test form cấu hình không phụ thuộc dịch vụ bên ngoài.
-    """
-    provider = os.environ.get("LLM_PROVIDER", "").strip().lower()
-    if provider == "mock" or not os.environ.get("LLM_API_KEY", "").strip():
-        return generate_mock(req)
+    """Điểm vào: gọi LLM thật theo LLM_PROVIDER; lỗi cấu hình → LLMError."""
+    provider = os.environ.get("LLM_PROVIDER", "openai").strip().lower() or "openai"
+    if not os.environ.get("LLM_API_KEY", "").strip():
+        raise LLMError("LLM_API_KEY chưa được cấu hình")
+    if provider not in {"openai", "anthropic"}:
+        raise LLMError(
+            f"LLM_PROVIDER không hợp lệ: {provider!r} (cho phép: openai, anthropic)"
+        )
 
     if not catalog_note:
-        catalog_note = build_catalog_note(req.skill_catalog)
+        catalog_note = build_catalog_note(req.class_skills)
 
-    provider = os.environ.get("LLM_PROVIDER", "openai").strip().lower() or "openai"
     if provider == "anthropic":
         runner = generate_anthropic
     elif provider == "openai":

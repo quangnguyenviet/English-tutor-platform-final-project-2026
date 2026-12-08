@@ -428,7 +428,7 @@ hai endpoint POST đều an toàn khi client gửi lặp và lịch sử từng 
 
 | Method | Path | Mô tả | Trạng thái |
 | --- | --- | --- | --- |
-| POST | `/api/v1/ai/quiz/chat` | Input `{ student_code, grade?, learning_goal?, skill_profile[], skill_catalog[], current_draft?, recent_messages[], message, cefr_hint? }` → `{ reply, questions[] }` (mỗi câu theo `QuizDraftSchema`: `content, options{A,B,C,D}, correct, explanation, cefr, skill`). Provider: `openai` (LLM_API_KEY) hoặc `mock` (key trống — không tốn token) | Đã cài (FR-13) |
+| POST | `/api/v1/ai/quiz/chat` | Input `{ student_code, grade?, learning_goal?, skill_profile[], skill_catalog[], current_draft?, recent_messages[], message, cefr_hint? }` → `{ reply, questions[] }` (mỗi câu theo `QuizDraftSchema`: `content, options{A,B,C,D}, correct, explanation, cefr, skill`). Provider LLM thật: `openai` hoặc `anthropic`; thiếu `LLM_API_KEY`/cấu hình sai → HTTP 502 | Đã cài (FR-13) |
 | POST | `/api/v1/ai/quiz/validate` | Kiểm định JSON gia sư dán từ AI ngoài → `{ valid, errors[] }` (dự phòng nếu validate ở Python) | Chưa (FR-14) |
 | POST | `/api/v1/ai/moderate` | Kiểm duyệt nội dung đầu vào/đầu ra (AD-2) | Chưa |
 | GET | `/health` | Kiểm tra sức khỏe | Đã có |
@@ -623,10 +623,7 @@ vượt quota (kèm CTA nâng cấp); gói trả phí tự hạ về FREE khi h�
 | V30 | **Gói lưu trữ gia sư:** catalog `storage_tiers` (quota FREE/PRO/PREMIUM là dữ liệu DB), `tutor_storage_subscriptions` (lịch sử thuê bao), `tutors.storage_tier_id` + `storage_tier_expires_at`; chặn upload tài liệu khi vượt quota |
 | V31 | Bảng `trial_reports` (báo cáo kết quả dạy thử của gia sư: `class_id`, `reported_by`, `outcome` SUCCESS/FAILED, `note` bắt buộc khi FAILED) |
 
-> Schema hiện đã gộp vào `V1`, migration mới đánh số lại từ đó. `V5__chat_room_disable.sql`: `chat_rooms` thêm `disabled_at`, `disabled_by`, `disabled_reason`.
-| V32 | **Quản lý lớp dạy thử không thành công:** `classes.status` thêm `TRIAL_FAIL`; bảng `trial_report_tasks` (hàng đợi vận hành: `status` PENDING/IN_PROGRESS/RESOLVED, `assigned_to`, `resolved_by/at`, `resolution`), `trial_report_task_histories` (lịch sử thao tác); UNIQUE `trial_reports.class_id` (một lớp tối đa một báo cáo chính thức) |
-
-> Thực tế `payments`, `complaints`, `refunds` đã được tạo trong V5; V7–V8 là seed và `unaccent`. `db/migration/` hiện có **V1–V32**, mọi file mới phải tăng version, không sửa file đã merge (Flyway immutable — V16 đổi tên bảng cũ thay vì sửa lại migration).
+> Development database hiện được gom thành đúng hai migration: `V1__create_englishpath_schema.sql` chứa toàn bộ schema và `V2__seed_dev_data.sql` chứa dữ liệu mẫu. Khi thay đổi baseline, cần reset database development trước khi chạy Flyway lại. Production/shared database vẫn phải dùng migration version mới theo quy ước Flyway.
 
 ## 6. Ma trận phân quyền tổng hợp
 

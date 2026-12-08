@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.quiz.service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -76,7 +77,7 @@ public class AiQuizService {
                 skillProfileRepository.findStudentSkillStats(ctx.studentId()).stream()
                         .map(
                                 s ->
-                                        new AiSkillInfo(
+                                        AiSkillInfo.profile(
                                                 s.skillCode(),
                                                 s.skillName(),
                                                 s.category(),
@@ -85,12 +86,9 @@ public class AiQuizService {
                                                         ? null
                                                         : s.lastPracticedAt().toString()))
                         .toList();
-        List<AiSkillInfo> skillCatalog =
-                quizRepository.findSkills().stream()
-                        .map(
-                                s ->
-                                        AiSkillInfo.catalog(
-                                                s.skillCode(), s.skillName(), s.category()))
+        List<AiSkillInfo> classSkills =
+                quizRepository.findClassSkills(lesson.classId()).stream()
+                        .map(s -> AiSkillInfo.catalog(s.classSkillId(), s.name(), s.description()))
                         .toList();
 
         // "Bản nháp hiện tại" theo ưu tiên: (1) trọn bộ câu đang hiển thị trên
@@ -108,20 +106,30 @@ public class AiQuizService {
                         ctx.grade(),
                         ctx.learningGoal(),
                         skillProfile,
-                        skillCatalog,
+                        classSkills,
                         currentDraft,
                         toRecentMessages(request.getRecentMessages()),
                         message.trim(),
                         trimToNull(request.getCefrHint()));
 
         AiChatResult result = aiClient.quizChat(payload);
+        Set<Long> validClassSkillIds = classSkills.stream()
+                .map(AiSkillInfo::classSkillId)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         List<AiDraftQuestionResponse> draft =
                 result.safeQuestions().stream()
-                        .map(this::toDraftResponse)
+                        .map(q -> toDraftResponse(q, validClassSkillIds))
                         .toList();
+        AiChatResult.ProposedSkill proposal = result.proposedSkill();
         return AiChatQuizResponse.builder()
                 .reply(result.reply())
                 .draftQuestions(draft)
+                .skillAction(result.skillAction() == null ? "NONE" : result.skillAction())
+                .proposedSkill(proposal == null ? null : AiChatQuizResponse.ProposedSkillResponse.builder()
+                        .name(proposal.name())
+                        .description(proposal.description())
+                        .questionIndexes(proposal.questionIndexes() == null ? List.of() : proposal.questionIndexes())
+                        .build())
                 .build();
     }
 
@@ -149,6 +157,7 @@ public class AiQuizService {
                                         q.explanation(),
                                         q.cefrLevel(),
                                         q.skillCode(),
+                                        q.classSkillId(),
                                         null))
                 .toList();
     }
@@ -176,6 +185,7 @@ public class AiQuizService {
                                         trimToNull(p.getExplanation()),
                                         trimToNull(p.getCefrLevel()),
                                         trimToNull(p.getSkillCode()),
+                                        p.getClassSkillId(),
                                         null))
                 .toList();
     }
@@ -225,8 +235,10 @@ public class AiQuizService {
         return role.toLowerCase(Locale.ROOT).equals("assistant") ? "assistant" : "user";
     }
 
-    private AiDraftQuestionResponse toDraftResponse(AiDraftQuestion q) {
+    private AiDraftQuestionResponse toDraftResponse(AiDraftQuestion q, Set<Long> validClassSkillIds) {
         java.util.Map<String, String> o = q.options() == null ? java.util.Map.of() : q.options();
+        Long classSkillId = q.classSkillId() != null && validClassSkillIds.contains(q.classSkillId())
+                ? q.classSkillId() : null;
         return AiDraftQuestionResponse.builder()
                 .questionText(nvl(q.content()))
                 .optionA(o.getOrDefault("A", ""))
@@ -237,6 +249,7 @@ public class AiQuizService {
                 .explanation(nvl(q.explanation()))
                 .cefrLevel(q.cefr())
                 .skillCode(q.skill())
+                .classSkillId(classSkillId)
                 .index(q.index())
                 .build();
     }

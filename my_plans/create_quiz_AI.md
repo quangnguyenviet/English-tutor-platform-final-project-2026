@@ -9,7 +9,7 @@ Phạm vi đã chốt với user:
 - **Có** drawer "Bảng thống kê hồ sơ học sinh" (SKP từ view `v_student_skill_stats`) — hiển thị rỗng được (chưa có `quiz_answers`).
 - Quyết định kỹ thuật tôi chốt (ghi trong plan, user có thể bác khi approve):
   - **Không thêm MongoDB ở lượt này** (ERD có collection `ai_chat_messages` nhưng compose không có Mongo service; backend chưa có mongo-starter). Chat **stateless**: frontend gửi kèm N tin gần nhất trong mỗi request; backend ghép prompt = SKP ẩn danh + draft quiz + tin gần nhất. Lưu lịch sử MongoDB để task sau.
-  - **AI service chạy chế độ mock khi `LLM_API_KEY` trống** (`LLM_PROVIDER=mock`): sinh bộ câu hỏi mẫu từ đúng skill catalog + CEFR trong yêu cầu, không tốn token → demo end-to-end được.
+  - **AI service chỉ gọi LLM thật** (`LLM_PROVIDER=openai` hoặc `anthropic`); thiếu `LLM_API_KEY` hoặc cấu hình provider không hợp lệ phải trả lỗi để backend báo AI không khả dụng, không sinh dữ liệu giả.
 
 ## Contract chung (backend ↔ AI service)
 
@@ -30,7 +30,7 @@ File mới/sửa:
 - `ai/app/main.py` — thêm router `POST /api/v1/ai/quiz/chat` (giữ `/`, `/health`).
 - **Tính chi phí LLM bỏ qua ở giai đoạn này** (không thực hiện cơ chế budget/threshold trong task hiện tại; `LLM_MONTHLY_BUDGET_USD` vẫn giữ trong `.env.example` để dùng ở task sau).
 
-Verify: `curl -X POST localhost:8000/api/v1/ai/quiz/chat -d '{...}'` — mock trả JSON hợp lệ; provider openai có key trả câu hỏi thật; key trống không crash.
+Verify: `curl -X POST localhost:8000/api/v1/ai/quiz/chat -d '{...}'` — provider LLM thật có key trả câu hỏi; key trống hoặc provider không hợp lệ trả HTTP 502, không trả câu hỏi mẫu.
 
 ## 2. Backend (`backend/`) — module quiz
 
@@ -73,11 +73,11 @@ File sửa:
 ## 4. Hạ tầng
 
 - `docker-compose.yml`: **bỏ comment** khối service `ai` (l.80–101) + khối `networks: app-network` (l.122–124). Không bật `backend`/`frontend` (chạy local: backend `mvn spring-boot:run` 8080, FE `npm run dev` 5173, DB/MinIO/AI qua compose). Mặc định `AI_SERVICE_URL=http://localhost:8000` trong application.yaml (chạy local); khi chạy full docker dùng `http://ai:8000` (env sẵn có).
-- `.env.example` đã đủ biến LLM_* / AI_* (để trống `LLM_API_KEY` = chạy chế độ mock).
+- `.env.example` đã đủ biến LLM_* / AI_*; để trống `LLM_API_KEY` thì endpoint quiz/chat trả HTTP 502.
 
 ## 5. Tài liệu
 
-- `ai/README.md`: đánh dấu `POST /api/v1/ai/quiz/chat` đã cài (mock mode), mô tả biến `LLM_PROVIDER=mock`.
+- `ai/README.md`: mô tả `POST /api/v1/ai/quiz/chat` chỉ dùng provider LLM thật; thiếu key/provider sai trả lỗi.
 - `backend/API_DESIGN.md §3.7`: sửa đường dẫn AI service cho khớp ARCHITECTURE (`/api/v1/ai/quiz/chat`), cập nhật signature ai-chat (JSON không multipart), thêm `GET /classes/{classId}/skill-profile`, thêm trường `source` của create quiz; ghi chú chat stateless (không `ai_chat_messages` ở lượt này).
 
 ## Mapping đọc/ghi bảng CSDL theo từng thao tác (bắt buộc)
@@ -95,7 +95,7 @@ File sửa:
 
 ## Thứ tự thực hiện
 
-1. **AI service**: schemas → prompt → llm (mock + openai) → endpoint → requirements; verify bằng curl.
+1. **AI service**: schemas → prompt → llm (openai/anthropic, không fallback mock) → endpoint → requirements; verify bằng curl.
 2. **Backend**: `AiProperties` + config → `AiClient` → `SkillProfileRepository` + service → `AiQuizService` + endpoint (ai-chat, skill-profile) → `source` trong `CreateQuizRequest` → ErrorCode 1406/1407 → tests.
 3. **Frontend**: hàm API → Drawer SKP → panel chat + khu gộp câu AI → `QuizAuthoringRoute`.
 4. **Infra**: bỏ comment khối `ai` + `networks` trong docker-compose.yml.
@@ -106,7 +106,7 @@ File sửa:
 
 1. `docker compose up --build` (postgres, minio, ai) — `ai/health` OK.
 2. Chạy backend (8080) + frontend (5173) local; `AI_SERVICE_URL` mặc định localhost:8000.
-3. `curl` kiểm tra: `POST localhost:8000/api/v1/ai/quiz/chat` (mock trả JSON AD-4 đúng schema).
+3. `curl` kiểm tra: `POST localhost:8000/api/v1/ai/quiz/chat` (LLM thật trả JSON AD-4; thiếu key trả HTTP 502).
 4. Login gia sư → vào lớp ACTIVE → chi tiết buổi học → nút **Soạn Quiz** → gõ "Tạo 5 câu thì quá khứ đơn cấp B1" → câu hỏi AI hiện ở khu đề xuất → **Gộp tất cả** → form có đủ 5 câu (CEFR, skill badge) → **Giao bài** chọn deadline.
 5. Kiểm tra DB: `quizzes.source = 'AI_DIRECT'`, `quiz_questions` đủ 5 câu; `notifications` có dòng mới cho học sinh.
 6. Drawer SKP: hiển thị trạng thái rỗng (chưa có `quiz_answers`); chạy test Mockito (`mvn test -Dtest=AiQuizServiceTest`).

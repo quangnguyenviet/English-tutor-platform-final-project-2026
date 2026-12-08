@@ -46,11 +46,12 @@ public class SkillProfileRepository {
         return jdbcTemplate
                 .query(
                         """
-                        SELECT sk.skill_code, sk.skill_name, sk.category,
+                        SELECT 'class_' || cs.id::text AS skill_code,
+                               cs.name AS skill_name, NULL::varchar AS category,
                                v.total_correct, v.total_incorrect, v.total_attempts,
                                v.error_rate, v.last_practiced_at
                         FROM v_student_skill_stats v
-                        JOIN skills sk ON sk.id = v.skill_id
+                        JOIN class_skills cs ON cs.id = v.skill_id
                         WHERE v.student_id = ?
                         ORDER BY v.error_rate DESC NULLS LAST, v.last_practiced_at ASC NULLS FIRST
                         """,

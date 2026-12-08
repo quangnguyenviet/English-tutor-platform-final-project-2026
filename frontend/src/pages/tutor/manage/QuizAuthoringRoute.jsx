@@ -1,4 +1,4 @@
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import QuizAuthoring from "./QuizAuthoring";
 
 /**
@@ -9,9 +9,6 @@ import QuizAuthoring from "./QuizAuthoring";
  */
 export default function QuizAuthoringRoute() {
   const { token, classId, basePath, detail } = useOutletContext();
-  const [searchParams] = useSearchParams();
-  const isEditing = Boolean(searchParams.get("quizId"));
-
   return (
     <QuizAuthoring
       token={token}

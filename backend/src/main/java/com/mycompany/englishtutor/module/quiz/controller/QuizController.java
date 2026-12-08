@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.quiz.api.request.AiChatQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.request.CreateQuizRequest;
+import com.mycompany.englishtutor.module.quiz.api.request.CreateClassSkillRequest;
+import com.mycompany.englishtutor.module.quiz.api.request.AddSystemSkillRequest;
+import com.mycompany.englishtutor.module.quiz.api.response.ClassSkillResponse;
 import com.mycompany.englishtutor.module.quiz.api.request.UpdateQuizRequest;
 import com.mycompany.englishtutor.module.quiz.api.response.AiChatQuizResponse;
 import com.mycompany.englishtutor.module.quiz.api.response.QuizDetailResponse;
@@ -127,6 +130,26 @@ public class QuizController {
                 ApiResponse.<QuizDetailResponse>builder()
                         .result(quizService.assignQuiz(id, httpRequest))
                         .build());
+    }
+
+    @GetMapping("/classes/{classId}/skills")
+    @Operation(summary = "Danh sách skill đang áp dụng cho lớp")
+    public ResponseEntity<ApiResponse<List<ClassSkillResponse>>> listClassSkills(@PathVariable Long classId) {
+        return ResponseEntity.ok(ApiResponse.<List<ClassSkillResponse>>builder().result(quizService.listClassSkills(classId)).build());
+    }
+
+    @PostMapping("/classes/{classId}/skills")
+    @Operation(summary = "Tạo skill thuộc lớp")
+    public ResponseEntity<ApiResponse<ClassSkillResponse>> createClassSkill(
+            @PathVariable Long classId, @Valid @RequestBody CreateClassSkillRequest request) {
+        return ResponseEntity.ok(ApiResponse.<ClassSkillResponse>builder().result(quizService.createClassSkill(classId, request)).build());
+    }
+
+    @PostMapping("/classes/{classId}/skills/system")
+    @Operation(summary = "Thêm skill hệ thống vào lớp")
+    public ResponseEntity<ApiResponse<ClassSkillResponse>> addSystemClassSkill(
+            @PathVariable Long classId, @Valid @RequestBody AddSystemSkillRequest request) {
+        return ResponseEntity.ok(ApiResponse.<ClassSkillResponse>builder().result(quizService.addSystemClassSkill(classId, request)).build());
     }
 
     @GetMapping("/skills")

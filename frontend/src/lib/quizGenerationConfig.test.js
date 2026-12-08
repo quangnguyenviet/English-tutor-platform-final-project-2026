@@ -14,20 +14,18 @@ test("normalizeGenerationConfig: giới hạn số câu và loại kỹ năng tr
   assert.deepEqual(result.skills, ["grammar"]);
 });
 
-test("validateGenerationConfig: bắt buộc chủ điểm và kỹ năng", () => {
-  assert.match(validateGenerationConfig({ topic: "", skills: ["grammar"] }), /chủ điểm/);
-  assert.match(validateGenerationConfig({ topic: "Past Simple", skills: [] }), /kỹ năng/);
-  assert.equal(validateGenerationConfig({ topic: "Past Simple", skills: ["grammar"] }), "");
+test("validateGenerationConfig: chỉ bắt buộc mô tả nội dung", () => {
+  assert.match(validateGenerationConfig({ description: "", skills: [] }), /mô tả/);
+  assert.equal(validateGenerationConfig({ description: "Past Simple", skills: [] }), "");
 });
 
 test("buildGenerationMessage: chứa đầy đủ cấu hình sinh", () => {
   const message = buildGenerationMessage(
-    { count: 5, cefr: "B1", difficulty: "medium", topic: "Past Simple", skills: ["grammar"], learningGoal: "Ôn tập" },
-    [{ skillCode: "grammar", skillName: "Ngữ pháp" }]
+    { count: 5, cefr: "B1", difficulty: "medium", description: "Ôn thì quá khứ đơn trong ngữ cảnh đời sống", skills: ["grammar"] },
+    [{ classSkillId: "grammar", name: "Ngữ pháp" }]
   );
   assert.match(message, /đúng 5 câu/);
-  assert.match(message, /Past Simple/);
+  assert.match(message, /Ôn thì quá khứ đơn/);
   assert.match(message, /B1/);
-  assert.match(message, /grammar \(Ngữ pháp\)/);
-  assert.match(message, /Ôn tập/);
+  assert.match(message, /Ngữ pháp/);
 });

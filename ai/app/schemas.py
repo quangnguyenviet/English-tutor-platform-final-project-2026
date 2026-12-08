@@ -12,10 +12,12 @@ ANSWER_LETTERS = ("A", "B", "C", "D")
 
 
 class SkillStat(BaseModel):
-    """Một dòng của view v_student_skill_stats (đã JOIN tên kỹ năng)."""
+    """Một dòng skill trong hồ sơ hoặc danh sách skill của lớp."""
 
-    skill_code: str
+    skill_code: Optional[str] = None
+    class_skill_id: Optional[int] = None
     skill_name: Optional[str] = None
+    description: Optional[str] = None
     category: Optional[str] = None
     error_rate: Optional[float] = Field(
         default=None, description="Tỷ lệ sai (0..1). NULL nếu chưa có dữ liệu."
@@ -32,15 +34,16 @@ class RecentMessage(BaseModel):
     content: str = Field(max_length=2000)
 
 
-class DraftQuestion(BaseModel):
-    """Câu hỏi theo QuizDraftSchema (AD-4) — dùng chung cho chế độ chat và import.
+class SkillProposal(BaseModel):
+    """Đề xuất skill chỉ tồn tại trong phiên chat, chưa ghi database."""
 
-    ``index`` (tuỳ chọn, chỉ chế độ chat) định vị câu trả về trong "bản nháp hiện
-    tại" mà backend đã đánh số 1..N:
-    - ``index = k`` (1 ≤ k ≤ N) → câu này THAY câu thứ k trong bản nháp (giải nghĩa
-      "sửa câu số k" của gia sư).
-    - ``index = None`` → câu MỚI (cộng thêm, append).
-    """
+    name: str = Field(min_length=1, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    question_indexes: list[int] = Field(default_factory=list, description="Các câu 1-based cần gắn sau khi tutor xác nhận")
+
+
+class DraftQuestion(BaseModel):
+    """Câu hỏi AI với skill class đã chọn, hoặc null nếu không phù hợp."""
 
     content: str = Field(description="Nội dung câu hỏi tiếng Anh.")
     options: dict = Field(
@@ -50,7 +53,11 @@ class DraftQuestion(BaseModel):
     explanation: str = Field(description="Lời giải thích ngắn bằng tiếng Việt.")
     cefr: Literal["A1", "A2", "B1", "B2", "C1", "C2"]
     skill: Optional[str] = Field(
-        default=None, description="skill_code trong bảng skills, NULL nếu không gắn."
+        default=None, description="Mã tương thích cũ; không dùng cho skill class mới."
+    )
+    class_skill_id: Optional[int] = Field(
+        default=None,
+        description="ID skill ACTIVE thuộc class từ danh sách được cung cấp; null nếu không phù hợp.",
     )
     index: Optional[int] = Field(
         default=None,
@@ -74,9 +81,13 @@ class QuizChatRequest(BaseModel):
         default_factory=list,
         description="Danh sách SkillStat của học sinh này (có thể rỗng).",
     )
+    class_skills: list = Field(
+        default_factory=list,
+        description="Skill ACTIVE của class: [{class_skill_id, skill_name, description}].",
+    )
     skill_catalog: list = Field(
         default_factory=list,
-        description="Danh mục kỹ năng hợp lệ: [{skill_code, skill_name}] (bảng skills).",
+        description="Tên tương thích cũ; không dùng để gắn skill class.",
     )
     current_draft: Optional[list] = Field(
         default=None,
@@ -93,10 +104,9 @@ class QuizChatRequest(BaseModel):
 
 
 class QuizChatResponse(BaseModel):
-    """Đầu ra: nhận xét + bộ câu hỏi mới (AD-4)."""
+    """Đầu ra: nhận xét + câu hỏi + proposal skill tạm thời."""
 
     reply: str
-    questions: list = Field(
-        default_factory=list,
-        description="Mảng DraftQuestion; rỗng nếu lượt này chỉ là trao đổi, chưa sinh câu mới.",
-    )
+    questions: list = Field(default_factory=list)
+    skill_action: Literal["NONE", "PROPOSE_NEW", "CONFIRM_NEW"] = "NONE"
+    proposed_skill: Optional[SkillProposal] = None

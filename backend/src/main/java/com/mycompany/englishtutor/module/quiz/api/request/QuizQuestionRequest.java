@@ -64,7 +64,11 @@ public class QuizQuestionRequest {
     @Schema(description = "Mức CEFR (A1..C2), tuỳ chọn", example = "A2")
     String cefrLevel;
 
+    @Schema(description = "ID skill thuộc lớp gắn cho câu (tuỳ chọn)", example = "12")
+    Long classSkillId;
+
+    /** Tương thích tạm thời với payload cũ; server chỉ resolve trong phạm vi lớp. */
     @Size(max = 50, message = "Mã kỹ năng tối đa 50 ký tự")
-    @Schema(description = "Mã kỹ năng gắn cho câu (tuỳ chọn, phải tồn tại trong hệ thống)", example = "past_simple")
+    @Schema(description = "Mã skill hệ thống cũ (tuỳ chọn)", example = "past_simple")
     String skillCode;
 }

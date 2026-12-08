@@ -8,13 +8,11 @@ export const DIFFICULTIES = [
 
 export function createDefaultGenerationConfig(detail, skills = []) {
   return {
-    title: "",
-    learningGoal: "",
-    topic: detail?.title || "",
+    description: detail?.title || "",
     count: 5,
     cefr: "B1",
     difficulty: "medium",
-    skills: skills.slice(0, 2).map((skill) => skill.skillCode),
+    skills: [],
   };
 }
 
@@ -24,9 +22,7 @@ export function normalizeGenerationConfig(config) {
     ? [...new Set(config.skills.filter(Boolean))]
     : [];
   return {
-    title: String(config?.title || "").trim(),
-    learningGoal: String(config?.learningGoal || "").trim(),
-    topic: String(config?.topic || "").trim(),
+    description: String(config?.description || "").trim(),
     count: Number.isFinite(count) ? Math.min(20, Math.max(1, Math.round(count))) : 5,
     cefr: CEFR_LEVELS.includes(config?.cefr) ? config.cefr : "B1",
     difficulty: DIFFICULTIES.some((item) => item.value === config?.difficulty)
@@ -38,26 +34,24 @@ export function normalizeGenerationConfig(config) {
 
 export function validateGenerationConfig(config) {
   const value = normalizeGenerationConfig(config);
-  if (!value.topic) return "Vui lòng nhập chủ điểm cần sinh câu hỏi.";
-  if (value.skills.length === 0) return "Hãy chọn ít nhất một kỹ năng cần kiểm tra.";
+  if (!value.description) return "Vui lòng mô tả nội dung bài quiz.";
   return "";
 }
 
 export function buildGenerationMessage(config, skillCatalog = []) {
   const value = normalizeGenerationConfig(config);
   const names = value.skills.map((code) => {
-    const skill = skillCatalog.find((item) => item.skillCode === code);
-    return skill ? `${code} (${skill.skillName})` : code;
+    const skill = skillCatalog.find((item) => String(item.classSkillId) === String(code));
+    return skill ? `${skill.name}${skill.description ? ` — ${skill.description}` : ""}` : code;
   });
   const difficulty = DIFFICULTIES.find((item) => item.value === value.difficulty)?.label;
   const lines = [
     `Tạo đúng ${value.count} câu trắc nghiệm tiếng Anh.`,
-    `Chủ điểm: ${value.topic}.`,
+    `Mô tả nội dung bài quiz: ${value.description}.`,
     `Trình độ CEFR: ${value.cefr}.`,
     `Độ khó: ${difficulty}.`,
     `Kỹ năng cần kiểm tra: ${names.join(", ")}.`,
   ];
-  if (value.learningGoal) lines.push(`Mục tiêu kiểm tra: ${value.learningGoal}.`);
   lines.push("Mỗi câu phải có đủ 4 lựa chọn A, B, C, D và lời giải thích tiếng Việt.");
   return lines.join(" ");
 }
