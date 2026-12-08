@@ -13,8 +13,8 @@ Dịch vụ AI hỗ trợ gia sư soạn quiz trắc nghiệm. Dịch vụ **kh�
 
 ## Provider LLM
 
-Dịch vụ gọi LLM theo `LLM_PROVIDER` (mặc định `openai`), chọn từ 2 chế độ,
-đều dùng `LLM_BASE_URL` và `LLM_API_KEY`:
+Dịch vụ gọi LLM thật theo `LLM_PROVIDER` (mặc định `openai`), chọn từ 2 chế độ,
+đều dùng `LLM_BASE_URL` và `LLM_API_KEY`; không có chế độ mock hoặc fallback dữ liệu giả:
 
 | Provider | Cách gọi | Endpoint mặc định (khi `LLM_BASE_URL` trống) |
 | --- | --- | --- |

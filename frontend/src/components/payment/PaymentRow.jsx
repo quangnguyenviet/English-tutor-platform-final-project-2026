@@ -1,4 +1,5 @@
 import { Banknote, ChevronRight } from "lucide-react";
+import Badge from "../ui/Badge";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 import { formatVnd } from "../../lib/paymentModel";
 
@@ -46,6 +47,11 @@ export default function PaymentRow({ payment, actions, showTutor = true, footer,
                 {payment.className || `Lớp #${payment.classId}`}
               </p>
               <PaymentStatusBadge status={payment.status} />
+              {showTutor && payment.payerType && (
+                <Badge tone={payment.payerType === "PARENT" ? "violet" : "slate"}>
+                  {payment.payerType === "PARENT" ? "Học phí phụ huynh" : "Phí gia sư"}
+                </Badge>
+              )}
             </div>
             <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
               Mã lớp #{payment.classId} · Khoản phí #{payment.id}

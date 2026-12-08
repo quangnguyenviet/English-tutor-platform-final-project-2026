@@ -820,9 +820,9 @@ public class StudentPortalRepository {
         return jdbc.query(
                         """
                         SELECT qq.id, qq.question_number, qq.question_text, qq.option_a, qq.option_b,
-                               qq.option_c, qq.option_d, qq.cefr_level, sk.skill_name
+                               qq.option_c, qq.option_d, qq.cefr_level, cs.name AS skill_name
                         FROM quiz_questions qq
-                        LEFT JOIN skills sk ON sk.id = qq.skill_id
+                        LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                         WHERE qq.quiz_id = ?
                           AND NOT EXISTS (SELECT 1 FROM quiz_answers a
                                            WHERE a.question_id = qq.id AND a.attempt_id = ?)
@@ -853,7 +853,7 @@ public class StudentPortalRepository {
                        qq.option_d, qq.cefr_level, sk.skill_name, qq.correct_answer, qq.explanation,
                        a.selected_answer, a.is_correct
                 FROM quiz_questions qq
-                LEFT JOIN skills sk ON sk.id = qq.skill_id
+                LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                 LEFT JOIN quiz_answers a ON a.question_id = qq.id AND a.attempt_id = ?
                 WHERE qq.quiz_id = ?
                 ORDER BY qq.question_number
@@ -881,7 +881,7 @@ public class StudentPortalRepository {
                        qq.option_d, qq.cefr_level, sk.skill_name, qq.correct_answer, qq.explanation,
                        a.selected_answer, a.is_correct
                 FROM quiz_questions qq
-                LEFT JOIN skills sk ON sk.id = qq.skill_id
+                LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                 LEFT JOIN quiz_answers a ON a.question_id = qq.id AND a.attempt_id = ?
                 WHERE qq.quiz_id = ?
                 ORDER BY qq.question_number
@@ -1107,7 +1107,7 @@ public class StudentPortalRepository {
                                qq.correct_answer, qq.explanation, sk.skill_name, qq.cefr_level,
                                NOW()
                         FROM quiz_questions qq
-                        LEFT JOIN skills sk ON sk.id = qq.skill_id
+                        LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                         WHERE qq.id = ?
                           AND NOT EXISTS (
                               SELECT 1 FROM review_cards c

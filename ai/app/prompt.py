@@ -20,8 +20,15 @@ Nguyên tắc:
    chỉ rõ vì sao đáp án đúng đúng và các phương án khác sai ở điểm nào.
 3. Ưu tiên kỹ năng học sinh hay sai nhất (error_rate cao) và kỹ năng lâu
    chưa ôn (last_practiced_at xa nhất).
-4. skill: dùng skill_code đúng từ danh sách kỹ năng được cung cấp; nếu không
-   khớp thì để null.
+4. Với mỗi câu hỏi, chọn class_skill_id từ danh sách skill ACTIVE của lớp khi
+   nội dung câu phù hợp rõ ràng với tên/mô tả skill. Có thể dùng cùng một skill
+   cho nhiều câu. Tuyệt đối không đoán ID ngoài danh sách và để null nếu không
+   có skill phù hợp.
+   Nếu không có skill lớp phù hợp, có thể đề xuất skill tạm thời trong reply và
+   trả skill_action = PROPOSE_NEW cùng proposed_skill, nhưng các câu vẫn giữ
+   class_skill_id = null cho tới khi gia sư xác nhận.
+   Chỉ trả skill_action = CONFIRM_NEW khi tutor xác nhận rõ ràng một proposal
+   đang chờ trong các tin nhắn gần nhất; không khẳng định đã ghi database.
 5. Câu hỏi phải nguyên bản, sát ngữ cảnh học sinh (trường, khối lớp,
    mục tiêu học), không lấy nguyên văn đề thi.
 6. Nếu yêu cầu của gia sư KHÔNG phải tạo/sửa quiz (chào hỏi, hỏi về học
@@ -35,6 +42,9 @@ Nguyên tắc:
 Định dạng JSON trả về (bắt buộc đúng cấu trúc này):
 {{
   "reply": "<nhận xét ngắn bằng tiếng Việt về bộ câu hỏi vừa soạn/sửa>",
+  "skill_action": "NONE|PROPOSE_NEW|CONFIRM_NEW",
+  "proposed_skill": {{"name": "...", "description": "...", "question_indexes": [1, 2]}}
+    hoặc null,
   "questions": [
     {{
       "content": "...",
@@ -42,7 +52,8 @@ Nguyên tắc:
       "correct": "A|B|C|D",
       "explanation": "...",
       "cefr": "A1|A2|B1|B2|C1|C2",
-      "skill": "<skill_code hoặc null>",
+      "skill": "<skill_code tương thích cũ hoặc null>",
+      "class_skill_id": "<ID skill ACTIVE của lớp hoặc null>",
       "index": "<số thứ tự câu trong bản nháp hiện tại cần THAY, hoặc null>"
     }}
   ]
@@ -60,19 +71,19 @@ Số lượng câu: theo yêu cầu của gia sư (mặc định 5 nếu không 
 """
 
 SKILL_CATALOG_NOTE = (
-    "Danh sách kỹ năng hợp lệ (skill_code → tên):\n"
+    "Danh sách skill ACTIVE thuộc đúng lớp (class_skill_id → tên — mô tả):\n"
     "{catalog}\n"
 )
 
 
 def build_catalog_note(catalog) -> str:
-    """catalog: list[dict(skill_code, skill_name, ...)] hoặc rỗng."""
+    """catalog: list[dict(class_skill_id, skill_name, description, ...)] hoặc rỗng."""
     lines = []
     for c in catalog or []:
         d = c if isinstance(c, dict) else c.model_dump()
-        code = d.get("skill_code")
-        if code:
-            lines.append(f"- {code}: {d.get('skill_name') or ''}")
+        skill_id = d.get("class_skill_id")
+        if skill_id is not None:
+            lines.append(f"- {skill_id}: {d.get('skill_name') or ''} — {d.get('description') or ''}")
     if not lines:
         return ""
     return SKILL_CATALOG_NOTE.format(catalog="\n".join(lines))

@@ -32,6 +32,12 @@ public class StaffClassListItemResponse {
     LocalTime trialStartTime;
     LocalTime trialEndTime;
     boolean hasTrialReport;
+    /** Kết quả báo cáo còn hiệu lực: SUCCESS | FAILED, null nếu chưa báo hoặc đã bị bác. */
+    String trialReportOutcome;
+    /** Học phí phụ huynh: AWAITING_APPROVAL | UNPAID | PENDING | PAID; null nếu lớp không thu. */
+    String tuitionStatus;
+    Integer sessionsPerWeek;
+    Long classRequestId;
     /** Lịch cố định hàng tuần, ví dụ "T2 18:00-19:30, T5 18:00-19:30". */
     String scheduleSummary;
 }

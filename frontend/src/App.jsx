@@ -26,6 +26,7 @@ import StudentManagement from "./pages/admin/StudentManagement";
 import ClassRequestManagement from "./pages/admin/ClassRequests";
 import AccountantPayments from "./pages/accountant/AccountantPayments";
 import AccountantRefunds from "./pages/accountant/AccountantRefunds";
+import TutorPayouts from "./pages/accountant/TutorPayouts";
 import PaymentTransactions from "./pages/accountant/PaymentTransactions";
 import TutorPayments from "./pages/tutor/TutorPayments";
 import TutorPaymentDetail from "./pages/tutor/TutorPaymentDetail";
@@ -41,6 +42,7 @@ import ManageLearningPathRoute from "./pages/tutor/manage/ManageLearningPathRout
 import ManageSessionsRoute from "./pages/tutor/manage/ManageSessionsRoute";
 import QuizAuthoringRoute from "./pages/tutor/manage/QuizAuthoringRoute";
 import ClassScheduleRoute from "./pages/tutor/manage/ClassScheduleRoute";
+import ClassSkillManagement from "./pages/tutor/manage/ClassSkillManagement";
 import ManageAssignmentsRoute from "./pages/tutor/manage/ManageAssignmentsRoute";
 import AddAssignmentPage from "./pages/tutor/manage/AddAssignmentPage";
 import ManageMaterialsRoute from "./pages/tutor/manage/ManageMaterialsRoute";
@@ -55,6 +57,9 @@ import LibraryMaterials from "./pages/tutor/LibraryMaterials";
 import TutorProfile from "./pages/tutor/TutorProfile";
 import TutorProfileEditPage from "./pages/tutor/TutorProfileEditPage";
 import TutorSchedule from "./pages/tutor/TutorSchedule";
+import ParentPayments from "./pages/parent/ParentPayments";
+import ParentTuitionDetail from "./pages/parent/ParentTuitionDetail";
+import PublicTuitionPage from "./pages/guest/PublicTuitionPage";
 import ParentLearningProgress from "./pages/parent/ParentLearningProgress";
 import MessagesPage from "./pages/messaging/MessagesPage";
 import ParentPostings from "./pages/messaging/ParentPostings";
@@ -146,6 +151,7 @@ export default function App() {
             <Route path="/faq" element={<GuestFAQPage />} />
             <Route path="/how-it-works" element={<GuestHowItWorksPage />} />
             <Route path="/contact" element={<GuestContactPage />} />
+            <Route path="/pay/:token" element={<PublicTuitionPage />} />
             {/* Khu vực phụ huynh (đăng nhập Google): dùng chung header với các trang khách để điều hướng liền mạch */}
             <Route element={<RequireRole role="parent"><Outlet /></RequireRole>}>
               <Route path="/parent" element={<ParentOverview />} />
@@ -154,6 +160,8 @@ export default function App() {
               <Route path="/parent/messages/:roomId" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/postings" element={<ParentPostings />} />
               <Route path="/parent/progress" element={<ParentLearningProgress />} />
+              <Route path="/parent/payments" element={<ParentPayments />} />
+              <Route path="/parent/payments/:paymentId" element={<ParentTuitionDetail />} />
               <Route path="/parent/progress/log" element={<ParentLessonLog />} />
             </Route>
             {/* UC-P05: Tra cứu tiến độ (Tạm ẩn, phát triển sau)
@@ -211,6 +219,7 @@ export default function App() {
             <Route path="receptionists" element={<StaffManagement />} />
             <Route path="complaints" element={<ComplaintManagement />} />
             <Route path="refunds" element={<AccountantRefunds />} />
+            <Route path="payouts" element={<TutorPayouts />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="lessons" element={<LessonOperations />} />
             <Route path="class-management" element={<Navigate to="failed" replace />} />
@@ -255,6 +264,9 @@ export default function App() {
             </Route>
             <Route path="classes/:classId/schedule" element={<TutorClassWorkspace />}>
               <Route index element={<ClassScheduleRoute />} />
+            </Route>
+            <Route path="classes/:classId/skills" element={<TutorClassWorkspace />}>
+              <Route index element={<ClassSkillManagement />} />
             </Route>
             <Route path="classes/:classId/exercises" element={<TutorClassWorkspace />}>
               <Route index element={<ManageAssignmentsRoute />} />
@@ -358,6 +370,7 @@ export default function App() {
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="refunds" element={<AccountantRefunds />} />
+            <Route path="payouts" element={<TutorPayouts />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 

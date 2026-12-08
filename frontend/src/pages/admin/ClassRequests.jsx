@@ -64,6 +64,7 @@ import {
   apiGetFeeRates,
 } from "../../lib/staffClassRequestApi";
 import { defaultFee, initialFee } from "../../lib/feeDefaults";
+import TuitionRequestPanel from "../../components/payment/TuitionRequestPanel";
 
 const statusMeta = {
   NEW: { label: "Chờ xử lý", tone: "amber", icon: Clock },
@@ -310,6 +311,8 @@ export function ClassRequestManagement() {
 
   // Modal xác nhận ghép thành công + bổ sung dữ liệu tính phí
   const [activateReq, setActivateReq] = useState(null);
+  // null: lớp không thu học phí phụ huynh (hoặc chưa tải xong).
+  const [activateTuition, setActivateTuition] = useState(null);
   const [activateDetail, setActivateDetail] = useState(null);
   const [activateForm, setActivateForm] = useState({ sessionsPerWeek: "", pricePerSession: "", feePercentage: 40 });
   const [activateError, setActivateError] = useState("");
@@ -629,6 +632,7 @@ export function ClassRequestManagement() {
   const openActivateModal = async (req) => {
     setActivateReq(req);
     setActivateDetail(null);
+    setActivateTuition(null);
     setActivateError("");
     setActivateForm({ sessionsPerWeek: "", pricePerSession: "", feePercentage: req.feePercentage ?? 40 });
     try {
@@ -673,7 +677,7 @@ export function ClassRequestManagement() {
       await apiCompleteClassRequest(activateReq.id, currentToken, Object.keys(body).length ? body : undefined);
       setActivateReq(null);
       setSuccessPopup(
-        `Lớp của học sinh ${activateReq.studentName || activateReq.parentName} đã hoàn tất dạy thử và chuyển sang trạng thái "Ghép thành công". Lớp học chính thức (ACTIVE) đã được kích hoạt, khoản phí nhận lớp đã được tạo và thông báo đã gửi tới gia sư ${activateReq.tutorName} cùng học sinh.`
+        `Lớp của học sinh ${activateReq.studentName || activateReq.parentName} đã hoàn tất dạy thử và chuyển sang trạng thái "Ghép thành công". Lớp học chính thức (ACTIVE) đã được kích hoạt, ${activateTuition ? "học phí tháng đầu đã thu" : "khoản phí nhận lớp đã được tạo"} và thông báo đã gửi tới gia sư ${activateReq.tutorName} cùng học sinh.`
       );
       refreshAll();
     } catch (err) {
@@ -1921,8 +1925,8 @@ export function ClassRequestManagement() {
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
                 Lớp của học sinh <strong>{activateReq.studentName || activateReq.parentName}</strong> với gia sư{" "}
-                <strong>{activateReq.tutorName || "chỉ định"}</strong> sẽ chuyển sang chính thức. Khoản phí
-                nhận lớp được tính theo công thức, không nhập tay.
+                <strong>{activateReq.tutorName || "chỉ định"}</strong> sẽ chuyển sang chính thức. Các khoản
+                tiền được tính theo công thức, không nhập tay.
               </p>
             </div>
 
@@ -1946,7 +1950,18 @@ export function ClassRequestManagement() {
               </div>
             )}
 
-            {activateDetail ? (
+            {(activateDetail?.classId || activateReq.classId) && (
+              <TuitionRequestPanel
+                key={activateDetail?.classId || activateReq.classId}
+                classId={activateDetail?.classId || activateReq.classId}
+                reportedSuccess={activateDetail?.trialReportOutcome === "SUCCESS"}
+                sessionsPerWeek={activateForm.sessionsPerWeek}
+                pricePerSession={activateForm.pricePerSession}
+                onLoaded={setActivateTuition}
+              />
+            )}
+
+            {activateDetail && !activateTuition ? (
               <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 text-xs space-y-1.5">
                 <div className="font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
                   <Info size={13} />
@@ -2037,7 +2052,7 @@ export function ClassRequestManagement() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || (activateTuition != null && activateTuition.status !== "PAID")}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
                 >
                   {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}

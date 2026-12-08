@@ -103,5 +103,7 @@ public class AiChatQuizRequest {
 
         @Size(max = 50, message = "Mã kỹ năng tối đa 50 ký tự")
         String skillCode;
+
+        Long classSkillId;
     }
 }

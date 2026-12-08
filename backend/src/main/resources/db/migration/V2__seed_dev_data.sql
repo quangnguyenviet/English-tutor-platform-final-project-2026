@@ -328,47 +328,21 @@ ALTER TABLE public.proposal_schedule_slots ENABLE TRIGGER ALL;
 
 ALTER TABLE public.quizzes DISABLE TRIGGER ALL;
 
-INSERT INTO public.quizzes VALUES (1, 2, 'Quiz Past Simple va Travel', 'COMPLETED', 'AI_DIRECT', '2026-10-08 16:59:00+00', 2, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
+INSERT INTO public.quizzes VALUES (1, 2, 'Quiz Past Simple va Travel', 'ASSIGNED', 'AI_DIRECT', 2, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
 
 
 ALTER TABLE public.quizzes ENABLE TRIGGER ALL;
 
 --
--- Data for Name: skills; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: class_skills; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-ALTER TABLE public.skills DISABLE TRIGGER ALL;
-
-INSERT INTO public.skills VALUES (1, 'past_simple', 'Thi qua khu don / Past Simple', 'GRAMMAR', 'Su dung thi qua khu don trong cau ke va cau hoi.');
-INSERT INTO public.skills VALUES (2, 'travel_vocabulary', 'Tu vung du lich / Travel Vocabulary', 'VOCABULARY', 'Tu vung thong dung ve chuyen di, phuong tien va noi luu tru.');
-INSERT INTO public.skills VALUES (3, 'present_simple', 'Thì hiện tại đơn / Present Simple', 'GRAMMAR', 'Diễn tả thói quen, sự thật, lịch trình cố định.');
-INSERT INTO public.skills VALUES (4, 'present_continuous', 'Thì hiện tại tiếp diễn / Present Continuous', 'GRAMMAR', 'Diễn tả hành động đang xảy ra; phân biệt với Present Simple.');
-INSERT INTO public.skills VALUES (5, 'future_tense', 'Thì tương lai đơn / Future Tense', 'GRAMMAR', 'Dùng will / be going to cho sự việc trong tương lai.');
-INSERT INTO public.skills VALUES (6, 'present_perfect', 'Thì hoàn thành / Present Perfect', 'GRAMMAR', 'Kết nối quá khứ và hiện tại; has/have + V3.');
-INSERT INTO public.skills VALUES (7, 'passive_voice', 'Thụ động / Passive Voice', 'GRAMMAR', 'Cấu trúc bị động: am/is/are + V3.');
-INSERT INTO public.skills VALUES (8, 'relative_clauses', 'Câu định ngữ / Relative Clauses', 'GRAMMAR', 'Gom câu bằng who, which, that, where.');
-INSERT INTO public.skills VALUES (9, 'modal_verbs', 'Động từ khuyết thiếu / Modal Verbs', 'GRAMMAR', 'can, could, may, might, must, should.');
-INSERT INTO public.skills VALUES (10, 'common_phrases', 'Cụm từ thông dụng / Common Phrases', 'VOCABULARY', 'Thành ngữ và cụm từ cố định hay gặp.');
-INSERT INTO public.skills VALUES (11, 'phrasal_verbs', 'Động từ ghép / Phrasal Verbs', 'VOCABULARY', 'look up, give up, run into...');
-INSERT INTO public.skills VALUES (12, 'word_collocations', 'Cụm kết hợp / Word Collocations', 'VOCABULARY', 'make a decision, do an exercise...');
-INSERT INTO public.skills VALUES (13, 'linking_words', 'Từ nối / Linking Words', 'VOCABULARY', 'however, therefore, although, moreover...');
-INSERT INTO public.skills VALUES (14, 'link_throat_sounds', 'Âm /l/ và /th/', 'PRONUNCIATION', 'Phát âm /l/, /th/ (thanh, xát) chuẩn IPA.');
-INSERT INTO public.skills VALUES (15, 'sentence_stress', 'Nhấn mạnh từ / Sentence Stress', 'PRONUNCIATION', 'Nhạc điệu câu, nhấn từ quan trọng.');
-INSERT INTO public.skills VALUES (16, 'listening_main_idea', 'Nghe ý chính / Listening Main Idea', 'LISTENING', 'Lấy thông tin chính từ bài nghe.');
-INSERT INTO public.skills VALUES (17, 'listening_detail', 'Nghe chi tiết / Listening Detail', 'LISTENING', 'Nghe thông tin cụ thể: con số, tên, thời gian.');
-INSERT INTO public.skills VALUES (18, 'long_reading', 'Đọc đoạn văn / Long Reading', 'READING', 'Đọc hiểu văn bản dài; tìm từ khóa.');
-INSERT INTO public.skills VALUES (19, 'vocabulary_in_context', 'Từ vựng theo ngữ cảnh / Vocabulary in Context', 'READING', 'Deduce meaning from context.');
-INSERT INTO public.skills VALUES (20, 'paraphrasing', 'Paraphrase', 'READING', 'Diễn đạt lại câu/đoạn bằng từ khác cùng nghĩa.');
-INSERT INTO public.skills VALUES (21, 'short_paragraph', 'Đoạn văn ngắn / Short Paragraph', 'WRITING', 'Viết đoạn 5-6 câu, ý mạch lạc, có từ nối.');
-INSERT INTO public.skills VALUES (22, 'email_writing', 'Viết email / Email Writing', 'WRITING', 'Email thông dụng: mẫu mở, kết, giọng văn phù hợp.');
-INSERT INTO public.skills VALUES (23, 'describing_routine', 'Mô tả hoạt động thường ngày / Describing Routine', 'SPEAKING', 'Kể hoạt động một ngày bằng thì hiện tại đơn.');
-INSERT INTO public.skills VALUES (24, 'expressing_opinion', 'Thể hiện quan điểm / Expressing Opinion', 'SPEAKING', 'I think, In my opinion...; lý lẽ ngắn.');
-INSERT INTO public.skills VALUES (25, 'daily_conversation', 'Thảo luận thường ngày / Daily Conversation', 'SPEAKING', 'Small talk: thời tiết, sở thích, kế hoạch.');
-INSERT INTO public.skills VALUES (26, 'narrative_tense', 'Kể chuyện quá khứ / Narrative Tense', 'SPEAKING', 'Kể lại sự việc bằng thì quá khứ, từ nối thời gian.');
-INSERT INTO public.skills VALUES (27, 'question_tag', 'Câu hỏi đuôi / Question Tags', 'GRAMMAR', 'Đuôi hỏi: he can, can''t he? ...');
-
-
-ALTER TABLE public.skills ENABLE TRIGGER ALL;
+ALTER TABLE public.class_skills DISABLE TRIGGER ALL;
+INSERT INTO public.class_skills (id, class_id, name, description, status, created_by)
+VALUES
+    (1, 1, 'Past Simple', 'Sử dụng thì quá khứ đơn trong câu kể và câu hỏi.', 'ACTIVE', 4),
+    (2, 1, 'Travel Vocabulary', 'Từ vựng thông dụng về chuyến đi, phương tiện và nơi lưu trú.', 'ACTIVE', 4);
+ALTER TABLE public.class_skills ENABLE TRIGGER ALL;
 
 --
 -- Data for Name: quiz_questions; Type: TABLE DATA; Schema: public; Owner: -
@@ -376,23 +350,34 @@ ALTER TABLE public.skills ENABLE TRIGGER ALL;
 
 ALTER TABLE public.quiz_questions DISABLE TRIGGER ALL;
 
-INSERT INTO public.quiz_questions VALUES (1, 1, 1, 'She ___ to Da Nang last summer.', 'go', 'goes', 'went', 'gone', 'C', 'Last summer la dau hieu cua thi qua khu don; go co dang qua khu la went.', 'A2', 1, '2026-11-29 02:24:36.250505+00');
-INSERT INTO public.quiz_questions VALUES (2, 1, 2, 'Which word means a place where tourists stay overnight?', 'Accommodation', 'Destination', 'Luggage', 'Departure', 'A', 'Accommodation means a place to stay, such as a hotel or hostel.', 'B1', 2, '2026-11-29 02:24:36.250505+00');
+INSERT INTO public.quiz_questions (id, quiz_id, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, explanation, cefr_level, class_skill_id, created_at)
+VALUES
+    (1, 1, 1, 'She ___ to Da Nang last summer.', 'go', 'goes', 'went', 'gone', 'C', 'Last summer la dau hieu cua thi qua khu don; go co dang qua khu la went.', 'A2', 1, '2026-11-29 02:24:36.250505+00'),
+    (2, 1, 2, 'Which word means a place where tourists stay overnight?', 'Accommodation', 'Destination', 'Luggage', 'Departure', 'A', 'Accommodation means a place to stay, such as a hotel or hostel.', 'B1', 2, '2026-11-29 02:24:36.250505+00');
 
 
 ALTER TABLE public.quiz_questions ENABLE TRIGGER ALL;
+
+--
+-- Data for Name: quiz_attempts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+ALTER TABLE public.quiz_attempts DISABLE TRIGGER ALL;
+INSERT INTO public.quiz_attempts (id, quiz_id, student_id, started_at, completed_at, status, correct_count, total_questions, elo_change)
+VALUES (1, 1, 5, '2026-10-07 13:00:00+00', '2026-10-07 13:02:00+00', 'COMPLETED', 1, 2, 0);
+ALTER TABLE public.quiz_attempts ENABLE TRIGGER ALL;
 
 --
 -- Data for Name: quiz_answers; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 ALTER TABLE public.quiz_answers DISABLE TRIGGER ALL;
-
-INSERT INTO public.quiz_answers VALUES (1, 1, 5, 'C', true, 1000, 1016, 16, NULL, 0, 2.50, '2026-10-07 13:00:00+00', NULL, NULL, NULL);
-INSERT INTO public.quiz_answers VALUES (2, 2, 5, 'C', false, 1016, 1000, -16, '2026-10-23 13:00:00+00', 0, 2.30, '2026-10-07 13:02:00+00', NULL, NULL, NULL);
-
-
+INSERT INTO public.quiz_answers (id, question_id, student_id, selected_answer, is_correct, elo_before, elo_after, elo_change, next_review, review_count, easiness_factor, answered_at, last_reviewed_at, last_rating, review_interval_seconds, attempt_id)
+VALUES
+    (1, 1, 5, 'C', true, 1000, 1016, 16, NULL, 0, 2.50, '2026-10-07 13:00:00+00', NULL, NULL, NULL, 1),
+    (2, 2, 5, 'C', false, 1016, 1000, -16, '2026-10-23 13:00:00+00', 0, 2.30, '2026-10-07 13:02:00+00', NULL, NULL, NULL, 1);
 ALTER TABLE public.quiz_answers ENABLE TRIGGER ALL;
+ALTER TABLE public.quiz_answers ALTER COLUMN attempt_id SET NOT NULL;
 
 --
 -- Data for Name: refunds; Type: TABLE DATA; Schema: public; Owner: -
@@ -421,7 +406,7 @@ ALTER TABLE public.review_decks ENABLE TRIGGER ALL;
 
 ALTER TABLE public.review_cards DISABLE TRIGGER ALL;
 
-INSERT INTO public.review_cards VALUES (1, 5, 'Which word means a place where tourists stay overnight?', 'Accommodation', 'Destination', 'Luggage', 'Departure', 'A', 'Accommodation means a place to stay, such as a hotel or hostel.', 'Tu vung du lich / Travel Vocabulary', 'B1', '2026-10-23 13:00:00+00', 0, NULL, NULL, NULL, '2026-11-29 02:24:37.08573+00', 1);
+INSERT INTO public.review_cards VALUES (1, 5, 'Which word means a place where tourists stay overnight?', 'Accommodation', 'Destination', 'Luggage', 'Departure', 'A', 'Accommodation means a place to stay, such as a hotel or hostel.', 'Travel Vocabulary', 'B1', '2026-10-23 13:00:00+00', 0, NULL, NULL, NULL, '2026-11-29 02:24:37.08573+00', 1);
 
 
 ALTER TABLE public.review_cards ENABLE TRIGGER ALL;
@@ -635,6 +620,13 @@ SELECT pg_catalog.setval('public.classes_id_seq', 1, true);
 
 
 --
+-- Name: class_skills_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.class_skills_id_seq', 2, true);
+
+
+--
 -- Name: complaint_attachments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -765,13 +757,6 @@ SELECT pg_catalog.setval('public.session_materials_id_seq', 1, true);
 --
 
 SELECT pg_catalog.setval('public.sessions_id_seq', 2, true);
-
-
---
--- Name: skills_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.skills_id_seq', 27, true);
 
 
 --

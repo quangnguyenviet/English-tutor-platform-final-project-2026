@@ -1,9 +1,10 @@
-import { Banknote, CreditCard, LayoutDashboard, Settings, Wallet } from "lucide-react";
+import { Banknote, CreditCard, HandCoins, LayoutDashboard, Settings, Wallet } from "lucide-react";
 
 export function getAccountantMenu({ pendingRefundCount }) {
   return [
     { to: "/accountant", label: "Tổng quan", icon: LayoutDashboard, end: true },
-    { to: "/accountant/payments", label: "Phí nhận lớp", icon: Banknote },
+    { to: "/accountant/payments", label: "Khoản thu", icon: Banknote },
+    { to: "/accountant/payouts", label: "Chi cho gia sư", icon: HandCoins },
     { to: "/accountant/payment-transactions", label: "Giao dịch thanh toán", icon: CreditCard },
     { to: "/accountant/refunds", label: "Hoàn tiền", icon: Wallet, badge: pendingRefundCount },
     { to: "/accountant/settings", label: "Cài đặt", icon: Settings },

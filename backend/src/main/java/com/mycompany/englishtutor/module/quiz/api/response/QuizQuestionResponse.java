@@ -46,6 +46,9 @@ public class QuizQuestionResponse {
     @Schema(description = "Mức CEFR (tuỳ chọn)", example = "A2")
     String cefrLevel;
 
-    @Schema(description = "Mã kỹ năng (null nếu câu không gắn kỹ năng)", example = "past_simple")
+    @Schema(description = "ID skill thuộc lớp (null nếu câu không gắn skill)", example = "12")
+    Long classSkillId;
+
+    @Schema(description = "Mã kỹ năng hệ thống hoặc mã hiển thị của skill lớp", example = "past_simple")
     String skillCode;
 }

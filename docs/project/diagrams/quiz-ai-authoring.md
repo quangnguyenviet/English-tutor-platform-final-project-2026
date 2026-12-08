@@ -53,7 +53,7 @@ sequenceDiagram
         CL->>AIS: POST /api/v1/ai/quiz/chat (payload JSON, mạng nội bộ)
         AIS->>AIS: validate Pydantic QuizChatRequest (mất PII)
         AIS->>AIS: build_messages(): system prompt + catalog skill<br/>+ user prompt (SKP, draft đánh số 1..N, lịch chat, yêu cầu)
-        AIS->>LLM: chat.completions (openai) — hoặc mock bank khi key trống
+        AIS->>LLM: Gọi provider LLM thật (openai hoặc anthropic)
         alt LLM lỗi / parse JSON thất bại
             LLM-x AIS: lỗi
             AIS-->>CL: 502 (LLM không khả dụng)
@@ -90,7 +90,7 @@ sequenceDiagram
 | `index` (thay câu) | AI Service → BE → FE | `index = k` (1 ≤ k ≤ N câu không rỗng) → thay in-place câu k; `null` → câu mới (thêm cuối); lệch → thêm cuối kèm cảnh báo cho gia sư |
 | Gộp tự động | `QuizAuthoring.handleAiDrafts` + `quizMergeModel.applyDrafts` | Không còn bước "xem trước → bấm Gộp". Mỗi lần gộp đẩy snapshot vào `undoStack` (tối đa 10 bước) → nút **Hoàn tác** ở footer hành động |
 | Retry | `AiClient.quizChat` | Tối đa 2 lần (5xx hoặc lỗi mạng), sau đó map `AI_SERVICE_UNAVAILABLE` → UI nút "Thử lại" |
-| Provider LLM | `ai/app/llm.py:generate` | `openai` (mặc định, `LLM_API_KEY`) hoặc `mock` (key trống → chọn 5 câu mẫu từ bank theo SKP + cefr_hint) |
+| Provider LLM | `ai/app/llm.py:generate` | `openai` (mặc định) hoặc `anthropic`; thiếu `LLM_API_KEY` hoặc provider không hợp lệ → `LLMError` → HTTP 502 (không có chế độ mock) |
 
 ## Diagram phụ — gộp câu AI vào form → lưu quiz
 

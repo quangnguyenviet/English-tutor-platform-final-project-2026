@@ -16,6 +16,7 @@ import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import StatCard from "../../components/ui/StatCard";
+import TrialReportReview from "../../components/payment/TrialReportReview";
 import { apiGetStaffClassCounts, apiGetStaffClasses } from "../../lib/staffClassApi";
 import { TEACHING_MODE_LABELS } from "../../lib/classroomApi";
 
@@ -29,6 +30,18 @@ const trialSlot = (item) =>
   item.trialDate
     ? `${fmtDate(item.trialDate)} · ${fmtTime(item.trialStartTime)}–${fmtTime(item.trialEndTime)}`
     : "Chưa đặt lịch";
+
+/** Báo cáo thành công của lớp thu học phí đi qua: chờ phản hồi → chờ phụ huynh đóng → đã đóng. */
+const needsReview = (item) => item.trialReportOutcome === "SUCCESS" && Boolean(item.tuitionStatus);
+
+function reportState(item) {
+  if (needsReview(item)) {
+    if (item.tuitionStatus === "AWAITING_APPROVAL") return { label: "Chờ phản hồi", tone: "amber" };
+    if (item.tuitionStatus === "PAID") return { label: "Phụ huynh đã đóng", tone: "emerald" };
+    return { label: "Chờ phụ huynh đóng", tone: "blue" };
+  }
+  return item.hasTrialReport ? { label: "Đã báo cáo", tone: "emerald" } : { label: "Chưa báo cáo", tone: "slate" };
+}
 
 const MODES = {
   TRIAL: {
@@ -58,7 +71,7 @@ function Row({ item, mode, onView }) {
         <>
           <td className="px-4 py-3 text-muted-foreground">{trialSlot(item)}</td>
           <td className="px-4 py-3">
-            {item.hasTrialReport ? <Badge tone="emerald">Đã báo cáo</Badge> : <Badge tone="amber">Chưa báo cáo</Badge>}
+            <Badge tone={reportState(item).tone}>{reportState(item).label}</Badge>
           </td>
         </>
       ) : (
@@ -69,14 +82,14 @@ function Row({ item, mode, onView }) {
       )}
       <td className="px-4 py-3 text-right">
         <Button size="sm" variant="outline" onClick={() => onView(item)}>
-          <Eye size={15} /> Xem
+          <Eye size={15} /> {mode === "TRIAL" && needsReview(item) ? "Phản hồi" : "Xem"}
         </Button>
       </td>
     </tr>
   );
 }
 
-function DetailModal({ item, mode, onClose }) {
+function DetailModal({ item, mode, token, onClose, onChanged }) {
   const fields = [
     ["Học viên", item.studentName],
     ["Gia sư", item.tutorName],
@@ -87,12 +100,12 @@ function DetailModal({ item, mode, onClose }) {
       ? ["Ca dạy thử", trialSlot(item)]
       : ["Bắt đầu chính thức", fmtDate(item.activeFrom)],
     mode === "TRIAL"
-      ? ["Báo cáo dạy thử", item.hasTrialReport ? "Đã có báo cáo" : "Chưa có báo cáo"]
+      ? ["Báo cáo dạy thử", item.trialReportOutcome === "SUCCESS" ? "Gia sư báo thành công" : "Chưa có báo cáo"]
       : ["Lịch học hàng tuần", item.scheduleSummary || "Chưa có lịch"],
   ];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <Card className="w-full max-w-lg p-6" onClick={(event) => event.stopPropagation()}>
+      <Card className="max-h-[90dvh] w-full max-w-lg overflow-y-auto p-6" onClick={(event) => event.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -116,6 +129,11 @@ function DetailModal({ item, mode, onClose }) {
             </div>
           ))}
         </dl>
+        {mode === "TRIAL" && needsReview(item) && (
+          <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <TrialReportReview item={item} token={token} onDone={onChanged} />
+          </div>
+        )}
       </Card>
     </div>
   );
@@ -258,7 +276,16 @@ export default function StaffClassList({ mode }) {
         </div>
       </Card>
 
-      {selected && <DetailModal item={selected} mode={mode} onClose={() => setSelected(null)} />}
+      {selected && (
+        <DetailModal
+          item={selected}
+          mode={mode}
+          token={currentToken}
+          // Đóng hộp thoại thì tải lại, vì duyệt thu học phí đổi trạng thái của dòng.
+          onClose={() => { setSelected(null); if (mode === "TRIAL") load(); }}
+          onChanged={() => { setSelected(null); load(); }}
+        />
+      )}
     </div>
   );
 }

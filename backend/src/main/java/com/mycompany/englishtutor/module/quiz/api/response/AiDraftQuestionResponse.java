@@ -53,6 +53,9 @@ public class AiDraftQuestionResponse {
     @Schema(description = "Mã kỹ năng (null nếu chưa gắn)", example = "narrative_tense")
     String skillCode;
 
+    @Schema(description = "ID skill thuộc class được AI chọn, null nếu không phù hợp", example = "12")
+    Long classSkillId;
+
     @Schema(
             description =
                     "Số thứ tự (1-based) của câu trong bản nháp hiện tại mà câu này THAY thế. "

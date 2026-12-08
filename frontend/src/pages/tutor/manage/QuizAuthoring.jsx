@@ -38,7 +38,8 @@ import {
   apiCreateLessonQuiz,
   apiGetQuiz,
   apiGetSkillProfile,
-  apiGetSkills,
+  apiGetClassSkills,
+  apiCreateClassSkill,
   apiUpdateQuiz,
   QUIZ_STATUS_META,
 } from "../../../lib/quizApi";
@@ -57,7 +58,7 @@ function blankQuestion() {
     correctAnswer: "A",
     explanation: "",
     cefrLevel: "",
-    skillCode: "",
+    classSkillId: null,
   };
 }
 
@@ -80,7 +81,7 @@ function isQuestionComplete(q) {
   return Boolean(q.questionText?.trim()) && q.options.every((o) => o?.trim());
 }
 
-function ProposalDiff({ proposal, onDecision }) {
+function ProposalDiff({ proposal, onDecision, skills = [] }) {
   const oldQuestion = proposal.original;
   const nextQuestion = proposal.draft;
   const isNew = !oldQuestion;
@@ -106,7 +107,7 @@ function ProposalDiff({ proposal, onDecision }) {
               ))}
             </div>
             <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-              Giải thích: {nextQuestion.explanation || "Chưa có"} · Level: {nextQuestion.cefrLevel || "Chưa gắn"}
+              Giải thích: {nextQuestion.explanation || "Chưa có"} · Level: {nextQuestion.cefrLevel || "Chưa gắn"} · Skill: {skills.find((skill) => String(skill.classSkillId) === String(nextQuestion.classSkillId))?.name || "Chưa gắn"}
             </p>
           </div>
         </div>
@@ -118,7 +119,7 @@ function ProposalDiff({ proposal, onDecision }) {
               <div className="mt-2 space-y-1 text-rose-700 dark:text-rose-300">
                 {oldQuestion.options.map((option, index) => <p key={ANSWER_LETTERS[index]} className="line-through">{ANSWER_LETTERS[index]}. {option}</p>)}
               </div>
-              <p className="mt-2 text-[11px]">Giải thích: {oldQuestion.explanation || "Chưa có"} · Level: {oldQuestion.cefrLevel || "Chưa gắn"}</p>
+              <p className="mt-2 text-[11px]">Giải thích: {oldQuestion.explanation || "Chưa có"} · Level: {oldQuestion.cefrLevel || "Chưa gắn"} · Skill: {skills.find((skill) => String(skill.classSkillId) === String(oldQuestion.classSkillId))?.name || "Chưa gắn"}</p>
             </div>
           </div>
         )}
@@ -200,20 +201,20 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   // Danh sách kỹ năng chung (ô chọn cho từng câu).
   useEffect(() => {
     if (!token) return;
-    apiGetSkills(token)
+    apiGetClassSkills(token, classId)
       .then((items) => {
         const list = items || [];
         setSkills(list);
         if (!configTouchedRef.current) {
           setGenerationConfig((current) => ({
             ...current,
-            skills: current.skills.length ? current.skills : list.slice(0, 2).map((skill) => skill.skillCode),
-            topic: current.topic || detail?.title || "",
+            skills: [],
+            description: current.description || detail?.title || "",
           }));
         }
       })
       .catch(() => setSkills([]));
-  }, [token]);
+  }, [token, classId]);
 
   // --- Split-pane: chiều cao khả dụng cho vùng nội dung ---
   // Trên desktop, trang soạn quiz dùng mô hình 2 cột độc lập: cột trái tự
@@ -294,7 +295,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
             correctAnswer: it.correctAnswer || "A",
             explanation: it.explanation || "",
             cefrLevel: it.cefrLevel || "",
-            skillCode: it.skillCode || "",
+            classSkillId: it.classSkillId ?? null,
           }))
         );
       })
@@ -320,7 +321,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const shouldHideAssistant = hideAssistant || (isEditing && existing != null && !isDraft);
   const canEditQuestions = isDraft || isAssignedQuiz;
 
-  /** AI trả về đề xuất → chỉ tạo preview, chưa thay đổi form. */
+  /** AI trả về đề xuất → chỉ tạo preview-diff, chưa thay đổi form. */
   function handleAiDrafts(drafts) {
     if (!Array.isArray(drafts) || drafts.length === 0) return;
     const result = buildProposals(questionsRef.current, drafts);
@@ -338,7 +339,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       return;
     }
     setGenerating(true);
-    if (config.title && !title.trim()) setTitle(config.title);
     try {
       const result = await apiAiChatQuiz(token, lessonId, {
         message: buildGenerationMessage(config, skills),
@@ -386,10 +386,32 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     toast.success(status === "ACCEPTED" ? "Đã đồng ý tất cả đề xuất AI." : "Đã từ chối tất cả đề xuất AI.");
   }
 
-  function acceptPendingBeforeChat() {
-    if (aiProposals.length === 0) return;
-    applyProposalsWithStatus(aiProposals.map((p) => ({ ...p, status: "ACCEPTED" })));
-    setAiProposals([]);
+  const [pendingSkillProposal, setPendingSkillProposal] = useState(null);
+
+  async function handleSkillProposal(proposal) {
+    if (!proposal?.name) return;
+    if (!proposal.confirmed) {
+      setPendingSkillProposal(proposal);
+      return;
+    }
+    const current = pendingSkillProposal || proposal;
+    try {
+      const created = await apiCreateClassSkill(token, classId, {
+        name: current.name,
+        description: current.description || "",
+      });
+      setSkills((prev) => [...prev.filter((skill) => skill.classSkillId !== created.classSkillId), created]);
+      const indexes = Array.isArray(current.questionIndexes) ? current.questionIndexes : [];
+      setQuestions((prev) => prev.map((question, index) => (
+        (indexes.length === 0 || indexes.includes(index + 1)) && !question.classSkillId
+          ? { ...question, classSkillId: created.classSkillId }
+          : question
+      )));
+      setPendingSkillProposal(null);
+      toast.success(`Đã tạo skill “${created.name}” và gắn vào câu hỏi.`);
+    } catch (err) {
+      toast.error(err?.message || "Không thể tạo skill. Vui lòng thử lại.");
+    }
   }
 
   /** Đưa câu hỏi nhập từ JSON vào form (hoàn tác được như câu AI gộp). */
@@ -466,7 +488,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
         correctAnswer: q.correctAnswer,
         explanation: q.explanation?.trim() || null,
         cefrLevel: q.cefrLevel || null,
-        skillCode: q.skillCode || null,
+        classSkillId: q.classSkillId ?? null,
       })),
     };
   }
@@ -999,7 +1021,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     <Badge tone="amber" size="xs">{aiProposals.length} chờ quyết định</Badge>
                   </div>
                   {aiProposals.filter((p) => p.targetIndex == null).map((proposal) => (
-                    <ProposalDiff key={proposal.id} proposal={proposal} onDecision={(status) => updateProposal(proposal.id, status)} />
+                    <ProposalDiff key={proposal.id} proposal={proposal} skills={skills} onDecision={(status) => updateProposal(proposal.id, status)} />
                   ))}
                 </Card>
               )}
@@ -1020,6 +1042,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     <ProposalDiff
                       key={proposal.id}
                       proposal={proposal}
+                      skills={skills}
                       onDecision={(status) => updateProposal(proposal.id, status)}
                     />
                   ))}
@@ -1137,18 +1160,22 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     >
                       Gắn kỹ năng (tuỳ chọn)
                     </label>
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className={q.classSkillId ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
+                        {q.cefrLevel || "B1"} · {q.classSkillId ? "Đã gắn skill" : "Chưa gắn skill"}
+                      </span>
+                    </div>
                     <select
                       id={`q-${i}-skill`}
-                      value={q.skillCode}
-                      onChange={(e) => updateQuestion(i, { skillCode: e.target.value })}
+                      value={q.classSkillId ?? ""}
+                      onChange={(e) => updateQuestion(i, { classSkillId: e.target.value ? Number(e.target.value) : null })}
                       disabled={!canEditQuestions}
                       className={inputClass}
                     >
-                      <option value="">Không gắn kỹ năng</option>
+                      <option value="">Chưa gắn skill</option>
                       {skills.map((sk) => (
-                        <option key={sk.skillCode} value={sk.skillCode}>
-                          {sk.skillName}
-                          {sk.category ? ` (${sk.category})` : ""}
+                        <option key={sk.classSkillId} value={sk.classSkillId}>
+                          {sk.name}
                         </option>
                       ))}
                     </select>
@@ -1293,7 +1320,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                   quizId={isEditing ? Number(quizIdParam) : undefined}
                   pendingQuestions={pendingQuestions}
                   onDrafts={handleAiDrafts}
-                  onBeforeSend={acceptPendingBeforeChat}
+                  onSkillProposal={handleSkillProposal}
                   render={skillTab === "assistant"}
                   keepHeader
                 />
@@ -1340,7 +1367,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
             ) : (
               !isDraft && (
                 <p className="mt-0.5 text-slate-400 dark:text-slate-500">
-                  Quiz không còn nháp — chỉ xem được.
+                  Quiz đã giao — không thể thêm, xóa câu hoặc giao lại.
                 </p>
               )
             )}

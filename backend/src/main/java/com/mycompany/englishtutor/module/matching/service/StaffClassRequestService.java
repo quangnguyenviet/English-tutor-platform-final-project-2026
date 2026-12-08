@@ -451,6 +451,13 @@ public class StaffClassRequestService {
         activateTrialClass(rows.get(0), null, body, null, httpRequest);
     }
 
+    /** Lớp thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ lễ tân duyệt và phụ huynh đóng. */
+    public boolean requiresParentTuition(Long classId) {
+        return !jdbcTemplate.queryForList(
+                "SELECT id FROM payments WHERE class_id = ? AND payer_type = 'PARENT' AND status <> 'CANCELLED'",
+                Long.class, classId).isEmpty();
+    }
+
     /**
      * Gia sư kích hoạt lớp sau khi báo dạy thử thành công (trial_report, V31).
      *
@@ -546,6 +553,14 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
         }
 
+        // Lớp thu học phí phụ huynh: bắt buộc đã đóng tháng đầu mới được chính thức.
+        List<String> tuition = jdbcTemplate.queryForList(
+                "SELECT status FROM payments WHERE class_id = ? AND payer_type = 'PARENT' ORDER BY id DESC LIMIT 1",
+                String.class, classId);
+        if (!tuition.isEmpty() && !"PAID".equals(tuition.get(0))) {
+            throw new AppException(ErrorCode.PARENT_TUITION_UNPAID);
+        }
+
         // Lưu giá trị bổ sung vào lớp, là nguồn duy nhất tính phí.
         jdbcTemplate.update(
                 "UPDATE classes SET sessions_per_week = ?, price_per_session = ?, updated_at = NOW() WHERE id = ?",
@@ -568,7 +583,18 @@ public class StaffClassRequestService {
         }
 
         // Kích hoạt payment NEW -> NOT_SUBMITTED (tính amount, ghi đè fee nếu body có).
-        paymentService.createForClassWithFeeInfo(classId, feePercentage, sessionsPerWeek, pricePerSession);
+        if (tuition.isEmpty()) {
+            paymentService.createForClassWithFeeInfo(classId, feePercentage, sessionsPerWeek, pricePerSession);
+        } else if (bodyFee != null) {
+            // Tỷ lệ chỉ đổi phần trung tâm giữ lại, không đổi số phụ huynh đã đóng.
+            jdbcTemplate.update(
+                    "UPDATE payments SET fee_percentage = ?, updated_at = NOW() WHERE class_id = ? AND payer_type = 'PARENT'",
+                    bodyFee, classId);
+        }
+
+        if (!tuition.isEmpty()) {
+            paymentService.createTutorPayout(classId);
+        }
 
         auditLogService.log(currentUserId, "COMPLETE_CLASS_REQUEST", id != null ? "CLASS_REQUEST" : "CLASS",
                 id != null ? id : classId,

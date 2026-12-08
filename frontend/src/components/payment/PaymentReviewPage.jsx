@@ -66,7 +66,7 @@ export default function PaymentReviewPage() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         eyebrow="Tài chính"
-        title="Đối chiếu phí nhận lớp"
+        title="Đối chiếu khoản thu"
         description="Xem các khoản phí và trạng thái thanh toán PayOS. Giao dịch bất thường được xử lý tại mục Giao dịch thanh toán."
       />
 

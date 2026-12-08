@@ -100,6 +100,30 @@ public class PaymentQueryRepository {
                         rs -> rs.next() ? rs.getBigDecimal(1) : null);
     }
 
+    /**
+     * Khoản chi cho gia sư khi lớp chính thức: số phụ huynh đã đóng trừ phí nhận lớp (làm tròn nghìn,
+     * cùng cách với {@code FeeCalculator}); đến hạn sau tháng đầu.
+     */
+    public void createTutorPayout(Long classId) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date)
+                SELECT p.id, c.tutor_id, p.amount - ROUND(p.amount * p.fee_percentage / 100, -3),
+                       (c.active_from + INTERVAL '1 month')::date
+                FROM payments p JOIN classes c ON c.id = p.class_id
+                WHERE p.class_id = ? AND p.payer_type = 'PARENT' AND p.status = 'PAID'
+                ON CONFLICT (payment_id) DO NOTHING
+                """,
+                classId);
+    }
+
+    public boolean isOnlineClass(Long classId) {
+        return Boolean.TRUE.equals(jdbcTemplate.query(
+                "SELECT teaching_mode = 'ONLINE' FROM classes WHERE id = ?",
+                new Object[] {classId},
+                rs -> rs.next() && rs.getBoolean(1)));
+    }
+
     public Optional<PaymentResponse> findDetail(Long paymentId) {
         return jdbcTemplate
                 .query(SELECT_COLUMNS + FROM_JOINS + " WHERE p.id = ?", (rs, i) -> mapRow(rs), paymentId)
@@ -108,9 +132,16 @@ public class PaymentQueryRepository {
     }
 
     public PageResponse<PaymentResponse> search(
-            String keyword, PaymentStatus status, YearMonth month, Long tutorId, int page, int size) {
+            String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
+            int page, int size) {
         List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
+        // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
+        conditions.add("p.amount IS NOT NULL");
+        if (payerType != null) {
+            conditions.add("p.payer_type = ?");
+            params.add(payerType.name());
+        }
 
         if (keyword != null && !keyword.isBlank()) {
             String trimmed = keyword.trim();
@@ -138,7 +169,7 @@ public class PaymentQueryRepository {
             params.add(tutorId);
         }
 
-        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+        String where = " WHERE " + String.join(" AND ", conditions);
 
         Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) " + FROM_JOINS + where, Long.class, params.toArray());
 

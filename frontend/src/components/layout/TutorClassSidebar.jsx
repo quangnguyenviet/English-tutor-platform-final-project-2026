@@ -10,6 +10,7 @@ import {
   CalendarDays,
   CalendarClock,
   User,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetClassDetail, mapClassDetail } from "../../lib/classroomApi";
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: "lessons", label: "Bài giảng", icon: CalendarDays },
   { to: "exercises", label: "Bài tập", icon: BookOpen },
   { to: "materials", label: "Tài liệu & video", icon: FileText },
+  { to: "skills", label: "Quản lý skill", icon: Sparkles },
 ];
 
 /**
