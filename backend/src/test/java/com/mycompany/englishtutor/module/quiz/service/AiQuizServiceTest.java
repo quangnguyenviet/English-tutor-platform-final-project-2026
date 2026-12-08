@@ -144,6 +144,7 @@ class AiQuizServiceTest {
                                         "Quá khứ đơn.",
                                         "B1",
                                         "narrative_tense",
+                                        null,
                                         0)));
         when(aiClient.quizChat(any(AiChatPayload.class))).thenReturn(ai);
 
@@ -284,6 +285,7 @@ class AiQuizServiceTest {
                                                 "gt",
                                                 "B1",
                                                 null,
+                                                null,
                                                 2),
                                         new AiDraftQuestion(
                                                 "Câu mới.",
@@ -291,6 +293,7 @@ class AiQuizServiceTest {
                                                 "A",
                                                 "gt",
                                                 "B1",
+                                                null,
                                                 null,
                                                 null))));
 

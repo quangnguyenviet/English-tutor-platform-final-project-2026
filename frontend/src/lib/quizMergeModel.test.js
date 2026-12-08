@@ -20,7 +20,7 @@ function q(text, opts = ["a", "b", "c", "d"], extra = {}) {
     correctAnswer: "A",
     explanation: "",
     cefrLevel: "",
-    skillCode: "",
+    classSkillId: null,
     ...extra,
   };
 }
@@ -33,7 +33,7 @@ function blank() {
     correctAnswer: "A",
     explanation: "",
     cefrLevel: "",
-    skillCode: "",
+    classSkillId: null,
   };
 }
 
@@ -48,7 +48,7 @@ function d(text, extra = {}) {
     correctAnswer: "B",
     explanation: "giải thích",
     cefrLevel: "B1",
-    skillCode: "past_simple",
+    classSkillId: 12,
     index: null,
     ...extra,
   };
@@ -62,7 +62,7 @@ test("draftToFormQuestion: map đủ 4 lựa chọn và metadata", () => {
   assert.deepEqual(r.options, ["w", "x", "y", "z"]);
   assert.equal(r.correctAnswer, "C");
   assert.equal(r.cefrLevel, "B1");
-  assert.equal(r.skillCode, "past_simple");
+  assert.equal(r.classSkillId, 12);
 });
 
 test("draftToFormQuestion: thiếu trường → dùng giá trị mặc định an toàn", () => {
@@ -307,7 +307,7 @@ test("buildPendingQuestions: map đúng shape PendingQuestion của backend", ()
       correctAnswer: "B",
       explanation: "  vì sao  ",
       cefrLevel: "B1",
-      skillCode: "past_simple",
+      classSkillId: 12,
     }),
   ]);
   assert.deepEqual(r[0], {
@@ -319,7 +319,7 @@ test("buildPendingQuestions: map đúng shape PendingQuestion của backend", ()
     correctAnswer: "B",
     explanation: "vì sao",
     cefrLevel: "B1",
-    skillCode: "past_simple",
+    classSkillId: 12,
   });
 });
 
@@ -327,7 +327,7 @@ test("buildPendingQuestions: trường rỗng → null (backend có @Pattern/@Si
   const r = buildPendingQuestions([q("Hỏi?", ["A1", "B2", "C3", "D4"])]);
   assert.equal(r[0].explanation, null);
   assert.equal(r[0].cefrLevel, null);
-  assert.equal(r[0].skillCode, null);
+  assert.equal(r[0].classSkillId, null);
 });
 
 test("buildPendingQuestions: input rỗng → mảng rỗng", () => {

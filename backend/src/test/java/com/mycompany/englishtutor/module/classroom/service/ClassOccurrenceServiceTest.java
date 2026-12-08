@@ -264,7 +264,9 @@ class ClassOccurrenceServiceTest {
         assertEquals("EXCEPTION", cell.getSource());
         assertEquals("RESCHEDULED", cell.getException().getType());
         assertEquals(SAT, cell.getException().getNewDate());
-        assertEquals(SLOT_START, cell.getStartTime());
+        // RESCHEDULED có newStartTime riêng (20:00, xem exceptionRow()) → ô hiển thị
+        // giờ MỚI, không phải giờ ca cố định gốc (SLOT_START = 19:30).
+        assertEquals(LocalTime.of(20, 0), cell.getStartTime());
         assertNull(cell.getLog());
     }
 

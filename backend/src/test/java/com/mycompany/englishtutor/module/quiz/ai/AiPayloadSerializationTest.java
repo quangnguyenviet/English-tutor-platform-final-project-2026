@@ -35,8 +35,8 @@ class AiPayloadSerializationTest {
                         "HS-20",
                         "Lớp 9",
                         "IELTS",
-                        List.of(new AiSkillInfo("narrative_tense", "Kể chuyện quá khứ", "SPEAKING", 0.7, "2026-09-10T00:00:00Z")),
-                        List.of(AiSkillInfo.catalog("present_simple", "Thì hiện tại đơn", "GRAMMAR")),
+                        List.of(AiSkillInfo.profile("narrative_tense", "Kể chuyện quá khứ", "SPEAKING", 0.7, "2026-09-10T00:00:00Z")),
+                        List.of(AiSkillInfo.catalog(1L, "Thì hiện tại đơn", "GRAMMAR")),
                         List.of(
                                 new AiDraftQuestion(
                                         "She ___ to school.",
@@ -45,6 +45,7 @@ class AiPayloadSerializationTest {
                                         "Hiện tại đơn.",
                                         "A1",
                                         "present_simple",
+                                        1L,
                                         0)),
                         List.of(new AiRecentMessage("user", "Tạo 5 câu")),
                         "Tạo 5 câu B1",
@@ -64,10 +65,11 @@ class AiPayloadSerializationTest {
         assertEquals(0.7, profile.get("error_rate").asDouble(), 0.0001);
         assertEquals("2026-09-10T00:00:00Z", profile.get("last_practiced_at").asText());
 
-        // skill_catalog: entry catalog bỏ các field thống kê (NON_NULL, khớp Pydantic).
-        JsonNode catalog = node.get("skill_catalog").get(0);
-        assertEquals("present_simple", catalog.get("skill_code").asText());
-        assertEquals("GRAMMAR", catalog.get("category").asText());
+        // class_skills: entry catalog bỏ các field thống kê (NON_NULL, khớp Pydantic).
+        JsonNode catalog = node.get("class_skills").get(0);
+        assertEquals(1, catalog.get("class_skill_id").asInt());
+        assertEquals("GRAMMAR", catalog.get("description").asText());
+        assertNull(catalog.get("skill_code"));
         assertNull(catalog.get("error_rate"));
         assertNull(catalog.get("last_practiced_at"));
 
@@ -166,6 +168,7 @@ class AiPayloadSerializationTest {
                                         "Hiện tại đơn.",
                                         "A1",
                                         "present_simple",
+                                        1L,
                                         null)),
                         List.of(),
                         "Tạo 5 câu B1",
