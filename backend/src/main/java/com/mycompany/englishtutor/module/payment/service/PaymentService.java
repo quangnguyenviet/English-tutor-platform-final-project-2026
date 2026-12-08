@@ -3,6 +3,7 @@ package com.mycompany.englishtutor.module.payment.service;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -111,11 +112,23 @@ public class PaymentService {
         }
     }
 
+    /**
+     * Tab "Chưa thanh toán" của gia sư gộp mọi trạng thái chưa có tiền vào ví (kể cả PENDING đang
+     * chờ webhook PayOS) — khớp {@code canPay} phía frontend. UNPAID/PENDING là 2 trạng thái nội bộ
+     * khác nhau (phục vụ khóa chống tạo QR trùng + webhook) nhưng với gia sư là cùng một việc: chưa đóng.
+     */
+    private static final List<PaymentStatus> UNPAID_TAB_STATUSES = List.of(
+            PaymentStatus.UNPAID, PaymentStatus.PENDING, PaymentStatus.FAILED,
+            PaymentStatus.CANCELLED, PaymentStatus.EXPIRED);
+
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> getMyPayments(PaymentStatus status, int page, int size) {
         Actor actor = currentActor();
+        List<PaymentStatus> statuses = status == null ? null
+                : status == PaymentStatus.UNPAID ? UNPAID_TAB_STATUSES
+                : List.of(status);
         PageResponse<PaymentResponse> result =
-                paymentQueryRepository.search(null, status, null, actor.id(), PayerType.TUTOR,
+                paymentQueryRepository.search(null, statuses, null, actor.id(), PayerType.TUTOR,
                         clampPage(page), clampSize(size));
         result.getItems().forEach(PaymentService::hideLockedContact);
         return result;

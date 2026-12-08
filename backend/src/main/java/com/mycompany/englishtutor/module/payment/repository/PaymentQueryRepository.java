@@ -134,6 +134,13 @@ public class PaymentQueryRepository {
     public PageResponse<PaymentResponse> search(
             String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
             int page, int size) {
+        return search(keyword, status == null ? null : List.of(status), month, tutorId, payerType, page, size);
+    }
+
+    /** Lọc theo nhiều trạng thái cùng lúc (IN), dùng khi tab hiển thị gộp nhiều trạng thái nội bộ. */
+    public PageResponse<PaymentResponse> search(
+            String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
+            int page, int size) {
         List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
         // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
@@ -155,9 +162,10 @@ public class PaymentQueryRepository {
             params.add(like);
             params.add(like);
         }
-        if (status != null) {
-            conditions.add("p.status = ?");
-            params.add(status.name());
+        if (statuses != null && !statuses.isEmpty()) {
+            String placeholders = statuses.stream().map(s -> "?").reduce((a, b) -> a + "," + b).orElse("");
+            conditions.add("p.status IN (" + placeholders + ")");
+            statuses.forEach(s -> params.add(s.name()));
         }
         if (month != null) {
             conditions.add("p.created_at >= ? AND p.created_at < ?");
