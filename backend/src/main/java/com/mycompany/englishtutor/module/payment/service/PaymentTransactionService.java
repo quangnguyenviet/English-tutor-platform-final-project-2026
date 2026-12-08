@@ -1,5 +1,6 @@
 package com.mycompany.englishtutor.module.payment.service;
 
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -19,6 +20,7 @@ import com.mycompany.englishtutor.module.payment.config.PayosProperties;
 import com.mycompany.englishtutor.module.payment.domain.Payment;
 import com.mycompany.englishtutor.module.payment.domain.PaymentTransaction;
 import com.mycompany.englishtutor.module.payment.domain.PaymentTransactionEvent;
+import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentProvider;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentStatus;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentTransactionStatus;
@@ -53,7 +55,34 @@ public class PaymentTransactionService {
         Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
         assertTutorOwns(payment, tutorId);
+        return issueQr(payment, "Phi nhan lop " + paymentId, properties.getReturnUrl(), properties.getCancelUrl());
+    }
+
+    /**
+     * QR học phí phụ huynh. Người gọi phải tự kiểm tra quyền (đúng phụ huynh hoặc đúng link công khai).
+     * {@code returnPath} là đường dẫn trên web quay về sau khi thanh toán hoặc hủy.
+     */
+    @Transactional
+    public PayosQrResponse createParentQr(Long paymentId, String returnPath) {
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        if (payment.getPayerType() != PayerType.PARENT) throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
+        return issueQr(payment, "Hoc phi " + paymentId,
+                onWeb(properties.getReturnUrl(), returnPath), onWeb(properties.getCancelUrl(), returnPath));
+    }
+
+    /** Ghép đường dẫn vào cùng địa chỉ web với URL đã cấu hình cho PayOS. */
+    private static String onWeb(String configuredUrl, String path) {
+        return configuredUrl == null || configuredUrl.isBlank()
+                ? configuredUrl
+                : URI.create(configuredUrl).resolve(path).toString();
+    }
+
+    private PayosQrResponse issueQr(Payment payment, String description, String returnUrl, String cancelUrl) {
+        Long paymentId = payment.getId();
         if (payment.getStatus() == PaymentStatus.PAID) throw new AppException(ErrorCode.PAYMENT_ALREADY_PAID);
+        if (payment.getStatus() == PaymentStatus.CANCELLED || payment.getAmount() == null)
+            throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
         PaymentTransaction pending = findPending(payment.getId());
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)) {
@@ -69,7 +98,7 @@ public class PaymentTransactionService {
         String orderCode = createPayosOrderCode();
         PayosGateway.CreatePaymentResponse response = payosGateway.createPayment(
                 new PayosGateway.CreatePaymentRequest(orderCode, payment.getAmount(),
-                        "Phi nhan lop " + paymentId, properties.getReturnUrl(), properties.getCancelUrl()));
+                        description, returnUrl, cancelUrl));
         return persistQr(paymentId, response);
     }
 
@@ -119,6 +148,20 @@ public class PaymentTransactionService {
                 .qrCode(response.qrCode()).build();
     }
 
+    /**
+     * Hỏi PayOS về mã đang chờ, dùng khi webhook không tới được máy chủ (chạy local) hoặc đến chậm.
+     * Kết quả đi cùng đường xử lý với webhook nên không ghi nhận trùng.
+     */
+    @Transactional
+    public void syncPending(Long paymentId) {
+        PaymentTransaction pending = findPending(paymentId);
+        if (pending == null || !properties.isConfigured()) return;
+        PayosGateway.PaymentStatusResult result = payosGateway.getPayment(pending.getProviderOrderCode());
+        if (!List.of("PAID", "CANCELLED", "EXPIRED").contains(result.status())) return;
+        handleWebhook(new PayosGateway.WebhookNotification(pending.getProviderOrderCode(), null, result.status(),
+                result.amountPaid(), null, result.rawPayload()));
+    }
+
     @Transactional
     public void handleWebhook(PayosGateway.WebhookNotification notification) {
         PaymentTransaction transaction = transactionRepository
@@ -147,16 +190,25 @@ public class PaymentTransactionService {
         PaymentTransactionStatus next = mapStatus(notification.status());
         Payment payment = locked.getPayment();
         if (next == PaymentTransactionStatus.PAID) {
-            if (payment == null || payment.getAmount() == null || notification.amount().compareTo(payment.getAmount()) < 0) {
+            if (payment == null || payment.getAmount() == null || payment.getStatus() == PaymentStatus.CANCELLED
+                    || notification.amount().compareTo(payment.getAmount()) < 0) {
                 locked.setStatus(PaymentTransactionStatus.ANOMALY);
-                locked.setAnomalyNote("Số tiền webhook không đủ hoặc không có khoản phí liên kết");
+                locked.setAnomalyNote("Số tiền webhook không đủ, không có khoản phí liên kết hoặc khoản phí đã hủy");
                 transactionRepository.saveAndFlush(locked);
                 saveEvent(locked, PaymentTransactionStatus.PENDING, PaymentTransactionStatus.ANOMALY,
                         "ANOMALY_DETECTED", key, notification.eventId(), notification.rawPayload());
                 return;
             }
             paymentService.markPaid(payment.getId(), locked.getId(), notification.amount());
+            if (payment.getPayerType() == PayerType.PARENT) {
+                paymentQueryRepository.notifyRole("RECEPTIONIST", "Phụ huynh đã đóng học phí",
+                        "Học phí tháng đầu đã được thanh toán. Lớp có thể hoàn tất sau dạy thử.", payment.getId());
+            }
             locked.setPaidAt(OffsetDateTime.now(ZoneOffset.UTC));
+        } else if (payment != null && payment.getStatus() == PaymentStatus.PENDING) {
+            // Mã này đã chết: trả khoản phí về chưa thanh toán để tạo được mã mới.
+            payment.setStatus(PaymentStatus.UNPAID);
+            paymentRepository.saveAndFlush(payment);
         }
         locked.setStatus(next);
         transactionRepository.saveAndFlush(locked);
@@ -189,7 +241,8 @@ public class PaymentTransactionService {
         Long classTutor = paymentQueryRepository.findClassFeeInfo(payment.getClassId())
                 .map(PaymentQueryRepository.ClassFeeInfo::tutorId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_CLASS_NOT_FOUND));
-        if (!classTutor.equals(tutorId)) throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
+        if (payment.getPayerType() != PayerType.TUTOR || !classTutor.equals(tutorId))
+            throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
     }
 
     private void saveEvent(PaymentTransaction transaction, PaymentTransactionStatus previous, PaymentTransactionStatus next,

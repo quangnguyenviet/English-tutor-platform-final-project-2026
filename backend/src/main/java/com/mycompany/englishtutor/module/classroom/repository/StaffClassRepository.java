@@ -42,6 +42,14 @@ public class StaffClassRepository {
                    EXISTS (SELECT 1 FROM trial_reports tr WHERE tr.class_id = c.id AND
                    """ + TrialContactLock.notRejected("tr") + """
                    ) AS has_trial_report,
+                   (SELECT tr.outcome FROM trial_reports tr WHERE tr.class_id = c.id AND
+                   """ + TrialContactLock.notRejected("tr") + """
+                    ORDER BY tr.created_at DESC, tr.id DESC LIMIT 1) AS trial_report_outcome,
+                   (SELECT CASE WHEN p.amount IS NULL THEN 'AWAITING_APPROVAL' ELSE p.status END FROM payments p
+                     WHERE p.class_id = c.id AND p.payer_type = 'PARENT' AND p.status <> 'CANCELLED'
+                     ORDER BY p.id DESC LIMIT 1) AS tuition_status,
+                   c.sessions_per_week,
+                   c.class_request_id,
                    (SELECT string_agg(
                                CASE cs.day_of_week WHEN 7 THEN 'CN' ELSE 'T' || (cs.day_of_week + 1) END
                                || ' ' || to_char(cs.start_time, 'HH24:MI') || '-' || to_char(cs.end_time, 'HH24:MI'),
@@ -122,6 +130,10 @@ public class StaffClassRepository {
                 .trialStartTime(rs.getObject("trial_start_time", LocalTime.class))
                 .trialEndTime(rs.getObject("trial_end_time", LocalTime.class))
                 .hasTrialReport(rs.getBoolean("has_trial_report"))
+                .trialReportOutcome(rs.getString("trial_report_outcome"))
+                .tuitionStatus(rs.getString("tuition_status"))
+                .sessionsPerWeek(rs.getObject("sessions_per_week", Integer.class))
+                .classRequestId(rs.getObject("class_request_id", Long.class))
                 .scheduleSummary(rs.getString("schedule_summary"))
                 .build();
     }

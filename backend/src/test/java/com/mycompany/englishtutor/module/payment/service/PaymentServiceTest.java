@@ -172,6 +172,8 @@ class PaymentServiceTest {
                 .thenReturn(Optional.of(payment));
         loginAs("tutor");
 
+        when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.PARENT))
+                .thenReturn(Optional.empty());
         service.cancelDraftPayment(CLASS_ID);
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
@@ -183,6 +185,8 @@ class PaymentServiceTest {
         when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.TUTOR))
                 .thenReturn(Optional.of(payment));
 
+        when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.PARENT))
+                .thenReturn(Optional.empty());
         service.cancelDraftPayment(CLASS_ID);
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PAID);
@@ -252,5 +256,37 @@ class PaymentServiceTest {
         when(queryRepository.findDetail(anyLong())).thenReturn(Optional.empty());
 
         assertError(ErrorCode.PAYMENT_NOT_FOUND, () -> service.getDetail(999L));
+    }
+
+    @Test
+    void createDraftForClass_onlineClassChargesParentWithoutAmountYet() {
+        when(queryRepository.isOnlineClass(CLASS_ID)).thenReturn(true);
+        when(paymentRepository.saveAndFlush(any(Payment.class))).thenAnswer(inv -> {
+            Payment p = inv.getArgument(0);
+            p.setId(PAYMENT_ID);
+            return p;
+        });
+
+        service.createDraftForClass(CLASS_ID, BigDecimal.valueOf(40), BigDecimal.valueOf(200_000));
+
+        ArgumentCaptor<Payment> captor = ArgumentCaptor.forClass(Payment.class);
+        verify(paymentRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getPayerType()).isEqualTo(PayerType.PARENT);
+        assertThat(captor.getValue().getAmount()).isNull();
+    }
+
+    @Test
+    void getDetail_tutorCannotSeeParentTuitionOfOwnClass() {
+        when(queryRepository.findDetail(PAYMENT_ID)).thenReturn(Optional.of(PaymentResponse.builder()
+                .id(PAYMENT_ID).tutorId(TUTOR_ID).payerType(PayerType.PARENT).build()));
+        loginAs("tutor");
+
+        assertError(ErrorCode.PAYMENT_ACCESS_DENIED, () -> service.getDetail(PAYMENT_ID));
+    }
+
+    @Test
+    void firstMonthAmount_isFourWeeksOfSessions() {
+        assertThat(ParentTuitionService.firstMonthAmount(BigDecimal.valueOf(200_000), 2))
+                .isEqualByComparingTo("1600000");
     }
 }

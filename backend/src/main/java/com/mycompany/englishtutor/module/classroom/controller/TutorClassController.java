@@ -110,7 +110,9 @@ public class TutorClassController {
         boolean activated = trialReportService.submit(id, request, httpRequest);
         String message = activated
                 ? "Đã báo dạy thử thành công — lớp học đã được kích hoạt chính thức"
-                : "Đã gửi báo cáo dạy thử không thành công cho lễ tân";
+                : "SUCCESS".equalsIgnoreCase(request.getOutcome().trim())
+                        ? "Đã báo dạy thử thành công — chờ lễ tân duyệt và phụ huynh đóng học phí"
+                        : "Đã gửi báo cáo dạy thử không thành công cho lễ tân";
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .message(message)
                 .build());

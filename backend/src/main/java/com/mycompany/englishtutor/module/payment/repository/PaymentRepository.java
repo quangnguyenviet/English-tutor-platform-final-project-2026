@@ -16,6 +16,8 @@ import jakarta.persistence.LockModeType;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findFirstByClassIdAndPayerType(Long classId, PayerType payerType);
 
+    Optional<Payment> findByPublicToken(String publicToken);
+
     /** Bản nháp (V11): 1 payment NEW cho mỗi lớp, tạo khi ghép lớp TRIAL. */
     Optional<Payment> findFirstByClassIdAndPayerTypeAndStatus(Long classId, PayerType payerType, PaymentStatus status);
 

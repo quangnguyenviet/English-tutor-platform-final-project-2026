@@ -1,0 +1,30 @@
+package com.mycompany.englishtutor.module.payment.api.response;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+
+import lombok.Builder;
+import lombok.Getter;
+
+/** Khoản chi cho gia sư của một lớp Online. {@code payableAmount} đã trừ phần hoàn cho phụ huynh. */
+@Getter
+@Builder
+public class TutorPayoutResponse {
+    private Long id;
+    private Long classId;
+    private String className;
+    private String tutorName;
+    private BigDecimal collectedAmount;
+    private BigDecimal feePercentage;
+    private BigDecimal payableAmount;
+    private LocalDate dueDate;
+    private boolean due;
+    private boolean refundPending;
+    private String status;
+    private String recipientName;
+    private String bankName;
+    private String bankAccountNumber;
+    private String proofUrl;
+    private OffsetDateTime paidAt;
+}

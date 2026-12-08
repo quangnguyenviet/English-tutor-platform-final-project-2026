@@ -6,6 +6,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import StatCard from "../../components/ui/StatCard";
+import MyPayouts from "../../components/payment/MyPayouts";
 import PaymentRow from "../../components/payment/PaymentRow";
 import PayosQrModal from "../../components/payment/PayosQrModal";
 import { PaymentListSkeleton, StatRowSkeleton } from "../../components/payment/PaymentSkeleton";
@@ -124,6 +125,8 @@ export default function TutorPayments() {
           </div>
         )}
       </Card>
+
+      <MyPayouts />
 
       {qrPayment && <PayosQrModal payment={qrPayment} onClose={() => setQrPayment(null)} onChanged={reload} />}
     </div>

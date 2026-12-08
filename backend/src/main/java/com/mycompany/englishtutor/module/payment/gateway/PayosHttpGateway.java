@@ -43,6 +43,8 @@ public class PayosHttpGateway implements PayosGateway {
     @Override
     public CreatePaymentResponse createPayment(CreatePaymentRequest request) {
         requireConfigured();
+        // Gửi hạn cho PayOS để mã cũ thật sự không nhận tiền khi hệ thống tạo mã mới.
+        OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15);
         try {
             String body = objectMapper.writeValueAsString(Map.of(
                     "orderCode", Long.parseLong(request.orderCode()),
@@ -50,6 +52,7 @@ public class PayosHttpGateway implements PayosGateway {
                     "description", request.description(),
                     "returnUrl", request.returnUrl(),
                     "cancelUrl", request.cancelUrl(),
+                    "expiredAt", expiresAt.toEpochSecond(),
                     "signature", createPaymentSignature(request)));
             HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(trimSlash(properties.getBaseUrl()) + "/v2/payment-requests"))
@@ -76,7 +79,7 @@ public class PayosHttpGateway implements PayosGateway {
                     data.path("amount").decimalValue(),
                     textOrNull(data, "checkoutUrl"),
                     textOrNull(data, "qrCode"),
-                    parseExpiry(data));
+                    expiresAt);
         } catch (AppException e) {
             log.warn("PayOS từ chối tạo QR, orderCode={}, amount={}, errorCode={}",
                     request.orderCode(), request.amount(), e.getErrorCode().getCode());
@@ -87,6 +90,36 @@ public class PayosHttpGateway implements PayosGateway {
         } catch (IOException | RuntimeException e) {
             log.warn("PayOS không phản hồi khi tạo QR: {}", e.getClass().getSimpleName());
             throw new AppException(ErrorCode.PAYOS_CREATE_FAILED);
+        }
+    }
+
+    @Override
+    public PaymentStatusResult getPayment(String orderCode) {
+        requireConfigured();
+        try {
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(trimSlash(properties.getBaseUrl()) + "/v2/payment-requests/" + Long.parseLong(orderCode)))
+                    .timeout(properties.timeout())
+                    .header("x-client-id", properties.getClientId())
+                    .header("x-api-key", properties.getApiKey())
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            JsonNode data = objectMapper.readTree(response.body()).path("data");
+            if (response.statusCode() != 200 || !data.hasNonNull("status")) {
+                log.warn("PayOS không trả trạng thái, orderCode={}, HTTP status={}", orderCode, response.statusCode());
+                throw new AppException(ErrorCode.PAYOS_STATUS_FAILED);
+            }
+            return new PaymentStatusResult(data.path("status").asText(), data.path("amountPaid").decimalValue(),
+                    response.body());
+        } catch (AppException e) {
+            throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AppException(ErrorCode.PAYOS_STATUS_FAILED);
+        } catch (IOException | RuntimeException e) {
+            log.warn("PayOS không phản hồi khi hỏi trạng thái: {}", e.getClass().getSimpleName());
+            throw new AppException(ErrorCode.PAYOS_STATUS_FAILED);
         }
     }
 
@@ -138,12 +171,5 @@ public class PayosHttpGateway implements PayosGateway {
 
     private static String textOrNull(JsonNode node, String field) {
         return node.hasNonNull(field) ? node.path(field).asText() : null;
-    }
-
-    private static OffsetDateTime parseExpiry(JsonNode data) {
-        String expiresAt = textOrNull(data, "expiredAt");
-        if (expiresAt == null) return OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15);
-        try { return OffsetDateTime.parse(expiresAt); }
-        catch (RuntimeException ignored) { return OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15); }
     }
 }

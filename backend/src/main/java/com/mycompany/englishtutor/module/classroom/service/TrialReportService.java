@@ -57,7 +57,7 @@ public class TrialReportService {
     /**
      * Gia sư gửi báo cáo kết quả dạy thử cho lớp (chưa có báo cáo chính thức).
      *
-     * @return true nếu kết quả SUCCESS (lớp đã kích hoạt ACTIVE)
+     * @return true nếu lớp đã được kích hoạt ACTIVE ngay
      */
     @Transactional
     public boolean submit(Long classId, TrialReportRequest request, HttpServletRequest httpRequest) {
@@ -101,11 +101,13 @@ public class TrialReportService {
         Long reportId = classroomRepository.insertTrialReport(
                 classId, tutorId, outcome, OUTCOME_FAILED.equals(outcome) ? note : null);
 
-        boolean activated = OUTCOME_SUCCESS.equals(outcome);
+        boolean success = OUTCOME_SUCCESS.equals(outcome);
+        boolean awaitsTuition = success && staffClassRequestService.requiresParentTuition(classId);
+        boolean activated = success && !awaitsTuition;
         if (activated) {
             // SUCCESS: kích hoạt lớp ACTIVE + payment NOT_SUBMITTED (cùng transaction)
             staffClassRequestService.tutorActivateTrial(classId, httpRequest);
-        } else {
+        } else if (!success) {
             // FAILED: lớp TRIAL_FAIL + tạo task PENDING trong hàng đợi (cùng transaction, nguyên tử)
             classroomRepository.markClassTrialFail(classId);
             taskRepository.insertTask(reportId);
@@ -121,7 +123,14 @@ public class TrialReportService {
 
         // Fan-out thông báo lễ tân + admin (cả 2 outcome; FAILED kèm lý do)
         String className = state.className();
-        if (activated) {
+        if (awaitsTuition) {
+            lifecycle.notifyReceptionists(
+                    "Chờ duyệt kết quả dạy thử",
+                    "Gia sư đã báo dạy thử THÀNH CÔNG cho lớp " + className + ". "
+                            + "Vui lòng duyệt để phụ huynh đóng học phí tháng đầu.",
+                    "CLASS",
+                    classId);
+        } else if (activated) {
             lifecycle.notifyReceptionists(
                     "Gia sư báo dạy thử thành công",
                     "Gia sư đã báo kết quả dạy thử THÀNH CÔNG cho lớp " + className + ". "

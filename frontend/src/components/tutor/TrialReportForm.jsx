@@ -79,7 +79,7 @@ export default function TrialReportForm({
         </div>
         <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
           {outcome === "SUCCESS"
-            ? "Lớp học sẽ được kích hoạt chính thức (ACTIVE) và hệ thống tạo khoản phí nhận lớp."
+            ? "Lớp Online chờ lễ tân duyệt và phụ huynh đóng học phí tháng đầu. Lớp Tại nhà được kích hoạt ngay."
             : "Lý do của bạn sẽ được gửi cho lễ tân để quyết định ghép lại hoặc hủy lớp. Bạn vẫn có thể báo lại sau."}
         </p>
       </div>
