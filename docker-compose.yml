@@ -163,38 +163,53 @@ services:
   #   networks:
   #     - app-network
 
-  # # Backend Service — Spring Boot 3.x
-  # backend:
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   container_name: tutor-backend
-  #   restart: always
-  #   ports:
-  #     - "${SERVER_PORT:-8080}:8080"
-  #   environment:
-  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tutor_db}
-  #     POSTGRES_USER: ${POSTGRES_USER:-tutor_user}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tutor_password_123}
-  #     S3_ENDPOINT: http://minio:9000
-  #     S3_BUCKET: ${S3_BUCKET:-englishpath}
-  #     S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minio_user}
-  #     S3_SECRET_KEY: ${S3_SECRET_KEY:-minio_password_123}
-  #     AI_SERVICE_URL: http://ai:8000
-  #     AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     minio:
-  #       condition: service_healthy
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/api/v1/health || exit 1"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #     start_period: 15s
-  #   networks:
-  #     - app-network
+  # Backend Service — Spring Boot 3.x
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tutor-backend
+    ports:
+      - "${SERVER_PORT}:8080"
+    environment:
+      DBMS_CONNECTION: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DBMS_USERNAME: ${POSTGRES_USER}
+      DBMS_PASSWORD: ${POSTGRES_PASSWORD}
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      AI_SERVICE_URL: http://ai:8000
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
+      GOOGLE_OAUTH_REDIRECT_URIS: ${GOOGLE_OAUTH_REDIRECT_URIS}
+      ROCKETCHAT_URL: http://rocketchat:3000
+      ROCKETCHAT_ADMIN_USERNAME: ${ROCKETCHAT_ADMIN_USERNAME}
+      ROCKETCHAT_ADMIN_PASSWORD: ${ROCKETCHAT_ADMIN_PASSWORD}
+      ROCKETCHAT_CREATE_TOKENS_SECRET: ${ROCKETCHAT_CREATE_TOKENS_SECRET}
+      MESSAGING_INTERNAL_HMAC_SECRET: ${MESSAGING_INTERNAL_HMAC_SECRET}
+      MESSAGING_JOBS_ENABLED: ${MESSAGING_JOBS_ENABLED}
+      PAYOS_ENABLED: ${PAYOS_ENABLED}
+      PAYOS_BASE_URL: ${PAYOS_BASE_URL}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID}
+      PAYOS_API_KEY: ${PAYOS_API_KEY}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY}
+      PAYOS_RETURN_URL: ${PAYOS_RETURN_URL}
+      PAYOS_CANCEL_URL: ${PAYOS_CANCEL_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # AI Service — Python & FastAPI (AD-2: stateless, backend là cổng duy nhất)
   ai:
@@ -207,9 +222,9 @@ services:
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-openai}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD:-10}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s
@@ -217,20 +232,20 @@ services:
       retries: 5
       start_period: 5s
 
-  # # Frontend Service — ReactJS + Vite (Nginx)
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: tutor-frontend
-  #   restart: always
-  #   ports:
-  #     - "${FRONTEND_PORT:-3000}:80"
-  #   depends_on:
-  #     - backend
-  #     - ai
-  #   networks:
-  #     - app-network
+  # Frontend Service — ReactJS + Vite (Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    container_name: tutor-frontend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
+      - ai
 
 volumes:
   postgres_data:
