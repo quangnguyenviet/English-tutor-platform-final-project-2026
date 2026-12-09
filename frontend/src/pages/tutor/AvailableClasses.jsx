@@ -15,8 +15,6 @@ import {
   FileText,
   Briefcase,
   Clock,
-  MapPin,
-  DollarSign,
   UserCheck,
   Loader2,
   PauseCircle,
@@ -294,7 +292,7 @@ export default function AvailableClasses() {
     <Card
       key={cls.id}
       className={clsx(
-        "flex flex-col justify-between space-y-4 border-slate-200/80 p-5 transition-all dark:border-slate-800",
+        "group flex flex-col justify-between space-y-4 border-slate-200/80 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:shadow-black/10",
         cls.applied
           ? "border-blue-400 bg-slate-50/90 dark:border-blue-800 dark:bg-slate-900/60"
           : "hover:border-blue-400 dark:hover:border-blue-700",
@@ -410,7 +408,7 @@ export default function AvailableClasses() {
   const renderApplicationCard = (application) => (
     <Card
       key={application.applicationId}
-      className="flex flex-col justify-between space-y-4 border-slate-200/80 p-5 transition-all dark:border-slate-800"
+      className="flex flex-col justify-between space-y-4 border-slate-200/80 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:hover:border-blue-800"
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -698,9 +696,39 @@ export default function AvailableClasses() {
       )}
 
       <PageHeader
+        eyebrow="Cơ hội giảng dạy"
         title="Lớp cần gia sư"
         description="Xem các lớp đang tuyển, lọc theo hình thức và cấp lớp rồi gửi đơn ứng tuyển tới trung tâm."
+        className="mb-4"
       />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { icon: Briefcase, label: "Lớp đang tuyển", value: feedTotalItems, tone: "blue" },
+          { icon: Send, label: "Đơn đã gửi", value: applications.length, tone: "emerald" },
+          {
+            icon: UserCheck,
+            label: "Trạng thái hồ sơ",
+            value: profileStatus === null ? "Đang tải" : isProfileActive ? "Đã duyệt" : "Cần hoàn tất",
+            tone: isProfileActive ? "emerald" : "amber",
+          },
+        ].map(({ icon: Icon, label, value, tone }) => (
+          <div key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+            <span className={clsx(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+              tone === "emerald" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" :
+                tone === "amber" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400" :
+                  "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400",
+            )}>
+              <Icon size={17} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{label}</p>
+              <p className="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-white">{value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       {profileStatus !== null && (
         <OpenToTeachingToggle
@@ -735,14 +763,14 @@ export default function AvailableClasses() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex overflow-x-auto rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900/70">
         <button
           onClick={() => handleTabChange("feed")}
           className={clsx(
-            "flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-xs font-bold transition-colors",
+            "flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all active:scale-[0.98]",
             activeTab === "feed"
-              ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
+              ? "bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300"
+              : "text-slate-500 hover:bg-white/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200",
           )}
         >
           <Briefcase size={16} />
@@ -755,10 +783,10 @@ export default function AvailableClasses() {
         <button
           onClick={() => handleTabChange("my_applications")}
           className={clsx(
-            "flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-xs font-bold transition-colors",
+            "flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all active:scale-[0.98]",
             activeTab === "my_applications"
-              ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
+              ? "bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300"
+              : "text-slate-500 hover:bg-white/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200",
           )}
         >
           <Send size={16} />
@@ -772,7 +800,7 @@ export default function AvailableClasses() {
       </div>
 
       {activeTab === "feed" && (
-        <Card className="border-slate-200/80 p-4 transition-all dark:border-slate-800">
+        <Card className="border-slate-200/80 p-4 shadow-sm transition-all dark:border-slate-800">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
               <Search
@@ -1017,26 +1045,6 @@ export default function AvailableClasses() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { icon: MapPin, label: "Khu vực chung", value: "Chỉ hiện quận/huyện, tỉnh thành" },
-          { icon: DollarSign, label: "Học phí mỗi buổi", value: "Do trung tâm công bố trên lớp" },
-          { icon: UserCheck, label: "Liên hệ phụ huynh", value: "Mở sau khi trung tâm ghép lớp" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <item.icon size={15} />
-            </span>
-            <div>
-              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{item.label}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
