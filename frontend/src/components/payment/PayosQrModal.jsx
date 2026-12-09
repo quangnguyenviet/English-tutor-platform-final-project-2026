@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, ExternalLink, Loader2, RefreshCw, XCircle } from "lucide-react";
 import QRCode from "qrcode";
 import Button from "../ui/Button";
-import Badge from "../ui/Badge";
 import ModalShell from "./ModalShell";
 import {
   apiCreatePayosQr,
@@ -95,7 +94,10 @@ export default function PayosQrModal({ payment, onClose, onChanged }) {
   const [error, setError] = useState("");
   const [qrImage, setQrImage] = useState("");
   const [qrImageError, setQrImageError] = useState("");
+  const [bankInfoOpen, setBankInfoOpen] = useState(false);
   const createStartedRef = useRef(false);
+  const pollTimerRef = useRef(null);
+  const refreshTransactionRef = useRef(() => {});
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +146,13 @@ export default function PayosQrModal({ payment, onClose, onChanged }) {
       const next = transactionForQr(page, qr);
       if (next) {
         setTransaction(next);
-        if (next.status !== TRANSACTION_STATUS.PENDING) onChanged?.();
+        if (next.status !== TRANSACTION_STATUS.PENDING) {
+          onChanged?.();
+          if (pollTimerRef.current) {
+            window.clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
+        }
       }
     } catch (err) {
       setError(err.message || "Không thể cập nhật trạng thái giao dịch.");
@@ -154,16 +162,28 @@ export default function PayosQrModal({ payment, onClose, onChanged }) {
   }, [payment.id, qr, onChanged]);
 
   useEffect(() => {
+    refreshTransactionRef.current = refreshTransaction;
+  }, [refreshTransaction]);
+
+  useEffect(() => {
     if (createStartedRef.current) return;
     createStartedRef.current = true;
     createQr();
   }, [createQr]);
 
+  // Ngay khi có mã giao dịch, lấy trạng thái lần đầu rồi mới bắt đầu vòng lặp cập nhật
+  // (nếu đợi `transaction` khác null trước khi đặt interval, vòng lặp sẽ không bao giờ chạy).
   useEffect(() => {
-    if (!qr?.transactionId || transaction?.status !== TRANSACTION_STATUS.PENDING) return undefined;
-    const timer = window.setInterval(refreshTransaction, POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [qr, transaction, refreshTransaction]);
+    if (!qr?.transactionId) return undefined;
+    refreshTransactionRef.current();
+    pollTimerRef.current = window.setInterval(() => refreshTransactionRef.current(), POLL_MS);
+    return () => {
+      if (pollTimerRef.current) {
+        window.clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
+  }, [qr?.transactionId]);
 
   const status = transaction?.status || TRANSACTION_STATUS.PENDING;
   const meta = transactionMeta(status);
@@ -202,78 +222,105 @@ export default function PayosQrModal({ payment, onClose, onChanged }) {
         </div>
       ) : qr ? (
         <>
-          <div className="flex justify-center">
-            <div className="flex max-w-full flex-col items-center rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-white">
-              {qrImage ? (
-                <img
-                  src={qrImage}
-                  alt="Mã QR thanh toán PayOS"
-                  className="h-64 w-64 max-w-full object-contain"
-                />
-              ) : (
-                <div className="flex h-64 w-64 max-w-full items-center justify-center rounded-lg bg-slate-100 p-4 text-center text-xs text-slate-500">
-                  {qrImageError || "Đang tạo mã QR..."}
-                </div>
-              )}
-              <p className="mt-2 text-center text-xs text-slate-500">Mở ứng dụng ngân hàng để quét mã</p>
+          {/* Trạng thái hiển thị ngay đầu modal để không cần cuộn mới thấy kết quả thanh toán */}
+          {status === TRANSACTION_STATUS.PAID ? (
+            <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/40">
+              <CheckCircle2 size={28} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Thanh toán thành công</p>
+                <p className="font-mono text-base font-bold text-emerald-700 dark:text-emerald-300">{formatVnd(qr.amount)}</p>
+              </div>
             </div>
-          </div>
-          {!finished && (qr.bankAccountNumber || qr.transferContent) && (
-            <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Máy không quét được mã? Chuyển khoản tay với thông tin dưới đây:
-              </p>
-              <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                {qr.bankBin && (
-                  <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Ngân hàng</dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">{bankLabel(qr.bankBin)}</dd>
-                  </div>
-                )}
-                <CopyField label="Số tài khoản" value={qr.bankAccountNumber} />
-                {qr.bankAccountName && (
-                  <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Tên chủ tài khoản</dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">{qr.bankAccountName}</dd>
-                  </div>
-                )}
-                <CopyField label="Số tiền" value={String(qr.amount ?? "")} />
-                <div className="col-span-full">
-                  <CopyField label="Nội dung chuyển khoản" value={qr.transferContent} />
+          ) : finished ? (
+            <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/50 dark:bg-rose-950/40">
+              <XCircle size={28} className="shrink-0 text-rose-600 dark:text-rose-400" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">{meta.label}</p>
+                <p className="text-xs text-rose-600 dark:text-rose-400">Vui lòng thử tạo mã QR mới để thanh toán lại.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/40">
+              <div className="flex items-center gap-2.5">
+                <Loader2 size={18} className="shrink-0 animate-spin text-amber-600 dark:text-amber-400" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">Đang chờ thanh toán</p>
+                  <p className="text-xs text-amber-600 dark:text-amber-400">Tự động cập nhật khi nhận được tiền</p>
                 </div>
-              </dl>
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                Nhập đúng nội dung chuyển khoản để hệ thống tự động ghi nhận khoản thanh toán.
-              </p>
+              </div>
+              <span className="font-mono text-sm font-bold text-amber-700 dark:text-amber-300">{formatVnd(qr.amount)}</span>
             </div>
           )}
-          <div className="flex items-center justify-between gap-3">
-            <Badge tone={meta.tone}>{meta.label}</Badge>
-            {qr.checkoutUrl && (
-              <Button as="a" href={qr.checkoutUrl} target="_blank" rel="noreferrer" variant="outline" size="sm">
-                <ExternalLink size={15} /> Mở trang thanh toán
-              </Button>
+
+          {!finished && (
+            <div className="flex justify-center">
+              <div className="flex max-w-full flex-col items-center rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-white">
+                {qrImage ? (
+                  <img
+                    src={qrImage}
+                    alt="Mã QR thanh toán PayOS"
+                    className="h-52 w-52 max-w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-52 w-52 max-w-full items-center justify-center rounded-lg bg-slate-100 p-4 text-center text-xs text-slate-500">
+                    {qrImageError || "Đang tạo mã QR..."}
+                  </div>
+                )}
+                <p className="mt-2 text-center text-xs text-slate-500">Mở ứng dụng ngân hàng để quét mã</p>
+              </div>
+            </div>
+          )}
+
+          {!finished && qr.checkoutUrl && (
+            <Button as="a" href={qr.checkoutUrl} target="_blank" rel="noreferrer" variant="outline" size="sm" className="w-full justify-center">
+              <ExternalLink size={15} /> Mở trang thanh toán
+            </Button>
+          )}
+
+          {!finished && (qr.bankAccountNumber || qr.transferContent) && (
+            <details className="group rounded-xl border border-slate-200 dark:border-slate-800" open={bankInfoOpen} onToggle={(e) => setBankInfoOpen(e.currentTarget.open)}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                Máy không quét được mã? Chuyển khoản tay
+                <ChevronDown size={15} className="shrink-0 transition group-open:rotate-180" />
+              </summary>
+              <div className="space-y-3 border-t border-slate-200 p-3.5 dark:border-slate-800">
+                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  {qr.bankBin && (
+                    <div>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Ngân hàng</dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">{bankLabel(qr.bankBin)}</dd>
+                    </div>
+                  )}
+                  <CopyField label="Số tài khoản" value={qr.bankAccountNumber} />
+                  {qr.bankAccountName && (
+                    <div>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Tên chủ tài khoản</dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">{qr.bankAccountName}</dd>
+                    </div>
+                  )}
+                  <CopyField label="Số tiền" value={String(qr.amount ?? "")} />
+                  <div className="col-span-full">
+                    <CopyField label="Nội dung chuyển khoản" value={qr.transferContent} />
+                  </div>
+                </dl>
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  Nhập đúng nội dung chuyển khoản để hệ thống tự động ghi nhận khoản thanh toán.
+                </p>
+              </div>
+            </details>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-950">
+            <span className="text-slate-500 dark:text-slate-400">
+              Mã GD <span className="font-mono text-slate-900 dark:text-white">{qr.providerOrderCode || "—"}</span>
+            </span>
+            {!finished && (
+              <span className="text-slate-500 dark:text-slate-400">
+                Hết hạn <span className="font-mono text-slate-900 dark:text-white">{formatDateTime(qr.expiresAt)}</span>
+              </span>
             )}
           </div>
-          <dl className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-950">
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Mã giao dịch</dt>
-              <dd className="mt-1 break-all font-mono text-slate-900 dark:text-white">{qr.providerOrderCode || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Số tiền</dt>
-              <dd className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(qr.amount)}</dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Hết hạn lúc</dt>
-              <dd className="mt-1 font-mono text-slate-900 dark:text-white">{formatDateTime(qr.expiresAt)}</dd>
-            </div>
-          </dl>
-          {!finished && (
-            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-              Trạng thái sẽ tự động cập nhật ngay khi thanh toán được xác nhận.
-            </p>
-          )}
+
           {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
         </>
       ) : null}
