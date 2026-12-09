@@ -246,15 +246,16 @@ public final class StudentPortalResponses {
             String skillName,
             OffsetDateTime answeredAt) {}
 
-    /** Kết quả lượt trả lời lại đang chờ học sinh tự đánh giá độ khó. */
+    /** Kết quả một lượt ôn: chấm đúng/sai và lịch ôn lại tính theo SM-2. */
     public record ReviewFeedback(
-            Long reviewAttemptId,
-            String selectedAnswer,
             Boolean isCorrect,
+            String selectedAnswer,
             String correctAnswer,
-            String explanation) {}
+            String explanation,
+            OffsetDateTime nextReview,
+            Integer intervalDays) {}
 
-    /** Một thẻ đã đến hạn trong phiên ôn tập; đáp án chỉ xuất hiện sau khi đã trả lời. */
+    /** Một thẻ đã đến hạn trong phiên ôn tập; đáp án chỉ có sau khi trả lời. */
     public record DueReviewItem(
             Long cardId,
             String content,
@@ -265,24 +266,13 @@ public final class StudentPortalResponses {
             String skillName,
             String cefrLevel,
             OffsetDateTime nextReview,
-            Integer reviewCount,
-            String lastRating,
-            ReviewFeedback pendingFeedback) {}
-
-    public record ReviewScheduleResponse(
-            Long reviewAttemptId,
-            String rating,
-            OffsetDateTime nextReview,
-            Integer intervalSeconds,
             Integer reviewCount) {}
 
     public record ReviewStatsResponse(
             Integer dueCount,
+            Integer totalCount,
             Integer reviewedToday,
             OffsetDateTime nextReview) {}
-
-    /** Cấu hình ôn tập của học sinh (mặc định: tự động thêm câu sai = true). */
-    public record ReviewSettingsResponse(Boolean autoReviewWrong) {}
 
     /** Kết quả thêm thủ công câu hỏi vào danh sách ôn tập; {@code created=false} khi thẻ đã tồn tại. */
     public record AddReviewCardResponse(Long cardId, Boolean created) {}

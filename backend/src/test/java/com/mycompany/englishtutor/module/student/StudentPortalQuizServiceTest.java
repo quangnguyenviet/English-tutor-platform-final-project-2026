@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,9 +40,6 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Revi
 import com.mycompany.englishtutor.module.student.api.AddReviewCardRequest;
 import com.mycompany.englishtutor.module.student.api.CreateReviewDeckRequest;
 import com.mycompany.englishtutor.module.student.api.RenameReviewDeckRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewRateRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewRating;
-import com.mycompany.englishtutor.module.student.api.ReviewSettingsRequest;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizDetailResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizQuestion;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
@@ -50,7 +48,6 @@ import com.mycompany.englishtutor.module.student.config.EloProperties;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.QuestionRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.QuizAccessRow;
-import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewAttemptRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewCardStateRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewDeckRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.StoredAnswerRow;
@@ -103,8 +100,8 @@ class StudentPortalQuizServiceTest {
         when(repository.findQuestion(QUIZ_ID, QUESTION_ID))
                 .thenReturn(Optional.of(new QuestionRow(QUESTION_ID, QUIZ_ID, "C", "Giải thích", "A2")));
         when(repository.countQuestions(QUIZ_ID)).thenReturn(2);
-        // Mặc định: học sinh BẬT tự động thêm câu sai vào ôn tập (chưa có row setting).
-        when(repository.findAutoReviewWrongSetting(STUDENT_ID)).thenReturn(true);
+        // Mặc định: lần làm đầu tiên của quiz (tính Elo).
+        when(repository.isFirstAttempt(ATTEMPT_ID)).thenReturn(true);
     }
 
     @AfterEach
@@ -161,22 +158,21 @@ class StudentPortalQuizServiceTest {
     }
 
     @Test
-    void answer_wrong_settingDisabled_noReviewCardGenerated() {
+    void answer_retakeAttempt_doesNotChangeElo() {
         when(repository.findActiveAttemptId(QUIZ_ID, STUDENT_ID)).thenReturn(Optional.of(ATTEMPT_ID));
         when(repository.findStoredAnswer(ATTEMPT_ID, QUESTION_ID)).thenReturn(Optional.empty());
-        when(repository.lockElo(STUDENT_ID)).thenReturn(1000);
-        when(repository.insertAnswer(anyLong(), anyLong(), anyLong(), anyString(), anyBoolean(),
-                anyInt(), anyInt(), anyInt())).thenReturn(1);
-        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {0, -16, 1});
-        when(repository.findAutoReviewWrongSetting(STUDENT_ID)).thenReturn(false);
-        when(repository.existsReviewCardForQuestion(STUDENT_ID, QUESTION_ID)).thenReturn(false);
+        when(repository.isFirstAttempt(ATTEMPT_ID)).thenReturn(false);
+        when(repository.insertAnswer(eq(ATTEMPT_ID), eq(STUDENT_ID), eq(QUESTION_ID), eq("C"), eq(true),
+                isNull(), isNull(), isNull())).thenReturn(1);
+        when(repository.summarizeAttempt(ATTEMPT_ID)).thenReturn(new int[] {1, 0, 1});
 
-        AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "A");
+        AnswerResultResponse result = service.answer(QUIZ_ID, QUESTION_ID, "C");
 
-        assertFalse(result.isCorrect());
-        assertFalse(result.inReview());
-        // Tắt tự động → không sinh thẻ; học sinh có thể thêm thủ công sau đó.
-        verify(repository, never()).insertReviewCardSnapshot(anyLong(), anyLong(), anyLong());
+        assertTrue(result.isCorrect());
+        assertNull(result.eloChange());
+        assertNull(result.eloAfter());
+        verify(repository, never()).lockElo(anyLong());
+        verify(repository, never()).updateElo(anyLong(), anyInt());
     }
 
     @Test
@@ -393,82 +389,57 @@ class StudentPortalQuizServiceTest {
         verify(repository, never()).findAttempts(anyLong(), anyLong());
     }
 
+    private ReviewCardStateRow dueCard(double ef, int repetitions, int intervalDays) {
+        return new ReviewCardStateRow(
+                CARD_ID, "C", "Giải thích", OffsetDateTime.now().minusMinutes(1),
+                ef, repetitions, intervalDays * 86_400);
+    }
+
     @Test
-    void answerReview_dueCardCreatesPendingAttemptWithoutChangingElo() {
-        when(repository.findPendingReviewAttempt(STUDENT_ID, CARD_ID)).thenReturn(Optional.empty());
-        when(repository.findReviewCard(STUDENT_ID, CARD_ID))
-                .thenReturn(Optional.of(new ReviewCardStateRow(
-                        CARD_ID, "C", "Giải thích", OffsetDateTime.now().minusMinutes(1))));
-        when(repository.insertReviewAttempt(CARD_ID, STUDENT_ID, "B", false))
-                .thenReturn(Optional.of(77L));
+    void answerReview_fastCorrectSchedulesAndLogsQuality5WithoutChangingElo() {
+        when(repository.lockReviewCard(STUDENT_ID, CARD_ID)).thenReturn(Optional.of(dueCard(2.5, 0, 0)));
 
-        ReviewFeedback result = service.answerReview(CARD_ID, "b");
+        ReviewFeedback result = service.answerReview(CARD_ID, "c", 1_500);
 
-        assertEquals(77L, result.reviewAttemptId());
+        assertTrue(result.isCorrect());
+        assertEquals(1, result.intervalDays());
+        verify(repository).insertReviewLog(
+                eq(CARD_ID), eq(STUDENT_ID), eq("C"), eq(true), eq(5), eq(1_500),
+                any(OffsetDateTime.class), any(OffsetDateTime.class), eq(86_400));
+        verify(repository).updateReviewCardSm2(
+                eq(CARD_ID), any(OffsetDateTime.class), eq(2.6), eq(1), eq(false),
+                any(OffsetDateTime.class), eq(86_400));
+        verify(repository, never()).updateElo(anyLong(), anyInt());
+    }
+
+    @Test
+    void answerReview_wrongResetsCardAndCountsLapse() {
+        when(repository.lockReviewCard(STUDENT_ID, CARD_ID)).thenReturn(Optional.of(dueCard(2.3, 4, 20)));
+
+        ReviewFeedback result = service.answerReview(CARD_ID, "B", 6_000);
+
         assertFalse(result.isCorrect());
         assertEquals("C", result.correctAnswer());
-        verify(repository, never()).updateElo(anyLong(), anyInt());
+        assertEquals(1, result.intervalDays());
+        verify(repository).insertReviewLog(
+                eq(CARD_ID), eq(STUDENT_ID), eq("B"), eq(false), eq(2), eq(6_000),
+                any(OffsetDateTime.class), any(OffsetDateTime.class), eq(86_400));
+        verify(repository).updateReviewCardSm2(
+                eq(CARD_ID), any(OffsetDateTime.class), eq(2.3), eq(0), eq(true),
+                any(OffsetDateTime.class), eq(86_400));
     }
 
     @Test
     void answerReview_notDueIsRejected() {
-        when(repository.findPendingReviewAttempt(STUDENT_ID, CARD_ID)).thenReturn(Optional.empty());
-        when(repository.findReviewCard(STUDENT_ID, CARD_ID))
+        when(repository.lockReviewCard(STUDENT_ID, CARD_ID))
                 .thenReturn(Optional.of(new ReviewCardStateRow(
-                        CARD_ID, "C", null, OffsetDateTime.now().plusMinutes(1))));
+                        CARD_ID, "C", null, OffsetDateTime.now().plusMinutes(1), 2.5, 1, 86_400)));
 
-        AppException ex = assertThrows(AppException.class, () -> service.answerReview(CARD_ID, "A"));
+        AppException ex = assertThrows(AppException.class, () -> service.answerReview(CARD_ID, "A", 2_000));
 
         assertEquals(ErrorCode.REVIEW_NOT_DUE, ex.getErrorCode());
-        verify(repository, never()).insertReviewAttempt(anyLong(), anyLong(), anyString(), anyBoolean());
-    }
-
-    @Test
-    void rateReview_easySchedulesFiveDaysAndIncrementsCard() {
-        var attempt = new ReviewAttemptRow(
-                77L, CARD_ID, "B", false, "C", "Giải thích", null, null, null, 2);
-        when(repository.lockReviewAttempt(STUDENT_ID, CARD_ID, 77L)).thenReturn(Optional.of(attempt));
-        when(repository.updateReviewCardSchedule(
-                        eq(CARD_ID), eq("EASY"), any(OffsetDateTime.class), any(OffsetDateTime.class), eq(432_000)))
-                .thenReturn(3);
-
-        var result = service.rateReview(CARD_ID, new ReviewRateRequest(77L, ReviewRating.EASY));
-
-        assertEquals(432_000, result.intervalSeconds());
-        assertEquals(3, result.reviewCount());
-        verify(repository).rateReviewAttempt(
-                eq(77L), eq("EASY"), any(OffsetDateTime.class), any(OffsetDateTime.class), eq(432_000));
-        verify(repository, never()).updateElo(anyLong(), anyInt());
-    }
-
-    @Test
-    void rateReview_alreadyRatedReplaysStoredSchedule() {
-        OffsetDateTime next = OffsetDateTime.now().plusMinutes(10);
-        var attempt = new ReviewAttemptRow(
-                77L, CARD_ID, "C", true, "C", null, "GOOD", next, 600, 4);
-        when(repository.lockReviewAttempt(STUDENT_ID, CARD_ID, 77L)).thenReturn(Optional.of(attempt));
-
-        var result = service.rateReview(CARD_ID, new ReviewRateRequest(77L, ReviewRating.AGAIN));
-
-        assertEquals("GOOD", result.rating());
-        assertEquals(next, result.nextReview());
-        verify(repository, never()).rateReviewAttempt(anyLong(), anyString(), any(), any(), anyInt());
-        verify(repository, never()).updateReviewCardSchedule(anyLong(), anyString(), any(), any(), anyInt());
-    }
-
-    @Test
-    void reviewSettings_defaultsToAutoWhenNoRow() {
-        when(repository.findAutoReviewWrongSetting(STUDENT_ID)).thenReturn(true);
-
-        assertTrue(service.getReviewSettings().autoReviewWrong());
-    }
-
-    @Test
-    void updateReviewSettings_persistsToggle() {
-        var result = service.updateReviewSettings(new ReviewSettingsRequest(false));
-
-        assertFalse(result.autoReviewWrong());
-        verify(repository).upsertReviewSetting(STUDENT_ID, false);
+        verify(repository, never()).insertReviewLog(
+                anyLong(), anyLong(), anyString(), anyBoolean(), anyInt(), any(), any(), any(), anyInt());
     }
 
     // ----------------------------------------------------------- DECK ÔN TẬP

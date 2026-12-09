@@ -29,15 +29,10 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Quiz
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewDeckResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewItem;
-import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewScheduleResponse;
-import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewSettingsResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewStatsResponse;
 import com.mycompany.englishtutor.module.student.api.AddReviewCardRequest;
 import com.mycompany.englishtutor.module.student.api.CreateReviewDeckRequest;
 import com.mycompany.englishtutor.module.student.api.RenameReviewDeckRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewRateRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewRating;
-import com.mycompany.englishtutor.module.student.api.ReviewSettingsRequest;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentInfo;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentClassDetail;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentClassMaterialItem;
@@ -55,7 +50,7 @@ import com.mycompany.englishtutor.module.student.repository.StudentPortalReposit
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.LogBrief;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.IncomingReschedule;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.QuizAccessRow;
-import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewAttemptRow;
+import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewCardStateRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.ReviewDeckRow;
 import com.mycompany.englishtutor.module.student.repository.StudentPortalRepository.StoredAnswerRow;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
@@ -432,22 +427,39 @@ public class StudentPortalService {
             int[] summary = repository.summarizeAttempt(attemptId);
             return replay(stored.get(), question.correctAnswer(), question.explanation(), summary[2], total, studentId, questionId);
         }
-        int currentElo = repository.lockElo(studentId);
         boolean correct = selected.equals(question.correctAnswer());
-        EloCalculator.Result elo = eloCalculator.apply(currentElo, question.cefrLevel(), correct);
+        // Elo chỉ tính cho lần làm đầu tiên; làm lại là luyện tập, không đổi Elo.
+        boolean countsForElo = repository.isFirstAttempt(attemptId);
+        EloCalculator.Result elo = null;
+        if (countsForElo) {
+            elo = eloCalculator.apply(repository.lockElo(studentId), question.cefrLevel(), correct);
+        }
 
         int inserted = repository.insertAnswer(
-                attemptId, studentId, questionId, selected, correct, elo.before(), elo.after(), elo.change());
+                attemptId, studentId, questionId, selected, correct,
+                elo == null ? null : elo.before(), elo == null ? null : elo.after(), elo == null ? null : elo.change());
         if (inserted == 0) {
             var again = repository.findStoredAnswer(attemptId, questionId).orElseThrow();
             int[] summary = repository.summarizeAttempt(attemptId);
             return replay(again, question.correctAnswer(), question.explanation(), summary[2], total, studentId, questionId);
         }
-        repository.updateElo(studentId, elo.after());
-        if (!correct && repository.findAutoReviewWrongSetting(studentId)) {
+        if (elo != null) {
+            repository.updateElo(studentId, elo.after());
+        }
+        // Câu sai luôn được thêm vào danh sách ôn tập; câu đúng chỉ thêm khi học sinh tự chọn.
+        if (!correct) {
             Long defaultDeckId = repository.findDefaultDeckId(studentId)
                     .orElseThrow(() -> new AppException(ErrorCode.REVIEW_DECK_NOT_FOUND));
-            repository.insertReviewCardSnapshot(studentId, questionId, defaultDeckId);
+            Long newCardId = repository.insertReviewCardSnapshot(studentId, questionId, defaultDeckId);
+            if (newCardId == null) {
+                // Câu đã có thẻ mà sai lại: tính như quên, ôn lại từ đầu.
+                repository.lockReviewCardForQuestion(studentId, questionId).ifPresent(card -> {
+                    OffsetDateTime now = OffsetDateTime.now();
+                    var lapse = spacedRepetitionScheduler.lapse(toSm2State(card), now);
+                    repository.updateReviewCardSm2(card.cardId(), now, lapse.easinessFactor(),
+                            lapse.repetitions(), true, lapse.nextReview(), lapse.intervalSeconds());
+                });
+            }
         }
 
         int[] summary = repository.summarizeAttempt(attemptId);
@@ -455,7 +467,8 @@ public class StudentPortalService {
         boolean inReview = repository.existsReviewCardForQuestion(studentId, questionId);
         return new AnswerResultResponse(
                 correct, selected, question.correctAnswer(), question.explanation(),
-                elo.before(), elo.after(), elo.change(), summary[2], total, completed, inReview);
+                elo == null ? null : elo.before(), elo == null ? null : elo.after(), elo == null ? null : elo.change(),
+                summary[2], total, completed, inReview);
     }
 
     @Transactional(readOnly = true)
@@ -531,17 +544,15 @@ public class StudentPortalService {
         return repository.findReviewList(currentUserId(), ownedDeckIdOrNull(deckId));
     }
 
-    /** {@code deckId} null = xem tất cả deck. */
     @Transactional(readOnly = true)
-    public List<DueReviewItem> getDueReviews(Integer requestedLimit, Long deckId) {
+    public List<DueReviewItem> getDueReviews(Integer requestedLimit) {
         int limit = requestedLimit == null ? 20 : Math.max(1, Math.min(requestedLimit, 50));
-        return repository.findDueReviews(currentUserId(), ownedDeckIdOrNull(deckId), limit);
+        return repository.findDueReviews(currentUserId(), limit);
     }
 
-    /** {@code deckId} null = xem tất cả deck. */
     @Transactional(readOnly = true)
-    public ReviewStatsResponse getReviewStats(Long deckId) {
-        return repository.findReviewStats(currentUserId(), ownedDeckIdOrNull(deckId));
+    public ReviewStatsResponse getReviewStats() {
+        return repository.findReviewStats(currentUserId());
     }
 
     /** Chỉ guard ownership khi học sinh thực sự lọc theo deck. */
@@ -551,13 +562,6 @@ public class StudentPortalService {
         }
         requireOwnedDeck(currentUserId(), deckId);
         return deckId;
-    }
-
-    /** Cấu hình ôn tập; chưa có row = tự động thêm câu sai (mặc định true). */
-    @Transactional(readOnly = true)
-    public ReviewSettingsResponse getReviewSettings() {
-        Long studentId = currentUserId();
-        return new ReviewSettingsResponse(repository.findAutoReviewWrongSetting(studentId));
     }
 
     // ------------------------------------------------------------- DECKS ÔN TẬP
@@ -632,13 +636,6 @@ public class StudentPortalService {
                 deck.id(), deck.name(), deck.isDefault(), deck.cardCount(), deck.dueCount());
     }
 
-    @Transactional
-    public ReviewSettingsResponse updateReviewSettings(ReviewSettingsRequest request) {
-        Long studentId = currentUserId();
-        repository.upsertReviewSetting(studentId, request.autoReviewWrong());
-        return new ReviewSettingsResponse(request.autoReviewWrong());
-    }
-
     /**
      * Thêm thủ công một câu đã trả lời vào danh sách ôn (đặc biệt câu đúng vì
      * đoán). Thẻ đã tồn tại (do sai trước đó) thì không đụng lại lịch ôn.
@@ -667,21 +664,20 @@ public class StudentPortalService {
         return new AddReviewCardResponse(cardId, true);
     }
 
-    /** Trả lời lại một thẻ đến hạn. Không tác động kết quả quiz hoặc Elo. */
+    /**
+     * Trả lời một thẻ đến hạn: chấm đúng/sai, suy ra điểm chất lượng q từ thời gian trả lời
+     * rồi lên lịch kế tiếp theo SM-2 ngay trong một lần gọi. Không tác động kết quả quiz hoặc Elo.
+     */
     @Transactional
-    public ReviewFeedback answerReview(Long cardId, String selectedAnswer) {
+    public ReviewFeedback answerReview(Long cardId, String selectedAnswer, Integer responseMs) {
         Long studentId = currentUserId();
         String selected = selectedAnswer == null ? "" : selectedAnswer.trim().toUpperCase();
         if (!selected.matches("[A-D]")) {
             throw new AppException(ErrorCode.QUIZ_ANSWER_INVALID);
         }
+        Integer elapsedMs = responseMs == null ? null : Math.max(0, Math.min(responseMs, 120_000));
 
-        var existing = repository.findPendingReviewAttempt(studentId, cardId);
-        if (existing.isPresent()) {
-            return toFeedback(existing.get());
-        }
-
-        var card = repository.findReviewCard(studentId, cardId)
+        ReviewCardStateRow card = repository.lockReviewCard(studentId, cardId)
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_AVAILABLE));
         OffsetDateTime now = OffsetDateTime.now();
         if (card.nextReview() == null || card.nextReview().isAfter(now)) {
@@ -689,43 +685,19 @@ public class StudentPortalService {
         }
 
         boolean correct = selected.equals(card.correctAnswer());
-        var attemptId = repository.insertReviewAttempt(
-                card.cardId(), studentId, selected, correct);
-        if (attemptId.isEmpty()) {
-            return repository.findPendingReviewAttempt(studentId, cardId)
-                    .map(StudentPortalService::toFeedback)
-                    .orElseThrow(() -> new AppException(ErrorCode.REVIEW_ATTEMPT_NOT_FOUND));
-        }
+        int quality = spacedRepetitionScheduler.quality(correct, elapsedMs);
+        var schedule = spacedRepetitionScheduler.schedule(toSm2State(card), quality, now);
+        repository.insertReviewLog(card.cardId(), studentId, selected, correct, quality, elapsedMs,
+                now, schedule.nextReview(), schedule.intervalSeconds());
+        repository.updateReviewCardSm2(card.cardId(), now, schedule.easinessFactor(), schedule.repetitions(),
+                schedule.lapsed(), schedule.nextReview(), schedule.intervalSeconds());
         return new ReviewFeedback(
-                attemptId.get(), selected, correct, card.correctAnswer(), card.explanation());
+                correct, selected, card.correctAnswer(), card.explanation(),
+                schedule.nextReview(), schedule.intervalDays());
     }
 
-    /** Lưu tự đánh giá và lên lịch lượt tiếp theo bằng giờ server; gọi lại an toàn. */
-    @Transactional
-    public ReviewScheduleResponse rateReview(Long cardId, ReviewRateRequest request) {
-        Long studentId = currentUserId();
-        ReviewAttemptRow attempt = repository
-                .lockReviewAttempt(studentId, cardId, request.reviewAttemptId())
-                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_ATTEMPT_NOT_FOUND));
-
-        if (attempt.rating() != null) {
-            return new ReviewScheduleResponse(
-                    attempt.id(),
-                    attempt.rating(),
-                    attempt.nextReview(),
-                    attempt.intervalSeconds(),
-                    attempt.reviewCount());
-        }
-
-        ReviewRating rating = request.rating();
-        OffsetDateTime now = OffsetDateTime.now();
-        var schedule = spacedRepetitionScheduler.schedule(rating, now);
-        repository.rateReviewAttempt(
-                attempt.id(), rating.name(), now, schedule.nextReview(), schedule.intervalSeconds());
-        int reviewCount = repository.updateReviewCardSchedule(
-                attempt.cardId(), rating.name(), now, schedule.nextReview(), schedule.intervalSeconds());
-        return new ReviewScheduleResponse(
-                attempt.id(), rating.name(), schedule.nextReview(), schedule.intervalSeconds(), reviewCount);
+    private static SpacedRepetitionScheduler.State toSm2State(ReviewCardStateRow card) {
+        return new SpacedRepetitionScheduler.State(card.easinessFactor(), card.repetitions(), card.intervalDays());
     }
 
     // --------------------------------------------------------------------- HELPERS
@@ -753,15 +725,6 @@ public class StudentPortalService {
                 stored.correct(), stored.selectedAnswer(), correctAnswer, explanation,
                 stored.eloBefore(), stored.eloAfter(), stored.eloChange(), answered, total,
                 total > 0 && answered >= total, inReview);
-    }
-
-    private static ReviewFeedback toFeedback(ReviewAttemptRow attempt) {
-        return new ReviewFeedback(
-                attempt.id(),
-                attempt.selectedAnswer(),
-                attempt.correct(),
-                attempt.correctAnswer(),
-                attempt.explanation());
     }
 
     private Long currentUserId() {
