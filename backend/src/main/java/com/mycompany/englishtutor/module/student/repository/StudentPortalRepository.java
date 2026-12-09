@@ -14,7 +14,9 @@ import org.springframework.stereotype.Repository;
 
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloLeaderboardEntry;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.RecentResultItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewStatsResponse;
@@ -218,6 +220,67 @@ public class StudentPortalRepository {
                 studentId,
                 weeks - 1);
     }
+
+    /** {@code limit} bài quiz hoàn thành gần nhất (chỉ lần làm đầu, vì chỉ lần đó tính Elo). */
+    public List<RecentResultItem> findRecentResults(Long studentId, int limit) {
+        return jdbc.query(
+                """
+                SELECT a.quiz_id, q.title, u.full_name AS tutor_name, l.title AS lesson_title,
+                       a.correct_count, a.total_questions, a.elo_change, a.completed_at,
+                       (SELECT qa.elo_after FROM quiz_answers qa
+                         WHERE qa.attempt_id = a.id AND qa.elo_after IS NOT NULL
+                         ORDER BY qa.answered_at DESC, qa.id DESC LIMIT 1) AS elo_after
+                FROM quiz_attempts a
+                JOIN quizzes q ON q.id = a.quiz_id
+                JOIN lessons l ON l.id = q.lesson_id
+                JOIN classes c ON c.id = l.class_id
+                JOIN users u ON u.id = c.tutor_id
+                WHERE a.student_id = ? AND a.status = 'COMPLETED'
+                  AND a.id = (SELECT MIN(f.id) FROM quiz_attempts f
+                               WHERE f.quiz_id = a.quiz_id AND f.student_id = a.student_id)
+                ORDER BY a.completed_at DESC, a.id DESC
+                LIMIT ?
+                """,
+                (rs, i) -> new RecentResultItem(
+                        rs.getLong("quiz_id"), rs.getString("title"), rs.getString("tutor_name"),
+                        rs.getString("lesson_title"), rs.getInt("correct_count"), rs.getInt("total_questions"),
+                        rs.getInt("elo_change"), rs.getObject("elo_after", Integer.class),
+                        rs.getObject("completed_at", OffsetDateTime.class)),
+                studentId,
+                limit);
+    }
+
+    /** Top {@code limit} học sinh theo Elo giảm dần (đồng điểm cùng hạng). */
+    public List<EloLeaderboardEntry> findEloTop(Long currentStudentId, int limit) {
+        return jdbc.query(
+                ELO_RANKED_SQL + " SELECT rk, full_name, elo, id FROM ranked ORDER BY rk, id LIMIT ?",
+                (rs, i) -> new EloLeaderboardEntry(
+                        rs.getInt("rk"), rs.getString("full_name"), rs.getInt("elo"),
+                        rs.getLong("id") == currentStudentId),
+                limit);
+    }
+
+    /** Hạng Elo của một học sinh trong toàn hệ thống. */
+    public EloLeaderboardEntry findEloRank(Long studentId) {
+        List<EloLeaderboardEntry> rows = jdbc.query(
+                ELO_RANKED_SQL + " SELECT rk, full_name, elo, id FROM ranked WHERE id = ?",
+                (rs, i) -> new EloLeaderboardEntry(
+                        rs.getInt("rk"), rs.getString("full_name"), rs.getInt("elo"), true),
+                studentId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public int countStudents() {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM students", Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    private static final String ELO_RANKED_SQL =
+            """
+            WITH ranked AS (
+                SELECT s.id, u.full_name, s.elo, RANK() OVER (ORDER BY s.elo DESC) AS rk
+                FROM students s JOIN users u ON u.id = s.id)
+            """;
 
     public int countUnreadNotifications(Long userId) {
         Integer count = jdbc.queryForObject(

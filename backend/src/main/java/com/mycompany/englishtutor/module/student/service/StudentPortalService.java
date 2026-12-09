@@ -20,7 +20,9 @@ import com.mycompany.englishtutor.module.classroom.service.ClassOccurrenceServic
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AnswerResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AddReviewCardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AttemptStateResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloLeaderboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.RecentResultItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloInfo;
@@ -286,7 +288,10 @@ public class StudentPortalService {
         StudentSessionItem last =
                 area(errors, "lastSession", () -> repository.findLastCompletedSession(studentId).orElse(null));
         List<StudentQuizItem> pending =
-                area(errors, "pendingQuizzes", () -> repository.findQuizzes(studentId, "ASSIGNED", null));
+                area(errors, "pendingQuizzes", () -> repository.findQuizzes(studentId, "ASSIGNED", null).stream()
+                        // Bài đã nộp (lượt gần nhất COMPLETED) không còn là "cần làm".
+                        .filter(quiz -> !"COMPLETED".equals(quiz.latestAttemptStatus()))
+                        .toList());
         Integer unread = area(errors, "unreadNotifications", () -> repository.countUnreadNotifications(studentId));
 
         return new DashboardResponse(student, elo, next, last, pending, unread, errors);
@@ -297,6 +302,21 @@ public class StudentPortalService {
     public List<EloPoint> getEloHistory(Integer weeks) {
         int n = weeks == null ? 6 : Math.max(1, Math.min(weeks, 12));
         return repository.findEloHistory(currentUserId(), n);
+    }
+
+    /** Các bài quiz hoàn thành gần nhất (1–20, mặc định 8) kèm điểm và Elo. */
+    @Transactional(readOnly = true)
+    public List<RecentResultItem> getRecentResults(Integer limit) {
+        int n = limit == null ? 8 : Math.max(1, Math.min(limit, 20));
+        return repository.findRecentResults(currentUserId(), n);
+    }
+
+    /** Bảng xếp hạng Elo toàn bộ học sinh: top 5 kèm hạng của người đang đăng nhập. */
+    @Transactional(readOnly = true)
+    public EloLeaderboardResponse getEloLeaderboard() {
+        Long studentId = currentUserId();
+        return new EloLeaderboardResponse(
+                repository.findEloTop(studentId, 5), repository.findEloRank(studentId), repository.countStudents());
     }
 
     private <T> T area(Map<String, String> errors, String key, Supplier<T> loader) {

@@ -23,7 +23,9 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Answ
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AddReviewCardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AttemptStateResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloLeaderboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.RecentResultItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
@@ -155,6 +157,25 @@ public class StudentPortalController {
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<EloPoint>>> eloHistory(@RequestParam(required = false) Integer weeks) {
         return ok(service.getEloHistory(weeks));
+    }
+
+    @GetMapping("/students/me/recent-results")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Kết quả các bài quiz hoàn thành gần nhất (mặc định 8)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<RecentResultItem>>> recentResults(
+            @RequestParam(required = false) Integer limit) {
+        return ok(service.getRecentResults(limit));
+    }
+
+    @GetMapping("/students/me/elo-leaderboard")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Bảng xếp hạng Elo toàn hệ thống (top 5 + hạng của tôi)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<EloLeaderboardResponse>> eloLeaderboard() {
+        return ok(service.getEloLeaderboard());
     }
 
     // ----------------------------------------------------------------- QUIZ & ELO

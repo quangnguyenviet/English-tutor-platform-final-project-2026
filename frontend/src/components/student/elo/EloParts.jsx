@@ -1,33 +1,17 @@
 import clsx from "clsx";
-import { Lock } from "lucide-react";
 import { TIER_STYLES } from "./tierStyles";
+import EloBadge from "./EloBadge";
 
-const emblemSizes = {
-  sm: { box: "h-10 w-10", icon: 17 },
-  md: { box: "h-16 w-16", icon: 28 },
-  lg: { box: "h-28 w-28", icon: 52 },
-};
+const emblemWidths = { sm: 44, md: 72, lg: 124 };
 
-/** Huy hiệu lục giác của một hạng; `locked` dùng cho hạng chưa đạt. */
+/** Huy hiệu khiên của một hạng; `locked` dùng cho hạng chưa đạt (xám, mờ). */
 export function EloEmblem({ tierKey, size = "md", locked = false, className }) {
-  const style = TIER_STYLES[tierKey];
-  const Icon = locked ? Lock : style.icon;
-  const { box, icon } = emblemSizes[size];
-
   return (
-    <span aria-hidden="true"
-      className={clsx("elo-hexagon relative flex shrink-0 items-center justify-center", box,
-        locked ? "bg-slate-200 dark:bg-slate-700" : style.solid, className)}>
-      <span className={clsx("elo-hexagon absolute inset-[3px] flex items-center justify-center",
-        locked ? "bg-slate-50 text-slate-400 dark:bg-[#151d33] dark:text-slate-500" : style.face)}>
-        <Icon size={icon} strokeWidth={1.75} />
-      </span>
-      {!locked && size !== "sm" && (
-        <span className="elo-hexagon absolute inset-0 overflow-hidden">
-          <span className="elo-shine absolute inset-y-0 left-0 w-1/4 bg-white/50" />
-        </span>
-      )}
-    </span>
+    <EloBadge
+      tierKey={tierKey}
+      width={emblemWidths[size]}
+      className={clsx(locked && "opacity-40 grayscale", className)}
+    />
   );
 }
 

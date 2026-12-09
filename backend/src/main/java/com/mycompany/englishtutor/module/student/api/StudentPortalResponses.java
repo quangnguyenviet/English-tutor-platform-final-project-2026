@@ -142,6 +142,25 @@ public final class StudentPortalResponses {
     /** Một điểm Elo cuối tuần (dùng vẽ biểu đồ nhỏ ở trang tổng quan). */
     public record EloPoint(LocalDate weekStart, Integer elo) {}
 
+    /** Kết quả một bài quiz đã hoàn thành (lần làm đầu), kèm Elo sau bài để vẽ biểu đồ. */
+    public record RecentResultItem(
+            Long quizId,
+            String title,
+            String tutorName,
+            String lessonTitle,
+            Integer correctCount,
+            Integer totalQuestions,
+            Integer eloChange,
+            Integer eloAfter,
+            OffsetDateTime completedAt) {}
+
+    /** Một dòng bảng xếp hạng Elo; {@code me} đánh dấu chính học sinh đang đăng nhập. */
+    public record EloLeaderboardEntry(Integer rank, String name, Integer elo, boolean me) {}
+
+    /** Bảng xếp hạng Elo toàn hệ thống: top N, hạng của tôi và tổng số học sinh. */
+    public record EloLeaderboardResponse(
+            List<EloLeaderboardEntry> top, EloLeaderboardEntry me, Integer totalStudents) {}
+
     /** Tài liệu lớp hiển thị trong chi tiết buổi (V16: tài liệu nằm ở lesson của lớp). */
     public record StudentMaterialItem(
             Long materialId,

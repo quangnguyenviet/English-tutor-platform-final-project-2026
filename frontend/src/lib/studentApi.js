@@ -117,6 +117,16 @@ export function apiGetEloHistory(token, weeks = 6) {
   return request(token, `/api/v1/students/me/elo-history?weeks=${enc(weeks)}`);
 }
 
+/** Các bài quiz hoàn thành gần nhất (lần làm đầu) kèm số câu đúng và Elo. */
+export function apiGetRecentResults(token, limit = 8) {
+  return request(token, `/api/v1/students/me/recent-results?limit=${enc(limit)}`);
+}
+
+/** Bảng xếp hạng Elo toàn hệ thống: top 5 + hạng của học sinh đang đăng nhập. */
+export function apiGetEloLeaderboard(token) {
+  return request(token, "/api/v1/students/me/elo-leaderboard");
+}
+
 export function apiGetMyQuizzes(token, status, classId) {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
