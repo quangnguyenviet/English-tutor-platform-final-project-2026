@@ -72,7 +72,7 @@ export default function StudentProfile() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader className="!mb-0" eyebrow="Tài khoản" title="Trang cá nhân" description="Xem và chỉnh sửa thông tin của bạn." />
+      <PageHeader className="!mb-0" title="Trang cá nhân" />
       {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {!form && !error && <div className="h-80 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />}
 

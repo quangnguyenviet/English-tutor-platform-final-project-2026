@@ -275,8 +275,8 @@ export default function StudentMarketplace() {
                 key={tutor.id}
                 tutor={tutor}
                 index={i}
-                onViewDetail={(t) => setSelectedTutorForDetail(t)}
-                onConnect={(t) => handleConnectTutor(t)}
+                detailBase="/student/tutors"
+                clickable
               />
             ))}
           </div>

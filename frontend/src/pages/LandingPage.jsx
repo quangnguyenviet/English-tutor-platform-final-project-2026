@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import SiteHeader from "../components/landing/site-header";
 import Hero from "../components/landing/hero";
 import PainPoints from "../components/landing/pain-points";
@@ -13,10 +15,13 @@ import SiteFooter from "../components/landing/site-footer";
 import ParentContactModal from "../components/landing/parent-contact-modal";
 
 export function LandingPage() {
+  const { session } = useAuth();
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   const openContactModal = () => setIsContactModalOpen(true);
   const closeContactModal = () => setIsContactModalOpen(false);
+
+  if (session?.role === "student") return <Navigate to="/student" replace />;
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">

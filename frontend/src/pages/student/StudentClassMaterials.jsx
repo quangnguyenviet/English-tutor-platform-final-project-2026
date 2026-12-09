@@ -18,7 +18,7 @@ function MaterialIcon({ type }) {
 }
 
 export default function StudentClassMaterials() {
-  const { classId, detail, token } = useOutletContext();
+  const { classId, token } = useOutletContext();
   const { data, loading, error, retry } = useStudentData((authToken) => apiGetMyClassMaterials(authToken, classId), [classId]);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState("");
@@ -46,9 +46,7 @@ export default function StudentClassMaterials() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">{detail.className}</p>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tài liệu & video</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Xem và tải tài liệu từ các bài giảng đã công bố.</p>
       </div>
 
       {notice && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400">{notice}</div>}

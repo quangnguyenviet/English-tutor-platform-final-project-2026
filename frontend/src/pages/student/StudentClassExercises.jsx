@@ -7,7 +7,7 @@ import { EmptyState, ErrorBox, SkeletonRows } from "../../components/student/Asy
 import { AttemptHistory, QuizExerciseCard } from "../../components/student/QuizExercises";
 
 export default function StudentClassExercises() {
-  const { classId, detail } = useOutletContext();
+  const { classId } = useOutletContext();
   const [selectedHistory, setSelectedHistory] = useState(null);
   const { data, loading, error, retry } = useStudentData((token) => apiGetMyQuizzes(token, null, classId), [classId]);
   const quizzes = useMemo(
@@ -18,9 +18,7 @@ export default function StudentClassExercises() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">{detail.className}</p>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Bài tập</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Làm bài được giao và xem lịch sử các lượt làm.</p>
       </div>
 
       {loading ? (

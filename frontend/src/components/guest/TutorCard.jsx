@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap, Home, LayoutList, MapPin, Wifi } from "lucide-react";
 
 function ModeIcon({ mode }) {
@@ -9,7 +9,9 @@ function ModeIcon({ mode }) {
 
 const chip = "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
 
-export function TutorCard({ tutor, index = 0, onConnect, onViewDetail }) {
+export function TutorCard({ tutor, index = 0, onConnect, onViewDetail, detailBase = "/tutors", clickable = false }) {
+  const navigate = useNavigate();
+  const detailPath = `${detailBase}/${tutor.id}`;
   // Danh sách chuyên môn hiển thị kèm cấp lớp nếu có
   const specialtiesDisplay = (tutor.specialties && tutor.specialties.length > 0)
     ? tutor.specialties.map((s) => s.gradeLevel ? `${s.specialty} (${s.gradeLevel})` : s.specialty)
@@ -18,18 +20,19 @@ export function TutorCard({ tutor, index = 0, onConnect, onViewDetail }) {
 
   return (
     <div
-      className="stagger-item flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-blue-300 dark:hover:border-blue-800"
+      className={`stagger-item flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-blue-300 dark:hover:border-blue-800 ${clickable ? "cursor-pointer" : ""}`}
+      onClick={clickable ? () => navigate(detailPath) : undefined}
       style={{ animationDelay: `${index * 0.05}s` }}
     >
       <div className="flex items-start gap-3">
-        <Link to={`/tutors/${tutor.id}`} aria-label={`Hồ sơ ${tutor.name}`}
+        <Link to={detailPath} aria-label={`Hồ sơ ${tutor.name}`}
           className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-blue-50 text-base font-bold text-primary dark:bg-blue-950/40">
           {tutor.avatarUrl
             ? <img src={tutor.avatarUrl} alt={`Ảnh đại diện ${tutor.name}`} className="h-full w-full object-cover" />
             : tutor.initials}
         </Link>
         <div className="min-w-0 flex-1">
-          <Link to={`/tutors/${tutor.id}`} className="block truncate text-base font-semibold leading-tight text-foreground transition-colors hover:text-primary">
+          <Link to={detailPath} className="block truncate text-base font-semibold leading-tight text-foreground transition-colors hover:text-primary">
             {tutor.name}
           </Link>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -83,6 +86,7 @@ export function TutorCard({ tutor, index = 0, onConnect, onViewDetail }) {
         </span>
       </div>
 
+      {!clickable && (
       <div className="mt-auto flex items-center gap-2 pt-1">
         {onViewDetail && (
           <button type="button" onClick={() => onViewDetail(tutor)}
@@ -96,12 +100,13 @@ export function TutorCard({ tutor, index = 0, onConnect, onViewDetail }) {
             Ghép đôi
           </button>
         ) : (
-          <Link to={`/tutors/${tutor.id}`}
+          <Link to={detailPath}
             className="flex-1 cursor-pointer rounded-[10px] bg-primary px-3 py-2.5 text-center text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
             Xem hồ sơ
           </Link>
         )}
       </div>
+      )}
     </div>
   );
 }

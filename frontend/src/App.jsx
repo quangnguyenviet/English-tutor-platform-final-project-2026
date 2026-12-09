@@ -13,7 +13,7 @@ import StudentClasses from "./pages/student/StudentClasses";
 import StudentClassWorkspace from "./pages/student/StudentClassWorkspace";
 import StudentClassOverview from "./pages/student/StudentClassOverview";
 import StudentClassSchedule from "./pages/student/StudentClassSchedule";
-import StudentClassLessons from "./pages/student/StudentClassLessons";
+import StudentClassMessages from "./pages/student/StudentClassMessages";
 import StudentClassExercises from "./pages/student/StudentClassExercises";
 import StudentClassMaterials from "./pages/student/StudentClassMaterials";
 import AppShell from "./components/layout/AppShell";
@@ -36,6 +36,7 @@ import AdminNotifications from "./pages/admin/AdminNotifications";
 import StaffManagement from "./pages/admin/StaffManagement";
 import ComplaintManagement from "./pages/admin/ComplaintManagement";
 import TutorDashboard from "./pages/tutor/TutorDashboard";
+import TutorClassMessages from "./pages/tutor/TutorClassMessages";
 import TutorClassWorkspace from "./pages/tutor/TutorClassWorkspace";
 import ClassOverview from "./pages/tutor/ClassOverview";
 import ManageLearningPathRoute from "./pages/tutor/manage/ManageLearningPathRoute";
@@ -71,6 +72,7 @@ import ClassManagement from "./pages/admin/ClassManagement";
 
 import StudentMarketplace from "./pages/student/StudentMarketplace";
 import StudentOnboarding from "./pages/student/StudentOnboarding";
+import StudentMaterials from "./pages/student/StudentMaterials";
 import StudentChat from "./pages/student/StudentChat";
 import StudentExercises from "./pages/student/StudentExercises";
 import ExerciseTaking from "./pages/student/ExerciseTaking";
@@ -244,6 +246,7 @@ export default function App() {
             <Route index element={<TutorDashboard />} />
             <Route path="messages" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/:roomId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
+            <Route path="messages/class/:classId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="schedule" element={<TutorSchedule />} />
             <Route path="payments" element={<TutorPayments />} />
             <Route path="payments/:id" element={<TutorPaymentDetail />} />
@@ -269,6 +272,9 @@ export default function App() {
             </Route>
             <Route path="classes/:classId/teaching-logs" element={<TutorClassWorkspace />}>
               <Route index element={<ManageTeachingLogsRoute />} />
+            </Route>
+            <Route path="classes/:classId/messages" element={<TutorClassWorkspace />}>
+              <Route index element={<TutorClassMessages />} />
             </Route>
             <Route path="classes/:classId/skills" element={<TutorClassWorkspace />}>
               <Route index element={<ClassSkillManagement />} />
@@ -313,10 +319,12 @@ export default function App() {
               <Route index element={<Navigate to="overview" replace />} />
               <Route path="overview" element={<StudentClassOverview />} />
               <Route path="schedule" element={<StudentClassSchedule />} />
-              <Route path="lessons" element={<StudentClassLessons />} />
               <Route path="exercises" element={<StudentClassExercises />} />
               <Route path="materials" element={<StudentClassMaterials />} />
+              <Route path="messages" element={<StudentClassMessages />} />
             </Route>
+            <Route path="materials" element={<StudentMaterials />} />
+            <Route path="tutors/:tutorId" element={<GuestTutorDetailPage studentView />} />
             <Route path="schedule" element={<StudentSchedule />} />
             <Route path="exercises" element={<StudentExercises />} />
             <Route path="exercises/:exerciseId" element={<QuizIntro />} />
