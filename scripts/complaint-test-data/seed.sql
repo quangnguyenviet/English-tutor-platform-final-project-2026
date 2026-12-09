@@ -74,7 +74,8 @@ BEGIN
             ('[TEST KN] 10 - Đơn sẵn: Online chờ Kế toán chuyển (phụ huynh + gia sư)', 'ONLINE', 'ACTIVE', 8, 200000, 2, 'REGULAR', 35, 3, 'PARENT_PAID', 'gs.lan', 'letan.hoa'),
             ('[TEST KN] 11 - Đơn sẵn: Offline chờ Kế toán hoàn phí gia sư', 'AT_HOME', 'ACTIVE', 9, 150000, 2, 'REGULAR', 35, 2, 'TUTOR_PAID', 'gs.minh', 'letan.nam'),
             ('[TEST KN] 12 - Đơn sẵn: đang chờ Lễ tân xử lý',      'ONLINE',  'ACTIVE', 6,  200000, 2, 'REGULAR',    35, 2, 'PARENT_PAID', 'gs.huong', 'receptionist'),
-            ('[TEST KN] 13 - Đơn sẵn: cần bổ sung thông tin',      'AT_HOME', 'ACTIVE', 7,  150000, 2, 'REGULAR',    35, 2, 'TUTOR_PAID', 'tutor', 'letan.hoa')
+            ('[TEST KN] 13 - Đơn sẵn: cần bổ sung thông tin',      'AT_HOME', 'ACTIVE', 7,  150000, 2, 'REGULAR',    35, 2, 'TUTOR_PAID', 'tutor', 'letan.hoa'),
+            ('[TEST KN] 14 - Online phụ huynh CHƯA đóng học phí',  'ONLINE',  'ACTIVE', 8,  200000, 2, 'REGULAR',    35, 2, 'PARENT_UNPAID', 'gs.minh', 'receptionist')
         ) AS t(name, mode, status, days_active, price, per_week, ctype, fee, logs, pay, tutor_u, staff_u)
     LOOP
         SELECT id INTO v_tutor FROM public.users WHERE username = rec.tutor_u;
@@ -120,6 +121,10 @@ BEGIN
             VALUES (v_pay, v_tutor,
                     ROUND(rec.price * rec.per_week * 4 * (100 - rec.fee) / 100 / 1000) * 1000,
                     CURRENT_DATE + 30, 'PENDING');
+        ELSIF rec.pay = 'PARENT_UNPAID' THEN
+            -- Online nhưng phụ huynh chưa đóng: có khoản thu chờ đóng, chưa có giao dịch, chưa có khoản chi công
+            INSERT INTO public.payments (class_id, payer_type, fee_percentage, amount, status, due_date)
+            VALUES (v_cls, 'PARENT', rec.fee, rec.price * rec.per_week * 4, 'UNPAID', CURRENT_DATE + 3);
         ELSIF rec.pay = 'TUTOR_PAID' THEN
             INSERT INTO public.payment_transactions
                 (provider, provider_order_code, requested_amount, received_amount, status, paid_at)

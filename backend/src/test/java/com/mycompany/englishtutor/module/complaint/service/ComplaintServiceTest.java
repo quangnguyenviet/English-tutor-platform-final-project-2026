@@ -156,6 +156,19 @@ class ComplaintServiceTest {
     }
 
     @Test
+    void resolve_onlineParentNotPaid_noMoneyClosesImmediatelyWithoutBank() {
+        Complaint complaint = givenPending(RequestOutcome.CANCELLED);
+        givenClass(online("ACTIVE", today().minusDays(10), false));
+
+        service.resolve(COMPLAINT_ID, command(ComplaintCaseType.PARENT_REQUEST, 2, RequestOutcome.CANCELLED, null, null));
+
+        verify(classRequestService).cancelForComplaint(eq(REQUEST_ID), any(), any());
+        verify(refundRepository, never()).saveAndFlush(any());
+        verify(settlementRepository, never()).setComplaintPayout(any(), any(), any(), any(), any());
+        assertEquals(ComplaintStatus.RESOLVED, complaint.getStatus());
+    }
+
+    @Test
     void resolve_rematch_callsRematchAllowingActive() {
         givenPending(RequestOutcome.REMATCH);
         givenClass(online("ACTIVE", today().minusDays(10), true));

@@ -305,7 +305,10 @@ public class ComplaintService {
                 + ComplaintQueryRepository.complaintCode(id) + ": " + note);
 
         Refund refund = applyMoney(complaint, cls, money, command.bank(), command.tutorBank(), actor);
-        boolean awaitsAccountant = refund != null || (cls.online() && money.tutorPayout().signum() > 0);
+        // Công gia sư chỉ được ghi khi phụ huynh đã đóng học phí (xem applyMoney); không thì không có gì để Kế toán chuyển.
+        boolean payoutCreated = cls.online() && cls.parentPaymentId() != null && cls.parentPaid()
+                && money.tutorPayout().signum() > 0;
+        boolean awaitsAccountant = refund != null || payoutCreated;
 
         complaint.setCaseType(command.caseType());
         complaint.setSessionsTaught(command.sessionsTaught());
@@ -493,9 +496,14 @@ public class ComplaintService {
         BigDecimal tutorFeePaid = !cls.online() && cls.tutorFeePaid() && cls.tutorPaymentAmount() != null
                 ? cls.tutorPaymentAmount()
                 : BigDecimal.ZERO;
-        return SettlementCalculator.calculate(new Input(
+        Result result = SettlementCalculator.calculate(new Input(
                 cls.online(), caseType, cls.sessionsPerWeek(), sessionsTaught, cls.pricePerSession(), fee,
                 tutorFeePaid));
+        if (cls.online() && (cls.parentPaymentId() == null || !cls.parentPaid())) {
+            // Phụ huynh chưa đóng học phí tháng đầu: trung tâm chưa thu đồng nào nên không có gì để hoàn hay chi.
+            return new Result(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, result.lockTutor());
+        }
+        return result;
     }
 
     private static SettlementPreviewResponse toPreview(
