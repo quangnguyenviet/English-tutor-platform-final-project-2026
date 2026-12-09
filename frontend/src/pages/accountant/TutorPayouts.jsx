@@ -7,6 +7,7 @@ import Badge from "../../components/ui/Badge";
 import ModalShell from "../../components/payment/ModalShell";
 import { apiGetPayouts, apiPayPayout } from "../../lib/paymentApi";
 import { formatDateTime, formatVnd } from "../../lib/paymentModel";
+import BankCombobox from "../../components/ui/BankCombobox";
 
 const TABS = [{ key: "PENDING", label: "Chờ chuyển" }, { key: "PAID", label: "Đã chuyển" }];
 const FIELDS = [
@@ -21,7 +22,12 @@ const inputClass =
 const viDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN");
 
 function PayModal({ payout, onClose, onPaid }) {
-  const [form, setForm] = useState({ recipientName: payout.tutorName, bankName: "", bankAccountNumber: "", file: null });
+  const [form, setForm] = useState({
+    recipientName: payout.recipientName || payout.tutorName,
+    bankName: payout.bankName || "",
+    bankAccountNumber: payout.bankAccountNumber || "",
+    file: null,
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,8 +56,13 @@ function PayModal({ payout, onClose, onPaid }) {
         </p>
         {FIELDS.map((f) => (
           <label key={f.key} className="block text-sm font-medium text-slate-900 dark:text-white">{f.label}
-            <input className={inputClass} maxLength={f.max} value={form[f.key]}
-              onChange={(e) => setForm((c) => ({ ...c, [f.key]: e.target.value }))} />
+            {f.key === "bankName" ? (
+              <BankCombobox value={form.bankName} className={inputClass}
+                onChange={(bankName) => setForm((c) => ({ ...c, bankName }))} />
+            ) : (
+              <input className={inputClass} maxLength={f.max} value={form[f.key]}
+                onChange={(e) => setForm((c) => ({ ...c, [f.key]: e.target.value }))} />
+            )}
           </label>
         ))}
         <label className="block text-sm font-medium text-slate-900 dark:text-white">Biên lai (ảnh hoặc PDF)
@@ -85,7 +96,7 @@ export default function TutorPayouts() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader eyebrow="Tài chính" title="Chi cho gia sư"
-        description="Học phí tháng đầu của lớp Online sau khi trừ phí nhận lớp, chuyển khi hết tháng đầu." />
+        description="Học phí tháng đầu của lớp Online sau khi trừ phí nhận lớp, chuyển khi hết tháng đầu. Khoản theo đơn hủy lớp chuyển ngay đúng số đã tính." />
       <div className="flex gap-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
@@ -104,9 +115,13 @@ export default function TutorPayouts() {
               {items.map((p) => (
                 <div key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{p.className}</p>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                      {p.className}
+                      {p.complaintId && <Badge tone="violet" size="xs">Theo đơn KN-{p.complaintId}</Badge>}
+                    </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Gia sư: {p.tutorName} · Đã thu {formatVnd(p.collectedAmount)} · Phí {Number(p.feePercentage)}%
+                      Gia sư: {p.tutorName} · Đã thu {formatVnd(p.collectedAmount)}
+                      {p.complaintId ? " · Số tiền đã tính theo số buổi đã dạy" : ` · Phí ${Number(p.feePercentage)}%`}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {p.status === "PAID"
@@ -122,7 +137,7 @@ export default function TutorPayouts() {
                           <ExternalLink size={14} /> Biên lai
                         </Button>
                       )
-                    ) : p.refundPending ? <Badge tone="rose">Chờ hoàn tiền</Badge>
+                    ) : p.refundPending ? <Badge tone="rose">Chờ chuyển khoản hoàn</Badge>
                       : !p.due ? <Badge tone="amber">Chưa đến hạn</Badge>
                       : <Button size="sm" onClick={() => setPaying(p)} className="cursor-pointer">Chuyển tiền</Button>}
                   </div>

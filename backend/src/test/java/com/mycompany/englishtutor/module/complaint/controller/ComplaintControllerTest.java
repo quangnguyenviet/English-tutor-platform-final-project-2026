@@ -3,7 +3,6 @@ package com.mycompany.englishtutor.module.complaint.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,7 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
-import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
 import com.mycompany.englishtutor.module.complaint.service.ComplaintService;
 import com.mycompany.englishtutor.module.complaint.service.RefundService;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -54,7 +52,7 @@ class ComplaintControllerTest {
 
     @Test
     void list_asAccountant_isAllowed() throws Exception {
-        when(complaintService.search(any(), any(), any(), anyInt(), anyInt()))
+        when(complaintService.search(any(), any(), anyInt(), anyInt()))
                 .thenReturn(PageResponse.of(List.of(ComplaintResponse.builder().id(1L).complaintCode("KN-1").build()),
                         0, 20, 1));
 
@@ -90,8 +88,8 @@ class ComplaintControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"complainantName":"Lê Hoàng Nam","complainantPhone":"0912345678",
-                                 "complainantRole":"PARENT","complaintType":"NON_REFUND",
-                                 "classRequestId":5,"complaintContent":"Gia sư đến muộn"}
+                                 "complainantRole":"PARENT","desiredOutcome":"CANCELLED",
+                                 "classId":5,"complaintContent":"Gia sư đến muộn"}
                                 """))
                 .andExpect(status().isForbidden());
         verify(complaintService, never()).create(any());
@@ -109,15 +107,33 @@ class ComplaintControllerTest {
 
     @Test
     void resolve_multipartWithOutcome_passesToService() throws Exception {
-        when(complaintService.resolve(eq(5L), eq(RequestOutcome.REMATCH), eq("Đã xác nhận"), isNull()))
+        when(complaintService.resolve(eq(5L), any()))
                 .thenReturn(ComplaintDetailResponse.builder().build());
 
         mockMvc.perform(multipart("/api/v1/complaints/5/resolve")
-                        .param("requestOutcome", "REMATCH")
+                        .param("caseType", "PARENT_REQUEST")
+                        .param("sessionsTaught", "2")
+                        .param("outcome", "REMATCH")
                         .param("resolution", "Đã xác nhận")
                         .with(jwt().authorities(role("RECEPTIONIST"))))
                 .andExpect(status().isOk());
-        verify(complaintService).resolve(eq(5L), eq(RequestOutcome.REMATCH), eq("Đã xác nhận"), isNull());
+        verify(complaintService).resolve(eq(5L), any());
+    }
+
+    @Test
+    void reject_withoutReason_isBadRequestOnComplaint() throws Exception {
+        mockMvc.perform(post("/api/v1/complaints/5/reject")
+                        .with(jwt().authorities(role("RECEPTIONIST")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        verify(complaintService, never()).reject(any(), any());
+    }
+
+    @Test
+    void eligibleClasses_asAccountant_isForbidden() throws Exception {
+        mockMvc.perform(get("/api/v1/complaints/eligible-classes").with(jwt().authorities(role("ACCOUNTANT"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

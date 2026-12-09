@@ -1,7 +1,7 @@
 package com.mycompany.englishtutor.module.complaint.api.request;
 
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
-import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintType;
+import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -15,7 +15,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Lễ tân/Admin tạo đơn khiếu nại tại quầy (UC-REC-14, UC-ADM-13). */
+/** Lễ tân/Admin tạo đơn yêu cầu hủy lớp hoặc ghép lại gia sư tại quầy. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,24 +23,24 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ComplaintCreateRequest {
 
-    @NotBlank(message = "Vui lòng nhập họ tên người khiếu nại")
+    @NotNull(message = "Vui lòng chọn lớp học")
+    @Schema(description = "Mã lớp học bị khiếu nại (dạy thử hoặc trong tháng đầu)")
+    Long classId;
+
+    @NotBlank(message = "Vui lòng nhập họ tên người yêu cầu")
     @Size(max = 100, message = "Họ tên tối đa 100 ký tự")
     String complainantName;
 
-    @NotBlank(message = "Vui lòng nhập số điện thoại người khiếu nại")
+    @NotBlank(message = "Vui lòng nhập số điện thoại người yêu cầu")
     @Pattern(regexp = "^(0|\\+84)[0-9]{9,10}$", message = "Số điện thoại không hợp lệ")
     String complainantPhone;
 
-    @NotNull(message = "Vui lòng chọn vai trò người khiếu nại")
+    @NotNull(message = "Vui lòng chọn vai trò người yêu cầu")
     ComplainantRole complainantRole;
 
-    @NotNull(message = "Vui lòng chọn loại khiếu nại")
-    ComplaintType complaintType;
+    @NotNull(message = "Vui lòng chọn mong muốn hủy lớp hoặc ghép lại")
+    RequestOutcome desiredOutcome;
 
-    @NotNull(message = "Vui lòng chọn lớp bị khiếu nại")
-    @Schema(description = "Mã lớp cần gia sư bị khiếu nại")
-    Long classRequestId;
-
-    @NotBlank(message = "Vui lòng nhập nội dung khiếu nại")
+    @NotBlank(message = "Vui lòng nhập lý do")
     String complaintContent;
 }

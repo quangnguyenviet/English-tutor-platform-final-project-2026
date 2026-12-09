@@ -4,6 +4,8 @@ package com.mycompany.englishtutor.module.complaint.domain.enums;
 public enum ComplaintStatus {
     PENDING,
     PROCESSING,
+    NEEDS_INFO,
     RESOLVED,
+    REJECTED,
     CANCELLED
 }

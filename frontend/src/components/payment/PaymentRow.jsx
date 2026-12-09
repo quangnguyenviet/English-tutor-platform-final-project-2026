@@ -8,12 +8,21 @@ import { formatVnd } from "../../lib/paymentModel";
  * `showTutor` bật hiển thị gia sư và SĐT phụ huynh cho Lễ tân/Kế toán.
  * `onOpen` (tuỳ chọn): làm cả dòng bấm được để mở trang chi tiết, kèm nhãn "Xem chi tiết".
  */
+/** "Hạn nộp 15/06/2026" hoặc "Quá hạn" cho khoản phí nhận lớp chưa nộp; null khi không áp dụng. */
+function dueInfo(payment) {
+  if (!payment.dueDate || payment.status === "PAID" || payment.status === "CANCELLED") return null;
+  const [y, m, d] = String(payment.dueDate).slice(0, 10).split("-");
+  const today = new Date().toISOString().slice(0, 10);
+  return { label: `${d}/${m}/${y}`, overdue: String(payment.dueDate).slice(0, 10) < today };
+}
+
 export default function PaymentRow({ payment, actions, showTutor = true, footer, onOpen }) {
   const percent =
     payment.feePercentage !== undefined && payment.feePercentage !== null
       ? `${Number(payment.feePercentage)}%`
       : null;
   const navigable = typeof onOpen === "function";
+  const due = dueInfo(payment);
 
   return (
     <div
@@ -47,6 +56,11 @@ export default function PaymentRow({ payment, actions, showTutor = true, footer,
                 {payment.className || `Lớp #${payment.classId}`}
               </p>
               <PaymentStatusBadge status={payment.status} />
+              {due && (
+                <Badge tone={due.overdue ? "rose" : "amber"}>
+                  {due.overdue ? `Quá hạn (hạn nộp ${due.label})` : `Hạn nộp ${due.label}`}
+                </Badge>
+              )}
               {showTutor && payment.payerType && (
                 <Badge tone={payment.payerType === "PARENT" ? "violet" : "slate"}>
                   {payment.payerType === "PARENT" ? "Học phí phụ huynh" : "Phí gia sư"}

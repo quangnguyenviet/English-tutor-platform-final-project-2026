@@ -71,7 +71,7 @@ public class CreateClassRequest {
 
     @DecimalMin(value = "0", message = "Tỷ lệ phí nhận lớp không được âm")
     @DecimalMax(value = "50", message = "Tỷ lệ phí nhận lớp tối đa 50%")
-    @Schema(description = "Tỷ lệ phí nhận lớp (%) — default 40, khoảng 0–50 (V10)", example = "40")
+    @Schema(description = "Tỷ lệ phí nhận lớp (%) — mặc định 35 (lớp từ 3 tháng trở lên), lớp dưới 3 tháng 25, khoảng 0–50", example = "35")
     @Builder.Default
-    BigDecimal feePercentage = BigDecimal.valueOf(40);
+    BigDecimal feePercentage = BigDecimal.valueOf(35);
 }

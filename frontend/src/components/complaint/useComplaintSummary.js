@@ -6,7 +6,7 @@ import { apiGetComplaintCounts, apiGetComplaints } from "../../lib/complaintApi"
  * Lỗi mạng không chặn Dashboard: giữ giá trị 0 và danh sách rỗng.
  */
 export function useComplaintSummary(recentSize = 3) {
-  const [counts, setCounts] = useState({ PENDING: 0, PROCESSING: 0, RESOLVED: 0, CANCELLED: 0, TOTAL: 0 });
+  const [counts, setCounts] = useState({ PENDING: 0, PROCESSING: 0, NEEDS_INFO: 0, RESOLVED: 0, REJECTED: 0, CANCELLED: 0, TOTAL: 0 });
   const [recent, setRecent] = useState([]);
   const [loading, setLoading] = useState(true);
 

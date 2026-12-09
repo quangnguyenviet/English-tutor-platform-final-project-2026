@@ -3,8 +3,6 @@ package com.mycompany.englishtutor.module.complaint.service;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -47,13 +45,12 @@ public class RefundService {
 
     static final String ENTITY_TYPE = "REFUND";
     static final String PROOF_FOLDER = "refunds/proofs";
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     RefundRepository refundRepository;
     ComplaintRepository complaintRepository;
     PaymentRepository paymentRepository;
     ComplaintQueryRepository queryRepository;
+    ComplaintSettlementCloser settlementCloser;
     StorageService storageService;
     PaymentProperties fileProperties;
     AuditLogService auditLogService;
@@ -84,9 +81,12 @@ public class RefundService {
         return response;
     }
 
-    /** Kế toán đã chuyển khoản ngoài hệ thống, nộp biên lai và xác nhận: {@code PENDING → PAID}. */
+    /**
+     * Kế toán đã chuyển khoản đúng số hệ thống đã tính, nộp biên lai và xác nhận: {@code PENDING → PAID}.
+     * Hết khoản phải chuyển thì đơn tự đóng.
+     */
     @Transactional
-    public RefundResponse pay(Long id, BigDecimal approvedAmount, MultipartFile file) {
+    public RefundResponse pay(Long id, MultipartFile file) {
         ActorProvider.Actor actor = actorProvider.current();
         if (file == null || file.isEmpty()) {
             throw new AppException(ErrorCode.REFUND_PROOF_REQUIRED);
@@ -96,9 +96,6 @@ public class RefundService {
         }
         if (file.getContentType() == null || !fileProperties.getProofAllowedTypes().contains(file.getContentType())) {
             throw new AppException(ErrorCode.FILE_INVALID_TYPE);
-        }
-        if (approvedAmount == null || approvedAmount.signum() <= 0) {
-            throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED, "Số tiền hoàn phải lớn hơn 0.");
         }
 
         // Thứ tự khóa refund → complaint → payment, giống reject, để tránh deadlock.
@@ -110,14 +107,12 @@ public class RefundService {
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
         BigDecimal remaining = remaining(payment, queryRepository.sumPaidRefunds(payment.getId(), refund.getId()));
-        BigDecimal limit = remaining.min(refund.getRequestedAmount());
-        if (approvedAmount.compareTo(limit) > 0) {
-            String message = approvedAmount.compareTo(remaining) > 0
-                    ? "Số tiền hoàn (" + formatVnd(approvedAmount)
+        BigDecimal approvedAmount = refund.getRequestedAmount();
+        if (approvedAmount.compareTo(remaining) > 0) {
+            throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED,
+                    "Số tiền hoàn (" + formatVnd(approvedAmount)
                             + ") vượt quá giới hạn tiền trung tâm đã thu của lớp này (còn lại: "
-                            + formatVnd(remaining) + ")."
-                    : "Số tiền hoàn không được vượt số Lễ tân đề xuất (" + formatVnd(refund.getRequestedAmount()) + ").";
-            throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED, message);
+                            + formatVnd(remaining) + ").");
         }
 
         String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
@@ -129,13 +124,7 @@ public class RefundService {
             refund.setProcessedBy(actor.id());
             refund.setProcessedAt(now);
             refundRepository.saveAndFlush(refund);
-
-            complaint.setStatus(ComplaintStatus.RESOLVED);
-            complaint.setResolution("Đã hoàn trả " + formatVnd(approvedAmount) + " qua ngân hàng " + refund.getBankName()
-                    + " ngày " + now.atZoneSameInstant(VN_ZONE).format(DATE) + " bởi Kế toán " + actor.fullName() + ".");
-            complaint.setResolvedBy(actor.id());
-            complaint.setResolvedAt(now);
-            complaintRepository.saveAndFlush(complaint);
+            settlementCloser.closeIfSettled(complaint.getId(), actor.id());
         } catch (RuntimeException e) {
             try {
                 storageService.deleteFile(proofUrl);
@@ -160,7 +149,7 @@ public class RefundService {
             queryRepository.notifyUser(refund.getRequestedBy(), "Đã hoàn tiền khiếu nại", content,
                     "COMPLAINT", complaint.getId());
         }
-        queryRepository.findClass(complaint.getClassId()).ifPresent(cl -> queryRepository.notifyUser(
+        queryRepository.loadClassContext(complaint.getClassId(), false).ifPresent(cl -> queryRepository.notifyUser(
                 complaint.getComplainantRole() == ComplainantRole.TUTOR ? cl.tutorId() : cl.studentId(),
                 "Trung tâm đã hoàn tiền",
                 "Trung tâm đã hoàn " + formatVnd(approvedAmount) + " vào tài khoản " + refund.getBankName()
@@ -169,7 +158,7 @@ public class RefundService {
         return getDetail(id);
     }
 
-    /** Kế toán từ chối kèm lý do: refund {@code REJECTED}, khiếu nại về {@code PENDING}. */
+    /** Kế toán trả lại kèm lý do (sai thông tin nhận tiền...): refund {@code REJECTED}, đơn sang {@code NEEDS_INFO}. */
     @Transactional
     public RefundResponse reject(Long id, String reason) {
         ActorProvider.Actor actor = actorProvider.current();
@@ -188,14 +177,14 @@ public class RefundService {
         refundRepository.saveAndFlush(refund);
 
         if (complaint.getStatus() == ComplaintStatus.PROCESSING) {
-            complaint.setStatus(ComplaintStatus.PENDING);
+            complaint.setStatus(ComplaintStatus.NEEDS_INFO);
             complaintRepository.saveAndFlush(complaint);
         }
 
         audit(actor, "REJECT_REFUND", id, Map.of("complaintId", complaint.getId(), "reason", reason.trim()));
-        queryRepository.notifyUser(refund.getRequestedBy(), "Yêu cầu hoàn tiền bị từ chối",
-                "Khiếu nại " + ComplaintQueryRepository.complaintCode(complaint.getId())
-                        + " bị Kế toán từ chối hoàn tiền. Lý do: " + reason.trim(),
+        queryRepository.notifyUser(refund.getRequestedBy(), "Kế toán trả lại khoản chuyển",
+                "Đơn " + ComplaintQueryRepository.complaintCode(complaint.getId())
+                        + " bị Kế toán trả lại, cần bổ sung thông tin. Lý do: " + reason.trim(),
                 "COMPLAINT", complaint.getId());
         return getDetail(id);
     }

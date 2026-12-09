@@ -1,19 +1,18 @@
 package com.mycompany.englishtutor.module.complaint.service;
 
 import java.time.LocalDate;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintCaseType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
-import com.mycompany.englishtutor.module.matching.service.MatchingLifecycleSupport;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 /**
- * Quy tắc xử lý lớp cần gia sư khi giải quyết khiếu nại không hoàn tiền (Plan mục 0, mục 3).
+ * Quy tắc lớp nào được khiếu nại và được chọn tình huống, hướng xử lý nào (Quy định website I.7, II.7).
  *
- * <p>Hàm thuần, dùng chung cho màn chi tiết (để UI biết lựa chọn nào hợp lệ) và cho thao tác giải quyết,
+ * <p>Hàm thuần, dùng chung cho màn chi tiết (để giao diện biết lựa chọn nào hợp lệ) và cho thao tác giải quyết,
  * nên hai phía không lệch nhau.
  */
 public final class ComplaintTargetEvaluator {
@@ -21,97 +20,76 @@ public final class ComplaintTargetEvaluator {
     private ComplaintTargetEvaluator() {}
 
     /**
-     * @param requestStatus        {@code class_requests.status} thô: NEW, OPEN, MATCHED, REMATCH, CANCELLED
-     * @param latestClassStatus    trạng thái lớp học mới nhất, null nếu chưa có lớp
-     * @param latestActiveFrom     ngày học chính thức của lớp mới nhất
-     * @param complaintClassId     lớp học ghi trên khiếu nại lúc tạo đơn
-     * @param complaintClassStatus trạng thái hiện tại của lớp ghi trên khiếu nại
+     * @param status         trạng thái lớp: TRIAL, ACTIVE, ...
+     * @param online         lớp Online (phụ huynh trả học phí)
+     * @param activeFrom     ngày học chính thức, null khi lớp còn dạy thử
+     * @param hasClassRequest lớp có đơn "lớp cần gia sư" nên ghép lại được
+     * @param parentPaid     phụ huynh đã đóng học phí
      */
-    public record TargetState(
-            String requestStatus,
-            String latestClassStatus,
-            LocalDate latestActiveFrom,
-            Long complaintClassId,
-            String complaintClassStatus) {}
+    public record ClassState(
+            String status, boolean online, LocalDate activeFrom, boolean hasClassRequest, boolean parentPaid) {}
 
     public record Evaluation(
-            boolean hasTutor,
             boolean windowExpired,
-            List<RequestOutcome> allowedOutcomes,
-            Map<RequestOutcome, Boolean> alreadyHandled) {
-
-        public boolean handled(RequestOutcome outcome) {
-            return Boolean.TRUE.equals(alreadyHandled.get(outcome));
-        }
-    }
-
-    public record Decision(RequestOutcome outcome, boolean alreadyHandled) {}
-
-    public static Evaluation evaluate(TargetState state, LocalDate today) {
-        boolean cancelled = is(state.requestStatus(), "CANCELLED");
-        boolean hasTutor = is(state.requestStatus(), "MATCHED")
-                && (is(state.latestClassStatus(), "TRIAL") || is(state.latestClassStatus(), "ACTIVE"));
-        boolean windowExpired = !cancelled && isWindowExpired(state.latestClassStatus(), state.latestActiveFrom(), today);
-
-        Map<RequestOutcome, Boolean> handled = new EnumMap<>(RequestOutcome.class);
-        handled.put(RequestOutcome.CANCELLED, cancelled);
-        handled.put(RequestOutcome.REMATCH,
-                !cancelled && state.complaintClassId() != null && is(state.complaintClassStatus(), "CANCELLED"));
-
-        List<RequestOutcome> allowed;
-        if (cancelled || windowExpired) {
-            allowed = List.of();
-        } else if (hasTutor) {
-            allowed = List.of(RequestOutcome.CANCELLED, RequestOutcome.REMATCH);
-        } else {
-            allowed = List.of(RequestOutcome.CANCELLED);
-        }
-        return new Evaluation(hasTutor, windowExpired, allowed, handled);
-    }
+            List<ComplaintCaseType> allowedCases,
+            List<RequestOutcome> allowedOutcomes) {}
 
     /**
-     * Chuẩn hóa lựa chọn của Lễ tân và kiểm tra theo bảng "Trạng thái lớp khi Giải quyết".
-     *
-     * @throws AppException 1513, 1514, 1516 hoặc 1503 khi không hợp lệ
+     * @param role         vai trò người yêu cầu
+     * @param receivedDate ngày nhận yêu cầu (ngày tạo đơn), dùng để tính hạn tháng đầu
      */
-    public static Decision decide(RequestOutcome requested, Evaluation evaluation, int fileCount) {
-        RequestOutcome outcome = requested;
-        if (outcome == null) {
-            if (evaluation.handled(RequestOutcome.CANCELLED)) {
-                outcome = RequestOutcome.CANCELLED;
-            } else if (evaluation.handled(RequestOutcome.REMATCH)) {
-                outcome = RequestOutcome.REMATCH;
-            } else if (evaluation.allowedOutcomes().size() == 1) {
-                outcome = evaluation.allowedOutcomes().get(0);
-            } else if (evaluation.allowedOutcomes().isEmpty()) {
-                throw new AppException(evaluation.windowExpired()
-                        ? ErrorCode.COMPLAINT_WINDOW_EXPIRED
-                        : ErrorCode.COMPLAINT_TARGET_NOT_PROCESSABLE);
-            } else {
-                throw new AppException(ErrorCode.COMPLAINT_OUTCOME_REQUIRED);
-            }
-        }
+    public static Evaluation evaluate(ClassState state, ComplainantRole role, LocalDate receivedDate) {
+        List<RequestOutcome> outcomes = state.hasClassRequest()
+                ? List.of(RequestOutcome.CANCELLED, RequestOutcome.REMATCH)
+                : List.of(RequestOutcome.CANCELLED);
 
-        if (evaluation.handled(outcome)) {
-            if (fileCount <= 0) {
-                throw new AppException(ErrorCode.COMPLAINT_EVIDENCE_REQUIRED);
+        if (is(state.status(), "TRIAL")) {
+            // Lớp online đã thu học phí tuy còn ghi dạy thử thì tính như đã ghép thành công.
+            if (state.online() && state.parentPaid()) {
+                return new Evaluation(false, firstMonthCases(role), outcomes);
             }
-            return new Decision(outcome, true);
+            return new Evaluation(false, List.of(ComplaintCaseType.TRIAL), outcomes);
         }
+        if (is(state.status(), "ACTIVE")) {
+            boolean expired = isWindowExpired(state.activeFrom(), receivedDate);
+            return new Evaluation(expired, expired ? List.of() : firstMonthCases(role), expired ? List.of() : outcomes);
+        }
+        return new Evaluation(false, List.of(), List.of());
+    }
+
+    /** Lớp còn khiếu nại được và hướng xử lý (hủy lớp / ghép lại) hợp lệ; dùng khi tạo hoặc sửa đơn. */
+    public static void requireEligible(Evaluation evaluation, RequestOutcome outcome) {
         if (evaluation.windowExpired()) {
             throw new AppException(ErrorCode.COMPLAINT_WINDOW_EXPIRED);
         }
-        if (!evaluation.allowedOutcomes().contains(outcome)) {
+        if (evaluation.allowedCases().isEmpty() || !evaluation.allowedOutcomes().contains(outcome)) {
             throw new AppException(ErrorCode.COMPLAINT_TARGET_NOT_PROCESSABLE);
         }
-        return new Decision(outcome, false);
     }
 
-    /** Lớp đã ghép thành công quá 7 ngày kể từ {@code active_from} (Quy định website I.3). */
-    public static boolean isWindowExpired(String classStatus, LocalDate activeFrom, LocalDate today) {
-        boolean matched = is(classStatus, "ACTIVE") || is(classStatus, "COMPLETED");
-        LocalDate deadline = MatchingLifecycleSupport.cancelDeadline(activeFrom);
-        return matched && deadline != null && today.isAfter(deadline);
+    /** Kiểm tra tình huống và hướng xử lý Lễ tân chọn khi giải quyết, ném mã lỗi tương ứng khi không hợp lệ. */
+    public static void require(Evaluation evaluation, ComplaintCaseType caseType, RequestOutcome outcome) {
+        requireEligible(evaluation, outcome);
+        if (!evaluation.allowedCases().contains(caseType)) {
+            throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
+        }
+    }
+
+    /** Ngày cuối cùng nhận khiếu nại: một tháng kể từ ngày học chính thức, null khi chưa có ngày đó. */
+    public static LocalDate windowEnd(LocalDate activeFrom) {
+        return activeFrom == null ? null : activeFrom.plusMonths(1);
+    }
+
+    public static boolean isWindowExpired(LocalDate activeFrom, LocalDate receivedDate) {
+        LocalDate end = windowEnd(activeFrom);
+        return end != null && receivedDate.isAfter(end);
+    }
+
+    private static List<ComplaintCaseType> firstMonthCases(ComplainantRole role) {
+        if (role == ComplainantRole.TUTOR) {
+            return List.of(ComplaintCaseType.TUTOR_PARENT_FAULT, ComplaintCaseType.TUTOR_FORCE_MAJEURE);
+        }
+        return List.of(ComplaintCaseType.PARENT_REQUEST, ComplaintCaseType.TUTOR_ABANDONED);
     }
 
     private static boolean is(String value, String expected) {

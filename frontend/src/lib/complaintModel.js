@@ -1,6 +1,6 @@
 /**
- * Mô hình dữ liệu & tiện ích thuần cho Khiếu nại và Hoàn tiền (không phụ thuộc React).
- * Quy tắc hiển thị bám theo Plan_Khieu_Nai_Hoan_Tien mục 0 và API_DESIGN mục 3.9.
+ * Mô hình dữ liệu & tiện ích thuần cho đơn yêu cầu hủy lớp / ghép lại và khoản chuyển của Kế toán
+ * (không phụ thuộc React). Quy tắc bám theo Quy định website I.7, II.7 và API_DESIGN mục 3.9.
  */
 import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES } from "./paymentModel.js";
 
@@ -9,13 +9,18 @@ export { formatVnd, formatDateTime, parseMoneyInput } from "./paymentModel.js";
 export const COMPLAINT_STATUS = {
   PENDING: "PENDING",
   PROCESSING: "PROCESSING",
+  NEEDS_INFO: "NEEDS_INFO",
   RESOLVED: "RESOLVED",
+  REJECTED: "REJECTED",
   CANCELLED: "CANCELLED",
 };
 
-export const COMPLAINT_TYPE = {
-  REFUND: "REFUND",
-  NON_REFUND: "NON_REFUND",
+export const COMPLAINT_CASE = {
+  TRIAL: "TRIAL",
+  PARENT_REQUEST: "PARENT_REQUEST",
+  TUTOR_PARENT_FAULT: "TUTOR_PARENT_FAULT",
+  TUTOR_FORCE_MAJEURE: "TUTOR_FORCE_MAJEURE",
+  TUTOR_ABANDONED: "TUTOR_ABANDONED",
 };
 
 export const REQUEST_OUTCOME = {
@@ -31,37 +36,49 @@ export const REFUND_STATUS = {
 
 export const MAX_EVIDENCE_FILES = 5;
 
-/** 4 tab khiếu nại (FR-36). */
+/** Các tab của trang xử lý đơn. */
 export const COMPLAINT_TABS = [
   { key: COMPLAINT_STATUS.PENDING, label: "Chờ xử lý" },
-  { key: COMPLAINT_STATUS.PROCESSING, label: "Chờ hoàn tiền" },
+  { key: COMPLAINT_STATUS.PROCESSING, label: "Chờ kế toán" },
+  { key: COMPLAINT_STATUS.NEEDS_INFO, label: "Cần bổ sung" },
   { key: COMPLAINT_STATUS.RESOLVED, label: "Đã xử lý" },
-  { key: COMPLAINT_STATUS.CANCELLED, label: "Đã hủy" },
+  { key: COMPLAINT_STATUS.REJECTED, label: "Đã từ chối" },
+  { key: COMPLAINT_STATUS.CANCELLED, label: "Đã rút" },
 ];
 
-/** 3 tab hoàn tiền của Kế toán (UC-ACC-04). */
+/** 3 tab chuyển khoản của Kế toán. */
 export const REFUND_TABS = [
-  { key: REFUND_STATUS.PENDING, label: "Chờ xử lý" },
-  { key: REFUND_STATUS.PAID, label: "Đã hoàn tiền" },
-  { key: REFUND_STATUS.REJECTED, label: "Đã từ chối" },
+  { key: REFUND_STATUS.PENDING, label: "Chờ chuyển" },
+  { key: REFUND_STATUS.PAID, label: "Đã chuyển" },
+  { key: REFUND_STATUS.REJECTED, label: "Đã trả lại" },
 ];
 
 export const COMPLAINT_STATUS_META = {
   PENDING: { label: "Chờ xử lý", tone: "amber" },
-  PROCESSING: { label: "Chờ hoàn tiền", tone: "blue" },
+  PROCESSING: { label: "Chờ kế toán", tone: "blue" },
+  NEEDS_INFO: { label: "Cần bổ sung", tone: "violet" },
   RESOLVED: { label: "Đã xử lý", tone: "emerald" },
-  CANCELLED: { label: "Đã hủy", tone: "slate" },
+  REJECTED: { label: "Đã từ chối", tone: "rose" },
+  CANCELLED: { label: "Đã rút", tone: "slate" },
 };
 
 export const REFUND_STATUS_META = {
-  PENDING: { label: "Chờ Kế toán xử lý", tone: "amber" },
-  PAID: { label: "Đã hoàn tiền", tone: "emerald" },
-  REJECTED: { label: "Bị từ chối", tone: "rose" },
+  PENDING: { label: "Chờ Kế toán chuyển", tone: "amber" },
+  PAID: { label: "Đã chuyển", tone: "emerald" },
+  REJECTED: { label: "Đã trả lại", tone: "rose" },
 };
 
-export const TYPE_META = {
-  REFUND: { label: "Hoàn tiền", tone: "violet" },
-  NON_REFUND: { label: "Không hoàn tiền", tone: "sky" },
+export const CASE_META = {
+  TRIAL: { label: "Dạy thử", tone: "sky", hint: "Học thử không phát sinh tiền." },
+  PARENT_REQUEST: { label: "Phụ huynh yêu cầu", tone: "amber", hint: "Phụ huynh chủ động dừng lớp hoặc đổi gia sư." },
+  TUTOR_PARENT_FAULT: { label: "Gia sư dừng do phụ huynh", tone: "amber", hint: "Phụ huynh vi phạm cam kết (hủy buổi, trễ giờ...)." },
+  TUTOR_FORCE_MAJEURE: { label: "Gia sư dừng do bất khả kháng", tone: "violet", hint: "Gia sư có lý do chính đáng, không do lỗi hai bên." },
+  TUTOR_ABANDONED: { label: "Gia sư bỏ lớp", tone: "rose", hint: "Gia sư tự ý ngừng dạy, không báo trước." },
+};
+
+export const TRANSFER_TYPE_LABEL = {
+  PARENT_REFUND: "Hoàn tiền cho phụ huynh",
+  TUTOR_FEE_REFUND: "Hoàn phí nhận lớp cho gia sư",
 };
 
 export const OUTCOME_META = {
@@ -75,14 +92,11 @@ export const ROLE_LABEL = {
   STUDENT: "Học sinh",
 };
 
-/** Trạng thái hiển thị của lớp cần gia sư (khớp StaffClassRequestQueryRepository). */
-export const CLASS_REQUEST_STATUS_META = {
-  NEW: { label: "Chờ xử lý", tone: "amber" },
-  OPEN: { label: "Đã đăng", tone: "blue" },
+export const CLASS_STATUS_META = {
   TRIAL: { label: "Đang dạy thử", tone: "sky" },
-  MATCHED: { label: "Ghép thành công", tone: "emerald" },
-  REMATCH: { label: "Đang ghép lại", tone: "violet" },
+  ACTIVE: { label: "Đang học chính thức", tone: "emerald" },
   CANCELLED: { label: "Đã hủy", tone: "slate" },
+  COMPLETED: { label: "Đã hoàn thành", tone: "slate" },
 };
 
 export const TEACHING_MODE_LABEL = {
@@ -94,115 +108,141 @@ export function metaOf(table, key) {
   return table[key] || { label: key || "—", tone: "neutral" };
 }
 
-/** Mã hiển thị đơn khiếu nại. */
+/** Mã hiển thị đơn. */
 export function complaintCode(id) {
   return id === null || id === undefined ? "—" : `KN-${id}`;
 }
 
-/** Chỉ đơn Chờ xử lý mới sửa, hủy, giải quyết được (FR-36). */
+/** Đơn theo luồng mới (có hướng xử lý mong muốn); đơn cũ chỉ để xem. */
+export function isCurrentFlow(complaint) {
+  return Boolean(complaint?.desiredOutcome);
+}
+
+/** Chỉ đơn Chờ xử lý mới sửa, rút, từ chối, giải quyết được. */
 export function isEditable(complaint) {
   return complaint?.status === COMPLAINT_STATUS.PENDING;
 }
 
 export function canResolve(complaint) {
-  return isEditable(complaint) && complaint?.complaintType === COMPLAINT_TYPE.NON_REFUND;
+  return isEditable(complaint) && isCurrentFlow(complaint);
 }
 
-export function canRequestRefund(complaint) {
-  return isEditable(complaint) && complaint?.complaintType === COMPLAINT_TYPE.REFUND;
+export function canFixTransfer(complaint) {
+  return complaint?.status === COMPLAINT_STATUS.NEEDS_INFO;
 }
 
-/**
- * Lớp được chọn khi tạo đơn hay không, kèm lý do nếu không.
- * Hoàn tiền: phải là lớp Online đã có lớp học. Không hoàn tiền: không được Đã hủy,
- * lớp Ghép thành công phải còn trong 7 ngày.
- */
-export function classRequestEligibility(item, complaintType) {
+/** Nút "Khóa gia sư": đơn Gia sư bỏ lớp đã xử lý, gia sư chưa bị khóa. */
+export function canLockTutor(complaint, target) {
+  const handled = [COMPLAINT_STATUS.PROCESSING, COMPLAINT_STATUS.NEEDS_INFO, COMPLAINT_STATUS.RESOLVED];
+  return (
+    complaint?.caseType === COMPLAINT_CASE.TUTOR_ABANDONED &&
+    handled.includes(complaint?.status) &&
+    Boolean(target?.tutorId) &&
+    !target?.tutorLocked
+  );
+}
+
+/** Lớp có chọn được khi tạo đơn không, kèm lý do nếu không. */
+export function classEligibility(item) {
   if (!item) return { ok: false, reason: "Vui lòng chọn lớp bị khiếu nại." };
-  if (complaintType === COMPLAINT_TYPE.REFUND) {
-    if (item.teachingMode !== "ONLINE") {
-      return { ok: false, reason: "Khiếu nại hoàn tiền chỉ áp dụng cho lớp Online." };
-    }
-    if (!item.classId) {
-      return { ok: false, reason: "Lớp chưa có lớp học nên chưa phát sinh học phí." };
-    }
-    return { ok: true, reason: "" };
-  }
-  if (item.status === "CANCELLED") {
-    return { ok: false, reason: "Lớp đã hủy, không tiếp nhận khiếu nại hủy lớp hoặc ghép lại." };
-  }
-  if (item.status === "MATCHED" && item.cancelDaysLeft !== null && item.cancelDaysLeft !== undefined
-      && item.cancelDaysLeft < 0) {
-    return {
-      ok: false,
-      reason: "Lớp đã ghép thành công quá 7 ngày, không thể tiếp nhận khiếu nại hủy lớp hoặc ghép lại.",
-    };
+  if (item.hasOpenComplaint) {
+    return { ok: false, reason: "Lớp này đang có một đơn chưa xử lý xong." };
   }
   return { ok: true, reason: "" };
 }
 
-/** "Còn 3 ngày được khiếu nại", hoặc null khi không áp hạn. */
+function viDate(value) {
+  if (!value) return "";
+  const [y, m, d] = String(value).slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** "Hạn khiếu nại đến 15/06/2026", "Đã quá hạn tháng đầu", hoặc null khi lớp chưa chính thức. */
 export function windowLabel(target) {
-  if (!target || target.status !== "MATCHED") return null;
-  const days = target.cancelDaysLeft;
-  if (days === null || days === undefined) return null;
-  if (days < 0) return "Đã quá hạn 7 ngày";
-  if (days === 0) return "Hôm nay là ngày cuối được xử lý";
-  return `Còn ${days} ngày được xử lý`;
-}
-
-/**
- * Các lựa chọn hiển thị trong modal Giải quyết: lựa chọn hệ thống tự làm được
- * cộng với lựa chọn đã được xử lý thủ công (đóng đơn bằng minh chứng).
- */
-export function selectableOutcomes(target) {
-  if (!target) return [];
-  const result = [];
-  [REQUEST_OUTCOME.CANCELLED, REQUEST_OUTCOME.REMATCH].forEach((outcome) => {
-    const allowed = (target.allowedOutcomes || []).includes(outcome);
-    const handled = Boolean(target.alreadyHandled?.[outcome]);
-    if (allowed || handled) result.push(outcome);
-  });
-  return result;
-}
-
-/** Lựa chọn chọn sẵn: chỉ khi có đúng một lựa chọn. */
-export function defaultOutcome(target) {
-  const options = selectableOutcomes(target);
-  return options.length === 1 ? options[0] : "";
-}
-
-export function isHandled(target, outcome) {
-  return Boolean(outcome && target?.alreadyHandled?.[outcome]);
-}
-
-/** Lỗi phía client trước khi gửi Giải quyết, khớp thông điệp UC-REC-16. */
-export function validateResolve({ target, outcome, resolution, files }) {
-  if (!resolution || !resolution.trim()) return "Vui lòng nhập kết quả xử lý.";
-  const options = selectableOutcomes(target);
-  if (options.length === 0) {
-    return target?.windowExpired
-      ? "Lớp đã ghép thành công quá 7 ngày, không thể hủy lớp hoặc ghép lại."
-      : "Lớp không còn ở trạng thái có thể xử lý.";
-  }
-  if (!outcome) return "Vui lòng chọn Hủy lớp hoặc Ghép lại.";
-  if (!options.includes(outcome)) return "Lựa chọn không hợp lệ với trạng thái hiện tại của lớp.";
-  if (isHandled(target, outcome) && (!files || files.length === 0)) {
-    return "Lớp đã được xử lý trước đó. Vui lòng đính kèm minh chứng đã xử lý.";
-  }
-  if (files && files.length > MAX_EVIDENCE_FILES) return `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp minh chứng.`;
+  if (!target) return null;
+  if (target.windowExpired) return "Đã quá hạn tháng đầu";
+  if (target.windowEnd) return `Hạn khiếu nại đến ${viDate(target.windowEnd)}`;
   return null;
 }
 
-/** Nội dung popup xác nhận theo trường hợp. */
-export function resolveConfirmMessage(target, outcome) {
-  if (isHandled(target, outcome)) {
-    return "Lớp đã được xử lý trước đó. Khiếu nại sẽ được đóng kèm minh chứng đã tải lên.";
+/** Số buổi đã dạy gợi ý: số buổi đã ghi trong nhật ký, không vượt tổng buổi tháng đầu. */
+export function defaultSessions(target) {
+  const logged = Number(target?.loggedSessions ?? 0);
+  const total = Number(target?.firstMonthSessions ?? logged);
+  return Math.max(0, Math.min(logged, total));
+}
+
+/** Tình huống chọn sẵn khi chỉ có một lựa chọn. */
+export function defaultCase(target) {
+  const cases = target?.allowedCases || [];
+  return cases.length === 1 ? cases[0] : "";
+}
+
+/** Kiểm tra thông tin tài khoản nhận tiền; trả lỗi hoặc null. */
+export function validateBank({ recipientName, bankName, bankAccountNumber }) {
+  if (!recipientName?.trim() || !bankName?.trim() || !bankAccountNumber?.trim()) {
+    return "Vui lòng nhập đủ tên chủ tài khoản, ngân hàng và số tài khoản.";
   }
-  if (outcome === REQUEST_OUTCOME.REMATCH) {
-    return "Lớp học hiện tại sẽ kết thúc, gia sư hiện tại bị loại và trung tâm tìm gia sư mới. Bạn đã xác nhận với bên còn lại chưa?";
+  return null;
+}
+
+/** Lỗi phía client trước khi gửi Giải quyết. */
+export function validateResolve({
+  target, caseType, sessionsTaught, outcome, resolution, files, preview, bank, tutorBank,
+}) {
+  if (!target?.allowedCases?.length) {
+    return target?.windowExpired
+      ? "Lớp đã quá một tháng đầu học chính thức, không thể hủy lớp hoặc ghép lại."
+      : "Lớp không còn ở trạng thái có thể xử lý.";
   }
-  return "Lớp này sẽ bị hủy và các bên sẽ được thông báo. Bạn đã xác nhận với bên còn lại chưa?";
+  if (!caseType) return "Vui lòng chọn tình huống.";
+  if (!target.allowedCases.includes(caseType)) return "Tình huống không hợp lệ với lớp này.";
+  const taught = Number(sessionsTaught);
+  const total = Number(target.firstMonthSessions ?? 0);
+  if (caseType !== COMPLAINT_CASE.TRIAL) {
+    if (sessionsTaught === "" || sessionsTaught === null || sessionsTaught === undefined || Number.isNaN(taught)) {
+      return "Vui lòng nhập số buổi đã dạy.";
+    }
+    if (!Number.isInteger(taught) || taught < 0 || taught > total) {
+      return `Số buổi đã dạy phải từ 0 đến ${total}.`;
+    }
+  }
+  if (!outcome) return "Vui lòng chọn Hủy lớp hoặc Ghép lại.";
+  if (!target.allowedOutcomes?.includes(outcome)) return "Lựa chọn không hợp lệ với lớp này.";
+  if (!resolution?.trim()) return "Vui lòng nhập kết quả xử lý.";
+  if (files && files.length > MAX_EVIDENCE_FILES) return `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp minh chứng.`;
+  if (preview?.needsParentAccount && validateBank(bank || {})) {
+    return "Vui lòng nhập đủ tài khoản nhận của phụ huynh (tên chủ tài khoản, ngân hàng, số tài khoản).";
+  }
+  if (preview?.needsTutorAccount && validateBank(tutorBank || {})) {
+    return "Vui lòng nhập đủ tài khoản nhận của gia sư (tên chủ tài khoản, ngân hàng, số tài khoản).";
+  }
+  return null;
+}
+
+/** Nội dung popup xác nhận giải quyết, kèm số tiền hệ thống đã tính. */
+export function resolveConfirmMessage(outcome, preview, fmt) {
+  const parts = [
+    outcome === REQUEST_OUTCOME.REMATCH
+      ? "Lớp hiện tại sẽ kết thúc, gia sư hiện tại bị loại và trung tâm tìm gia sư mới."
+      : "Lớp sẽ bị hủy và các bên được thông báo.",
+  ];
+  if (preview) {
+    if (Number(preview.parentRefund) > 0) parts.push(`Hoàn cho phụ huynh ${fmt(preview.parentRefund)}.`);
+    if (Number(preview.tutorPayout) > 0) parts.push(`Chi cho gia sư ${fmt(preview.tutorPayout)}.`);
+    const feeDue = Number(preview.tutorFeeDue) || 0;
+    const feeRefund = Number(preview.tutorFeeRefund) || 0;
+    const ratio = `${preview.sessionsTaught}/${preview.firstMonthSessions} buổi`;
+    if (feeRefund > 0) {
+      parts.push(
+        `Gia sư đã nộp phí nhận lớp ${fmt(feeDue + feeRefund)}, theo thực tế dạy (${ratio}) chỉ phải nộp ${fmt(feeDue)}, nên trung tâm hoàn lại ${fmt(feeRefund)}.`,
+      );
+    } else if (feeDue > 0) {
+      parts.push(`Gia sư chưa nộp phí nhận lớp; theo thực tế dạy (${ratio}) phí phải nộp là ${fmt(feeDue)}, không có khoản hoàn.`);
+    }
+  }
+  parts.push("Bạn đã xác nhận với bên còn lại chưa?");
+  return parts.join(" ");
 }
 
 /** Kiểm tra tệp minh chứng; trả thông báo lỗi hoặc null. */
@@ -212,26 +252,7 @@ export function validateEvidenceFile(file) {
   return null;
 }
 
-/** Thông điệp vượt hạn mức theo UC-ACC-04. */
-export function refundLimitMessage(amount, remaining) {
-  const fmt = (v) => `${Math.round(Number(v) || 0).toLocaleString("vi-VN")}₫`;
-  return `Số tiền hoàn (${fmt(amount)}) vượt quá giới hạn tiền trung tâm đã thu của lớp này (còn lại: ${fmt(remaining)}).`;
-}
-
-/** Kiểm tra số tiền đề xuất / duyệt hoàn; trả lỗi hoặc null. */
-export function validateRefundAmount(amount, { remaining, requested } = {}) {
-  if (amount === null || amount === undefined || Number.isNaN(amount)) return "Vui lòng nhập số tiền hợp lệ.";
-  if (amount <= 0) return "Số tiền hoàn phải lớn hơn 0.";
-  if (remaining !== undefined && remaining !== null && amount > Number(remaining)) {
-    return refundLimitMessage(amount, remaining);
-  }
-  if (requested !== undefined && requested !== null && amount > Number(requested)) {
-    return "Số tiền hoàn không được vượt số Lễ tân đề xuất.";
-  }
-  return null;
-}
-
-/** Người đang đăng nhập là người tạo yêu cầu hoàn tiền (không được tự xử lý). */
+/** Người đang đăng nhập là người tạo khoản chuyển này (không được tự xử lý). */
 export function isRefundRequester(refund, currentUserId) {
   if (currentUserId === null || currentUserId === undefined) return false;
   return Number(refund?.requestedById) === Number(currentUserId);

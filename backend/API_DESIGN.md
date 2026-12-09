@@ -290,6 +290,8 @@ Gán người phụ trách (`assigned_to`) tách rời, không đổi trạng th
 | GET | `/api/v1/tutors/me/profile` | TUTOR | Lấy hồ sơ của tôi | FR-07 | Có |
 | POST | `/api/v1/tutors/me/profile` | TUTOR | Tạo/cập nhật hồ sơ 5 bước (multipart: avatar, credentialsFiles). Khóa khi `PENDING`/`ACTIVE` | FR-07 | Có |
 | POST | `/api/v1/tutors/me/profile/submit` | TUTOR | Gửi duyệt: `INCOMPLETE/REJECTED → PENDING` | FR-07 | Có |
+| GET | `/api/v1/tutors/me/bank-account` | TUTOR | Tài khoản nhận tiền của tôi `{ accountName, bankName, accountNumber }` (null khi chưa nhập) | FR-07 | V9 |
+| PUT | `/api/v1/tutors/me/bank-account` | TUTOR | Nhập hoặc sửa tài khoản nhận tiền, sửa được mọi lúc kể cả khi hồ sơ đang khóa. Số tài khoản 6–20 chữ số. Audit `UPDATE_TUTOR_BANK_ACCOUNT` (không ghi số tài khoản) | FR-07 | V9 |
 | GET | `/api/v1/tutors` | RECEPTIONIST, ADMIN | Quản lý gia sư. Query: `status` (`PENDING`/`ACTIVE`/`INACTIVE`/`REJECTED`), `keyword`, phân trang | FR-31, FR-32 | Mới |
 | GET | `/api/v1/tutors/{id}` | RECEPTIONIST, ADMIN | Chi tiết đầy đủ (chứng chỉ kèm link ảnh ký sẵn, bảng giá, lịch rảnh…) | FR-31, FR-32 | Mới |
 | POST | `/api/v1/tutors/{id}/approve` | RECEPTIONIST, ADMIN | `PENDING → ACTIVE`, thông báo gia sư, ghi audit `APPROVE_TUTOR` | FR-31 | Mới |
@@ -450,29 +452,53 @@ hai endpoint POST đều an toàn khi client gửi lặp và lịch sử từng 
 
 Khi ghép lớp thành công (`class_requests` chuyển `MATCHED`) → gia sư xem được SĐT phụ huynh (các API trả về `parentPhone` đầy đủ, không che theo trạng thái phí). Khi phí `APPROVED` → kế toán ghi audit log + thông báo; không có cờ `contactUnlocked`.
 
-### 3.9. Khiếu nại & Hoàn tiền (module `complaint`)
+### 3.9. Yêu cầu hủy lớp / ghép lại gia sư trong tháng đầu & chuyển khoản (module `complaint`)
+
+Đối tượng của đơn là **lớp học** (`classes.id`), gồm lớp tạo từ "Lớp cần gia sư" và lớp tạo từ nhắn tin. Chỉ nhận đơn khi lớp đang dạy thử (`TRIAL`) hoặc trong **một tháng đầu** kể từ `classes.active_from` (tính theo ngày tạo đơn). Migration: `V8__complaint_settlement.sql`.
 
 | Method | Path | Quyền | Mô tả | FR |
 | --- | --- | --- | --- | --- |
-| GET | `/api/v1/complaints` | RECEPTIONIST, ADMIN, ACCOUNTANT | Query `status`, `type`, `keyword`, phân trang | FR-36 |
-| GET | `/api/v1/complaints/counts` | RECEPTIONIST, ADMIN, ACCOUNTANT | Số đơn theo trạng thái `{ PENDING, PROCESSING, RESOLVED, CANCELLED, TOTAL }`, dùng cho badge menu và Dashboard | FR-24, FR-36 |
-| GET | `/api/v1/complaints/{id}` | RECEPTIONIST, ADMIN, ACCOUNTANT | Chi tiết kèm lớp cần gia sư bị khiếu nại (trạng thái hiển thị, gia sư, `cancelDeadline`, cờ `alreadyHandled`), `requestOutcome`, yêu cầu hoàn tiền gần nhất, tệp đính kèm và `refundablePayments` (khoản `APPROVED` của lớp: `receivedAmount`, `refundedAmount`, `remainingAmount`) | FR-36 |
-| POST | `/api/v1/complaints` | RECEPTIONIST, ADMIN | Body `{ complainantName, complainantPhone, complainantRole, complaintType, classRequestId, complaintContent }` → `PENDING`, chưa đổi trạng thái lớp. Đối tượng luôn là một lớp cần gia sư; hệ thống tự ghi `class_id` là lớp học `TRIAL`/`ACTIVE` hiện tại nếu có. `NON_REFUND`: lớp không được `CANCELLED` (409 `COMPLAINT_TARGET_NOT_PROCESSABLE` 1503); lớp đã ghép thành công quá 7 ngày kể từ `active_from` → 409 `COMPLAINT_WINDOW_EXPIRED` 1516. `REFUND`: lớp học mới nhất phải `ONLINE` (khác → 409 `REFUND_CLASS_NOT_ONLINE` 1515), nhận cả lớp đã hủy vì phụ huynh thường đòi hoàn tiền sau khi lớp dừng | FR-35 |
-| PUT | `/api/v1/complaints/{id}` | RECEPTIONIST, ADMIN | Sửa họ tên, SĐT, vai trò, nội dung khi `PENDING`. Không đổi loại, đối tượng, trạng thái | FR-36 |
-| POST | `/api/v1/complaints/{id}/resolve` | RECEPTIONIST, ADMIN | Chỉ đơn `NON_REFUND`, `PENDING`. Multipart: `resolution`, `requestOutcome`, ảnh minh chứng (nhiều tệp). `requestOutcome`: `CANCELLED` (Hủy lớp) hoặc `REMATCH` (Ghép lại). Lớp chưa có gia sư (`NEW`/`OPEN`/`REMATCH`) chỉ có Hủy lớp, bỏ trống thì hiểu là `CANCELLED`; gửi `REMATCH` → 409 `COMPLAINT_TARGET_NOT_PROCESSABLE` 1503. Lớp đang dạy thử hoặc ghép thành công bắt buộc chọn (thiếu → 400 `COMPLAINT_OUTCOME_REQUIRED` 1513). `CANCELLED`: như `POST /class-requests/{id}/cancel`. `REMATCH`: lớp `TRIAL`, hoặc `ACTIVE` trong 7 ngày, → `CANCELLED`, gia sư cũ `TERMINATED`, lớp cần gia sư → `REMATCH`. Quá 7 ngày → 409 `COMPLAINT_WINDOW_EXPIRED` 1516. **Lớp đã được xử lý thủ công trước đó** (đã ở đúng kết quả được chọn): không thao tác lại, bắt buộc đính kèm ít nhất 1 tệp minh chứng đã xử lý (thiếu → 400 `COMPLAINT_EVIDENCE_REQUIRED` 1514), không áp hạn 7 ngày. Khiếu nại → `RESOLVED`, lưu `request_outcome`, audit `RESOLVE_COMPLAINT` | FR-37 |
-| POST | `/api/v1/complaints/{id}/refund-requests` | RECEPTIONIST, ADMIN | Body `{ paymentId, requestedAmount, recipientName, bankName, bankAccountNumber }`. Chỉ đơn `REFUND`. `paymentId` phải `APPROVED` và cùng lớp; `requestedAmount` không vượt số còn lại; tối đa 1 yêu cầu `PENDING`/`PAID`. Complaint → `PROCESSING`, audit `REQUEST_REFUND` | FR-37 |
-| POST | `/api/v1/complaints/{id}/cancel` | RECEPTIONIST, ADMIN | Hủy khiếu nại khi `PENDING`, đối tượng giữ nguyên | FR-36 |
+| GET | `/api/v1/complaints` | RECEPTIONIST, ADMIN, ACCOUNTANT | Query `status`, `keyword` (tên người yêu cầu, học sinh, phụ huynh, gia sư, tên lớp), phân trang | FR-36 |
+| GET | `/api/v1/complaints/counts` | RECEPTIONIST, ADMIN, ACCOUNTANT | Số đơn theo trạng thái `{ PENDING, PROCESSING, NEEDS_INFO, RESOLVED, REJECTED, CANCELLED, TOTAL }` | FR-24, FR-36 |
+| GET | `/api/v1/complaints/eligible-classes` | RECEPTIONIST, ADMIN | Query `keyword`. Lớp `TRIAL` hoặc `ACTIVE` còn trong tháng đầu (tối đa 50), kèm `hasOpenComplaint` | FR-35 |
+| GET | `/api/v1/complaints/{id}` | RECEPTIONIST, ADMIN, ACCOUNTANT | `{ complaint, target, attachments, refunds, payouts }`. `target` là thông tin lớp: học phí, phí, `windowEnd`, `windowExpired`, `loggedSessions`, `firstMonthSessions`, `tutorLocked`, `allowedCases`, `allowedOutcomes` | FR-36 |
+| POST | `/api/v1/complaints` | RECEPTIONIST, ADMIN | Body `{ classId, complainantName, complainantPhone, complainantRole (PARENT/TUTOR), desiredOutcome (CANCELLED/REMATCH), complaintContent }` → `PENDING`, chưa đổi trạng thái lớp. Lớp đã có đơn đang mở → 409 `COMPLAINT_ALREADY_OPEN` 1518; quá tháng đầu → 409 `COMPLAINT_WINDOW_EXPIRED` 1516; lớp không hợp lệ hoặc `REMATCH` với lớp tạo từ nhắn tin → 409 `COMPLAINT_TARGET_NOT_PROCESSABLE` 1503 | FR-35 |
+| PUT | `/api/v1/complaints/{id}` | RECEPTIONIST, ADMIN | Sửa người yêu cầu, `desiredOutcome`, nội dung khi `PENDING`. Không đổi lớp | FR-36 |
+| POST | `/api/v1/complaints/{id}/preview` | RECEPTIONIST, ADMIN | Body `{ caseType, sessionsTaught }` → `{ parentRefund, tutorPayout, tutorFeeDue, tutorFeeRefund, lockTutor, needsParentAccount, needsTutorAccount }`. Không đổi dữ liệu | FR-37 |
+| POST | `/api/v1/complaints/{id}/resolve` | RECEPTIONIST, ADMIN | Chỉ `PENDING`. Multipart: `caseType`, `sessionsTaught`, `outcome`, `resolution`, tài khoản phụ huynh `recipientName`/`bankName`/`bankAccountNumber` (bắt buộc khi `needsParentAccount`) và tài khoản gia sư `tutorRecipientName`/`tutorBankName`/`tutorBankAccountNumber` (bắt buộc khi `needsTutorAccount`: công gia sư lớp Online hoặc hoàn phí lớp Offline; thiếu → 400 `COMPLAINT_BANK_REQUIRED` 1521). Tài khoản gia sư của lớp Online được ghi vào khoản chi công (`tutor_payouts`) để Kế toán chi. `target` trong chi tiết đơn trả `tutorAccountName`/`tutorBankName`/`tutorAccountNumber` lấy từ hồ sơ gia sư (V9) để điền sẵn; `GET /payouts` cũng trả tài khoản trong hồ sơ khi khoản chi chưa có tài khoản riêng, tệp minh chứng (tối đa 5). Một transaction: hủy lớp hoặc ghép lại (`StaffClassRequestService`, bỏ hạn 7 ngày), tính tiền bằng `SettlementCalculator`, tạo khoản chuyển cho phụ huynh / hoàn phí cho gia sư, ghi khoản chi công. Có khoản Kế toán phải chuyển → `PROCESSING`, không có → `RESOLVED`. Tình huống sai vai trò → 409 `COMPLAINT_CASE_INVALID` 1519; số buổi ngoài 0..tổng → 400 `COMPLAINT_SESSIONS_INVALID` 1520; công gia sư đã chi → 409 `COMPLAINT_PAYOUT_ALREADY_PAID` 1522 | FR-37 |
+| POST | `/api/v1/complaints/{id}/reject` | RECEPTIONIST, ADMIN | Body `{ reason }`. `PENDING → REJECTED`, lớp giữ nguyên | FR-36 |
+| POST | `/api/v1/complaints/{id}/cancel` | RECEPTIONIST, ADMIN | Rút đơn: `PENDING → CANCELLED`, lớp giữ nguyên | FR-36 |
+| PUT | `/api/v1/complaints/{id}/transfer-info` | RECEPTIONIST, ADMIN | Body `{ recipientName, bankName, bankAccountNumber }`. Khi `NEEDS_INFO`: tạo khoản chuyển mới `PENDING`, đơn → `PROCESSING` | FR-37 |
+| GET | `/api/v1/complaints/{id}/tutor-classes` | RECEPTIONIST, ADMIN | Các lớp `TRIAL`/`ACTIVE` khác của gia sư, hiện trong hộp xác nhận khóa | FR-37 |
+| POST | `/api/v1/complaints/{id}/lock-tutor` | RECEPTIONIST, ADMIN | Chỉ đơn `TUTOR_ABANDONED` đã được xử lý. Đặt `users.status` và `tutors.profile_status` = `INACTIVE`, audit `LOCK_TUTOR_BY_COMPLAINT` | FR-37 |
 | GET | `/api/v1/refunds` | ACCOUNTANT, ADMIN | Query `tab` (`PENDING`/`PAID`/`REJECTED`) | FR-43 |
-| GET | `/api/v1/refunds/counts` | ACCOUNTANT, ADMIN | Số yêu cầu theo trạng thái `{ PENDING, PAID, REJECTED }` | FR-43 |
-| GET | `/api/v1/refunds/{id}` | ACCOUNTANT, ADMIN | Kèm số đã thu / đã hoàn / còn lại | FR-43 |
-| POST | `/api/v1/refunds/{id}/pay` | ACCOUNTANT, ADMIN | Multipart `approvedAmount`, biên lai. `approvedAmount ≤ min(requested_amount, received_amount − đã hoàn)`. → `PAID`, complaint → `RESOLVED`, audit `PAY_REFUND`. **`processed_by ≠ requested_by`** | FR-43 |
-| POST | `/api/v1/refunds/{id}/reject` | ACCOUNTANT, ADMIN | Body `{ reason }`. → `REJECTED`, complaint → `PENDING` | FR-43 |
-| GET | `/api/v1/accounting/dashboard` | ACCOUNTANT | Thẻ chỉ số: phí chờ xác nhận, hoàn tiền chờ, thu/hoàn trong tháng, công nợ | FR-40 |
+| GET | `/api/v1/refunds/counts` | ACCOUNTANT, ADMIN | `{ PENDING, PAID, REJECTED }` | FR-43 |
+| GET | `/api/v1/refunds/{id}` | ACCOUNTANT, ADMIN | Kèm `transferType` (`PARENT_REFUND`/`TUTOR_FEE_REFUND`), số đã thu / đã chuyển / còn lại | FR-43 |
+| POST | `/api/v1/refunds/{id}/pay` | ACCOUNTANT, ADMIN | Multipart `file` (biên lai). Chuyển đúng `requested_amount` hệ thống đã tính, không nhập số; vượt số đã thu → 409 `REFUND_AMOUNT_EXCEEDED`. `PENDING → PAID`; hết khoản chờ chuyển (cả chi công) thì đơn tự `RESOLVED`. **`processed_by ≠ requested_by`** | FR-43 |
+| POST | `/api/v1/refunds/{id}/reject` | ACCOUNTANT, ADMIN | Body `{ reason }` ("Trả lại"). `PENDING → REJECTED`, đơn → `NEEDS_INFO` | FR-43 |
+| GET | `/api/v1/payouts` (module `payment`) | ACCOUNTANT, ADMIN | Chi cho gia sư. Khoản có `complaintId` chi đúng số đã tính, không trừ hoàn phụ huynh, không chờ đến hạn. Chi xong đơn tự đóng nếu hết khoản chờ | FR-43 |
+| GET | `/api/v1/accounting/dashboard` | ACCOUNTANT | Thẻ chỉ số: phí chờ xác nhận, khoản chuyển chờ, thu/hoàn trong tháng, công nợ | FR-40 |
 | GET | `/api/v1/accounting/statistics` | ACCOUNTANT | Query `from`, `to`, `groupBy` (`month`\|`payerType`\|`tutor`\|`teachingMode`). Công thức ở `ERD.md` mục 2.6 | FR-44 |
 
-Mã lỗi nhóm 1500: `COMPLAINT_NOT_FOUND` 1500, `COMPLAINT_INVALID_STATE` 1501, `COMPLAINT_TYPE_MISMATCH` 1502, `COMPLAINT_TARGET_NOT_PROCESSABLE` 1503, `COMPLAINT_RESOLUTION_REQUIRED` 1504, `REFUND_NOT_FOUND` 1505, `REFUND_INVALID_STATE` 1506, `REFUND_PAYMENT_INVALID` 1507, `REFUND_ALREADY_EXISTS` 1508, `REFUND_AMOUNT_EXCEEDED` 1509, `REFUND_SAME_ACTOR` 1510, `REFUND_PROOF_REQUIRED` 1511, `REFUND_REJECT_REASON_REQUIRED` 1512, `COMPLAINT_OUTCOME_REQUIRED` 1513, `COMPLAINT_EVIDENCE_REQUIRED` 1514, `REFUND_CLASS_NOT_ONLINE` 1515, `COMPLAINT_WINDOW_EXPIRED` 1516, `COMPLAINT_TOO_MANY_FILES` 1517 (tối đa 5 tệp minh chứng).
+**Máy trạng thái đơn:** `PENDING → PROCESSING` (resolve có tiền phải chuyển) · `PENDING → RESOLVED` (resolve không có tiền) · `PENDING → REJECTED` · `PENDING → CANCELLED` · `PROCESSING → NEEDS_INFO` (Kế toán trả lại) · `NEEDS_INFO → PROCESSING` (Lễ tân bổ sung) · `PROCESSING → RESOLVED` (xong mọi khoản). Chuyển sai → 409 `COMPLAINT_INVALID_STATE` 1501.
 
-Hạn 7 ngày (Quy định website I.3) chỉ áp cho khiếu nại `NON_REFUND` trên lớp đã ghép thành công, tính từ `classes.active_from`. Lớp đang dạy thử hoặc chưa có gia sư không bị giới hạn. Khiếu nại `REFUND` không theo hạn này, số tiền hoàn do kế toán đối soát.
+**Tình huống (`caseType`) và tiền** (lương tháng đầu = số buổi/tuần × 4 × giá buổi; phí 25% lớp dưới 3 tháng, 35% từ 3 tháng, làm tròn 1.000đ):
+
+| Tình huống | Ai chọn được | Lớp Online (trung tâm thu học phí) | Lớp Offline (gia sư tự thu) |
+| --- | --- | --- | --- |
+| `TRIAL` | Lớp dạy thử | Không phát sinh tiền | Không phát sinh tiền |
+| `PARENT_REQUEST` | Phụ huynh yêu cầu | Hoàn 70% phần chưa dạy; gia sư nhận buổi đã dạy trừ phí | Phí = buổi đã dạy × giá × tỷ lệ; đã nộp dư thì hoàn |
+| `TUTOR_PARENT_FAULT` | Gia sư yêu cầu | Như trên | Như trên |
+| `TUTOR_FORCE_MAJEURE` | Gia sư yêu cầu | Hoàn 100% phần chưa dạy; gia sư nhận buổi đã dạy trừ phí | Như `PARENT_REQUEST` |
+| `TUTOR_ABANDONED` | Phụ huynh yêu cầu | Hoàn 100%, gia sư không nhận; khóa gia sư | Phí đã nộp không hoàn, phí chưa nộp hủy; khóa gia sư |
+
+Lớp đang `TRIAL` nhưng phụ huynh đã đóng học phí được tính như lớp tháng đầu. Lớp Offline: phí nhận lớp hạn nộp 37 ngày kể từ ngày chính thức (`payments.due_date`), quá hạn chỉ hiện nhãn "Quá hạn".
+
+Mã lỗi nhóm 1500: `COMPLAINT_NOT_FOUND` 1500, `COMPLAINT_INVALID_STATE` 1501, `COMPLAINT_TYPE_MISMATCH` 1502 (đơn cũ không có `desired_outcome`, chỉ xem/rút), `COMPLAINT_TARGET_NOT_PROCESSABLE` 1503, `COMPLAINT_RESOLUTION_REQUIRED` 1504, `REFUND_NOT_FOUND` 1505, `REFUND_INVALID_STATE` 1506, `REFUND_PAYMENT_INVALID` 1507, `REFUND_ALREADY_EXISTS` 1508, `REFUND_AMOUNT_EXCEEDED` 1509, `REFUND_SAME_ACTOR` 1510, `REFUND_PROOF_REQUIRED` 1511, `REFUND_REJECT_REASON_REQUIRED` 1512, `COMPLAINT_OUTCOME_REQUIRED` 1513, `COMPLAINT_EVIDENCE_REQUIRED` 1514, `REFUND_CLASS_NOT_ONLINE` 1515, `COMPLAINT_WINDOW_EXPIRED` 1516, `COMPLAINT_TOO_MANY_FILES` 1517, `COMPLAINT_ALREADY_OPEN` 1518, `COMPLAINT_CASE_INVALID` 1519, `COMPLAINT_SESSIONS_INVALID` 1520, `COMPLAINT_BANK_REQUIRED` 1521, `COMPLAINT_PAYOUT_ALREADY_PAID` 1522, `COMPLAINT_NOT_RESPONSIBLE` 1523 (403).
+
+**Người phụ trách:** lễ tân nào cũng tạo, sửa, rút đơn. `resolve` và `reject` chỉ do lễ tân phụ trách lớp (`class_requests.assigned_staff_id`, hoặc người phụ trách phòng chat với lớp tạo từ nhắn tin) hoặc Admin thực hiện, ngược lại 403 `COMPLAINT_NOT_RESPONSIBLE`; lớp chưa có người phụ trách thì ai cũng được. `target` trong chi tiết đơn trả `responsibleStaffId`, `responsibleStaffName`, `canHandle` (người đang xem có quyền chốt đơn). Khóa gia sư và bổ sung thông tin nhận tiền không giới hạn theo người phụ trách.
+
+Lớp đã học chính thức không hủy được ở `POST /class-requests/{id}/cancel` (409 `CLASS_REQUEST_CANCEL_EXPIRED` 1169, "chỉ hủy hoặc ghép lại qua đơn"); chỉ lớp chưa chính thức hủy được ở đó.
 
 ### 3.10. Học sinh, Nhân sự, Dashboard, Thông báo (module `staff`, `student`, `notification`)
 
@@ -481,7 +507,7 @@ Hạn 7 ngày (Quy định website I.3) chỉ áp cho khiếu nại `NON_REFUND`
 | GET | `/api/v1/students` | RECEPTIONIST, ADMIN | Tab `ACTIVE`/`INACTIVE`, tìm kiếm và lọc, phân trang | FR-34 |
 | GET | `/api/v1/students/{id}` | RECEPTIONIST, ADMIN | Cá nhân, phụ huynh, lớp đã và đang học | FR-34 |
 | PATCH | `/api/v1/students/{id}/status` | RECEPTIONIST, ADMIN | Đổi trạng thái; khóa/mở tài khoản | FR-34 |
-| GET | `/api/v1/reception/dashboard` | RECEPTIONIST, ADMIN | Lời chào + mã nhân viên, KPI: lớp cần gia sư chờ xử lý, khiếu nại chờ xử lý, khiếu nại chờ hoàn tiền, gia sư đang hoạt động | FR-24 |
+| GET | `/api/v1/reception/dashboard` | RECEPTIONIST, ADMIN | Lời chào + mã nhân viên, KPI: lớp cần gia sư chờ xử lý, đơn hủy lớp chờ xử lý, đơn chờ Kế toán, gia sư đang hoạt động | FR-24 |
 | GET | `/api/v1/employees` | ADMIN | Lọc theo vai trò, trạng thái, tìm kiếm | FR-38 (S) |
 | GET | `/api/v1/employees/counts` | ADMIN | Số nhân sự theo trạng thái cho badge tab, lọc được theo vai trò | FR-38 (S) |
 | GET | `/api/v1/employees/{id}` | ADMIN | Chi tiết nhân sự, kèm `workStats` theo vai trò (lễ tân: `handledClassRequests`, `receivedComplaints`, `reviewedPayments`; kế toán: `reviewedPayments`, `processedRefunds`) | FR-38 (S) |

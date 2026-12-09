@@ -1,6 +1,7 @@
 package com.mycompany.englishtutor.module.payment.domain;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -49,6 +50,10 @@ public class Payment {
     /** Mã trong link thanh toán công khai của học phí phụ huynh; NULL khi chưa yêu cầu đóng. */
     @Column(name = "public_token", length = 64)
     String publicToken;
+
+    /** Hạn nộp phí nhận lớp của gia sư; NULL với khoản không có hạn. */
+    @Column(name = "due_date")
+    LocalDate dueDate;
 
     @Column(name = "paid_at")
     OffsetDateTime paidAt;

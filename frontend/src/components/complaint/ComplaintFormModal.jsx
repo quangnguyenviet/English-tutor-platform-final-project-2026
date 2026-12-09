@@ -6,8 +6,8 @@ import ConfirmModal from "../ui/ConfirmModal";
 import ModalShell from "../payment/ModalShell";
 import { useToast } from "../../hooks/useToast";
 import { apiCreateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
-import { COMPLAINT_TYPE, ROLE_LABEL, classRequestEligibility } from "../../lib/complaintModel";
-import ClassRequestPicker from "./ClassRequestPicker";
+import { OUTCOME_META, REQUEST_OUTCOME, ROLE_LABEL, classEligibility } from "../../lib/complaintModel";
+import ClassPicker from "./ClassPicker";
 import { Field, Notice, inputClass } from "./fields";
 
 const PHONE_PATTERN = /^(0|\+84)[0-9]{9,10}$/;
@@ -17,20 +17,19 @@ function initialForm(complaint) {
     complainantName: complaint?.complainantName || "",
     complainantPhone: complaint?.complainantPhone || "",
     complainantRole: complaint?.complainantRole || "PARENT",
-    complaintType: complaint?.complaintType || COMPLAINT_TYPE.NON_REFUND,
+    desiredOutcome: complaint?.desiredOutcome || REQUEST_OUTCOME.CANCELLED,
     complaintContent: complaint?.complaintContent || "",
   };
 }
 
 /**
- * Tạo (UC-REC-14) hoặc sửa (UC-REC-15) đơn khiếu nại. Khi sửa chỉ đổi được người khiếu nại và nội dung,
- * loại và lớp bị khiếu nại giữ nguyên.
+ * Tạo hoặc sửa đơn yêu cầu hủy lớp / ghép lại. Khi sửa, lớp bị khiếu nại giữ nguyên.
  */
 export default function ComplaintFormModal({ open, complaint, onClose, onSaved }) {
   const toast = useToast();
   const editing = Boolean(complaint);
   const [form, setForm] = useState(() => initialForm(complaint));
-  const [classRequest, setClassRequest] = useState(null);
+  const [cls, setCls] = useState(null);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,10 +41,10 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     const next = {};
     if (!form.complainantName.trim()) next.complainantName = "Vui lòng nhập họ tên người khiếu nại.";
     if (!PHONE_PATTERN.test(form.complainantPhone.trim())) next.complainantPhone = "Số điện thoại không hợp lệ.";
-    if (!form.complaintContent.trim()) next.complaintContent = "Vui lòng nhập nội dung khiếu nại.";
+    if (!form.complaintContent.trim()) next.complaintContent = "Vui lòng nhập lý do.";
     if (!editing) {
-      const eligibility = classRequestEligibility(classRequest, form.complaintType);
-      if (!eligibility.ok) next.classRequest = eligibility.reason;
+      const eligibility = classEligibility(cls);
+      if (!eligibility.ok) next.cls = eligibility.reason;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -60,15 +59,12 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
         complainantName: form.complainantName.trim(),
         complainantPhone: form.complainantPhone.trim(),
         complainantRole: form.complainantRole,
+        desiredOutcome: form.desiredOutcome,
         complaintContent: form.complaintContent.trim(),
       };
       const result = editing
         ? await apiUpdateComplaint(complaint.id, payload)
-        : await apiCreateComplaint({
-            ...payload,
-            complaintType: form.complaintType,
-            classRequestId: classRequest.id,
-          });
+        : await apiCreateComplaint({ ...payload, classId: cls.classId });
       toast.success(editing ? "Đã lưu thay đổi đơn khiếu nại." : "Đã tạo đơn khiếu nại thành công.");
       onSaved?.(result);
     } catch (err) {
@@ -89,8 +85,8 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       <ModalShell
         open={open}
         busy={busy}
-        title={editing ? `Sửa đơn khiếu nại KN-${complaint.id}` : "Tạo đơn khiếu nại"}
-        subtitle={editing ? "Chỉ sửa được thông tin người khiếu nại và nội dung." : "Đơn được tạo ở trạng thái Chờ xử lý, lớp chưa đổi trạng thái."}
+        title={editing ? `Sửa đơn KN-${complaint.id}` : "Tạo đơn yêu cầu"}
+        subtitle={editing ? "Lớp bị khiếu nại không đổi được sau khi tạo." : "Đơn được tạo ở trạng thái Chờ xử lý, lớp chưa đổi trạng thái."}
         onClose={() => setConfirm("cancel")}
         footer={
           <>
@@ -99,7 +95,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
             </Button>
             <Button onClick={submit} disabled={busy} className="cursor-pointer">
               {busy && <Loader2 size={16} className="animate-spin" />}
-              {editing ? "Lưu" : "Tạo khiếu nại"}
+              {editing ? "Lưu" : "Tạo đơn"}
             </Button>
           </>
         }
@@ -139,43 +135,37 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
           </div>
         </Field>
 
-        <Field label="Loại khiếu nại" required hint={editing ? "Không đổi được loại khiếu nại sau khi tạo." : undefined}>
+        {!editing && (
+          <Field label="Lớp cần xử lý" required hint="Chỉ lớp đang dạy thử hoặc còn trong tháng đầu học chính thức.">
+            <ClassPicker value={cls} onChange={setCls} error={errors.cls} />
+          </Field>
+        )}
+
+        <Field label="Người yêu cầu muốn" required>
           <div className="grid grid-cols-2 gap-2">
             {[
-              { key: COMPLAINT_TYPE.NON_REFUND, label: "Không hoàn tiền", hint: "Hủy lớp hoặc ghép lại gia sư" },
-              { key: COMPLAINT_TYPE.REFUND, label: "Hoàn tiền", hint: "Chỉ lớp Online" },
-            ].map((type) => (
+              { key: REQUEST_OUTCOME.CANCELLED, hint: "Dừng hẳn lớp này" },
+              { key: REQUEST_OUTCOME.REMATCH, hint: "Đổi sang gia sư khác" },
+            ].map((item) => (
               <button
-                key={type.key}
+                key={item.key}
                 type="button"
-                disabled={editing}
-                onClick={() => setForm((f) => ({ ...f, complaintType: type.key }))}
+                onClick={() => setForm((f) => ({ ...f, desiredOutcome: item.key }))}
                 className={clsx(
-                  "cursor-pointer rounded-xl border px-3 py-2 text-left transition active:scale-[0.98] disabled:cursor-not-allowed",
-                  form.complaintType === type.key
+                  "cursor-pointer rounded-xl border px-3 py-2 text-left transition active:scale-[0.98]",
+                  form.desiredOutcome === item.key
                     ? "border-blue-500 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/40"
-                    : "border-slate-200 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
                 )}
               >
-                <span className="block text-sm font-medium text-slate-900 dark:text-white">{type.label}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">{type.hint}</span>
+                <span className="block text-sm font-medium text-slate-900 dark:text-white">{OUTCOME_META[item.key].label}</span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400">{item.hint}</span>
               </button>
             ))}
           </div>
         </Field>
 
-        {!editing && (
-          <Field label="Lớp cần khiếu nại" required>
-            <ClassRequestPicker
-              value={classRequest}
-              onChange={setClassRequest}
-              complaintType={form.complaintType}
-              error={errors.classRequest}
-            />
-          </Field>
-        )}
-
-        <Field label="Lý do khiếu nại" required error={errors.complaintContent}>
+        <Field label="Lý do" required error={errors.complaintContent}>
           <textarea
             value={form.complaintContent}
             onChange={set("complaintContent")}

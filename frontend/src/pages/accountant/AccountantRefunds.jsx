@@ -14,6 +14,7 @@ import {
   REFUND_STATUS,
   REFUND_STATUS_META,
   REFUND_TABS,
+  TRANSFER_TYPE_LABEL,
   formatDateTime,
   formatVnd,
   metaOf,
@@ -60,15 +61,15 @@ export default function AccountantRefunds() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         eyebrow="Tài chính"
-        title="Xử lý hoàn tiền"
-        description="Đối soát số tiền trung tâm đã thu, chuyển khoản ngoài hệ thống rồi nộp biên lai, hoặc từ chối kèm lý do."
+        title="Chuyển khoản theo đơn hủy lớp"
+        description="Hệ thống đã tính sẵn số tiền. Kế toán chỉ chuyển khoản ngoài hệ thống rồi nộp biên lai, hoặc trả lại Lễ tân kèm lý do."
       />
 
       {counts ? (
         <div className="grid grid-cols-3 gap-3">
           <StatCard icon={Clock} label="Chờ xử lý" value={counts.PENDING ?? 0} tone="amber" />
-          <StatCard icon={CheckCircle} label="Đã hoàn tiền" value={counts.PAID ?? 0} tone="emerald" />
-          <StatCard icon={XCircle} label="Đã từ chối" value={counts.REJECTED ?? 0} tone="rose" />
+          <StatCard icon={CheckCircle} label="Đã chuyển" value={counts.PAID ?? 0} tone="emerald" />
+          <StatCard icon={XCircle} label="Đã trả lại" value={counts.REJECTED ?? 0} tone="rose" />
         </div>
       ) : (
         <StatRowSkeleton />
@@ -116,7 +117,7 @@ export default function AccountantRefunds() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có yêu cầu hoàn tiền nào trong mục này.</p>
+          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có khoản chuyển nào trong mục này.</p>
         ) : (
           <div className={clsx("divide-y divide-slate-200 dark:divide-slate-800", loading && "opacity-60")}>
             {items.map((r) => {
@@ -131,7 +132,7 @@ export default function AccountantRefunds() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{r.complaintCode}</span>
-                      <span className="font-mono text-xs text-slate-400">{r.requestCode}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{TRANSFER_TYPE_LABEL[r.transferType]}</span>
                     </div>
                     <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                       {r.complainantName}

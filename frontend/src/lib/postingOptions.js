@@ -13,7 +13,7 @@ export const TUTOR_OPTIONS = [
 
 export const DURATION_OPTIONS = [
   { value: "SHORT_TERM", label: "Lớp ngắn hạn (dưới 3 tháng)" },
-  { value: "REGULAR", label: "Lớp thông thường (trên 3 tháng)" },
+  { value: "REGULAR", label: "Lớp thông thường (từ 3 tháng trở lên)" },
 ];
 
 export const GRADE_OPTIONS = [

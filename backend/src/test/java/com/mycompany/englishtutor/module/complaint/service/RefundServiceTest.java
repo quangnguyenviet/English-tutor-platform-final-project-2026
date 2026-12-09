@@ -55,6 +55,7 @@ class RefundServiceTest {
     @Mock ComplaintRepository complaintRepository;
     @Mock PaymentRepository paymentRepository;
     @Mock ComplaintQueryRepository queryRepository;
+    @Mock ComplaintSettlementCloser settlementCloser;
     @Mock StorageService storageService;
     @Mock AuditLogService auditLogService;
     @Mock ActorProvider actorProvider;
@@ -66,7 +67,7 @@ class RefundServiceTest {
     @BeforeEach
     void setUp() {
         service = new RefundService(refundRepository, complaintRepository, paymentRepository, queryRepository,
-                storageService, new PaymentProperties(), auditLogService, actorProvider);
+                settlementCloser, storageService, new PaymentProperties(), auditLogService, actorProvider);
         lenient().when(actorProvider.current())
                 .thenReturn(new ActorProvider.Actor(ACCOUNTANT_ID, "Phạm Minh Châu", "ACCOUNTANT"));
         refund = Refund.builder()
@@ -98,46 +99,34 @@ class RefundServiceTest {
     }
 
     @Test
-    void pay_resolvesComplaintWithGeneratedResolution() {
+    void pay_paysRequestedAmountAndClosesComplaintWhenSettled() {
         when(queryRepository.sumPaidRefunds(PAYMENT_ID, REFUND_ID)).thenReturn(BigDecimal.ZERO);
         when(storageService.uploadFile(anyString(), any(MultipartFile.class))).thenReturn("refunds/proofs/a.png");
 
-        service.pay(REFUND_ID, BigDecimal.valueOf(800_000), proof());
+        service.pay(REFUND_ID, proof());
 
         assertEquals(RefundStatus.PAID, refund.getStatus());
+        assertEquals(BigDecimal.valueOf(1_000_000), refund.getApprovedAmount());
         assertEquals(ACCOUNTANT_ID, refund.getProcessedBy());
-        assertEquals(ComplaintStatus.RESOLVED, complaint.getStatus());
-        assertTrue(complaint.getResolution().startsWith("Đã hoàn trả 800.000₫ qua ngân hàng Vietcombank ngày "));
-        assertTrue(complaint.getResolution().endsWith("bởi Kế toán Phạm Minh Châu."));
+        verify(settlementCloser).closeIfSettled(COMPLAINT_ID, ACCOUNTANT_ID);
         verify(auditLogService).log(eq(ACCOUNTANT_ID), eq("PAY_REFUND"), eq("REFUND"), eq(REFUND_ID), any(), any());
-    }
-
-    @Test
-    void pay_aboveRequestedAmount_throwsExceeded() {
-        when(queryRepository.sumPaidRefunds(PAYMENT_ID, REFUND_ID)).thenReturn(BigDecimal.ZERO);
-
-        AppException ex = assertThrows(AppException.class,
-                () -> service.pay(REFUND_ID, BigDecimal.valueOf(1_000_001), proof()));
-
-        assertEquals(ErrorCode.REFUND_AMOUNT_EXCEEDED, ex.getErrorCode());
-        verify(storageService, never()).uploadFile(anyString(), any(MultipartFile.class));
     }
 
     @Test
     void pay_aboveRemainingOfPayment_throwsExceededWithUcMessage() {
         when(queryRepository.sumPaidRefunds(PAYMENT_ID, REFUND_ID)).thenReturn(BigDecimal.valueOf(2_000_000));
 
-        AppException ex = assertThrows(AppException.class,
-                () -> service.pay(REFUND_ID, BigDecimal.valueOf(500_000), proof()));
+        AppException ex = assertThrows(AppException.class, () -> service.pay(REFUND_ID, proof()));
 
         assertEquals(ErrorCode.REFUND_AMOUNT_EXCEEDED, ex.getErrorCode());
         assertTrue(ex.getMessage().contains("còn lại: 400.000₫"));
+        verify(storageService, never()).uploadFile(anyString(), any(MultipartFile.class));
     }
 
     @Test
     void pay_withoutProof_throwsProofRequired() {
         AppException ex = assertThrows(AppException.class,
-                () -> service.pay(REFUND_ID, BigDecimal.valueOf(100_000), null));
+                () -> service.pay(REFUND_ID, null));
 
         assertEquals(ErrorCode.REFUND_PROOF_REQUIRED, ex.getErrorCode());
         verify(refundRepository, never()).findByIdForUpdate(anyLong());
@@ -148,7 +137,7 @@ class RefundServiceTest {
         when(actorProvider.current()).thenReturn(new ActorProvider.Actor(RECEPTIONIST_ID, "Admin", "ADMIN"));
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.pay(REFUND_ID, BigDecimal.valueOf(100_000), proof()));
+                () -> service.pay(REFUND_ID, proof()));
 
         assertEquals(ErrorCode.REFUND_SAME_ACTOR, ex.getErrorCode());
     }
@@ -158,18 +147,18 @@ class RefundServiceTest {
         refund.setStatus(RefundStatus.PAID);
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.pay(REFUND_ID, BigDecimal.valueOf(100_000), proof()));
+                () -> service.pay(REFUND_ID, proof()));
 
         assertEquals(ErrorCode.REFUND_INVALID_STATE, ex.getErrorCode());
     }
 
     @Test
-    void reject_returnsComplaintToPendingAndNotifiesRequester() {
+    void reject_movesComplaintToNeedsInfoAndNotifiesRequester() {
         service.reject(REFUND_ID, "  Sai số tài khoản  ");
 
         assertEquals(RefundStatus.REJECTED, refund.getStatus());
         assertEquals("Sai số tài khoản", refund.getRejectReason());
-        assertEquals(ComplaintStatus.PENDING, complaint.getStatus());
+        assertEquals(ComplaintStatus.NEEDS_INFO, complaint.getStatus());
         verify(queryRepository).notifyUser(eq(RECEPTIONIST_ID), anyString(), anyString(), eq("COMPLAINT"),
                 eq(COMPLAINT_ID));
     }

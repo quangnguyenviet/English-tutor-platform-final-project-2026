@@ -7,11 +7,13 @@ import java.time.OffsetDateTime;
 import lombok.Builder;
 import lombok.Getter;
 
-/** Khoản chi cho gia sư của một lớp Online. {@code payableAmount} đã trừ phần hoàn cho phụ huynh. */
+/** Khoản chi cho gia sư của một lớp Online. {@code payableAmount} đã trừ phần hoàn cho phụ huynh (khoản theo khiếu nại là số đã tính sẵn). */
 @Getter
 @Builder
 public class TutorPayoutResponse {
     private Long id;
+    /** Có giá trị khi khoản chi sinh từ đơn khiếu nại. */
+    private Long complaintId;
     private Long classId;
     private String className;
     private String tutorName;

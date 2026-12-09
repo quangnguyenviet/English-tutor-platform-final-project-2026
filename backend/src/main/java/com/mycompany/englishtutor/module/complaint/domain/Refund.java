@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 import com.mycompany.englishtutor.module.complaint.domain.enums.RefundStatus;
+import com.mycompany.englishtutor.module.complaint.domain.enums.TransferType;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,6 +29,11 @@ public class Refund {
 
     @Column(name = "payment_id", nullable = false)
     Long paymentId;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transfer_type", nullable = false, length = 30)
+    TransferType transferType = TransferType.PARENT_REFUND;
 
     @Column(name = "requested_amount", nullable = false, precision = 12, scale = 0)
     BigDecimal requestedAmount;

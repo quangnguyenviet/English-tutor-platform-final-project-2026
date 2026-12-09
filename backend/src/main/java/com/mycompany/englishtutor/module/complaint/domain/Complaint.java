@@ -3,6 +3,7 @@ package com.mycompany.englishtutor.module.complaint.domain;
 import java.time.OffsetDateTime;
 
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintCaseType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
@@ -11,7 +12,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-/** Đơn khiếu nại tại quầy, luôn gắn một lớp cần gia sư (ERD bảng {@code complaints}, V22). */
+/** Đơn khiếu nại tại quầy (bảng {@code complaints}). */
 @Getter
 @Setter
 @Builder
@@ -25,7 +26,7 @@ public class Complaint {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    @Column(name = "class_request_id", nullable = false)
+    @Column(name = "class_request_id")
     Long classRequestId;
 
     /** Lớp học tại thời điểm tạo đơn; NULL khi lớp chưa có gia sư. */
@@ -43,7 +44,7 @@ public class Complaint {
     ComplainantRole complainantRole;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "complaint_type", nullable = false, length = 30)
+    @Column(name = "complaint_type", length = 30)
     ComplaintType complaintType;
 
     @Column(name = "complaint_content", nullable = false, columnDefinition = "TEXT")
@@ -59,6 +60,21 @@ public class Complaint {
     @Enumerated(EnumType.STRING)
     @Column(name = "request_outcome", length = 20)
     RequestOutcome requestOutcome;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "case_type", length = 30)
+    ComplaintCaseType caseType;
+
+    /** Mong muốn khi tạo đơn; NULL ở đơn theo luồng cũ. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "desired_outcome", length = 20)
+    RequestOutcome desiredOutcome;
+
+    @Column(name = "sessions_taught")
+    Integer sessionsTaught;
+
+    @Column(name = "reject_reason", columnDefinition = "TEXT")
+    String rejectReason;
 
     @Column(name = "received_by", nullable = false)
     Long receivedBy;

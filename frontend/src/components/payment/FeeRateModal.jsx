@@ -9,7 +9,7 @@ import { MAX_FEE_PERCENTAGE, MIN_FEE_PERCENTAGE, formatVnd } from "../../lib/pay
 /** Lễ tân / Admin chỉnh tỷ lệ phí (0-50%) khi khoản phí chưa có minh chứng. */
 export default function FeeRateModal({ payment, onClose, onSaved }) {
   const toast = useToast();
-  const [text, setText] = useState(String(Number(payment.feePercentage ?? 40)));
+  const [text, setText] = useState(String(Number(payment.feePercentage ?? 35)));
   const [busy, setBusy] = useState(false);
 
   const value = text.trim() === "" ? null : Number(text.replace(",", "."));
