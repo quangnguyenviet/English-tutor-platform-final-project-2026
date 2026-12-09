@@ -28,6 +28,11 @@ public class ComplaintTargetResponse {
     String teachingMode;
     boolean online;
     Long classRequestId;
+    /** Lễ tân phụ trách lớp (null khi chưa gán). */
+    Long responsibleStaffId;
+    String responsibleStaffName;
+    /** Người đang xem có quyền giải quyết / từ chối đơn (lễ tân phụ trách hoặc Admin). */
+    boolean canHandle;
     String requestCode;
     String studentName;
     String parentName;

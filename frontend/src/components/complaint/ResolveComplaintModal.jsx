@@ -21,7 +21,7 @@ import {
 } from "../../lib/complaintModel";
 import { ClassSummary } from "./ClassPicker";
 import EvidencePicker from "./EvidencePicker";
-import { Field, InfoRow, Notice, Section, inputClass } from "./fields";
+import { Field, InfoRow, Notice, Section, inputClass, BankFields } from "./fields";
 
 const OUTCOME_HINT = {
   [REQUEST_OUTCOME.CANCELLED]: "Lớp bị hủy, gia sư đang dạy được giải phóng.",
@@ -76,6 +76,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   );
   const [resolution, setResolution] = useState("");
   const [bank, setBank] = useState({ recipientName: complaint.complainantName || "", bankName: "", bankAccountNumber: "" });
+  const [tutorBank, setTutorBank] = useState({ recipientName: target?.tutorName || "", bankName: "", bankAccountNumber: "" });
   const [files, setFiles] = useState([]);
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState("");
@@ -120,11 +121,10 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
     };
   }, [caseType, sessionsValue, sessionsOk, complaint.id]);
 
-  const setBankField = (key) => (e) => setBank((b) => ({ ...b, [key]: e.target.value }));
 
   function submit() {
     const problem = validateResolve({
-      target, caseType, sessionsTaught: sessions, outcome, resolution, files, preview, bank,
+      target, caseType, sessionsTaught: sessions, outcome, resolution, files, preview, bank, tutorBank,
     });
     const next = problem || (preview ? "" : previewError || "Chưa tính được số tiền, vui lòng kiểm tra lại.");
     setError(next);
@@ -143,7 +143,14 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
           sessionsTaught: sessionsValue,
           outcome,
           resolution: resolution.trim(),
-          ...(preview?.needsBankAccount ? bank : {}),
+          ...(preview?.needsParentAccount ? bank : {}),
+          ...(preview?.needsTutorAccount
+            ? {
+                tutorRecipientName: tutorBank.recipientName,
+                tutorBankName: tutorBank.bankName,
+                tutorBankAccountNumber: tutorBank.bankAccountNumber,
+              }
+            : {}),
           files,
         },
         setProgress
@@ -264,29 +271,18 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
               <PreviewBox preview={preview} loading={previewing} error={previewError} />
             </Section>
 
-            {preview?.needsBankAccount && (
+            {preview?.needsParentAccount && (
+              <Section title="Tài khoản nhận của phụ huynh" aside={<span className="text-xs text-slate-500 dark:text-slate-400">Nhận hoàn tiền</span>}>
+                <BankFields value={bank} onChange={setBank} />
+              </Section>
+            )}
+
+            {preview?.needsTutorAccount && (
               <Section
-                title={preview.recipient === "TUTOR" ? "Tài khoản nhận (gia sư)" : "Tài khoản nhận (phụ huynh)"}
+                title="Tài khoản nhận của gia sư"
+                aside={<span className="text-xs text-slate-500 dark:text-slate-400">{target?.online ? "Nhận công buổi đã dạy" : "Nhận hoàn phí nhận lớp"}</span>}
               >
-                <div className="space-y-3">
-                  <Field label="Tên chủ tài khoản" required>
-                    <input value={bank.recipientName} onChange={setBankField("recipientName")} maxLength={100} className={inputClass} />
-                  </Field>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Ngân hàng" required>
-                      <input value={bank.bankName} onChange={setBankField("bankName")} maxLength={100} className={inputClass} placeholder="Vietcombank" />
-                    </Field>
-                    <Field label="Số tài khoản" required>
-                      <input
-                        value={bank.bankAccountNumber}
-                        onChange={setBankField("bankAccountNumber")}
-                        maxLength={30}
-                        inputMode="numeric"
-                        className={clsx(inputClass, "font-mono")}
-                      />
-                    </Field>
-                  </div>
-                </div>
+                <BankFields value={tutorBank} onChange={setTutorBank} />
               </Section>
             )}
           </>

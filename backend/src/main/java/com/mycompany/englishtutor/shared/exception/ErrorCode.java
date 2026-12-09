@@ -304,6 +304,7 @@ public enum ErrorCode {
     COMPLAINT_SESSIONS_INVALID(1520, "Số buổi đã dạy không hợp lệ", HttpStatus.BAD_REQUEST),
     COMPLAINT_BANK_REQUIRED(1521, "Vui lòng nhập tài khoản nhận tiền", HttpStatus.BAD_REQUEST),
     COMPLAINT_PAYOUT_ALREADY_PAID(1522, "Đã chi công cho gia sư, cần xử lý thủ công", HttpStatus.CONFLICT),
+    COMPLAINT_NOT_RESPONSIBLE(1523, "Chỉ lễ tân phụ trách lớp hoặc Quản trị viên mới được giải quyết hoặc từ chối đơn này", HttpStatus.FORBIDDEN),
     PASSWORD_CHANGE_REQUIRED(1600, "Bạn cần đổi mật khẩu trước khi tiếp tục sử dụng hệ thống", HttpStatus.FORBIDDEN),
     EMPLOYEE_STATUS_VALUE_INVALID(1601, "Giá trị trạng thái nhân sự không hợp lệ", HttpStatus.BAD_REQUEST),
     EMPLOYEE_CONTACT_EXISTED(1602, "Email hoặc Số điện thoại đã được đăng ký trong hệ thống", HttpStatus.BAD_REQUEST),

@@ -21,7 +21,12 @@ const inputClass =
 const viDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN");
 
 function PayModal({ payout, onClose, onPaid }) {
-  const [form, setForm] = useState({ recipientName: payout.tutorName, bankName: "", bankAccountNumber: "", file: null });
+  const [form, setForm] = useState({
+    recipientName: payout.recipientName || payout.tutorName,
+    bankName: payout.bankName || "",
+    bankAccountNumber: payout.bankAccountNumber || "",
+    file: null,
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 

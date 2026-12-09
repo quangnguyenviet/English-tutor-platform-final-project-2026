@@ -211,6 +211,24 @@ public class ComplaintQueryRepository {
                 .stream().findFirst();
     }
 
+    /** Lễ tân phụ trách lớp: theo đơn "Lớp cần gia sư", hoặc theo phòng chat nếu lớp tạo từ nhắn tin. */
+    public record ResponsibleStaff(Long id, String fullName) {}
+
+    public Optional<ResponsibleStaff> findResponsibleStaff(Long classId) {
+        return jdbcTemplate.query(
+                """
+                SELECT u.id, u.full_name
+                FROM classes c
+                LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+                LEFT JOIN proposal_messages pm ON pm.id = c.proposal_id
+                LEFT JOIN chat_rooms r ON r.id = pm.room_id
+                JOIN users u ON u.id = COALESCE(cr.assigned_staff_id, r.assigned_staff_id)
+                WHERE c.id = ?
+                """,
+                (rs, i) -> new ResponsibleStaff(rs.getLong("id"), rs.getString("full_name")),
+                classId).stream().findFirst();
+    }
+
     /** Số buổi đã ghi trong nhật ký dạy của lớp, dùng gợi ý số buổi đã dạy. */
     public int countLoggedSessions(Long classId) {
         Integer count = jdbcTemplate.queryForObject(
@@ -290,13 +308,19 @@ public class ComplaintQueryRepository {
     /** Khoản chi công cho gia sư sinh từ đơn. */
     public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
         return jdbcTemplate.query(
-                "SELECT id, amount, status, due_date, paid_at FROM tutor_payouts WHERE complaint_id = ? ORDER BY id",
+                """
+                SELECT id, amount, status, due_date, paid_at, recipient_name, bank_name, bank_account_number
+                FROM tutor_payouts WHERE complaint_id = ? ORDER BY id
+                """,
                 (rs, i) -> TutorPayoutLineResponse.builder()
                         .id(rs.getLong("id"))
                         .amount(rs.getBigDecimal("amount"))
                         .status(rs.getString("status"))
                         .dueDate(rs.getObject("due_date", LocalDate.class))
                         .paidAt(rs.getObject("paid_at", OffsetDateTime.class))
+                        .recipientName(rs.getString("recipient_name"))
+                        .bankName(rs.getString("bank_name"))
+                        .bankAccountNumber(rs.getString("bank_account_number"))
                         .build(),
                 complaintId);
     }

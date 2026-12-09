@@ -29,8 +29,8 @@ public class SettlementPreviewResponse {
     BigDecimal tutorFeeRefund;
     /** Gia sư bỏ dạy, nên khóa tài khoản. */
     boolean lockTutor;
-    /** Có khoản Kế toán phải chuyển nên cần tài khoản nhận tiền. */
-    boolean needsBankAccount;
-    /** Người nhận khoản hoàn: PARENT hoặc TUTOR, null khi không có. */
-    String recipient;
+    /** Phụ huynh nhận hoàn tiền nên cần nhập tài khoản của phụ huynh. */
+    boolean needsParentAccount;
+    /** Gia sư nhận công (Online) hoặc hoàn phí nhận lớp (Offline) nên cần nhập tài khoản của gia sư. */
+    boolean needsTutorAccount;
 }

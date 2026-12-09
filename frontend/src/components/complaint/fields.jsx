@@ -56,3 +56,29 @@ export function Section({ title, children, aside }) {
     </section>
   );
 }
+
+/** Ba ô thông tin tài khoản nhận: tên chủ tài khoản, ngân hàng, số tài khoản. */
+export function BankFields({ value, onChange }) {
+  const set = (key) => (e) => onChange((b) => ({ ...b, [key]: e.target.value }));
+  return (
+    <div className="space-y-3">
+      <Field label="Tên chủ tài khoản" required>
+        <input value={value.recipientName} onChange={set("recipientName")} maxLength={100} className={inputClass} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Ngân hàng" required>
+          <input value={value.bankName} onChange={set("bankName")} maxLength={100} className={inputClass} placeholder="Vietcombank" />
+        </Field>
+        <Field label="Số tài khoản" required>
+          <input
+            value={value.bankAccountNumber}
+            onChange={set("bankAccountNumber")}
+            maxLength={30}
+            inputMode="numeric"
+            className={clsx(inputClass, "font-mono")}
+          />
+        </Field>
+      </div>
+    </div>
+  );
+}

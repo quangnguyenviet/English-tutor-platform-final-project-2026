@@ -3,6 +3,8 @@ package com.mycompany.englishtutor.module.complaint.repository;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import com.mycompany.englishtutor.module.complaint.service.ComplaintService;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -29,7 +31,8 @@ public class SettlementRepository {
      * Đặt công gia sư theo khiếu nại: tạo mới hoặc ghi đè khoản chưa chi, đến hạn ngay.
      * Công bằng 0 thì xóa khoản chưa chi.
      */
-    public void setComplaintPayout(Long parentPaymentId, Long tutorId, BigDecimal amount, Long complaintId) {
+    public void setComplaintPayout(Long parentPaymentId, Long tutorId, BigDecimal amount, Long complaintId,
+            ComplaintService.BankInfo bank) {
         if (amount.signum() <= 0) {
             jdbcTemplate.update(
                     "DELETE FROM tutor_payouts WHERE payment_id = ? AND status = 'PENDING'", parentPaymentId);
@@ -37,13 +40,19 @@ public class SettlementRepository {
         }
         jdbcTemplate.update(
                 """
-                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date, complaint_id)
-                VALUES (?, ?, ?, CURRENT_DATE, ?)
+                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date, complaint_id,
+                                           recipient_name, bank_name, bank_account_number)
+                VALUES (?, ?, ?, CURRENT_DATE, ?, ?, ?, ?)
                 ON CONFLICT (payment_id) DO UPDATE
-                SET amount = EXCLUDED.amount, due_date = EXCLUDED.due_date, complaint_id = EXCLUDED.complaint_id
+                SET amount = EXCLUDED.amount, due_date = EXCLUDED.due_date, complaint_id = EXCLUDED.complaint_id,
+                    recipient_name = EXCLUDED.recipient_name, bank_name = EXCLUDED.bank_name,
+                    bank_account_number = EXCLUDED.bank_account_number
                 WHERE tutor_payouts.status = 'PENDING'
                 """,
-                parentPaymentId, tutorId, amount, complaintId);
+                parentPaymentId, tutorId, amount, complaintId,
+                bank == null ? null : bank.recipientName().trim(),
+                bank == null ? null : bank.bankName().trim(),
+                bank == null ? null : bank.bankAccountNumber().trim());
     }
 
     /** Khóa tài khoản gia sư: không đăng nhập được và ẩn khỏi danh sách. */

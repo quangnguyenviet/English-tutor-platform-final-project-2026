@@ -115,13 +115,20 @@ export const apiPreviewComplaint = (id, { caseType, sessionsTaught }) =>
 /** Giải quyết đơn: tình huống, số buổi đã dạy, hướng xử lý, ghi chú, tài khoản nhận tiền (nếu có), minh chứng. */
 export const apiResolveComplaint = (
   id,
-  { caseType, sessionsTaught, outcome, resolution, recipientName, bankName, bankAccountNumber, files = [] },
+  {
+    caseType, sessionsTaught, outcome, resolution, files = [],
+    recipientName, bankName, bankAccountNumber,
+    tutorRecipientName, tutorBankName, tutorBankAccountNumber,
+  },
   onProgress
 ) =>
   upload(
     `/complaints/${id}/resolve`,
     {
-      fields: { caseType, sessionsTaught, outcome, resolution, recipientName, bankName, bankAccountNumber },
+      fields: {
+        caseType, sessionsTaught, outcome, resolution, recipientName, bankName, bankAccountNumber,
+        tutorRecipientName, tutorBankName, tutorBankAccountNumber,
+      },
       files: files.map((file) => ({ name: "files", file })),
     },
     onProgress

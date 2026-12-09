@@ -48,13 +48,18 @@ test("chọn sẵn tình huống khi chỉ có một", () => {
 });
 
 test("giải quyết hợp lệ không cần tài khoản khi không có tiền hoàn", () => {
-  assert.equal(validateResolve({ ...base, preview: { needsBankAccount: false } }), null);
+  assert.equal(validateResolve({ ...base, preview: { needsParentAccount: false, needsTutorAccount: false } }), null);
 });
 
 test("có tiền hoàn thì bắt buộc nhập tài khoản nhận", () => {
-  const preview = { needsBankAccount: true };
-  assert.match(validateResolve({ ...base, preview, bank: {} }), /tài khoản/);
+  const preview = { needsParentAccount: true, needsTutorAccount: false };
+  assert.match(validateResolve({ ...base, preview, bank: {} }), /phụ huynh/);
   assert.equal(validateResolve({ ...base, preview, bank }), null);
+
+  const both = { needsParentAccount: true, needsTutorAccount: true };
+  assert.match(validateResolve({ ...base, preview: both, bank }), /gia sư/);
+  assert.match(validateResolve({ ...base, preview: both, tutorBank: bank }), /phụ huynh/);
+  assert.equal(validateResolve({ ...base, preview: both, bank, tutorBank: bank }), null);
 });
 
 test("số buổi đã dạy phải trong khoảng cho phép", () => {

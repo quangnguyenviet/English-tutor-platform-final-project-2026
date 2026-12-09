@@ -187,7 +187,9 @@ export function validateBank({ recipientName, bankName, bankAccountNumber }) {
 }
 
 /** Lỗi phía client trước khi gửi Giải quyết. */
-export function validateResolve({ target, caseType, sessionsTaught, outcome, resolution, files, preview, bank }) {
+export function validateResolve({
+  target, caseType, sessionsTaught, outcome, resolution, files, preview, bank, tutorBank,
+}) {
   if (!target?.allowedCases?.length) {
     return target?.windowExpired
       ? "Lớp đã quá một tháng đầu học chính thức, không thể hủy lớp hoặc ghép lại."
@@ -209,7 +211,12 @@ export function validateResolve({ target, caseType, sessionsTaught, outcome, res
   if (!target.allowedOutcomes?.includes(outcome)) return "Lựa chọn không hợp lệ với lớp này.";
   if (!resolution?.trim()) return "Vui lòng nhập kết quả xử lý.";
   if (files && files.length > MAX_EVIDENCE_FILES) return `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp minh chứng.`;
-  if (preview?.needsBankAccount) return validateBank(bank || {});
+  if (preview?.needsParentAccount && validateBank(bank || {})) {
+    return "Vui lòng nhập đủ tài khoản nhận của phụ huynh (tên chủ tài khoản, ngân hàng, số tài khoản).";
+  }
+  if (preview?.needsTutorAccount && validateBank(tutorBank || {})) {
+    return "Vui lòng nhập đủ tài khoản nhận của gia sư (tên chủ tài khoản, ngân hàng, số tài khoản).";
+  }
   return null;
 }
 

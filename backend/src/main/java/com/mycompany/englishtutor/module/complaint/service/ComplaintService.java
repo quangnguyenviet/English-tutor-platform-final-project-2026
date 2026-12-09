@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,7 +99,7 @@ public class ComplaintService {
     /** Dữ liệu Lễ tân chọn khi giải quyết đơn. */
     public record ResolveCommand(
             ComplaintCaseType caseType, Integer sessionsTaught, RequestOutcome outcome, String resolution,
-            BankInfo bank, List<MultipartFile> files) {}
+            BankInfo bank, BankInfo tutorBank, List<MultipartFile> files) {}
 
     // ------------------------------------------------------------------ READ
 
@@ -218,6 +219,7 @@ public class ComplaintService {
             throw new AppException(ErrorCode.COMPLAINT_RESOLUTION_REQUIRED, "Vui lòng nhập lý do từ chối.");
         }
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        requireResponsible(actor, complaint.getClassId());
         complaint.setStatus(ComplaintStatus.REJECTED);
         complaint.setRejectReason(reason.trim());
         complaint.setResolvedBy(actor.id());
@@ -273,6 +275,7 @@ public class ComplaintService {
         validateEvidence(evidence);
 
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        requireResponsible(actor, complaint.getClassId());
         requireNewFlow(complaint);
         ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), true)
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
@@ -281,9 +284,14 @@ public class ComplaintService {
         ComplaintTargetEvaluator.require(evaluation, command.caseType(), command.outcome());
 
         Result money = calculate(cls, command.caseType(), command.sessionsTaught());
-        boolean needsBank = money.parentRefund().signum() > 0 || money.tutorFeeRefund().signum() > 0;
-        if (needsBank && (command.bank() == null || !command.bank().complete())) {
-            throw new AppException(ErrorCode.COMPLAINT_BANK_REQUIRED);
+        // Phụ huynh nhận hoàn tiền; gia sư nhận công (lớp Online) hoặc hoàn phí nhận lớp (lớp Offline).
+        boolean parentNeedsBank = money.parentRefund().signum() > 0;
+        boolean tutorNeedsBank = money.tutorPayout().signum() > 0 || money.tutorFeeRefund().signum() > 0;
+        if (parentNeedsBank && (command.bank() == null || !command.bank().complete())) {
+            throw new AppException(ErrorCode.COMPLAINT_BANK_REQUIRED, "Vui lòng nhập đủ tài khoản nhận của phụ huynh.");
+        }
+        if (tutorNeedsBank && (command.tutorBank() == null || !command.tutorBank().complete())) {
+            throw new AppException(ErrorCode.COMPLAINT_BANK_REQUIRED, "Vui lòng nhập đủ tài khoản nhận của gia sư.");
         }
         if (cls.online() && cls.parentPaymentId() != null
                 && "PAID".equals(settlementRepository.findPayoutStatus(cls.parentPaymentId()).orElse(null))) {
@@ -294,7 +302,7 @@ public class ComplaintService {
         closeClass(complaint, cls, command.outcome(), "Giải quyết khiếu nại "
                 + ComplaintQueryRepository.complaintCode(id) + ": " + note);
 
-        Refund refund = applyMoney(complaint, cls, money, command.bank(), actor);
+        Refund refund = applyMoney(complaint, cls, money, command.bank(), command.tutorBank(), actor);
         boolean awaitsAccountant = refund != null || (cls.online() && money.tutorPayout().signum() > 0);
 
         complaint.setCaseType(command.caseType());
@@ -418,8 +426,8 @@ public class ComplaintService {
      * Ghi các khoản tiền phát sinh. Trả về khoản Kế toán phải chuyển cho phụ huynh hoặc gia sư,
      * null nếu không có. Công gia sư lớp Online ghi vào bảng chi công.
      */
-    private Refund applyMoney(Complaint complaint, ClassContext cls, Result money, BankInfo bank,
-            ActorProvider.Actor actor) {
+    private Refund applyMoney(Complaint complaint, ClassContext cls, Result money, BankInfo parentBank,
+            BankInfo tutorBank, ActorProvider.Actor actor) {
         if (cls.online()) {
             if (cls.parentPaymentId() == null || !cls.parentPaid()) {
                 return null;
@@ -429,10 +437,10 @@ public class ComplaintService {
                 throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED);
             }
             settlementRepository.setComplaintPayout(
-                    cls.parentPaymentId(), cls.tutorId(), money.tutorPayout(), complaint.getId());
+                    cls.parentPaymentId(), cls.tutorId(), money.tutorPayout(), complaint.getId(), tutorBank);
             return money.parentRefund().signum() > 0
                     ? newTransfer(complaint, cls.parentPaymentId(), TransferType.PARENT_REFUND, money.parentRefund(),
-                            bank, actor)
+                            parentBank, actor)
                     : null;
         }
 
@@ -443,7 +451,7 @@ public class ComplaintService {
         if (cls.tutorFeePaid()) {
             return money.tutorFeeRefund().signum() > 0
                     ? newTransfer(complaint, cls.tutorPaymentId(), TransferType.TUTOR_FEE_REFUND,
-                            money.tutorFeeRefund(), bank, actor)
+                            money.tutorFeeRefund(), tutorBank, actor)
                     : null;
         }
         if (money.tutorFeeDue().signum() > 0) {
@@ -502,9 +510,25 @@ public class ComplaintService {
                 .tutorFeeDue(r.tutorFeeDue())
                 .tutorFeeRefund(r.tutorFeeRefund())
                 .lockTutor(r.lockTutor())
-                .needsBankAccount(parent || tutor)
-                .recipient(parent ? "PARENT" : tutor ? "TUTOR" : null)
+                .needsParentAccount(parent)
+                .needsTutorAccount(tutor || r.tutorPayout().signum() > 0)
                 .build();
+    }
+
+    /** Lễ tân phụ trách lớp hoặc Admin mới giải quyết / từ chối đơn; lớp chưa có người phụ trách thì ai cũng được. */
+    private void requireResponsible(ActorProvider.Actor actor, Long classId) {
+        if (!canHandle(actor, classId)) {
+            throw new AppException(ErrorCode.COMPLAINT_NOT_RESPONSIBLE);
+        }
+    }
+
+    private boolean canHandle(ActorProvider.Actor actor, Long classId) {
+        if (actor.role() != null && actor.role().toUpperCase().contains("ADMIN")) {
+            return true;
+        }
+        return queryRepository.findResponsibleStaff(classId)
+                .map(owner -> owner.id().equals(actor.id()))
+                .orElse(true);
     }
 
     private ComplaintTargetResponse buildTarget(ComplaintResponse complaint) {
@@ -516,6 +540,7 @@ public class ComplaintService {
         Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
                 stateOf(cls), role, complaint.getCreatedAt().atZoneSameInstant(VN_ZONE).toLocalDate());
         Integer perWeek = cls.sessionsPerWeek();
+        Optional<ComplaintQueryRepository.ResponsibleStaff> owner = queryRepository.findResponsibleStaff(cls.id());
         return ComplaintTargetResponse.builder()
                 .classId(cls.id())
                 .className(cls.className())
@@ -523,6 +548,9 @@ public class ComplaintService {
                 .teachingMode(cls.teachingMode())
                 .online(cls.online())
                 .classRequestId(cls.classRequestId())
+                .responsibleStaffId(owner.map(o -> o.id()).orElse(null))
+                .responsibleStaffName(owner.map(o -> o.fullName()).orElse(null))
+                .canHandle(canHandle(actorProvider.current(), cls.id()))
                 .requestCode(complaint.getRequestCode())
                 .studentName(cls.studentName())
                 .parentName(cls.parentName())

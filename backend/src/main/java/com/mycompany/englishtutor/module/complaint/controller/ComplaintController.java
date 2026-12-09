@@ -121,10 +121,14 @@ public class ComplaintController {
             @RequestParam(required = false) String recipientName,
             @RequestParam(required = false) String bankName,
             @RequestParam(required = false) String bankAccountNumber,
+            @RequestParam(required = false) String tutorRecipientName,
+            @RequestParam(required = false) String tutorBankName,
+            @RequestParam(required = false) String tutorBankAccountNumber,
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ok(complaintService.resolve(id, new ResolveCommand(
                 caseType, sessionsTaught, outcome, resolution,
-                new BankInfo(recipientName, bankName, bankAccountNumber), files)));
+                new BankInfo(recipientName, bankName, bankAccountNumber),
+                new BankInfo(tutorRecipientName, tutorBankName, tutorBankAccountNumber), files)));
     }
 
     @PostMapping("/{id}/reject")

@@ -89,6 +89,11 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
   const status = complaint ? metaOf(COMPLAINT_STATUS_META, complaint.status) : null;
   const window = windowLabel(target);
   const hasMoney = refunds.length > 0 || payouts.length > 0;
+  // Chỉ lễ tân phụ trách lớp (hoặc Admin) mới chốt đơn: giải quyết hoặc từ chối.
+  const notResponsible = target?.canHandle === false;
+  const lockHint = notResponsible
+    ? `Chỉ lễ tân phụ trách lớp${target.responsibleStaffName ? ` (${target.responsibleStaffName})` : ""} hoặc Quản trị viên được thực hiện.`
+    : undefined;
 
   const footer = complaint && canManage ? (
     <>
@@ -98,7 +103,7 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
             <Ban size={16} />
             Rút đơn
           </Button>
-          <Button variant="outline" onClick={() => setSub("reject")} disabled={busy} className="cursor-pointer">
+          <Button variant="outline" onClick={() => setSub("reject")} disabled={busy || notResponsible} title={lockHint} className="cursor-pointer">
             <XCircle size={16} />
             Từ chối
           </Button>
@@ -107,7 +112,7 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
             Sửa
           </Button>
           {canResolve(complaint) && (
-            <Button onClick={() => setSub("resolve")} disabled={busy} className="cursor-pointer">
+            <Button onClick={() => setSub("resolve")} disabled={busy || notResponsible} title={lockHint} className="cursor-pointer">
               <CheckCircle2 size={16} />
               Giải quyết
             </Button>
@@ -179,7 +184,13 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
                 )}
               >
                 <ClassSummary item={target} />
+                {notResponsible && isEditable(complaint) && (
+                  <div className="mt-2">
+                    <Notice tone="amber">{lockHint} Bạn vẫn có thể sửa hoặc rút đơn.</Notice>
+                  </div>
+                )}
                 <div className="mt-2">
+                  <InfoRow label="Lễ tân phụ trách">{target.responsibleStaffName || "Chưa gán"}</InfoRow>
                   <InfoRow label="Số buổi mỗi tuần" mono>{target.sessionsPerWeek}</InfoRow>
                   <InfoRow label="Học phí mỗi buổi" mono>{target.pricePerSession ? formatVnd(target.pricePerSession) : null}</InfoRow>
                   <InfoRow label="Tỷ lệ phí nhận lớp" mono>{target.feePercentage ? `${Number(target.feePercentage)}%` : null}</InfoRow>
@@ -236,6 +247,11 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
                       </Badge>
                     </div>
                     <InfoRow label="Số tiền" mono>{formatVnd(p.amount)}</InfoRow>
+                    {p.bankAccountNumber && (
+                      <InfoRow label="Tài khoản nhận">
+                        {p.recipientName} · {p.bankName} · {p.bankAccountNumber}
+                      </InfoRow>
+                    )}
                     {p.paidAt && <InfoRow label="Đã chuyển lúc">{formatDateTime(p.paidAt)}</InfoRow>}
                   </div>
                 ))}

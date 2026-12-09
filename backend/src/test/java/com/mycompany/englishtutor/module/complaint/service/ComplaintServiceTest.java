@@ -147,7 +147,7 @@ class ComplaintServiceTest {
 
         verify(classRequestService).cancelForComplaint(eq(REQUEST_ID), any(), any());
         verify(settlementRepository).setComplaintPayout(
-                eq(PARENT_PAYMENT_ID), eq(TUTOR_ID), eq(new BigDecimal("260000")), eq(COMPLAINT_ID));
+                eq(PARENT_PAYMENT_ID), eq(TUTOR_ID), eq(new BigDecimal("260000")), eq(COMPLAINT_ID), eq(tutorBank()));
         ArgumentCaptor<Refund> refund = ArgumentCaptor.forClass(Refund.class);
         verify(refundRepository).saveAndFlush(refund.capture());
         assertEquals(new BigDecimal("840000"), refund.getValue().getRequestedAmount());
@@ -164,6 +164,19 @@ class ComplaintServiceTest {
         service.resolve(COMPLAINT_ID, command(ComplaintCaseType.PARENT_REQUEST, 2, RequestOutcome.REMATCH, bank()));
 
         verify(classRequestService).rematchClass(eq(REQUEST_ID), any(), eq(true), any());
+    }
+
+    @Test
+    void resolve_tutorPayoutWithoutTutorBank_throwsAndChangesNothing() {
+        givenPending(RequestOutcome.CANCELLED);
+        givenClass(online("ACTIVE", today().minusDays(10), true));
+
+        AppException ex = assertThrows(AppException.class, () -> service.resolve(COMPLAINT_ID,
+                command(ComplaintCaseType.PARENT_REQUEST, 2, RequestOutcome.CANCELLED, bank(),
+                        new BankInfo(null, null, null))));
+
+        assertEquals(ErrorCode.COMPLAINT_BANK_REQUIRED, ex.getErrorCode());
+        verify(classRequestService, never()).cancelForComplaint(anyLong(), any(), any());
     }
 
     @Test
@@ -234,6 +247,50 @@ class ComplaintServiceTest {
     }
 
     @Test
+    void reject_byReceptionistNotResponsible_throwsAndKeepsPending() {
+        Complaint complaint = givenPending(RequestOutcome.CANCELLED);
+        givenResponsible(RECEPTIONIST_ID + 1);
+
+        AppException ex = assertThrows(AppException.class, () -> service.reject(COMPLAINT_ID, "Không đủ căn cứ"));
+
+        assertEquals(ErrorCode.COMPLAINT_NOT_RESPONSIBLE, ex.getErrorCode());
+        assertEquals(ComplaintStatus.PENDING, complaint.getStatus());
+    }
+
+    @Test
+    void reject_byAdminWhenAnotherIsResponsible_succeeds() {
+        Complaint complaint = givenPending(RequestOutcome.CANCELLED);
+        givenResponsible(RECEPTIONIST_ID + 1);
+        when(actorProvider.current()).thenReturn(new ActorProvider.Actor(99L, "Quản trị viên", "ADMIN"));
+
+        service.reject(COMPLAINT_ID, "Không đủ căn cứ");
+
+        assertEquals(ComplaintStatus.REJECTED, complaint.getStatus());
+    }
+
+    @Test
+    void reject_whenClassHasNoResponsible_anyReceptionistCan() {
+        Complaint complaint = givenPending(RequestOutcome.CANCELLED);
+
+        service.reject(COMPLAINT_ID, "Không đủ căn cứ");
+
+        assertEquals(ComplaintStatus.REJECTED, complaint.getStatus());
+    }
+
+    @Test
+    void resolve_byReceptionistNotResponsible_throwsBeforeChangingClass() {
+        givenPending(RequestOutcome.CANCELLED);
+        givenClass(online("ACTIVE", today().minusDays(10), true));
+        givenResponsible(RECEPTIONIST_ID + 1);
+
+        AppException ex = assertThrows(AppException.class, () -> service.resolve(COMPLAINT_ID,
+                command(ComplaintCaseType.PARENT_REQUEST, 2, RequestOutcome.CANCELLED, bank())));
+
+        assertEquals(ErrorCode.COMPLAINT_NOT_RESPONSIBLE, ex.getErrorCode());
+        verify(classRequestService, never()).cancelForComplaint(anyLong(), any(), any());
+    }
+
+    @Test
     void cancel_notPending_throwsInvalidState() {
         Complaint complaint = givenPending(RequestOutcome.CANCELLED);
         complaint.setStatus(ComplaintStatus.PROCESSING);
@@ -244,6 +301,11 @@ class ComplaintServiceTest {
     }
 
     // ----------------------------------------------------------------- helpers
+
+    private void givenResponsible(Long staffId) {
+        lenient().when(queryRepository.findResponsibleStaff(CLASS_ID))
+                .thenReturn(Optional.of(new ComplaintQueryRepository.ResponsibleStaff(staffId, "Trần Thu Lễ Tân")));
+    }
 
     private void givenClass(ClassContext cls) {
         lenient().when(queryRepository.loadClassContext(eq(CLASS_ID), org.mockito.ArgumentMatchers.anyBoolean()))
@@ -279,7 +341,17 @@ class ComplaintServiceTest {
 
     private static ResolveCommand command(
             ComplaintCaseType caseType, int taught, RequestOutcome outcome, BankInfo bank) {
-        return new ResolveCommand(caseType, taught, outcome, "Đã xác minh với phụ huynh", bank, List.of());
+        return command(caseType, taught, outcome, bank, tutorBank());
+    }
+
+    private static ResolveCommand command(
+            ComplaintCaseType caseType, int taught, RequestOutcome outcome, BankInfo bank, BankInfo tutorBank) {
+        return new ResolveCommand(
+                caseType, taught, outcome, "Đã xác minh với phụ huynh", bank, tutorBank, List.of());
+    }
+
+    private static BankInfo tutorBank() {
+        return new BankInfo("Phạm Ngọc Gia Sư", "Techcombank", "9876543210");
     }
 
     private static BankInfo bank() {

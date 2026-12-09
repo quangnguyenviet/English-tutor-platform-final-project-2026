@@ -7,7 +7,8 @@ import ConfirmModal from "../ui/ConfirmModal";
 import ModalShell from "../payment/ModalShell";
 import ProofPreview from "../payment/ProofPreview";
 import { useToast } from "../../hooks/useToast";
-import { apiGetRefund, apiPayRefund, apiRejectRefund } from "../../lib/complaintApi";
+import { apiGetComplaint, apiGetRefund, apiPayRefund, apiRejectRefund } from "../../lib/complaintApi";
+import { apiPayPayout } from "../../lib/paymentApi";
 import { validateProofFile } from "../../lib/paymentModel";
 import {
   REFUND_STATUS,
@@ -17,8 +18,9 @@ import {
   formatVnd,
   isRefundRequester,
   metaOf,
+  validateBank,
 } from "../../lib/complaintModel";
-import { Field, InfoRow, Notice, Section, inputClass } from "./fields";
+import { BankFields, Field, InfoRow, Notice, Section, inputClass } from "./fields";
 
 /** Ô so sánh [A], [B], [A-B] của UC-ACC-04. */
 function Reconcile({ refund }) {
@@ -55,12 +57,29 @@ function Reconcile({ refund }) {
   );
 }
 
-/** Kế toán chuyển đúng số hệ thống đã tính kèm biên lai, hoặc trả lại Lễ tân kèm lý do. */
+/** Ô chọn tệp biên lai (ảnh hoặc PDF). */
+function ProofPicker({ file, onPick, disabled }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 transition hover:border-blue-400 dark:border-slate-700 dark:text-slate-300">
+      <span className="truncate">{file ? file.name : "Chọn ảnh JPG, PNG hoặc PDF, tối đa 5 MB"}</span>
+      <span className="shrink-0 font-medium text-blue-600 dark:text-blue-400">{file ? "Đổi tệp" : "Chọn tệp"}</span>
+      <input type="file" accept="image/jpeg,image/png,application/pdf" className="hidden" onChange={onPick} disabled={disabled} />
+    </label>
+  );
+}
+
+/**
+ * Kế toán chuyển đúng số hệ thống đã tính kèm biên lai, hoặc trả lại Lễ tân kèm lý do.
+ * Nếu đơn còn khoản chi công cho gia sư thì hiện luôn trong form để chuyển một lượt.
+ */
 export default function RefundProcessModal({ refundId, currentUserId, onClose, onDone }) {
   const toast = useToast();
   const [refund, setRefund] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [file, setFile] = useState(null);
+  const [payout, setPayout] = useState(null);
+  const [payoutAccount, setPayoutAccount] = useState({ recipientName: "", bankName: "", bankAccountNumber: "" });
+  const [payoutFile, setPayoutFile] = useState(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -71,9 +90,25 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
   useEffect(() => {
     let alive = true;
     apiGetRefund(refundId)
-      .then((r) => {
+      .then(async (r) => {
         if (!alive) return;
         setRefund(r);
+        // Khoản chi công gia sư cùng đơn (lớp Online) chuyển chung một lượt.
+        if (r.status !== REFUND_STATUS.PENDING || !r.complaintId) return;
+        try {
+          const detail = await apiGetComplaint(r.complaintId);
+          const open = (detail.payouts || []).find((p) => p.status === "PENDING");
+          if (alive && open) {
+            setPayout(open);
+            setPayoutAccount({
+              recipientName: open.recipientName || detail.target?.tutorName || "",
+              bankName: open.bankName || "",
+              bankAccountNumber: open.bankAccountNumber || "",
+            });
+          }
+        } catch {
+          // Không lấy được khoản chi công thì vẫn xử lý khoản hoàn tiền; công gia sư chi ở trang riêng.
+        }
       })
       .catch((err) => alive && setLoadError(err.message));
     return () => {
@@ -84,17 +119,23 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
   const pending = refund?.status === REFUND_STATUS.PENDING;
   const sameActor = refund && isRefundRequester(refund, currentUserId);
 
-  function pickFile(e) {
+  const pickProof = (setter) => (e) => {
     const picked = e.target.files?.[0] || null;
     e.target.value = "";
     if (!picked) return;
     const problem = validateProofFile(picked);
     setError(problem || "");
-    setFile(problem ? null : picked);
-  }
+    setter(problem ? null : picked);
+  };
 
   function submitPay() {
-    const problem = file ? "" : "Vui lòng đính kèm ảnh biên lai chuyển khoản trước khi xác nhận.";
+    let problem = "";
+    if (!file) {
+      problem = "Vui lòng đính kèm ảnh biên lai chuyển khoản trước khi xác nhận.";
+    } else if (payout) {
+      if (validateBank(payoutAccount)) problem = "Vui lòng nhập đủ tài khoản nhận của gia sư.";
+      else if (!payoutFile) problem = "Vui lòng đính kèm biên lai chuyển khoản cho gia sư.";
+    }
     setError(problem);
     if (!problem) setConfirm("pay");
   }
@@ -115,7 +156,17 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     try {
       if (action === "pay") {
         await apiPayRefund(refundId, file, setProgress);
-        toast.success("Đã xác nhận chuyển khoản.");
+        if (payout) {
+          try {
+            await apiPayPayout(payout.id, { ...payoutAccount, file: payoutFile });
+          } catch (err) {
+            // Khoản hoàn tiền đã ghi xong; chỉ còn công gia sư, làm tiếp ở trang Chi cho gia sư.
+            toast.error(`Đã xác nhận khoản hoàn tiền nhưng chưa chi công cho gia sư: ${err.message}. Vui lòng hoàn tất ở trang Chi cho gia sư.`);
+            onDone?.();
+            return;
+          }
+        }
+        toast.success(payout ? "Đã xác nhận chuyển khoản cho phụ huynh và gia sư." : "Đã xác nhận chuyển khoản.");
       } else {
         await apiRejectRefund(refundId, reason.trim());
         toast.success("Đã trả lại cho Lễ tân, đơn chuyển sang Cần bổ sung.");
@@ -218,13 +269,26 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
 
             {pending && !sameActor && !rejecting && (
               <>
-                <Field label="Biên lai chuyển khoản" required>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 transition hover:border-blue-400 dark:border-slate-700 dark:text-slate-300">
-                    <span className="truncate">{file ? file.name : "Chọn ảnh JPG, PNG hoặc PDF, tối đa 5 MB"}</span>
-                    <span className="shrink-0 font-medium text-blue-600 dark:text-blue-400">{file ? "Đổi tệp" : "Chọn tệp"}</span>
-                    <input type="file" accept="image/jpeg,image/png,application/pdf" className="hidden" onChange={pickFile} disabled={busy} />
-                  </label>
+                <Field label={`Biên lai chuyển khoản${payout ? " cho phụ huynh" : ""}`} required>
+                  <ProofPicker file={file} onPick={pickProof(setFile)} disabled={busy} />
                 </Field>
+
+                {payout && (
+                  <Section
+                    title="Chi công cho gia sư (cùng đơn)"
+                    aside={<span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{formatVnd(payout.amount)}</span>}
+                  >
+                    <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+                      Tiền công các buổi đã dạy sau khi trừ phí. Tài khoản do Lễ tân nhập, bạn có thể sửa nếu gia sư báo khác.
+                    </p>
+                    <BankFields value={payoutAccount} onChange={setPayoutAccount} />
+                    <div className="mt-3">
+                      <Field label="Biên lai chuyển khoản cho gia sư" required>
+                        <ProofPicker file={payoutFile} onPick={pickProof(setPayoutFile)} disabled={busy} />
+                      </Field>
+                    </div>
+                  </Section>
+                )}
               </>
             )}
 
@@ -249,7 +313,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
       <ConfirmModal
         open={confirm === "pay"}
         title="Xác nhận đã chuyển khoản"
-        message={refund ? `Xác nhận đã chuyển ${formatVnd(refund.requestedAmount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})? Khi hết khoản chờ chuyển, đơn sẽ tự đóng.` : ""}
+        message={refund ? `Xác nhận đã chuyển ${formatVnd(refund.requestedAmount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})${payout ? ` và ${formatVnd(payout.amount)} cho gia sư ${payoutAccount.recipientName} (${payoutAccount.bankName} ${payoutAccount.bankAccountNumber})` : ""}? Khi hết khoản chờ chuyển, đơn sẽ tự đóng.` : ""}
         confirmTone="emerald"
         onConfirm={() => run("pay")}
         onCancel={() => setConfirm(null)}
