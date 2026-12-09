@@ -141,7 +141,9 @@ public class ComplaintService {
                 .target(buildTarget(complaint))
                 .attachments(attachments)
                 .refunds(refunds)
-                .payouts(queryRepository.findPayoutsOfComplaint(id))
+                .payouts(queryRepository.findPayoutsOfComplaint(id).stream()
+                        .peek(p -> p.setProofUrl(presign(p.getProofUrl())))
+                        .toList())
                 .build();
     }
 
