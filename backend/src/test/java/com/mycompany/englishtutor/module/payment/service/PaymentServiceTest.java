@@ -122,7 +122,7 @@ class PaymentServiceTest {
         Payment saved = captor.getValue();
         assertThat(saved.getStatus()).isEqualTo(PaymentStatus.UNPAID);
         assertThat(saved.getPayerType()).isEqualTo(PayerType.TUTOR);
-        assertThat(saved.getAmount()).isEqualByComparingTo("640000");
+        assertThat(saved.getAmount()).isEqualByComparingTo("560000");
     }
 
     @Test

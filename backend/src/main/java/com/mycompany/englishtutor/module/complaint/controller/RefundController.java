@@ -1,6 +1,5 @@
 package com.mycompany.englishtutor.module.complaint.controller;
 
-import java.math.BigDecimal;
 import java.util.Map;
 
 import org.springframework.http.MediaType;
@@ -61,9 +60,8 @@ public class RefundController {
     @Operation(summary = "Xác nhận đã hoàn tiền kèm biên lai", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<RefundResponse>> pay(
             @PathVariable Long id,
-            @RequestParam(required = false) BigDecimal approvedAmount,
             @RequestPart(value = "file", required = false) MultipartFile file) {
-        return ok(refundService.pay(id, approvedAmount, file));
+        return ok(refundService.pay(id, file));
     }
 
     @PostMapping("/{id}/reject")

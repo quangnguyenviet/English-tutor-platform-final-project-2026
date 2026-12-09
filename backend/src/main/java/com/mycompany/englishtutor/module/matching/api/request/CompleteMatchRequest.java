@@ -35,6 +35,6 @@ public class CompleteMatchRequest {
 
     @DecimalMin(value = "0", message = "Tỷ lệ phí nhận lớp không được âm")
     @DecimalMax(value = "50", message = "Tỷ lệ phí nhận lớp tối đa 50%")
-    @Schema(description = "Tỷ lệ phí nhận lớp (%) — ghi đè snapshot khi cần", example = "40")
+    @Schema(description = "Tỷ lệ phí nhận lớp (%) — ghi đè snapshot khi cần", example = "35")
     BigDecimal feePercentage;
 }

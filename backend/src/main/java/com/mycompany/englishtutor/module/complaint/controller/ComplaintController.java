@@ -13,10 +13,12 @@ import com.mycompany.englishtutor.module.complaint.api.request.ComplaintCreateRe
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintPreviewRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintRejectRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintUpdateRequest;
+import com.mycompany.englishtutor.module.complaint.api.request.TransferInfoRequest;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.SettlementPreviewResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.TutorClassLineResponse;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintCaseType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
@@ -132,6 +134,29 @@ public class ComplaintController {
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> reject(
             @PathVariable Long id, @Valid @RequestBody ComplaintRejectRequest request) {
         return ok(complaintService.reject(id, request.getReason()));
+    }
+
+    @GetMapping("/{id}/tutor-classes")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Lớp khác của gia sư sắp bị khóa", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<TutorClassLineResponse>>> tutorClasses(@PathVariable Long id) {
+        return ok(complaintService.tutorOtherClasses(id));
+    }
+
+    @PostMapping("/{id}/lock-tutor")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Khóa tài khoản gia sư bỏ lớp", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ComplaintDetailResponse>> lockTutor(@PathVariable Long id) {
+        return ok(complaintService.lockTutor(id));
+    }
+
+    @PutMapping("/{id}/transfer-info")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Sửa thông tin nhận tiền khi Kế toán trả lại (Cần bổ sung)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ComplaintDetailResponse>> transferInfo(
+            @PathVariable Long id, @Valid @RequestBody TransferInfoRequest request) {
+        return ok(complaintService.updateTransferInfo(id, request));
     }
 
     @PostMapping("/{id}/cancel")

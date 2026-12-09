@@ -46,6 +46,32 @@ public class SettlementRepository {
                 parentPaymentId, tutorId, amount, complaintId);
     }
 
+    /** Khóa tài khoản gia sư: không đăng nhập được và ẩn khỏi danh sách. */
+    public void lockTutor(Long tutorId) {
+        jdbcTemplate.update("UPDATE users SET status = 'INACTIVE', updated_at = NOW() WHERE id = ?", tutorId);
+        jdbcTemplate.update("UPDATE tutors SET profile_status = 'INACTIVE', updated_at = NOW() WHERE id = ?", tutorId);
+    }
+
+    public boolean isTutorLocked(Long tutorId) {
+        return tutorId != null && jdbcTemplate.queryForList(
+                "SELECT status FROM users WHERE id = ?", String.class, tutorId)
+                .stream().anyMatch(s -> !"ACTIVE".equals(s));
+    }
+
+    /** Các lớp đang dạy thử hoặc chính thức khác của gia sư. */
+    public java.util.List<com.mycompany.englishtutor.module.complaint.api.response.TutorClassLineResponse>
+            findOtherOpenClasses(Long tutorId, Long excludeClassId) {
+        return jdbcTemplate.query(
+                """
+                SELECT id, class_name, status FROM classes
+                WHERE tutor_id = ? AND id <> ? AND status IN ('TRIAL', 'ACTIVE') ORDER BY id
+                """,
+                (rs, i) -> com.mycompany.englishtutor.module.complaint.api.response.TutorClassLineResponse.builder()
+                        .classId(rs.getLong("id")).className(rs.getString("class_name"))
+                        .status(rs.getString("status")).build(),
+                tutorId, excludeClassId);
+    }
+
     /** Đổi số tiền phí nhận lớp gia sư chưa nộp theo số buổi đã dạy. */
     public void setUnpaidPaymentAmount(Long paymentId, BigDecimal amount) {
         jdbcTemplate.update(

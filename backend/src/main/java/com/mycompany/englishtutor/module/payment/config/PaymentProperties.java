@@ -15,7 +15,7 @@ import lombok.Setter;
 @Component
 @ConfigurationProperties(prefix = "app.payment")
 public class PaymentProperties {
-    private BigDecimal defaultFeePercentage = BigDecimal.valueOf(40);
+    private BigDecimal defaultFeePercentage = BigDecimal.valueOf(35);
     private BigDecimal minFeePercentage = BigDecimal.ZERO;
     private BigDecimal maxFeePercentage = BigDecimal.valueOf(50);
 

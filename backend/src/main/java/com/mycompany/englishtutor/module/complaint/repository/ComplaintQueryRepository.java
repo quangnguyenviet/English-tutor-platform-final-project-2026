@@ -280,6 +280,13 @@ public class ComplaintQueryRepository {
                 params.toArray());
     }
 
+    /** Khoản chuyển tiền gần nhất của đơn. */
+    public Optional<Long> findLatestRefundId(Long complaintId) {
+        return jdbcTemplate.queryForList(
+                        "SELECT id FROM refunds WHERE complaint_id = ? ORDER BY id DESC LIMIT 1", Long.class, complaintId)
+                .stream().findFirst();
+    }
+
     /** Khoản chi công cho gia sư sinh từ đơn. */
     public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
         return jdbcTemplate.query(

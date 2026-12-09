@@ -38,7 +38,7 @@ public class PaymentQueryRepository {
     private static final String SELECT_COLUMNS =
             """
             SELECT p.id, p.class_id, p.payer_type, p.fee_percentage, p.amount, p.payment_method,
-                   p.status, p.paid_at, p.paid_transaction_id, p.created_at,
+                   p.status, p.paid_at, p.paid_transaction_id, p.created_at, p.due_date,
                    c.class_name, c.teaching_mode, c.price_per_session, c.active_from, c.tutor_id,
                    tu.full_name AS tutor_name, tu.phone AS tutor_phone,
                    su.full_name AS student_name, pa.full_name AS parent_name, pa.phone AS parent_phone,
@@ -240,6 +240,7 @@ public class PaymentQueryRepository {
                 .amount(rs.getBigDecimal("amount"))
                 .paymentMethod(method == null ? null : PaymentMethod.valueOf(method))
                 .status(status)
+                .dueDate(rs.getObject("due_date", LocalDate.class))
                 .paidAt(rs.getObject("paid_at", OffsetDateTime.class))
                 .paidTransactionId(rs.getObject("paid_transaction_id", Long.class))
                 .createdAt(rs.getObject("created_at", OffsetDateTime.class))

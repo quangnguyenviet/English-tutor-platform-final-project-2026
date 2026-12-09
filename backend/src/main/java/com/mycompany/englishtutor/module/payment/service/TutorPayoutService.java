@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
+import com.mycompany.englishtutor.module.complaint.service.ComplaintSettlementCloser;
 import com.mycompany.englishtutor.module.payment.api.response.TutorPayoutResponse;
 import com.mycompany.englishtutor.module.payment.config.PaymentProperties;
 import com.mycompany.englishtutor.module.tutor.service.StorageService;
@@ -32,10 +33,12 @@ public class TutorPayoutService {
     private static final String SELECT = """
             SELECT o.id, c.id AS class_id, c.class_name, u.full_name AS tutor_name,
                    p.amount AS collected, p.fee_percentage,
-                   GREATEST(o.amount - COALESCE((SELECT SUM(r.approved_amount) FROM refunds r
-                                                 WHERE r.payment_id = p.id AND r.status = 'PAID'), 0), 0) AS payable,
-                   EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'PENDING') AS refund_pending,
-                   o.due_date, o.status, o.paid_amount, o.recipient_name, o.bank_name, o.bank_account_number,
+                   CASE WHEN o.complaint_id IS NOT NULL THEN o.amount
+                        ELSE GREATEST(o.amount - COALESCE((SELECT SUM(r.approved_amount) FROM refunds r
+                                                 WHERE r.payment_id = p.id AND r.status = 'PAID'), 0), 0) END AS payable,
+                   (o.complaint_id IS NULL
+                    AND EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'PENDING')) AS refund_pending,
+                   o.complaint_id, o.due_date, o.status, o.paid_amount, o.recipient_name, o.bank_name, o.bank_account_number,
                    o.proof_url, o.paid_at
             FROM tutor_payouts o
             JOIN payments p ON p.id = o.payment_id
@@ -47,6 +50,7 @@ public class TutorPayoutService {
     private final StorageService storageService;
     private final PaymentProperties fileProperties;
     private final AuditLogService auditLogService;
+    private final ComplaintSettlementCloser settlementCloser;
 
     @Transactional(readOnly = true)
     public List<TutorPayoutResponse> list(String status) {
@@ -59,7 +63,10 @@ public class TutorPayoutService {
         return jdbcTemplate.query(SELECT + " WHERE o.tutor_id = ? ORDER BY o.id DESC", (rs, i) -> map(rs), tutorId);
     }
 
-    /** Kế toán đã chuyển khoản ngoài hệ thống rồi nộp biên lai. Chỉ chi khi hết tháng đầu và không còn chờ hoàn tiền. */
+    /**
+     * Kế toán đã chuyển khoản ngoài hệ thống rồi nộp biên lai. Khoản thường chỉ chi khi hết tháng đầu và không còn
+     * chờ hoàn tiền; khoản theo khiếu nại chi đúng số đã tính, không phải chờ.
+     */
     @Transactional
     public TutorPayoutResponse pay(Long id, String recipientName, String bankName, String accountNumber,
             MultipartFile file, Long actorId) {
@@ -90,6 +97,9 @@ public class TutorPayoutService {
                 proofUrl, actorId, id);
         auditLogService.log(actorId, "PAY_TUTOR_PAYOUT", "TUTOR_PAYOUT", id,
                 Map.of("amount", payout.getPayableAmount()), null);
+        if (payout.getComplaintId() != null) {
+            settlementCloser.closeIfSettled(payout.getComplaintId(), actorId);
+        }
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
@@ -112,6 +122,7 @@ public class TutorPayoutService {
         String proof = rs.getString("proof_url");
         return TutorPayoutResponse.builder()
                 .id(rs.getLong("id"))
+                .complaintId((Long) rs.getObject("complaint_id"))
                 .classId(rs.getLong("class_id"))
                 .className(rs.getString("class_name"))
                 .tutorName(rs.getString("tutor_name"))

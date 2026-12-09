@@ -19,6 +19,7 @@ import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintCreateRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintPreviewRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintUpdateRequest;
+import com.mycompany.englishtutor.module.complaint.api.request.TransferInfoRequest;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintAttachmentResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
@@ -26,6 +27,7 @@ import com.mycompany.englishtutor.module.complaint.api.response.ComplaintTargetR
 import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.RefundResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.SettlementPreviewResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.TutorClassLineResponse;
 import com.mycompany.englishtutor.module.complaint.domain.Complaint;
 import com.mycompany.englishtutor.module.complaint.domain.ComplaintAttachment;
 import com.mycompany.englishtutor.module.complaint.domain.Refund;
@@ -345,6 +347,60 @@ public class ComplaintService {
         return getDetail(id);
     }
 
+    /** Lớp khác của gia sư bị khóa, hiện trong hộp xác nhận. */
+    @Transactional(readOnly = true)
+    public List<TutorClassLineResponse> tutorOtherClasses(Long id) {
+        Complaint complaint = complaintRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        return cls.tutorId() == null ? List.of() : settlementRepository.findOtherOpenClasses(cls.tutorId(), cls.id());
+    }
+
+    /** Khóa tài khoản gia sư bỏ lớp. Chỉ áp dụng cho đơn "Gia sư bỏ lớp" đã được giải quyết. */
+    @Transactional
+    public ComplaintDetailResponse lockTutor(Long id) {
+        ActorProvider.Actor actor = actorProvider.current();
+        Complaint complaint = complaintRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
+        if (complaint.getCaseType() != ComplaintCaseType.TUTOR_ABANDONED) {
+            throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID, "Chỉ khóa gia sư với đơn Gia sư bỏ lớp.");
+        }
+        if (complaint.getStatus() == ComplaintStatus.PENDING || complaint.getStatus() == ComplaintStatus.REJECTED
+                || complaint.getStatus() == ComplaintStatus.CANCELLED) {
+            throw new AppException(ErrorCode.COMPLAINT_INVALID_STATE);
+        }
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        if (cls.tutorId() == null) {
+            throw new AppException(ErrorCode.CLASS_NOT_FOUND);
+        }
+        settlementRepository.lockTutor(cls.tutorId());
+        audit(actor, "LOCK_TUTOR_BY_COMPLAINT", id, Map.of("tutorId", cls.tutorId()));
+        return getDetail(id);
+    }
+
+    /** Lễ tân sửa thông tin nhận tiền khi Kế toán trả lại, đơn quay về Chờ kế toán. */
+    @Transactional
+    public ComplaintDetailResponse updateTransferInfo(Long id, TransferInfoRequest request) {
+        ActorProvider.Actor actor = actorProvider.current();
+        Complaint complaint = lockWithStatus(id, ComplaintStatus.NEEDS_INFO);
+        Refund rejected = queryRepository.findLatestRefundId(id)
+                .flatMap(refundRepository::findById)
+                .filter(r -> r.getStatus() == RefundStatus.REJECTED)
+                .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_INVALID_STATE));
+        Refund resubmitted = newTransfer(complaint, rejected.getPaymentId(), rejected.getTransferType(),
+                rejected.getRequestedAmount(),
+                new BankInfo(request.getRecipientName(), request.getBankName(), request.getBankAccountNumber()), actor);
+        complaint.setStatus(ComplaintStatus.PROCESSING);
+        complaintRepository.saveAndFlush(complaint);
+        audit(actor, "UPDATE_TRANSFER_INFO", id, Map.of("refundId", resubmitted.getId()));
+        queryRepository.notifyRole(UserRole.ACCOUNTANT.name(), "Khoản chuyển đã được bổ sung thông tin",
+                "Đơn " + ComplaintQueryRepository.complaintCode(id) + " đã sửa thông tin nhận tiền, cần Kế toán chuyển.",
+                "REFUND", resubmitted.getId());
+        return getDetail(id);
+    }
+
     // ---------------------------------------------------------------- HELPER
 
     /** Hủy lớp hoặc ghép lại gia sư theo lớp có đơn "lớp cần gia sư" hoặc lớp tạo từ nhắn tin. */
@@ -473,6 +529,7 @@ public class ComplaintService {
                 .parentPhone(cls.parentPhone())
                 .tutorId(cls.tutorId())
                 .tutorName(cls.tutorName())
+                .tutorLocked(settlementRepository.isTutorLocked(cls.tutorId()))
                 .activeFrom(cls.activeFrom())
                 .windowEnd(ComplaintTargetEvaluator.windowEnd(cls.activeFrom()))
                 .windowExpired(evaluation.windowExpired())

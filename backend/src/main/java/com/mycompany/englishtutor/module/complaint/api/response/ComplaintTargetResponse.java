@@ -38,6 +38,8 @@ public class ComplaintTargetResponse {
     /** Ngày cuối cùng nhận đơn (một tháng kể từ ngày học chính thức). */
     LocalDate windowEnd;
     boolean windowExpired;
+    /** Tài khoản gia sư đã bị khóa. */
+    boolean tutorLocked;
     Integer sessionsPerWeek;
     BigDecimal pricePerSession;
     BigDecimal feePercentage;
