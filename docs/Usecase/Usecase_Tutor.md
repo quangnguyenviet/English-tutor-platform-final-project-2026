@@ -727,6 +727,37 @@ Use Case quay lại bước 4.
 
 ---
 
+### UC - T-BANK. Lưu tài khoản nhận tiền
+
+**Mã Use Case**  
+UC-T-BANK
+
+**Tên Use Case**  
+Lưu tài khoản nhận tiền
+
+**Mô tả**  
+Gia sư nhập một lần tên chủ tài khoản, ngân hàng và số tài khoản để trung tâm chuyển công buổi đã dạy (lớp Online) và hoàn phí nhận lớp (lớp Offline) mà không phải liên hệ hỏi lại. Sửa được ở mọi trạng thái hồ sơ.
+
+**Tác nhân**  
+Gia sư (chính); Lễ tân, Kế toán, Admin (xem khi xử lý khoản chuyển)
+
+**Tiền điều kiện**  
+Gia sư đã đăng nhập và có hồ sơ.
+
+**Hậu điều kiện**  
+Tài khoản được lưu trong hồ sơ gia sư; từ đó form giải quyết đơn hủy lớp và trang "Chi cho gia sư" tự điền sẵn tài khoản này.
+
+**Luồng chính**  
+1. Gia sư mở trang "Hồ sơ" hoặc "Thanh toán", thấy thẻ "Tài khoản nhận tiền".  
+2. Gia sư bấm "Nhập" (hoặc "Sửa"), điền tên chủ tài khoản, ngân hàng, số tài khoản (6 đến 20 chữ số) và bấm "Lưu".  
+3. Hệ thống lưu, ghi nhật ký `UPDATE_TUTOR_BANK_ACCOUNT` (không ghi số tài khoản) và báo "Đã lưu tài khoản nhận tiền."
+
+**Luồng ngoại lệ**  
+2a. Thiếu trường hoặc số tài khoản sai định dạng: hệ thống báo lỗi, không lưu.  
+Khoản chuyển đã tạo trước đó giữ tài khoản lúc tạo, không đổi theo hồ sơ. Gia sư chưa nhập thì Lễ tân hoặc Kế toán nhập tay như trước.
+
+---
+
 # PHẦN III: BẢNG TRUY XUẤT YÊU CẦU & MA TRẬN USE CASE (TRACEABILITY MATRIX)
 
 Bảng tổng hợp đối chiếu Use Case Phân hệ Gia sư hiện có với mã Yêu cầu Chức năng (PRD FR) và các Hành trình người dùng (User Journey):

@@ -38,15 +38,17 @@ function PreviewBox({ preview, loading, error }) {
       </p>
     );
   }
+  const feeDue = Number(preview.tutorFeeDue) || 0;
+  const feeRefund = Number(preview.tutorFeeRefund) || 0;
+  const ratio = `${preview.sessionsTaught}/${preview.firstMonthSessions} buổi`;
   const lines = [
     { label: "Hoàn cho phụ huynh", value: preview.parentRefund },
     { label: "Chi cho gia sư", value: preview.tutorPayout },
-    { label: "Phí nhận lớp gia sư còn phải nộp", value: preview.tutorFeeDue },
-    { label: "Hoàn phí nhận lớp cho gia sư", value: preview.tutorFeeRefund },
   ].filter((line) => Number(line.value) > 0);
+  const hasFeeCase = feeDue > 0 || feeRefund > 0;
   return (
     <div className={clsx("space-y-1", loading && "opacity-60")}>
-      {lines.length === 0 ? (
+      {lines.length === 0 && !hasFeeCase ? (
         <p className="text-sm text-slate-600 dark:text-slate-300">Không phát sinh khoản tiền nào.</p>
       ) : (
         lines.map((line) => (
@@ -54,6 +56,28 @@ function PreviewBox({ preview, loading, error }) {
             {formatVnd(line.value)}
           </InfoRow>
         ))
+      )}
+      {feeRefund > 0 && (
+        <div className="space-y-1">
+          <InfoRow label="Phí nhận lớp gia sư đã nộp" mono>{formatVnd(feeDue + feeRefund)}</InfoRow>
+          <InfoRow label={`Phí phải nộp theo thực tế dạy (${ratio})`} mono>{formatVnd(feeDue)}</InfoRow>
+          <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800/40 dark:bg-emerald-950/40">
+            <InfoRow label="Trung tâm hoàn lại cho gia sư" mono>
+              <strong className="text-emerald-700 dark:text-emerald-400">{formatVnd(feeRefund)}</strong>
+            </InfoRow>
+            <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+              {formatVnd(feeDue + feeRefund)} đã nộp − {formatVnd(feeDue)} phải nộp = {formatVnd(feeRefund)} hoàn lại.
+            </p>
+          </div>
+        </div>
+      )}
+      {feeDue > 0 && feeRefund === 0 && (
+        <div className="space-y-1">
+          <InfoRow label={`Phí nhận lớp gia sư phải nộp (${ratio})`} mono>{formatVnd(feeDue)}</InfoRow>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Gia sư chưa nộp phí, nên khoản phí chờ nộp được đổi thành số này, không có khoản hoàn.
+          </p>
+        </div>
       )}
       {preview.lockTutor && (
         <p className="pt-1 text-xs text-amber-700 dark:text-amber-400">
@@ -76,7 +100,13 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   );
   const [resolution, setResolution] = useState("");
   const [bank, setBank] = useState({ recipientName: complaint.complainantName || "", bankName: "", bankAccountNumber: "" });
-  const [tutorBank, setTutorBank] = useState({ recipientName: target?.tutorName || "", bankName: "", bankAccountNumber: "" });
+  // Tài khoản gia sư lấy sẵn từ hồ sơ; chưa có thì Lễ tân hỏi và nhập tay.
+  const tutorAccountSaved = Boolean(target?.tutorAccountNumber);
+  const [tutorBank, setTutorBank] = useState({
+    recipientName: target?.tutorAccountName || target?.tutorName || "",
+    bankName: target?.tutorBankName || "",
+    bankAccountNumber: target?.tutorAccountNumber || "",
+  });
   const [files, setFiles] = useState([]);
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState("");
@@ -282,6 +312,11 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
                 title="Tài khoản nhận của gia sư"
                 aside={<span className="text-xs text-slate-500 dark:text-slate-400">{target?.online ? "Nhận công buổi đã dạy" : "Nhận hoàn phí nhận lớp"}</span>}
               >
+                <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+                  {tutorAccountSaved
+                    ? "Lấy từ hồ sơ gia sư. Sửa lại nếu gia sư báo tài khoản khác."
+                    : "Gia sư chưa lưu tài khoản trong hồ sơ, vui lòng hỏi và nhập."}
+                </p>
                 <BankFields value={tutorBank} onChange={setTutorBank} />
               </Section>
             )}

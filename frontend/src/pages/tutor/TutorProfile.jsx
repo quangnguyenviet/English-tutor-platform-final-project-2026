@@ -14,6 +14,7 @@ import Button from "../../components/ui/Button";
 import ProfileSkeleton from "../../components/tutor/profile/ProfileSkeleton";
 import ProfileView from "../../components/tutor/profile/ProfileView";
 import OpenToTeachingToggle from "../../components/tutor/OpenToTeachingToggle";
+import TutorBankAccountCard from "../../components/tutor/TutorBankAccountCard";
 
 /**
  * TutorProfile — Route /tutor/profile (chỉ xem).
@@ -153,6 +154,7 @@ export default function TutorProfile() {
         onEdit={handleEdit}
         onSubmitForReview={handleSubmitForReview}
       />
+      <TutorBankAccountCard />
     </div>
   );
 }

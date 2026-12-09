@@ -229,6 +229,20 @@ public class ComplaintQueryRepository {
                 classId).stream().findFirst();
     }
 
+    /** Tài khoản nhận tiền trong hồ sơ gia sư: tên chủ tài khoản, ngân hàng, số tài khoản (trống khi chưa nhập). */
+    public record TutorBank(String accountName, String bankName, String accountNumber) {}
+
+    public Optional<TutorBank> findTutorBank(Long tutorId) {
+        if (tutorId == null) {
+            return Optional.empty();
+        }
+        return jdbcTemplate.query(
+                "SELECT bank_account_name, bank_name, bank_account_number FROM tutors WHERE id = ?",
+                (rs, i) -> new TutorBank(rs.getString("bank_account_name"), rs.getString("bank_name"),
+                        rs.getString("bank_account_number")),
+                tutorId).stream().findFirst();
+    }
+
     /** Số buổi đã ghi trong nhật ký dạy của lớp, dùng gợi ý số buổi đã dạy. */
     public int countLoggedSessions(Long classId) {
         Integer count = jdbcTemplate.queryForObject(
@@ -309,7 +323,7 @@ public class ComplaintQueryRepository {
     public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
         return jdbcTemplate.query(
                 """
-                SELECT id, amount, status, due_date, paid_at, recipient_name, bank_name, bank_account_number
+                SELECT id, amount, status, due_date, paid_at, recipient_name, bank_name, bank_account_number, proof_url
                 FROM tutor_payouts WHERE complaint_id = ? ORDER BY id
                 """,
                 (rs, i) -> TutorPayoutLineResponse.builder()
@@ -321,6 +335,7 @@ public class ComplaintQueryRepository {
                         .recipientName(rs.getString("recipient_name"))
                         .bankName(rs.getString("bank_name"))
                         .bankAccountNumber(rs.getString("bank_account_number"))
+                        .proofUrl(rs.getString("proof_url"))
                         .build(),
                 complaintId);
     }

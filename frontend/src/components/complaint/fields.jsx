@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { AlertTriangle } from "lucide-react";
+import BankCombobox from "../ui/BankCombobox";
 
 export const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-950";
@@ -67,7 +68,11 @@ export function BankFields({ value, onChange }) {
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Ngân hàng" required>
-          <input value={value.bankName} onChange={set("bankName")} maxLength={100} className={inputClass} placeholder="Vietcombank" />
+          <BankCombobox
+            value={value.bankName}
+            onChange={(bankName) => onChange((b) => ({ ...b, bankName }))}
+            className={inputClass}
+          />
         </Field>
         <Field label="Số tài khoản" required>
           <input

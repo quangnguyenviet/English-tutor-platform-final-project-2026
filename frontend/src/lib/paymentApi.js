@@ -196,3 +196,8 @@ export const apiSyncTuition = (paymentId) => request(`/parent/tuition/${paymentI
 export const apiSyncPublicTuition = (token) =>
   request(`/public/payments/${encodeURIComponent(token)}/sync`, { method: "POST", anonymous: true });
 export const apiSyncClassTuition = (classId) => request(`/staff/classes/${classId}/tuition/sync`, { method: "POST" });
+
+/** Tài khoản nhận tiền của gia sư (công và hoàn phí): { accountName, bankName, accountNumber }. */
+export const apiGetMyBankAccount = () => request("/tutors/me/bank-account");
+export const apiSaveMyBankAccount = (payload) =>
+  request("/tutors/me/bank-account", { method: "PUT", json: payload });

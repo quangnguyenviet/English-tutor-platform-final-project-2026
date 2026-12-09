@@ -7,6 +7,7 @@ import Badge from "../../components/ui/Badge";
 import ModalShell from "../../components/payment/ModalShell";
 import { apiGetPayouts, apiPayPayout } from "../../lib/paymentApi";
 import { formatDateTime, formatVnd } from "../../lib/paymentModel";
+import BankCombobox from "../../components/ui/BankCombobox";
 
 const TABS = [{ key: "PENDING", label: "Chờ chuyển" }, { key: "PAID", label: "Đã chuyển" }];
 const FIELDS = [
@@ -55,8 +56,13 @@ function PayModal({ payout, onClose, onPaid }) {
         </p>
         {FIELDS.map((f) => (
           <label key={f.key} className="block text-sm font-medium text-slate-900 dark:text-white">{f.label}
-            <input className={inputClass} maxLength={f.max} value={form[f.key]}
-              onChange={(e) => setForm((c) => ({ ...c, [f.key]: e.target.value }))} />
+            {f.key === "bankName" ? (
+              <BankCombobox value={form.bankName} className={inputClass}
+                onChange={(bankName) => setForm((c) => ({ ...c, bankName }))} />
+            ) : (
+              <input className={inputClass} maxLength={f.max} value={form[f.key]}
+                onChange={(e) => setForm((c) => ({ ...c, [f.key]: e.target.value }))} />
+            )}
           </label>
         ))}
         <label className="block text-sm font-medium text-slate-900 dark:text-white">Biên lai (ảnh hoặc PDF)

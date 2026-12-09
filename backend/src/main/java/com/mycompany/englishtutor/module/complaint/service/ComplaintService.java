@@ -541,6 +541,7 @@ public class ComplaintService {
                 stateOf(cls), role, complaint.getCreatedAt().atZoneSameInstant(VN_ZONE).toLocalDate());
         Integer perWeek = cls.sessionsPerWeek();
         Optional<ComplaintQueryRepository.ResponsibleStaff> owner = queryRepository.findResponsibleStaff(cls.id());
+        Optional<ComplaintQueryRepository.TutorBank> tutorBank = queryRepository.findTutorBank(cls.tutorId());
         return ComplaintTargetResponse.builder()
                 .classId(cls.id())
                 .className(cls.className())
@@ -551,6 +552,9 @@ public class ComplaintService {
                 .responsibleStaffId(owner.map(o -> o.id()).orElse(null))
                 .responsibleStaffName(owner.map(o -> o.fullName()).orElse(null))
                 .canHandle(canHandle(actorProvider.current(), cls.id()))
+                .tutorAccountName(tutorBank.map(b -> b.accountName()).orElse(null))
+                .tutorBankName(tutorBank.map(b -> b.bankName()).orElse(null))
+                .tutorAccountNumber(tutorBank.map(b -> b.accountNumber()).orElse(null))
                 .requestCode(complaint.getRequestCode())
                 .studentName(cls.studentName())
                 .parentName(cls.parentName())

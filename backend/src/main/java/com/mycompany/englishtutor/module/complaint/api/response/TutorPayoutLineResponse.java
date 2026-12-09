@@ -28,4 +28,6 @@ public class TutorPayoutLineResponse {
     String recipientName;
     String bankName;
     String bankAccountNumber;
+    /** Biên lai Kế toán nộp khi đã chuyển (null khi chưa chuyển). */
+    String proofUrl;
 }

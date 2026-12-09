@@ -230,8 +230,16 @@ export function resolveConfirmMessage(outcome, preview, fmt) {
   if (preview) {
     if (Number(preview.parentRefund) > 0) parts.push(`Hoàn cho phụ huynh ${fmt(preview.parentRefund)}.`);
     if (Number(preview.tutorPayout) > 0) parts.push(`Chi cho gia sư ${fmt(preview.tutorPayout)}.`);
-    if (Number(preview.tutorFeeRefund) > 0) parts.push(`Hoàn phí nhận lớp cho gia sư ${fmt(preview.tutorFeeRefund)}.`);
-    if (Number(preview.tutorFeeDue) > 0) parts.push(`Phí nhận lớp gia sư còn phải nộp ${fmt(preview.tutorFeeDue)}.`);
+    const feeDue = Number(preview.tutorFeeDue) || 0;
+    const feeRefund = Number(preview.tutorFeeRefund) || 0;
+    const ratio = `${preview.sessionsTaught}/${preview.firstMonthSessions} buổi`;
+    if (feeRefund > 0) {
+      parts.push(
+        `Gia sư đã nộp phí nhận lớp ${fmt(feeDue + feeRefund)}, theo thực tế dạy (${ratio}) chỉ phải nộp ${fmt(feeDue)}, nên trung tâm hoàn lại ${fmt(feeRefund)}.`,
+      );
+    } else if (feeDue > 0) {
+      parts.push(`Gia sư chưa nộp phí nhận lớp; theo thực tế dạy (${ratio}) phí phải nộp là ${fmt(feeDue)}, không có khoản hoàn.`);
+    }
   }
   parts.push("Bạn đã xác nhận với bên còn lại chưa?");
   return parts.join(" ");

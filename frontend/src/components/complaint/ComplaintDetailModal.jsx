@@ -233,7 +233,10 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
                     )}
                     {r.proofUrl && (
                       <div className="mt-2">
-                        <ProofPreview url={r.proofUrl} alt="Biên lai chuyển khoản" />
+                        <ProofPreview
+                          url={r.proofUrl}
+                          alt={r.transferType === "TUTOR_FEE_REFUND" ? "Biên lai hoàn phí cho gia sư" : "Biên lai hoàn tiền cho phụ huynh"}
+                        />
                       </div>
                     )}
                   </div>
@@ -253,6 +256,11 @@ export default function ComplaintDetailModal({ complaintId, canManage = true, on
                       </InfoRow>
                     )}
                     {p.paidAt && <InfoRow label="Đã chuyển lúc">{formatDateTime(p.paidAt)}</InfoRow>}
+                    {p.proofUrl && (
+                      <div className="mt-2">
+                        <ProofPreview url={p.proofUrl} alt="Biên lai chi công cho gia sư" />
+                      </div>
+                    )}
                   </div>
                 ))}
               </Section>

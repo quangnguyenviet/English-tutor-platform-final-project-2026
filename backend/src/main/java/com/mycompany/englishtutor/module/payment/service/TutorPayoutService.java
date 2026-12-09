@@ -38,12 +38,16 @@ public class TutorPayoutService {
                                                  WHERE r.payment_id = p.id AND r.status = 'PAID'), 0), 0) END AS payable,
                    (o.complaint_id IS NULL
                     AND EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'PENDING')) AS refund_pending,
-                   o.complaint_id, o.due_date, o.status, o.paid_amount, o.recipient_name, o.bank_name, o.bank_account_number,
+                   o.complaint_id, o.due_date, o.status, o.paid_amount,
+                   COALESCE(o.recipient_name, t.bank_account_name) AS recipient_name,
+                   COALESCE(o.bank_name, t.bank_name) AS bank_name,
+                   COALESCE(o.bank_account_number, t.bank_account_number) AS bank_account_number,
                    o.proof_url, o.paid_at
             FROM tutor_payouts o
             JOIN payments p ON p.id = o.payment_id
             JOIN classes c ON c.id = p.class_id
             JOIN users u ON u.id = o.tutor_id
+            LEFT JOIN tutors t ON t.id = o.tutor_id
             """;
 
     private final JdbcTemplate jdbcTemplate;

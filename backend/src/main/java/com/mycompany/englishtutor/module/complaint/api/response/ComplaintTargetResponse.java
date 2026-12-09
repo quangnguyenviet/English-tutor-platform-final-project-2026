@@ -33,6 +33,10 @@ public class ComplaintTargetResponse {
     String responsibleStaffName;
     /** Người đang xem có quyền giải quyết / từ chối đơn (lễ tân phụ trách hoặc Admin). */
     boolean canHandle;
+    /** Tài khoản nhận tiền gia sư đã lưu trong hồ sơ, dùng điền sẵn khi giải quyết (null khi chưa nhập). */
+    String tutorAccountName;
+    String tutorBankName;
+    String tutorAccountNumber;
     String requestCode;
     String studentName;
     String parentName;
