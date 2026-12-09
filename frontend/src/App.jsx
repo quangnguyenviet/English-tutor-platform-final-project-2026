@@ -321,7 +321,8 @@ export default function App() {
             <Route path="exercises" element={<StudentExercises />} />
             <Route path="exercises/:exerciseId" element={<QuizIntro />} />
             <Route path="exercises/:exerciseId/take" element={<ExerciseTaking />} />
-            <Route path="spaced-repetition" element={<SpacedRepetitionSession />} />
+            <Route path="exercises/review" element={<SpacedRepetitionSession />} />
+            <Route path="spaced-repetition" element={<Navigate to="/student/exercises/review" replace />} />
             <Route path="progress" element={<StudentProgress />} />
             <Route path="profile" element={<StudentProfile />} />
             <Route path="settings" element={<SettingsPage />} />

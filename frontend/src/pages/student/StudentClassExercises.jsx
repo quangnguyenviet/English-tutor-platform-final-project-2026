@@ -34,7 +34,7 @@ export default function StudentClassExercises() {
           description="Bài tập gia sư giao cho lớp sẽ xuất hiện tại đây."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid max-w-3xl gap-2.5">
           {quizzes.map((quiz) => <QuizExerciseCard key={quiz.id} quiz={quiz} onHistory={setSelectedHistory} />)}
         </div>
       )}

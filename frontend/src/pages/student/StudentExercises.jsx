@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ClipboardList, RotateCcw } from "lucide-react";
-import { apiGetMyClasses, apiGetMyQuizzes } from "../../lib/studentApi";
-import { classLabel } from "../../lib/studentModel";
+import { ChevronDown, ClipboardList, RotateCcw } from "lucide-react";
+import { apiGetMyClasses, apiGetMyQuizzes, apiGetReviewStats } from "../../lib/studentApi";
+import { classLabel, quizWorkState } from "../../lib/studentModel";
 import { useStudentData } from "../../hooks/useStudentData";
-import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import PageHeader from "../../components/ui/PageHeader";
 import { EmptyState, ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
@@ -13,10 +12,13 @@ import { AttemptHistory, QuizExerciseCard } from "../../components/student/QuizE
 export default function StudentExercises() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedHistory, setSelectedHistory] = useState(null);
+  const [tab, setTab] = useState("todo");
   const { data: classesData, loading: classesLoading, error: classesError, retry: retryClasses } = useStudentData(
     (token) => apiGetMyClasses(token),
     [],
   );
+  const { data: reviewStats } = useStudentData((token) => apiGetReviewStats(token), []);
+  const dueCount = reviewStats?.dueCount ?? 0;
   const classes = useMemo(() => (Array.isArray(classesData) ? classesData : []), [classesData]);
   const classFromUrl = searchParams.get("class");
   const selectedClassId = classes.some((item) => String(item.classId) === classFromUrl) ? classFromUrl : classes[0]?.classId;
@@ -43,6 +45,10 @@ export default function StudentExercises() {
     [data],
   );
 
+  const todoQuizzes = useMemo(() => quizzes.filter((quiz) => quizWorkState(quiz) !== "COMPLETED"), [quizzes]);
+  const doneQuizzes = useMemo(() => quizzes.filter((quiz) => quizWorkState(quiz) === "COMPLETED"), [quizzes]);
+  const visibleQuizzes = tab === "todo" ? todoQuizzes : doneQuizzes;
+
   function chooseClass(id) {
     setSearchParams(
       (previous) => {
@@ -58,13 +64,14 @@ export default function StudentExercises() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
       <PageHeader
         className="mb-0"
-        eyebrow="Nhiệm vụ học tập"
         title="Bài tập & Kiểm tra"
-        description="Chọn lớp để xem bài tập và theo dõi lịch sử các lượt làm."
         actions={
-          <Button as={Link} to="/student/spaced-repetition" variant="outline" size="sm">
+          <Button as={Link} to="/student/exercises/review" variant={dueCount > 0 ? "primary" : "outline"} size="sm">
             <RotateCcw size={16} />
-            Ôn tập ngắt quãng
+            Ôn tập
+            {dueCount > 0 && (
+              <span className="rounded-full bg-white/20 px-1.5 font-mono text-xs">{dueCount}</span>
+            )}
           </Button>
         }
       />
@@ -74,27 +81,50 @@ export default function StudentExercises() {
       ) : classesError ? (
         <ErrorBox message={classesError} onRetry={retryClasses} />
       ) : classes.length > 0 ? (
-        <div role="tablist" aria-label="Lớp học" className="flex gap-2 overflow-x-auto pb-1">
-          {classes.map((item) => {
-            const active = String(item.classId) === String(selectedClassId);
-            return (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-64">
+            <select
+              aria-label="Lớp học"
+              value={selectedClassId ?? ""}
+              onChange={(event) => chooseClass(event.target.value)}
+              className="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-4 pr-10 text-sm font-medium text-slate-900 transition-colors hover:border-blue-300 focus:border-blue-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-800"
+            >
+              {classes.map((item) => (
+                <option key={item.classId} value={item.classId}>
+                  {classLabel(item)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          </div>
+          <div
+            role="tablist"
+            aria-label="Trạng thái"
+            className="inline-flex gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-[3px] dark:border-slate-800 dark:bg-slate-900"
+          >
+            {[
+              ["todo", "Cần làm", todoQuizzes.length],
+              ["done", "Đã xong", doneQuizzes.length],
+            ].map(([key, label, count]) => (
               <button
-                key={item.classId}
+                key={key}
                 type="button"
                 role="tab"
-                aria-selected={active}
-                onClick={() => chooseClass(item.classId)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-all active:scale-[0.98] ${
-                  active
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[13px] font-medium transition-all ${
+                  tab === key
+                    ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                {classLabel(item)}
-                {item.quizCount != null && <Badge tone={active ? "slate" : "blue"} size="xs">{item.quizCount}</Badge>}
+                {label}
+                <span className={`font-mono text-[11px] ${tab === key ? "text-blue-600 dark:text-blue-400" : "text-slate-400"}`}>
+                  {count}
+                </span>
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -108,9 +138,14 @@ export default function StudentExercises() {
           title="Chưa có bài tập trong lớp này"
           description="Khi gia sư giao bài mới, bài sẽ xuất hiện tại đây."
         />
+      ) : visibleQuizzes.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title={tab === "todo" ? "Không còn bài cần làm" : "Chưa có bài nào hoàn thành"}
+        />
       ) : (
-        <div className="space-y-3">
-          {quizzes.map((quiz) => <QuizExerciseCard key={quiz.id} quiz={quiz} onHistory={setSelectedHistory} />)}
+        <div className="grid max-w-3xl gap-2.5">
+          {visibleQuizzes.map((quiz) => <QuizExerciseCard key={quiz.id} quiz={quiz} onHistory={setSelectedHistory} />)}
         </div>
       )}
 

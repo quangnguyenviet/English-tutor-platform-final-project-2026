@@ -288,7 +288,7 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 {dueReviews > 0 && (
-                  <Button as={Link} to="/student/spaced-repetition" size="sm">Bắt đầu ôn</Button>
+                  <Button as={Link} to="/student/exercises/review" size="sm">Bắt đầu ôn</Button>
                 )}
               </div>
             )}

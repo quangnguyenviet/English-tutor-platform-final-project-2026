@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { History, X } from "lucide-react";
+import { ArrowRight, Check, ClipboardList, Clock3, History, X } from "lucide-react";
 import { apiGetQuizAttempts } from "../../lib/studentApi";
-import { eloChangeTone, formatEloChange, formatDeadline, isPastDeadline, quizProgressPercent, quizWorkState, QUIZ_WORK_STATE_META } from "../../lib/studentModel";
+import { eloChangeTone, formatEloChange, formatDeadline, isPastDeadline, quizProgressPercent, quizWorkState } from "../../lib/studentModel";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../ui/Badge";
 import Card from "../ui/Card";
-import ProgressBar from "../ui/ProgressBar";
 import { EmptyState, ErrorBox, SkeletonRows } from "./AsyncBlock";
 
 const ATTEMPT_STATUS_META = {
@@ -104,26 +103,66 @@ export function AttemptHistory({ quiz, onClose }) {
   );
 }
 
+/** "Còn 2 ngày" / "Còn 5 giờ" / "Quá hạn" — ngắn gọn thay cho ngày giờ đầy đủ. */
+function deadlineText(deadline) {
+  const diff = new Date(deadline) - new Date();
+  if (diff <= 0) return "Quá hạn";
+  const hours = Math.ceil(diff / 3_600_000);
+  if (hours < 24) return `Còn ${hours} giờ`;
+  return `Còn ${Math.ceil(hours / 24)} ngày`;
+}
+
+/** Vòng trạng thái: icon (chưa làm), tiến độ x/y (đang làm), dấu tích (đã xong). */
+function StatusRing({ state, answered, total }) {
+  if (state === "COMPLETED") {
+    return (
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <Check size={18} strokeWidth={2.5} />
+      </span>
+    );
+  }
+  if (state === "IN_PROGRESS") {
+    const percent = quizProgressPercent(answered, total);
+    return (
+      <span
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+        style={{ background: `conic-gradient(#2563eb ${percent}%, rgba(148,163,184,.3) 0)` }}
+      >
+        <span className="absolute inset-[3px] rounded-full bg-white dark:bg-slate-900" />
+        <span className="relative font-mono text-[11px] font-medium text-slate-700 dark:text-slate-200">
+          {answered}/{total}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+      <ClipboardList size={18} />
+    </span>
+  );
+}
+
 /**
- * Thẻ một bài tập (quiz): trạng thái, tiến độ; nhấp vào card để
- * bắt đầu, làm tiếp hoặc làm lại và nút xem lịch sử. Trùng nội dung với màn bài tập cũ,
- * dùng chung cho trang Bài tập và tab bài tập trong chi tiết lớp.
+ * Thẻ một bài tập (quiz): vòng trạng thái, tên, một dòng thông tin ngắn, hạn nộp và
+ * nút hành động. Nhấp vào thẻ để bắt đầu / làm tiếp / xem lại; nút đồng hồ mở lịch sử.
+ * Dùng chung cho trang Bài tập và tab bài tập trong chi tiết lớp.
  */
 export function QuizExerciseCard({ quiz, onHistory }) {
   const navigate = useNavigate();
   const workState = quizWorkState(quiz);
-  const meta = QUIZ_WORK_STATE_META[workState] ?? { label: "Chưa làm", tone: "blue" };
   const total = quiz.totalQuestions ?? 0;
   const answered = quiz.answeredCount ?? 0;
+  const late = workState !== "COMPLETED" && isPastDeadline(quiz.deadline);
+  const action = { NOT_STARTED: "Bắt đầu", IN_PROGRESS: "Làm tiếp", COMPLETED: "Xem lại" }[workState];
+  const meta = [quiz.sessionTitle, total > 0 ? `${total} câu` : null, quiz.tutorName].filter(Boolean);
+
   function openQuiz() {
     navigate(`/student/exercises/${quiz.id}`);
   }
 
   return (
     <Card
-      className={`p-4 transition-colors hover:border-blue-300 dark:hover:border-blue-800 ${
-        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-      }`}
+      className="flex cursor-pointer items-center gap-3.5 !p-3.5 transition-all hover:-translate-y-px hover:border-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:border-blue-800"
       onClick={openQuiz}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -134,45 +173,49 @@ export function QuizExerciseCard({ quiz, onHistory }) {
       role="link"
       tabIndex={0}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={meta.tone}>{meta.label}</Badge>
-            {quiz.sessionTitle && <Badge tone="slate">{quiz.sessionTitle}</Badge>}
-            {quiz.deadline && (
-              <Badge tone={workState !== "COMPLETED" && isPastDeadline(quiz.deadline) ? "rose" : "amber"}>
-                Hạn {formatDeadline(quiz.deadline)}
-              </Badge>
-            )}
-          </div>
-          <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">{quiz.title}</h2>
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-            {[quiz.tutorName, quiz.sessionTitle].filter(Boolean).join(" · ")}
-          </p>
-          {total > 0 && (
-            <div className="max-w-xs space-y-1">
-              <ProgressBar value={quizProgressPercent(answered, total)} />
-              <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                {answered}/{total} câu
-              </p>
-            </div>
+      <StatusRing state={workState} answered={answered} total={total} />
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">{quiz.title}</h2>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+          {meta.map((item, index) => (
+            <span key={item} className="flex items-center gap-1.5">
+              {index > 0 && <span className="h-[3px] w-[3px] rounded-full bg-slate-300 dark:bg-slate-600" />}
+              {item}
+            </span>
+          ))}
+          {quiz.deadline && workState !== "COMPLETED" && (
+            <span
+              className={`flex items-center gap-1 font-medium ${
+                late ? "text-rose-600 dark:text-rose-400" : "text-amber-700 dark:text-amber-400"
+              }`}
+              title={`Hạn ${formatDeadline(quiz.deadline)}`}
+            >
+              <Clock3 size={12} />
+              {deadlineText(quiz.deadline)}
+            </span>
           )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onHistory(quiz);
-            }}
-            aria-label={`Xem lịch sử ${quiz.title}`}
-            title="Xem lịch sử làm bài"
-            className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-slate-800 dark:text-slate-400 dark:hover:border-blue-800 dark:hover:text-blue-400"
-          >
-            <History size={17} />
-          </button>
-        </div>
+        </p>
       </div>
+      <span
+        className={`hidden shrink-0 items-center gap-1 text-[13px] font-medium sm:flex ${
+          workState === "COMPLETED" ? "text-slate-500 dark:text-slate-400" : "text-blue-700 dark:text-blue-400"
+        }`}
+      >
+        {action}
+        {workState !== "COMPLETED" && <ArrowRight size={14} />}
+      </span>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onHistory(quiz);
+        }}
+        aria-label={`Xem lịch sử ${quiz.title}`}
+        title="Lịch sử làm bài"
+        className="shrink-0 cursor-pointer rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800 dark:hover:text-blue-400"
+      >
+        <History size={17} />
+      </button>
     </Card>
   );
 }
