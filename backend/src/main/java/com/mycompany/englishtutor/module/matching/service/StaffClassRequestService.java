@@ -451,6 +451,40 @@ public class StaffClassRequestService {
         activateTrialClass(rows.get(0), null, body, null, httpRequest);
     }
 
+    /**
+     * Hủy lớp tạo từ nhắn tin theo đơn khiếu nại (dạy thử hoặc đang học chính thức). Lớp dạy thử bị hủy thì
+     * hủy luôn khoản phí chưa đóng và ẩn bài giảng; khoản tiền của lớp chính thức do khiếu nại xử lý.
+     */
+    @Transactional
+    public void cancelDirectClassForComplaint(Long classId, String reason, HttpServletRequest httpRequest) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT id, tutor_id, student_id, class_name, status, class_request_id FROM classes WHERE id = ? FOR UPDATE",
+                classId);
+        if (rows.isEmpty() || rows.get(0).get("class_request_id") != null) {
+            throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
+        }
+        String status = (String) rows.get(0).get("status");
+        boolean trial = "TRIAL".equalsIgnoreCase(status);
+        if (!trial && !"ACTIVE".equalsIgnoreCase(status)) {
+            throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
+        }
+        if (trial) {
+            paymentService.cancelDraftPayment(classId);
+            jdbcTemplate.update(
+                    "UPDATE lessons SET status = 'HIDDEN', updated_at = NOW() WHERE class_id = ? AND status = 'PUBLISHED'",
+                    classId);
+        }
+        jdbcTemplate.update("UPDATE classes SET status = 'CANCELLED', updated_at = NOW() WHERE id = ?", classId);
+        Long currentUserId = getCurrentUserId();
+        auditLogService.log(currentUserId, "CANCEL_DIRECT_CLASS_BY_COMPLAINT", "CLASS", classId,
+                Map.of("reason", reason), httpRequest);
+        String content = "Lớp " + safe((String) rows.get(0).get("class_name")) + " đã kết thúc theo khiếu nại. Lý do: " + reason;
+        lifecycle.notifyUser(((Number) rows.get(0).get("tutor_id")).longValue(), "Lớp học đã kết thúc", content,
+                "CLASS", classId);
+        lifecycle.notifyUser(((Number) rows.get(0).get("student_id")).longValue(), "Lớp học đã kết thúc", content,
+                "CLASS", classId);
+    }
+
     /** Lớp thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ lễ tân duyệt và phụ huynh đóng. */
     public boolean requiresParentTuition(Long classId) {
         return !jdbcTemplate.queryForList(
@@ -624,8 +658,8 @@ public class StaffClassRequestService {
     /**
      * Ghép lại dùng chung cho trang Lớp cần gia sư và cho giải quyết khiếu nại.
      *
-     * @param allowActive {@code true} khi gọi từ khiếu nại: nhận thêm lớp {@code ACTIVE} còn trong 7 ngày
-     *                    kể từ {@code active_from}; lớp {@code ACTIVE} giữ nguyên bài giảng và khoản phí.
+     * @param allowActive {@code true} khi gọi từ khiếu nại: nhận thêm lớp {@code ACTIVE}; hạn tháng đầu do
+     *                    {@code ComplaintTargetEvaluator} kiểm tra. Lớp {@code ACTIVE} giữ nguyên bài giảng và khoản phí.
      */
     @Transactional
     public void rematchClass(Long id, String reason, boolean allowActive, HttpServletRequest httpRequest) {
@@ -646,12 +680,11 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
 
-        LocalDate today = MatchingLifecycleSupport.today();
         ClassSnapshot trial = lifecycle.findLatestClass(id)
                 .filter(cl -> skipStatusGuard || "MATCHED".equalsIgnoreCase(status))
                 .filter(cl -> cl.isTrial()
                         || (skipStatusGuard && cl.isTrialFail())
-                        || (allowActive && "ACTIVE".equalsIgnoreCase(cl.status()) && !cl.isCancelExpired(today)))
+                        || (allowActive && "ACTIVE".equalsIgnoreCase(cl.status())))
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL));
         boolean fromActive = "ACTIVE".equalsIgnoreCase(trial.status());
 
@@ -696,11 +729,21 @@ public class StaffClassRequestService {
     }
 
     /**
-     * Hủy lớp ở mọi trạng thái. Riêng lớp đã ghép thành công chỉ hủy được trong 7 ngày
-     * kể từ ngày bắt đầu chính thức ({@link MatchingLifecycleSupport#CANCEL_WINDOW_DAYS}).
+     * Hủy lớp ở trang Lớp cần gia sư. Lớp đã học chính thức không hủy được ở đây,
+     * phải qua đơn khiếu nại để hệ thống tính tiền.
      */
     @Transactional
     public void cancel(Long id, CancelClassRequest request, HttpServletRequest httpRequest) {
+        cancelRequest(id, request.getReason().trim(), false, httpRequest);
+    }
+
+    /** Hủy lớp theo đơn khiếu nại đã xác minh: nhận cả lớp đang học chính thức. */
+    @Transactional
+    public void cancelForComplaint(Long id, String reason, HttpServletRequest httpRequest) {
+        cancelRequest(id, reason, true, httpRequest);
+    }
+
+    private void cancelRequest(Long id, String reason, boolean fromComplaint, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
@@ -708,11 +751,10 @@ public class StaffClassRequestService {
         }
 
         Optional<ClassSnapshot> latestClass = lifecycle.findLatestClass(id);
-        if (latestClass.filter(cl -> cl.isCancelExpired(MatchingLifecycleSupport.today())).isPresent()) {
+        if (!fromComplaint && latestClass.filter(cl -> "ACTIVE".equalsIgnoreCase(cl.status())).isPresent()) {
             throw new AppException(ErrorCode.CLASS_REQUEST_CANCEL_EXPIRED);
         }
 
-        String reason = request.getReason().trim();
         Long currentUserId = getCurrentUserId();
 
         // Thông báo trước khi đổi APPLIED → REJECTED để giữ được danh sách người nhận.

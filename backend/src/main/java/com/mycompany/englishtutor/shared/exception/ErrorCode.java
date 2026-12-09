@@ -159,7 +159,7 @@ public enum ErrorCode {
     CLASS_REQUEST_TUTOR_TERMINATED(
             1168, "Gia sư này đã bị loại khỏi lớp sau buổi dạy thử không thành công.", HttpStatus.CONFLICT),
     CLASS_REQUEST_CANCEL_EXPIRED(
-            1169, "Đã quá 7 ngày kể từ khi ghép thành công, không thể hủy lớp.", HttpStatus.CONFLICT),
+            1169, "Lớp đã học chính thức, chỉ hủy hoặc ghép lại qua đơn khiếu nại.", HttpStatus.CONFLICT),
     // --- Một SĐT là một phụ huynh ---
     PARENT_PHONE_NAME_MISMATCH(
             1170,
@@ -296,10 +296,14 @@ public enum ErrorCode {
     REFUND_CLASS_NOT_ONLINE(1515, "Khiếu nại hoàn tiền chỉ áp dụng cho lớp Online", HttpStatus.CONFLICT),
     COMPLAINT_WINDOW_EXPIRED(
             1516,
-            "Lớp đã ghép thành công quá 7 ngày, không thể tiếp nhận khiếu nại hủy lớp hoặc ghép lại.",
+            "Lớp đã qua tháng đầu, không thể tiếp nhận khiếu nại hủy lớp hoặc ghép lại.",
             HttpStatus.CONFLICT),
     COMPLAINT_TOO_MANY_FILES(1517, "Chỉ được đính kèm tối đa 5 tệp minh chứng.", HttpStatus.BAD_REQUEST),
+    COMPLAINT_ALREADY_OPEN(1518, "Lớp này đang có đơn khiếu nại chưa đóng", HttpStatus.CONFLICT),
+    COMPLAINT_CASE_INVALID(1519, "Tình huống không phù hợp với lớp hoặc người yêu cầu", HttpStatus.CONFLICT),
     COMPLAINT_SESSIONS_INVALID(1520, "Số buổi đã dạy không hợp lệ", HttpStatus.BAD_REQUEST),
+    COMPLAINT_BANK_REQUIRED(1521, "Vui lòng nhập tài khoản nhận tiền", HttpStatus.BAD_REQUEST),
+    COMPLAINT_PAYOUT_ALREADY_PAID(1522, "Đã chi công cho gia sư, cần xử lý thủ công", HttpStatus.CONFLICT),
     PASSWORD_CHANGE_REQUIRED(1600, "Bạn cần đổi mật khẩu trước khi tiếp tục sử dụng hệ thống", HttpStatus.FORBIDDEN),
     EMPLOYEE_STATUS_VALUE_INVALID(1601, "Giá trị trạng thái nhân sự không hợp lệ", HttpStatus.BAD_REQUEST),
     EMPLOYEE_CONTACT_EXISTED(1602, "Email hoặc Số điện thoại đã được đăng ký trong hệ thống", HttpStatus.BAD_REQUEST),

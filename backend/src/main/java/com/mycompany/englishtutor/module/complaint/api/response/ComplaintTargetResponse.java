@@ -1,8 +1,8 @@
 package com.mycompany.englishtutor.module.complaint.api.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Lớp cần gia sư bị khiếu nại và các lựa chọn xử lý hợp lệ ở thời điểm hiện tại.
- * Backend tính {@code allowedOutcomes}, {@code alreadyHandled} bằng cùng quy tắc dùng khi giải quyết.
+ * Lớp bị khiếu nại và các lựa chọn xử lý hợp lệ ở thời điểm hiện tại.
+ * Backend tính {@code allowedCases}, {@code allowedOutcomes} bằng cùng quy tắc dùng khi giải quyết.
  */
 @Data
 @Builder
@@ -21,33 +21,35 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ComplaintTargetResponse {
+    Long classId;
+    String className;
+    /** TRIAL, ACTIVE, CANCELLED, ... */
+    String classStatus;
+    String teachingMode;
+    boolean online;
     Long classRequestId;
     String requestCode;
-    /** Trạng thái hiển thị: NEW, OPEN, TRIAL, MATCHED, REMATCH, CANCELLED. */
-    String status;
     String studentName;
     String parentName;
     String parentPhone;
+    Long tutorId;
     String tutorName;
-    String teachingMode;
-
-    /** Lớp học mới nhất của lớp cần gia sư. */
-    Long classId;
-    String classStatus;
     LocalDate activeFrom;
-    LocalDate cancelDeadline;
-    Long cancelDaysLeft;
-
-    /** Lớp ghi trên khiếu nại (lúc tạo đơn) và trạng thái hiện tại của lớp đó. */
-    Long complaintClassId;
-    String complaintClassStatus;
-
-    /** Lớp đang có gia sư dạy (dạy thử hoặc ghép thành công). */
-    boolean hasTutor;
-    /** Lớp đã ghép thành công quá 7 ngày. */
+    /** Ngày cuối cùng nhận đơn (một tháng kể từ ngày học chính thức). */
+    LocalDate windowEnd;
     boolean windowExpired;
-    /** Lựa chọn hệ thống tự thực hiện được. */
+    Integer sessionsPerWeek;
+    BigDecimal pricePerSession;
+    BigDecimal feePercentage;
+    /** Số buổi học trong tháng đầu: số buổi/tuần nhân 4. */
+    Integer firstMonthSessions;
+    /** Số buổi đã ghi nhận trong nhật ký dạy, dùng gợi ý cho Lễ tân. */
+    int loggedSessions;
+    /** Trạng thái học phí phụ huynh: UNPAID, PAID, ... hoặc null khi không có. */
+    String parentPaymentStatus;
+    /** Trạng thái và số tiền phí nhận lớp của gia sư. */
+    String tutorFeeStatus;
+    BigDecimal tutorFeeAmount;
+    List<String> allowedCases;
     List<String> allowedOutcomes;
-    /** Lựa chọn nào đã được xử lý thủ công ở trang Lớp cần gia sư. */
-    Map<String, Boolean> alreadyHandled;
 }

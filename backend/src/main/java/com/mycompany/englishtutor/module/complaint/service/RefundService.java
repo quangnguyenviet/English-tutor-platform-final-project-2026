@@ -160,7 +160,7 @@ public class RefundService {
             queryRepository.notifyUser(refund.getRequestedBy(), "Đã hoàn tiền khiếu nại", content,
                     "COMPLAINT", complaint.getId());
         }
-        queryRepository.findClass(complaint.getClassId()).ifPresent(cl -> queryRepository.notifyUser(
+        queryRepository.loadClassContext(complaint.getClassId(), false).ifPresent(cl -> queryRepository.notifyUser(
                 complaint.getComplainantRole() == ComplainantRole.TUTOR ? cl.tutorId() : cl.studentId(),
                 "Trung tâm đã hoàn tiền",
                 "Trung tâm đã hoàn " + formatVnd(approvedAmount) + " vào tài khoản " + refund.getBankName()

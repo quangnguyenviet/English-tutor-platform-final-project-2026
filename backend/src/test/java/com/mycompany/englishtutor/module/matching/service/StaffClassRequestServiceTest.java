@@ -151,19 +151,6 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void rematchClass_fromComplaint_rejectsActiveClassAfterSevenDays() {
-        givenRequest("MATCHED", TUTOR_ID, STUDENT_ID, null);
-        when(lifecycle.findLatestClass(REQUEST_ID))
-                .thenReturn(Optional.of(classWith("ACTIVE", MatchingLifecycleSupport.today().minusDays(8))));
-
-        AppException ex = assertThrows(AppException.class,
-                () -> service.rematchClass(REQUEST_ID, "Lý do", true, null));
-
-        assertEquals(ErrorCode.MATCH_REQUEST_NOT_TRIAL, ex.getErrorCode());
-        verify(lifecycle, never()).closeOpenClasses(anyLong());
-    }
-
-    @Test
     void rematch_cancelledRequest_throwsAlreadyCancelled() {
         givenRequest("CANCELLED", null, STUDENT_ID, null);
 
@@ -212,27 +199,27 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void cancel_activeClassOnLastDay_isAllowed() {
+    void cancel_activeClass_isBlockedAndPointsToComplaint() {
         givenRequest("MATCHED", TUTOR_ID, STUDENT_ID, null);
-        LocalDate lastDayFrom = MatchingLifecycleSupport.today().minusDays(MatchingLifecycleSupport.CANCEL_WINDOW_DAYS);
-        when(lifecycle.findLatestClass(REQUEST_ID)).thenReturn(Optional.of(classWith("ACTIVE", lastDayFrom)));
-
-        service.cancel(REQUEST_ID, new CancelClassRequest("Hủy trong tuần đầu"), null);
-
-        verify(lifecycle).terminateTutor(REQUEST_ID, TUTOR_ID);
-    }
-
-    @Test
-    void cancel_activeClassAfterSevenDays_throwsExpiredAndChangesNothing() {
-        givenRequest("MATCHED", TUTOR_ID, STUDENT_ID, null);
-        LocalDate expiredFrom = MatchingLifecycleSupport.today().minusDays(MatchingLifecycleSupport.CANCEL_WINDOW_DAYS + 1L);
-        when(lifecycle.findLatestClass(REQUEST_ID)).thenReturn(Optional.of(classWith("ACTIVE", expiredFrom)));
+        when(lifecycle.findLatestClass(REQUEST_ID))
+                .thenReturn(Optional.of(classWith("ACTIVE", MatchingLifecycleSupport.today().minusDays(3))));
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.cancel(REQUEST_ID, new CancelClassRequest("Quá hạn"), null));
+                () -> service.cancel(REQUEST_ID, new CancelClassRequest("Hủy lớp chính thức"), null));
 
         assertEquals(ErrorCode.CLASS_REQUEST_CANCEL_EXPIRED, ex.getErrorCode());
         verify(lifecycle, never()).closeOpenClasses(anyLong());
+    }
+
+    @Test
+    void cancelForComplaint_activeClass_isAllowed() {
+        givenRequest("MATCHED", TUTOR_ID, STUDENT_ID, null);
+        when(lifecycle.findLatestClass(REQUEST_ID))
+                .thenReturn(Optional.of(classWith("ACTIVE", MatchingLifecycleSupport.today().minusDays(20))));
+
+        service.cancelForComplaint(REQUEST_ID, "Theo khiếu nại", null);
+
+        verify(lifecycle).terminateTutor(REQUEST_ID, TUTOR_ID);
     }
 
     @Test

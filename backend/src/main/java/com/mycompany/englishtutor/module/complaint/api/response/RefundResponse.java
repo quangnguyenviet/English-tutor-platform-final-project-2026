@@ -22,6 +22,8 @@ import lombok.experimental.FieldDefaults;
 public class RefundResponse {
     Long id;
     String status;
+    /** PARENT_REFUND hoặc TUTOR_FEE_REFUND. */
+    String transferType;
     Long complaintId;
     String complaintCode;
     String complaintContent;

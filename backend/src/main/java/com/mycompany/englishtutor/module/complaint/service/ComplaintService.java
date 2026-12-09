@@ -2,9 +2,10 @@ package com.mycompany.englishtutor.module.complaint.service;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,37 +17,37 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintCreateRequest;
+import com.mycompany.englishtutor.module.complaint.api.request.ComplaintPreviewRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintUpdateRequest;
-import com.mycompany.englishtutor.module.complaint.api.request.RefundCreateRequest;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintAttachmentResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintTargetResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.RefundResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.SettlementPreviewResponse;
 import com.mycompany.englishtutor.module.complaint.domain.Complaint;
 import com.mycompany.englishtutor.module.complaint.domain.ComplaintAttachment;
 import com.mycompany.englishtutor.module.complaint.domain.Refund;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintCaseType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
-import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RefundStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RequestOutcome;
+import com.mycompany.englishtutor.module.complaint.domain.enums.TransferType;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintAttachmentRepository;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintQueryRepository;
-import com.mycompany.englishtutor.module.complaint.repository.ComplaintQueryRepository.ClassInfo;
+import com.mycompany.englishtutor.module.complaint.repository.ComplaintQueryRepository.ClassContext;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintRepository;
 import com.mycompany.englishtutor.module.complaint.repository.RefundRepository;
-import com.mycompany.englishtutor.module.complaint.service.ComplaintTargetEvaluator.Decision;
+import com.mycompany.englishtutor.module.complaint.repository.SettlementRepository;
+import com.mycompany.englishtutor.module.complaint.service.ComplaintTargetEvaluator.ClassState;
 import com.mycompany.englishtutor.module.complaint.service.ComplaintTargetEvaluator.Evaluation;
-import com.mycompany.englishtutor.module.complaint.service.ComplaintTargetEvaluator.TargetState;
-import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
-import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
-import com.mycompany.englishtutor.module.matching.repository.StaffClassRequestQueryRepository;
-import com.mycompany.englishtutor.module.matching.service.MatchingLifecycleSupport;
+import com.mycompany.englishtutor.module.complaint.service.SettlementCalculator.Input;
+import com.mycompany.englishtutor.module.complaint.service.SettlementCalculator.Result;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
 import com.mycompany.englishtutor.module.payment.config.PaymentProperties;
-import com.mycompany.englishtutor.module.payment.domain.Payment;
-import com.mycompany.englishtutor.module.payment.domain.enums.PaymentStatus;
-import com.mycompany.englishtutor.module.payment.repository.PaymentRepository;
+import com.mycompany.englishtutor.module.payment.service.PaymentService;
 import com.mycompany.englishtutor.module.tutor.service.StorageService;
 import com.mycompany.englishtutor.module.user.domain.UserRole;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -59,11 +60,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghiệp vụ khiếu nại tại quầy (FR-35 đến FR-37, UC-REC-14/15/16, UC-ADM-13/14/15).
- *
- * <p>Khiếu nại luôn gắn một lớp cần gia sư. Loại không hoàn tiền được Lễ tân giải quyết bằng Hủy lớp hoặc
- * Ghép lại, theo {@link ComplaintTargetEvaluator}. Loại hoàn tiền chuyển sang Kế toán qua {@link Refund}.
- * Mọi thao tác ghi audit trong cùng transaction.
+ * Đơn yêu cầu hủy lớp / ghép lại gia sư trong tháng đầu: Lễ tân chọn tình huống, hệ thống tính tiền,
+ * Kế toán chỉ chuyển khoản. Mọi thao tác ghi audit trong cùng transaction.
  */
 @Slf4j
 @Service
@@ -74,30 +72,47 @@ public class ComplaintService {
     static final String ENTITY_TYPE = "COMPLAINT";
     static final String EVIDENCE_FOLDER = "complaints/evidence";
     static final int MAX_EVIDENCE_FILES = 5;
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     ComplaintRepository complaintRepository;
     ComplaintAttachmentRepository attachmentRepository;
     RefundRepository refundRepository;
     ComplaintQueryRepository queryRepository;
-    StaffClassRequestQueryRepository classRequestQueryRepository;
+    SettlementRepository settlementRepository;
     StaffClassRequestService classRequestService;
-    PaymentRepository paymentRepository;
+    PaymentService paymentService;
     StorageService storageService;
     PaymentProperties fileProperties;
     AuditLogService auditLogService;
     ActorProvider actorProvider;
 
+    /** Thông tin tài khoản nhận tiền Lễ tân nhập khi giải quyết. */
+    public record BankInfo(String recipientName, String bankName, String bankAccountNumber) {
+        boolean complete() {
+            return notBlank(recipientName) && notBlank(bankName) && notBlank(bankAccountNumber);
+        }
+    }
+
+    /** Dữ liệu Lễ tân chọn khi giải quyết đơn. */
+    public record ResolveCommand(
+            ComplaintCaseType caseType, Integer sessionsTaught, RequestOutcome outcome, String resolution,
+            BankInfo bank, List<MultipartFile> files) {}
+
     // ------------------------------------------------------------------ READ
 
     @Transactional(readOnly = true)
-    public PageResponse<ComplaintResponse> search(
-            ComplaintStatus status, ComplaintType type, String keyword, int page, int size) {
-        return queryRepository.search(status, type, keyword, Math.max(0, page), Math.max(1, Math.min(size, 100)));
+    public PageResponse<ComplaintResponse> search(ComplaintStatus status, String keyword, int page, int size) {
+        return queryRepository.search(status, keyword, Math.max(0, page), Math.max(1, Math.min(size, 100)));
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> counts() {
         return queryRepository.countByStatus();
+    }
+
+    @Transactional(readOnly = true)
+    public List<EligibleClassResponse> eligibleClasses(String keyword) {
+        return queryRepository.findEligibleClasses(keyword, today());
     }
 
     @Transactional(readOnly = true)
@@ -118,63 +133,45 @@ public class ComplaintService {
         List<RefundResponse> refunds = queryRepository.findRefundsOfComplaint(id);
         refunds.forEach(r -> r.setProofUrl(presign(r.getProofUrl())));
 
-        boolean refund = ComplaintType.REFUND.name().equals(complaint.getComplaintType());
         return ComplaintDetailResponse.builder()
                 .complaint(complaint)
-                .target(buildTarget(complaint.getClassRequestId(), complaint.getClassId()))
+                .target(buildTarget(complaint))
                 .attachments(attachments)
                 .refunds(refunds)
-                .refundablePayments(refund ? queryRepository.findRefundablePayments(complaint.getClassId()) : List.of())
+                .payouts(queryRepository.findPayoutsOfComplaint(id))
                 .build();
     }
 
     // ----------------------------------------------------------------- WRITE
 
-    /** Tạo đơn ở {@code PENDING}. Chỉ lưu khiếu nại, lớp chưa đổi trạng thái (UC-REC-14). */
+    /** Tạo đơn ở {@code PENDING}. Chỉ lưu đơn, lớp chưa đổi trạng thái. */
     @Transactional
     public ComplaintDetailResponse create(ComplaintCreateRequest request) {
         ActorProvider.Actor actor = actorProvider.current();
-        Long classRequestId = request.getClassRequestId();
-        String requestStatus = queryRepository.findRequestStatus(classRequestId)
-                .orElseThrow(() -> new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND));
-        ClassInfo latestClass = queryRepository.findLatestClass(classRequestId).orElse(null);
-
-        Long classId;
-        if (request.getComplaintType() == ComplaintType.REFUND) {
-            // Hoàn tiền vẫn nhận lớp đã hủy: phụ huynh lớp Online thường khiếu nại hoàn tiền sau khi lớp dừng.
-            if (latestClass == null || !"ONLINE".equalsIgnoreCase(latestClass.teachingMode())) {
-                throw new AppException(ErrorCode.REFUND_CLASS_NOT_ONLINE);
-            }
-            classId = latestClass.id();
-        } else {
-            if ("CANCELLED".equalsIgnoreCase(requestStatus)) {
-                throw new AppException(ErrorCode.COMPLAINT_TARGET_NOT_PROCESSABLE);
-            }
-            if (latestClass != null && ComplaintTargetEvaluator.isWindowExpired(
-                    latestClass.status(), latestClass.activeFrom(), MatchingLifecycleSupport.today())) {
-                throw new AppException(ErrorCode.COMPLAINT_WINDOW_EXPIRED);
-            }
-            classId = latestClass != null && !"CANCELLED".equalsIgnoreCase(latestClass.status())
-                    ? latestClass.id()
-                    : null;
+        ClassContext cls = queryRepository.loadClassContext(request.getClassId(), true)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        if (queryRepository.findOpenComplaintId(cls.id(), null).isPresent()) {
+            throw new AppException(ErrorCode.COMPLAINT_ALREADY_OPEN);
         }
+        ComplaintTargetEvaluator.requireEligible(
+                ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), today()),
+                request.getDesiredOutcome());
 
         Complaint complaint = complaintRepository.saveAndFlush(Complaint.builder()
-                .classRequestId(classRequestId)
-                .classId(classId)
+                .classId(cls.id())
+                .classRequestId(cls.classRequestId())
                 .complainantName(request.getComplainantName().trim())
                 .complainantPhone(request.getComplainantPhone().trim())
                 .complainantRole(request.getComplainantRole())
-                .complaintType(request.getComplaintType())
+                .desiredOutcome(request.getDesiredOutcome())
                 .complaintContent(request.getComplaintContent().trim())
                 .status(ComplaintStatus.PENDING)
                 .receivedBy(actor.id())
                 .build());
 
         Map<String, Object> details = new HashMap<>();
-        details.put("complaintType", complaint.getComplaintType());
-        details.put("classRequestId", classRequestId);
-        details.put("classId", classId);
+        details.put("classId", cls.id());
+        details.put("desiredOutcome", request.getDesiredOutcome());
         audit(actor, "CREATE_COMPLAINT", complaint.getId(), details);
         return getDetail(complaint.getId());
     }
@@ -182,63 +179,132 @@ public class ComplaintService {
     @Transactional
     public ComplaintDetailResponse update(Long id, ComplaintUpdateRequest request) {
         ActorProvider.Actor actor = actorProvider.current();
-        Complaint complaint = lockPending(id);
+        Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        requireNewFlow(complaint);
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        ComplaintTargetEvaluator.requireEligible(
+                ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), createdDate(complaint)),
+                request.getDesiredOutcome());
+
         complaint.setComplainantName(request.getComplainantName().trim());
         complaint.setComplainantPhone(request.getComplainantPhone().trim());
         complaint.setComplainantRole(request.getComplainantRole());
+        complaint.setDesiredOutcome(request.getDesiredOutcome());
         complaint.setComplaintContent(request.getComplaintContent().trim());
         complaintRepository.saveAndFlush(complaint);
         audit(actor, "UPDATE_COMPLAINT", id, null);
         return getDetail(id);
     }
 
-    /** Hủy khiếu nại: chỉ đóng đơn, lớp giữ nguyên. */
+    /** Rút đơn: chỉ đóng đơn, lớp giữ nguyên. */
     @Transactional
     public ComplaintDetailResponse cancel(Long id) {
         ActorProvider.Actor actor = actorProvider.current();
-        Complaint complaint = lockPending(id);
+        Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
         complaint.setStatus(ComplaintStatus.CANCELLED);
         complaintRepository.saveAndFlush(complaint);
         audit(actor, "CANCEL_COMPLAINT", id, null);
         return getDetail(id);
     }
 
+    /** Từ chối đơn không đủ điều kiện, lớp giữ nguyên. */
+    @Transactional
+    public ComplaintDetailResponse reject(Long id, String reason) {
+        ActorProvider.Actor actor = actorProvider.current();
+        if (reason == null || reason.isBlank()) {
+            throw new AppException(ErrorCode.COMPLAINT_RESOLUTION_REQUIRED, "Vui lòng nhập lý do từ chối.");
+        }
+        Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        complaint.setStatus(ComplaintStatus.REJECTED);
+        complaint.setRejectReason(reason.trim());
+        complaint.setResolvedBy(actor.id());
+        complaint.setResolvedAt(OffsetDateTime.now());
+        complaintRepository.saveAndFlush(complaint);
+        audit(actor, "REJECT_COMPLAINT", id, Map.of("reason", reason.trim()));
+        queryRepository.notifyUser(complaint.getReceivedBy(), "Đơn khiếu nại bị từ chối",
+                "Đơn " + ComplaintQueryRepository.complaintCode(id) + " bị từ chối. Lý do: " + reason.trim(),
+                "COMPLAINT", id);
+        return getDetail(id);
+    }
+
+    /** Xem trước số tiền theo tình huống và số buổi đã dạy, không thay đổi dữ liệu. */
+    @Transactional(readOnly = true)
+    public SettlementPreviewResponse preview(Long id, ComplaintPreviewRequest request) {
+        Complaint complaint = complaintRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
+        if (complaint.getStatus() != ComplaintStatus.PENDING) {
+            throw new AppException(ErrorCode.COMPLAINT_INVALID_STATE);
+        }
+        requireNewFlow(complaint);
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
+                stateOf(cls), complaint.getComplainantRole(), createdDate(complaint));
+        ComplaintTargetEvaluator.require(evaluation, request.getCaseType(), complaint.getDesiredOutcome());
+        return toPreview(request.getCaseType(), request.getSessionsTaught(), cls,
+                calculate(cls, request.getCaseType(), request.getSessionsTaught()));
+    }
+
     /**
-     * Giải quyết khiếu nại không hoàn tiền (UC-REC-16). Lớp chưa được xử lý thì hệ thống tự Hủy lớp hoặc
-     * Ghép lại; lớp đã được xử lý thủ công thì chỉ đóng khiếu nại và bắt buộc có minh chứng.
+     * Giải quyết đơn trong một transaction: kiểm tra điều kiện, hủy lớp hoặc ghép lại, tính tiền, tạo các khoản
+     * Kế toán phải chuyển. Không có khoản nào cần chuyển thì đơn đóng ngay; ngược lại chuyển sang Chờ kế toán.
      */
     @Transactional
-    public ComplaintDetailResponse resolve(
-            Long id, RequestOutcome requestedOutcome, String resolution, List<MultipartFile> files) {
+    public ComplaintDetailResponse resolve(Long id, ResolveCommand command) {
         ActorProvider.Actor actor = actorProvider.current();
-        if (resolution == null || resolution.isBlank()) {
+        if (command.resolution() == null || command.resolution().isBlank()) {
             throw new AppException(ErrorCode.COMPLAINT_RESOLUTION_REQUIRED);
         }
-        List<MultipartFile> evidence = files == null
+        if (command.caseType() == null) {
+            throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
+        }
+        if (command.sessionsTaught() == null) {
+            throw new AppException(ErrorCode.COMPLAINT_SESSIONS_INVALID);
+        }
+        if (command.outcome() == null) {
+            throw new AppException(ErrorCode.COMPLAINT_OUTCOME_REQUIRED);
+        }
+        List<MultipartFile> evidence = command.files() == null
                 ? List.of()
-                : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+                : command.files().stream().filter(f -> f != null && !f.isEmpty()).toList();
         validateEvidence(evidence);
 
-        Complaint complaint = lockPending(id);
-        if (complaint.getComplaintType() != ComplaintType.NON_REFUND) {
-            throw new AppException(ErrorCode.COMPLAINT_TYPE_MISMATCH);
+        Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        requireNewFlow(complaint);
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), true)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
+                stateOf(cls), complaint.getComplainantRole(), createdDate(complaint));
+        ComplaintTargetEvaluator.require(evaluation, command.caseType(), command.outcome());
+
+        Result money = calculate(cls, command.caseType(), command.sessionsTaught());
+        boolean needsBank = money.parentRefund().signum() > 0 || money.tutorFeeRefund().signum() > 0;
+        if (needsBank && (command.bank() == null || !command.bank().complete())) {
+            throw new AppException(ErrorCode.COMPLAINT_BANK_REQUIRED);
+        }
+        if (cls.online() && cls.parentPaymentId() != null
+                && "PAID".equals(settlementRepository.findPayoutStatus(cls.parentPaymentId()).orElse(null))) {
+            throw new AppException(ErrorCode.COMPLAINT_PAYOUT_ALREADY_PAID);
         }
 
-        TargetState state = queryRepository.loadTargetState(complaint.getClassRequestId(), complaint.getClassId());
-        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(state, MatchingLifecycleSupport.today());
-        Decision decision = ComplaintTargetEvaluator.decide(requestedOutcome, evaluation, evidence.size());
+        String note = command.resolution().trim();
+        closeClass(complaint, cls, command.outcome(), "Giải quyết khiếu nại "
+                + ComplaintQueryRepository.complaintCode(id) + ": " + note);
 
-        String note = resolution.trim();
-        if (!decision.alreadyHandled()) {
-            String reason = "Giải quyết khiếu nại " + ComplaintQueryRepository.complaintCode(id) + ": " + note;
-            if (decision.outcome() == RequestOutcome.CANCELLED) {
-                classRequestService.cancel(
-                        complaint.getClassRequestId(), CancelClassRequest.builder().reason(reason).build(),
-                        actorProvider.currentHttpRequest());
-            } else {
-                classRequestService.rematchClass(
-                        complaint.getClassRequestId(), reason, true, actorProvider.currentHttpRequest());
-            }
+        Refund refund = applyMoney(complaint, cls, money, command.bank(), actor);
+        boolean awaitsAccountant = refund != null || (cls.online() && money.tutorPayout().signum() > 0);
+
+        complaint.setCaseType(command.caseType());
+        complaint.setSessionsTaught(command.sessionsTaught());
+        complaint.setRequestOutcome(command.outcome());
+        complaint.setResolution(note);
+        if (awaitsAccountant) {
+            complaint.setStatus(ComplaintStatus.PROCESSING);
+        } else {
+            complaint.setStatus(ComplaintStatus.RESOLVED);
+            complaint.setResolvedBy(actor.id());
+            complaint.setResolvedAt(OffsetDateTime.now());
         }
 
         List<String> uploaded = new ArrayList<>();
@@ -253,121 +319,207 @@ public class ComplaintService {
                         .uploadedBy(actor.id())
                         .build());
             }
-
-            complaint.setStatus(ComplaintStatus.RESOLVED);
-            complaint.setRequestOutcome(decision.outcome());
-            complaint.setResolution(note);
-            complaint.setResolvedBy(actor.id());
-            complaint.setResolvedAt(OffsetDateTime.now());
             complaintRepository.saveAndFlush(complaint);
         } catch (RuntimeException e) {
             deleteQuietly(uploaded);
             throw e;
         }
 
-        Map<String, Object> details = new HashMap<>();
-        details.put("requestOutcome", decision.outcome());
-        details.put("alreadyHandled", decision.alreadyHandled());
-        details.put("classRequestId", complaint.getClassRequestId());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("classId", cls.id());
+        details.put("caseType", command.caseType());
+        details.put("sessionsTaught", command.sessionsTaught());
+        details.put("outcome", command.outcome());
+        details.put("parentRefund", money.parentRefund());
+        details.put("tutorPayout", money.tutorPayout());
+        details.put("tutorFeeDue", money.tutorFeeDue());
+        details.put("tutorFeeRefund", money.tutorFeeRefund());
         details.put("attachments", uploaded.size());
         audit(actor, "RESOLVE_COMPLAINT", id, details);
-        return getDetail(id);
-    }
 
-    /** Lễ tân gửi yêu cầu hoàn tiền cho Kế toán: khiếu nại {@code PENDING → PROCESSING}. */
-    @Transactional
-    public ComplaintDetailResponse createRefundRequest(Long id, RefundCreateRequest request) {
-        ActorProvider.Actor actor = actorProvider.current();
-        Complaint complaint = lockPending(id);
-        if (complaint.getComplaintType() != ComplaintType.REFUND) {
-            throw new AppException(ErrorCode.COMPLAINT_TYPE_MISMATCH);
+        if (awaitsAccountant) {
+            queryRepository.notifyRole(UserRole.ACCOUNTANT.name(), "Có khoản cần chuyển theo khiếu nại",
+                    "Đơn " + ComplaintQueryRepository.complaintCode(id) + " đã được Lễ tân xử lý, cần Kế toán chuyển tiền.",
+                    refund != null ? "REFUND" : "COMPLAINT", refund != null ? refund.getId() : id);
         }
-        if (refundRepository.existsByComplaintIdAndStatusIn(id, EnumSet.of(RefundStatus.PENDING, RefundStatus.PAID))) {
-            throw new AppException(ErrorCode.REFUND_ALREADY_EXISTS);
-        }
-
-        Payment payment = paymentRepository.findById(request.getPaymentId())
-                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
-        if (payment.getStatus() != PaymentStatus.PAID || !payment.getClassId().equals(complaint.getClassId())) {
-            throw new AppException(ErrorCode.REFUND_PAYMENT_INVALID);
-        }
-        BigDecimal remaining = RefundService.remaining(payment, queryRepository.sumPaidRefunds(payment.getId(), null));
-        if (request.getRequestedAmount().compareTo(remaining) > 0) {
-            throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED,
-                    "Số tiền hoàn (" + RefundService.formatVnd(request.getRequestedAmount())
-                            + ") vượt quá giới hạn tiền trung tâm đã thu của lớp này (còn lại: "
-                            + RefundService.formatVnd(remaining) + ").");
-        }
-
-        Refund refund = refundRepository.saveAndFlush(Refund.builder()
-                .complaintId(id)
-                .paymentId(payment.getId())
-                .requestedAmount(request.getRequestedAmount())
-                .recipientName(request.getRecipientName().trim())
-                .bankName(request.getBankName().trim())
-                .bankAccountNumber(request.getBankAccountNumber().trim())
-                .status(RefundStatus.PENDING)
-                .requestedBy(actor.id())
-                .build());
-
-        complaint.setStatus(ComplaintStatus.PROCESSING);
-        complaintRepository.saveAndFlush(complaint);
-
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("refundId", refund.getId());
-        details.put("paymentId", payment.getId());
-        details.put("requestedAmount", request.getRequestedAmount());
-        audit(actor, "REQUEST_REFUND", id, details);
-
-        queryRepository.notifyRole(UserRole.ACCOUNTANT.name(), "Có yêu cầu hoàn tiền mới",
-                "Khiếu nại " + ComplaintQueryRepository.complaintCode(id) + " đề xuất hoàn "
-                        + RefundService.formatVnd(request.getRequestedAmount()) + ", cần Kế toán xử lý.",
-                "REFUND", refund.getId());
         return getDetail(id);
     }
 
     // ---------------------------------------------------------------- HELPER
 
-    private ComplaintTargetResponse buildTarget(Long classRequestId, Long complaintClassId) {
-        TargetState state = queryRepository.loadTargetState(classRequestId, complaintClassId);
-        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(state, MatchingLifecycleSupport.today());
-        ClassRequestDetailResponse detail = classRequestQueryRepository.findDetailById(classRequestId).orElse(null);
-
-        Map<String, Boolean> handled = new LinkedHashMap<>();
-        evaluation.alreadyHandled().forEach((k, v) -> handled.put(k.name(), v));
-
-        ComplaintTargetResponse.ComplaintTargetResponseBuilder builder = ComplaintTargetResponse.builder()
-                .classRequestId(classRequestId)
-                .complaintClassId(complaintClassId)
-                .complaintClassStatus(state.complaintClassStatus())
-                .hasTutor(evaluation.hasTutor())
-                .windowExpired(evaluation.windowExpired())
-                .allowedOutcomes(evaluation.allowedOutcomes().stream().map(Enum::name).toList())
-                .alreadyHandled(handled);
-        if (detail != null) {
-            builder.requestCode(detail.getRequestCode())
-                    .status(detail.getStatus())
-                    .studentName(detail.getStudentName())
-                    .parentName(detail.getParentName())
-                    .parentPhone(detail.getParentPhone())
-                    .tutorName(detail.getLastTutorName() != null ? detail.getLastTutorName() : detail.getTutorName())
-                    .teachingMode(detail.getTeachingMode())
-                    .classId(detail.getClassId())
-                    .classStatus(detail.getClassStatus())
-                    .activeFrom(detail.getActiveFrom())
-                    .cancelDeadline(detail.getCancelDeadline())
-                    .cancelDaysLeft(detail.getCancelDaysLeft());
+    /** Hủy lớp hoặc ghép lại gia sư theo lớp có đơn "lớp cần gia sư" hoặc lớp tạo từ nhắn tin. */
+    private void closeClass(Complaint complaint, ClassContext cls, RequestOutcome outcome, String reason) {
+        if (cls.classRequestId() == null) {
+            classRequestService.cancelDirectClassForComplaint(cls.id(), reason, actorProvider.currentHttpRequest());
+        } else if (outcome == RequestOutcome.CANCELLED) {
+            classRequestService.cancelForComplaint(cls.classRequestId(), reason, actorProvider.currentHttpRequest());
+        } else {
+            classRequestService.rematchClass(cls.classRequestId(), reason, true, actorProvider.currentHttpRequest());
         }
-        return builder.build();
     }
 
-    private Complaint lockPending(Long id) {
+    /**
+     * Ghi các khoản tiền phát sinh. Trả về khoản Kế toán phải chuyển cho phụ huynh hoặc gia sư,
+     * null nếu không có. Công gia sư lớp Online ghi vào bảng chi công.
+     */
+    private Refund applyMoney(Complaint complaint, ClassContext cls, Result money, BankInfo bank,
+            ActorProvider.Actor actor) {
+        if (cls.online()) {
+            if (cls.parentPaymentId() == null || !cls.parentPaid()) {
+                return null;
+            }
+            BigDecimal paid = cls.parentPaymentAmount() == null ? BigDecimal.ZERO : cls.parentPaymentAmount();
+            if (money.parentRefund().compareTo(paid) > 0) {
+                throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED);
+            }
+            settlementRepository.setComplaintPayout(
+                    cls.parentPaymentId(), cls.tutorId(), money.tutorPayout(), complaint.getId());
+            return money.parentRefund().signum() > 0
+                    ? newTransfer(complaint, cls.parentPaymentId(), TransferType.PARENT_REFUND, money.parentRefund(),
+                            bank, actor)
+                    : null;
+        }
+
+        // Offline: phí nhận lớp của gia sư được tính lại theo số buổi đã dạy.
+        if (cls.tutorPaymentId() == null || "TRIAL".equalsIgnoreCase(cls.status())) {
+            return null;
+        }
+        if (cls.tutorFeePaid()) {
+            return money.tutorFeeRefund().signum() > 0
+                    ? newTransfer(complaint, cls.tutorPaymentId(), TransferType.TUTOR_FEE_REFUND,
+                            money.tutorFeeRefund(), bank, actor)
+                    : null;
+        }
+        if (money.tutorFeeDue().signum() > 0) {
+            settlementRepository.setUnpaidPaymentAmount(cls.tutorPaymentId(), money.tutorFeeDue());
+        } else {
+            paymentService.cancelDraftPayment(cls.id());
+        }
+        return null;
+    }
+
+    private Refund newTransfer(Complaint complaint, Long paymentId, TransferType type, BigDecimal amount,
+            BankInfo bank, ActorProvider.Actor actor) {
+        return refundRepository.saveAndFlush(Refund.builder()
+                .complaintId(complaint.getId())
+                .paymentId(paymentId)
+                .transferType(type)
+                .requestedAmount(amount)
+                .recipientName(bank.recipientName().trim())
+                .bankName(bank.bankName().trim())
+                .bankAccountNumber(bank.bankAccountNumber().trim())
+                .status(RefundStatus.PENDING)
+                .requestedBy(actor.id())
+                .build());
+    }
+
+    private Result calculate(ClassContext cls, ComplaintCaseType caseType, int sessionsTaught) {
+        if (caseType == ComplaintCaseType.TRIAL) {
+            return SettlementCalculator.calculate(new Input(
+                    cls.online(), caseType, 1, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
+        }
+        BigDecimal fee = cls.feePercentage() != null ? cls.feePercentage() : cls.tutorFeePercentage();
+        if (cls.sessionsPerWeek() == null || cls.sessionsPerWeek() <= 0
+                || cls.pricePerSession() == null || fee == null) {
+            throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID,
+                    "Lớp chưa có đủ số buổi mỗi tuần, học phí mỗi buổi hoặc tỷ lệ phí để tính tiền.");
+        }
+        BigDecimal tutorFeePaid = !cls.online() && cls.tutorFeePaid() && cls.tutorPaymentAmount() != null
+                ? cls.tutorPaymentAmount()
+                : BigDecimal.ZERO;
+        return SettlementCalculator.calculate(new Input(
+                cls.online(), caseType, cls.sessionsPerWeek(), sessionsTaught, cls.pricePerSession(), fee,
+                tutorFeePaid));
+    }
+
+    private static SettlementPreviewResponse toPreview(
+            ComplaintCaseType caseType, int sessionsTaught, ClassContext cls, Result r) {
+        boolean parent = r.parentRefund().signum() > 0;
+        boolean tutor = r.tutorFeeRefund().signum() > 0;
+        return SettlementPreviewResponse.builder()
+                .caseType(caseType.name())
+                .sessionsTaught(sessionsTaught)
+                .firstMonthSessions(cls.sessionsPerWeek() == null ? 0
+                        : SettlementCalculator.firstMonthSessions(cls.sessionsPerWeek()))
+                .parentRefund(r.parentRefund())
+                .tutorPayout(r.tutorPayout())
+                .tutorFeeDue(r.tutorFeeDue())
+                .tutorFeeRefund(r.tutorFeeRefund())
+                .lockTutor(r.lockTutor())
+                .needsBankAccount(parent || tutor)
+                .recipient(parent ? "PARENT" : tutor ? "TUTOR" : null)
+                .build();
+    }
+
+    private ComplaintTargetResponse buildTarget(ComplaintResponse complaint) {
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false).orElse(null);
+        if (cls == null) {
+            return null;
+        }
+        ComplainantRole role = ComplainantRole.valueOf(complaint.getComplainantRole());
+        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
+                stateOf(cls), role, complaint.getCreatedAt().atZoneSameInstant(VN_ZONE).toLocalDate());
+        Integer perWeek = cls.sessionsPerWeek();
+        return ComplaintTargetResponse.builder()
+                .classId(cls.id())
+                .className(cls.className())
+                .classStatus(cls.status())
+                .teachingMode(cls.teachingMode())
+                .online(cls.online())
+                .classRequestId(cls.classRequestId())
+                .requestCode(complaint.getRequestCode())
+                .studentName(cls.studentName())
+                .parentName(cls.parentName())
+                .parentPhone(cls.parentPhone())
+                .tutorId(cls.tutorId())
+                .tutorName(cls.tutorName())
+                .activeFrom(cls.activeFrom())
+                .windowEnd(ComplaintTargetEvaluator.windowEnd(cls.activeFrom()))
+                .windowExpired(evaluation.windowExpired())
+                .sessionsPerWeek(perWeek)
+                .pricePerSession(cls.pricePerSession())
+                .feePercentage(cls.feePercentage() != null ? cls.feePercentage() : cls.tutorFeePercentage())
+                .firstMonthSessions(perWeek == null ? null : SettlementCalculator.firstMonthSessions(perWeek))
+                .loggedSessions(queryRepository.countLoggedSessions(cls.id()))
+                .parentPaymentStatus(cls.parentPaymentStatus())
+                .tutorFeeStatus(cls.tutorPaymentStatus())
+                .tutorFeeAmount(cls.tutorPaymentAmount())
+                .allowedCases(evaluation.allowedCases().stream().map(Enum::name).toList())
+                .allowedOutcomes(evaluation.allowedOutcomes().stream().map(Enum::name).toList())
+                .build();
+    }
+
+    private static ClassState stateOf(ClassContext cls) {
+        return new ClassState(
+                cls.status(), cls.online(), cls.activeFrom(), cls.classRequestId() != null, cls.parentPaid());
+    }
+
+    private Complaint lockWithStatus(Long id, ComplaintStatus expected) {
         Complaint complaint = complaintRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
-        if (complaint.getStatus() != ComplaintStatus.PENDING) {
+        if (complaint.getStatus() != expected) {
             throw new AppException(ErrorCode.COMPLAINT_INVALID_STATE);
         }
         return complaint;
+    }
+
+    /** Đơn theo luồng cũ (không có mong muốn) chỉ để xem, rút hoặc từ chối. */
+    private static void requireNewFlow(Complaint complaint) {
+        if (complaint.getDesiredOutcome() == null || complaint.getClassId() == null) {
+            throw new AppException(ErrorCode.COMPLAINT_TYPE_MISMATCH);
+        }
+    }
+
+    private static LocalDate createdDate(Complaint complaint) {
+        return complaint.getCreatedAt().atZoneSameInstant(VN_ZONE).toLocalDate();
+    }
+
+    private static LocalDate today() {
+        return LocalDate.now(VN_ZONE);
+    }
+
+    private static boolean notBlank(String value) {
+        return value != null && !value.isBlank();
     }
 
     private void validateEvidence(List<MultipartFile> files) {

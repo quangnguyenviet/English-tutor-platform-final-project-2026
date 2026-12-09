@@ -1,6 +1,7 @@
 package com.mycompany.englishtutor.module.complaint.api.response;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import lombok.AccessLevel;
@@ -10,18 +11,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Khoản phí đã được Kế toán xác nhận của lớp, kèm số đã hoàn và số còn có thể hoàn. */
+/** Khoản chi công cho gia sư sinh từ đơn khiếu nại. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class RefundablePaymentResponse {
-    Long paymentId;
-    String payerType;
-    String paymentMethod;
-    BigDecimal receivedAmount;
-    BigDecimal refundedAmount;
-    BigDecimal remainingAmount;
-    OffsetDateTime reviewedAt;
+public class TutorPayoutLineResponse {
+    Long id;
+    BigDecimal amount;
+    /** PENDING hoặc PAID. */
+    String status;
+    LocalDate dueDate;
+    OffsetDateTime paidAt;
 }

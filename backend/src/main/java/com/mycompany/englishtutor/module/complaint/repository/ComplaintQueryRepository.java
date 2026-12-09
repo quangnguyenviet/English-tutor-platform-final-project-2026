@@ -17,12 +17,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.RefundResponse;
-import com.mycompany.englishtutor.module.complaint.api.response.RefundablePaymentResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.TutorPayoutLineResponse;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
-import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RefundStatus;
-import com.mycompany.englishtutor.module.complaint.service.ComplaintTargetEvaluator.TargetState;
 import com.mycompany.englishtutor.shared.api.PageResponse;
 
 import lombok.AccessLevel;
@@ -38,22 +37,30 @@ public class ComplaintQueryRepository {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter CODE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
 
+    /** Đơn theo luồng mới gắn với lớp; đơn cũ có thể chỉ có lớp cần gia sư nên các nối đều là LEFT JOIN. */
+    private static final String COMPLAINT_FROM = """
+            FROM complaints c
+            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+            LEFT JOIN classes cl ON cl.id = c.class_id
+            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
+            LEFT JOIN students st ON st.id = su.id
+            LEFT JOIN parents pa ON pa.id = COALESCE(cr.parent_id, st.parent_id)
+            LEFT JOIN users tu ON tu.id = cl.tutor_id
+            """;
+
     private static final String COMPLAINT_SELECT = """
             SELECT c.id, c.complaint_type, c.status, c.complainant_name, c.complainant_phone,
-                   c.complainant_role, c.complaint_content, c.resolution, c.request_outcome,
+                   c.complainant_role, c.complaint_content, c.desired_outcome, c.case_type, c.sessions_taught,
+                   c.resolution, c.reject_reason, c.request_outcome,
                    c.class_request_id, cr.created_at AS cr_created_at,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
-                   pa.full_name AS parent_name,
+                   pa.full_name AS parent_name, tu.full_name AS tutor_name,
                    c.class_id, cl.class_name,
                    COALESCE(cl.teaching_mode, cr.teaching_mode) AS teaching_mode,
                    c.received_by, ru.full_name AS received_by_name,
                    rsu.full_name AS resolved_by_name, c.resolved_at, c.created_at, c.updated_at,
                    lr.status AS latest_refund_status, lr.reject_reason AS latest_refund_reject_reason
-            FROM complaints c
-            JOIN class_requests cr ON cr.id = c.class_request_id
-            JOIN parents pa ON pa.id = cr.parent_id
-            LEFT JOIN users su ON su.id = cr.student_id
-            LEFT JOIN classes cl ON cl.id = c.class_id
+            """ + COMPLAINT_FROM + """
             JOIN users ru ON ru.id = c.received_by
             LEFT JOIN users rsu ON rsu.id = c.resolved_by
             LEFT JOIN LATERAL (
@@ -63,8 +70,9 @@ public class ComplaintQueryRepository {
             """;
 
     private static final String REFUND_SELECT = """
-            SELECT r.id, r.status, r.complaint_id, c.complaint_content, c.complainant_name, c.complainant_phone,
-                   c.class_id, cl.class_name, cr.id AS class_request_id, cr.created_at AS cr_created_at,
+            SELECT r.id, r.status, r.transfer_type, r.complaint_id, c.complaint_content, c.complainant_name,
+                   c.complainant_phone, c.class_id, cl.class_name, cr.id AS class_request_id,
+                   cr.created_at AS cr_created_at,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
                    r.payment_id, COALESCE(p.amount, 0) AS received_amount,
                    COALESCE((SELECT SUM(r2.approved_amount) FROM refunds r2
@@ -76,9 +84,9 @@ public class ComplaintQueryRepository {
                    r.processed_by, pu.full_name AS processed_by_name, r.processed_at, r.created_at
             FROM refunds r
             JOIN complaints c ON c.id = r.complaint_id
-            JOIN class_requests cr ON cr.id = c.class_request_id
-            LEFT JOIN users su ON su.id = cr.student_id
+            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
             LEFT JOIN classes cl ON cl.id = c.class_id
+            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
             JOIN payments p ON p.id = r.payment_id
             JOIN users qu ON qu.id = r.requested_by
             LEFT JOIN users pu ON pu.id = r.processed_by
@@ -88,17 +96,12 @@ public class ComplaintQueryRepository {
 
     // ------------------------------------------------------------- COMPLAINT
 
-    public PageResponse<ComplaintResponse> search(
-            ComplaintStatus status, ComplaintType type, String keyword, int page, int size) {
+    public PageResponse<ComplaintResponse> search(ComplaintStatus status, String keyword, int page, int size) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
         if (status != null) {
             where.append(" AND c.status = ?");
             params.add(status.name());
-        }
-        if (type != null) {
-            where.append(" AND c.complaint_type = ?");
-            params.add(type.name());
         }
         if (keyword != null && !keyword.isBlank()) {
             String pattern = "%" + keyword.trim().toLowerCase() + "%";
@@ -107,11 +110,10 @@ public class ComplaintQueryRepository {
                           OR c.complainant_phone LIKE ?
                           OR LOWER('KN-' || c.id) LIKE ?
                           OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
-                          OR LOWER(pa.full_name) LIKE ?
+                          OR LOWER(COALESCE(pa.full_name, '')) LIKE ?
                           OR pa.phone LIKE ?
-                          OR LOWER(COALESCE(cl.class_name, '')) LIKE ?
-                          OR LOWER('REQ-' || TO_CHAR(cr.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYYMMDD')
-                                   || '-' || cr.id) LIKE ?)
+                          OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
+                          OR LOWER(COALESCE(cl.class_name, '')) LIKE ?)
                     """);
             for (int i = 0; i < 8; i++) {
                 params.add(pattern);
@@ -119,14 +121,7 @@ public class ComplaintQueryRepository {
         }
 
         Long total = jdbcTemplate.queryForObject(
-                """
-                SELECT COUNT(*) FROM complaints c
-                JOIN class_requests cr ON cr.id = c.class_request_id
-                JOIN parents pa ON pa.id = cr.parent_id
-                LEFT JOIN users su ON su.id = cr.student_id
-                LEFT JOIN classes cl ON cl.id = c.class_id
-                """ + where,
-                Long.class, params.toArray());
+                "SELECT COUNT(*) " + COMPLAINT_FROM + where, Long.class, params.toArray());
 
         List<Object> pageParams = new ArrayList<>(params);
         pageParams.add(size);
@@ -158,81 +153,145 @@ public class ComplaintQueryRepository {
         return counts;
     }
 
-    /** Trạng thái thô của lớp cần gia sư, {@code null} nếu không tồn tại. */
-    public Optional<String> findRequestStatus(Long classRequestId) {
-        return jdbcTemplate.queryForList(
-                        "SELECT status FROM class_requests WHERE id = ?", String.class, classRequestId)
-                .stream().findFirst();
-    }
-
-    /** Lớp học mới nhất của lớp cần gia sư (không khóa dòng, dùng được trong transaction chỉ đọc). */
-    public Optional<ClassInfo> findLatestClass(Long classRequestId) {
-        return jdbcTemplate.query(
-                        """
-                        SELECT id, status, teaching_mode, active_from, tutor_id, student_id, class_name
-                        FROM classes WHERE class_request_id = ?
-                        ORDER BY id DESC LIMIT 1
-                        """,
-                        (rs, i) -> mapClass(rs),
-                        classRequestId)
-                .stream().findFirst();
-    }
-
-    public Optional<ClassInfo> findClass(Long classId) {
+    /** Dữ liệu lớp cần để kiểm tra điều kiện và tính tiền; {@code forUpdate} khóa dòng lớp. */
+    public Optional<ClassContext> loadClassContext(Long classId, boolean forUpdate) {
         if (classId == null) {
             return Optional.empty();
         }
         return jdbcTemplate.query(
                         """
-                        SELECT id, status, teaching_mode, active_from, tutor_id, student_id, class_name
-                        FROM classes WHERE id = ?
-                        """,
-                        (rs, i) -> mapClass(rs),
+                        SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, c.class_request_id,
+                               c.tutor_id, c.student_id, c.sessions_per_week, c.price_per_session,
+                               c.fee_percentage,
+                               su.full_name AS student_name, tu.full_name AS tutor_name,
+                               pa.full_name AS parent_name, pa.phone AS parent_phone,
+                               pp.id AS parent_payment_id, pp.status AS parent_payment_status,
+                               pp.amount AS parent_payment_amount,
+                               tp.id AS tutor_payment_id, tp.status AS tutor_payment_status,
+                               tp.amount AS tutor_payment_amount, tp.fee_percentage AS tutor_fee_percentage
+                        FROM classes c
+                        JOIN users su ON su.id = c.student_id
+                        LEFT JOIN students st ON st.id = c.student_id
+                        LEFT JOIN parents pa ON pa.id = st.parent_id
+                        LEFT JOIN users tu ON tu.id = c.tutor_id
+                        LEFT JOIN LATERAL (
+                            SELECT p.id, p.status, p.amount FROM payments p
+                            WHERE p.class_id = c.id AND p.payer_type = 'PARENT' AND p.status <> 'CANCELLED'
+                            ORDER BY p.id DESC LIMIT 1) pp ON TRUE
+                        LEFT JOIN LATERAL (
+                            SELECT p.id, p.status, p.amount, p.fee_percentage FROM payments p
+                            WHERE p.class_id = c.id AND p.payer_type = 'TUTOR' AND p.status <> 'CANCELLED'
+                            ORDER BY p.id DESC LIMIT 1) tp ON TRUE
+                        WHERE c.id = ?
+                        """ + (forUpdate ? " FOR UPDATE OF c" : ""),
+                        (rs, i) -> new ClassContext(
+                                rs.getLong("id"),
+                                rs.getString("class_name"),
+                                rs.getString("status"),
+                                rs.getString("teaching_mode"),
+                                rs.getObject("active_from", LocalDate.class),
+                                nullableLong(rs, "class_request_id"),
+                                nullableLong(rs, "tutor_id"),
+                                rs.getLong("student_id"),
+                                (Integer) rs.getObject("sessions_per_week"),
+                                rs.getBigDecimal("price_per_session"),
+                                rs.getBigDecimal("fee_percentage"),
+                                rs.getString("student_name"),
+                                rs.getString("tutor_name"),
+                                rs.getString("parent_name"),
+                                rs.getString("parent_phone"),
+                                nullableLong(rs, "parent_payment_id"),
+                                rs.getString("parent_payment_status"),
+                                rs.getBigDecimal("parent_payment_amount"),
+                                nullableLong(rs, "tutor_payment_id"),
+                                rs.getString("tutor_payment_status"),
+                                rs.getBigDecimal("tutor_payment_amount"),
+                                rs.getBigDecimal("tutor_fee_percentage")),
                         classId)
                 .stream().findFirst();
     }
 
-    /** Dữ liệu đầu vào cho {@code ComplaintTargetEvaluator}. */
-    public TargetState loadTargetState(Long classRequestId, Long complaintClassId) {
-        String requestStatus = findRequestStatus(classRequestId).orElse(null);
-        Optional<ClassInfo> latest = findLatestClass(classRequestId);
-        Optional<ClassInfo> complaintClass = findClass(complaintClassId);
-        return new TargetState(
-                requestStatus,
-                latest.map(ClassInfo::status).orElse(null),
-                latest.map(ClassInfo::activeFrom).orElse(null),
-                complaintClassId,
-                complaintClass.map(ClassInfo::status).orElse(null));
+    /** Số buổi đã ghi trong nhật ký dạy của lớp, dùng gợi ý số buổi đã dạy. */
+    public int countLoggedSessions(Long classId) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM teaching_logs WHERE class_id = ?", Integer.class, classId);
+        return count == null ? 0 : count;
     }
 
-    public List<RefundablePaymentResponse> findRefundablePayments(Long classId) {
-        if (classId == null) {
-            return List.of();
+    /** Đơn chưa đóng (chờ xử lý, chờ kế toán, cần bổ sung) của lớp, khác {@code excludeId}. */
+    public Optional<Long> findOpenComplaintId(Long classId, Long excludeId) {
+        return jdbcTemplate.queryForList(
+                        """
+                        SELECT id FROM complaints
+                        WHERE class_id = ? AND status IN ('PENDING', 'PROCESSING', 'NEEDS_INFO') AND id <> ?
+                        ORDER BY id LIMIT 1
+                        """,
+                        Long.class, classId, excludeId == null ? -1L : excludeId)
+                .stream().findFirst();
+    }
+
+    /** Lớp đang dạy thử hoặc còn trong tháng đầu học chính thức, để Lễ tân chọn khi tạo đơn. */
+    public List<EligibleClassResponse> findEligibleClasses(String keyword, LocalDate today) {
+        List<Object> params = new ArrayList<>();
+        params.add(today);
+        String filter = "";
+        if (keyword != null && !keyword.isBlank()) {
+            String pattern = "%" + keyword.trim().toLowerCase() + "%";
+            filter = """
+                     AND (LOWER(c.class_name) LIKE ? OR LOWER(su.full_name) LIKE ?
+                          OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
+                          OR LOWER(COALESCE(pa.full_name, '')) LIKE ? OR COALESCE(pa.phone, '') LIKE ?)
+                    """;
+            for (int i = 0; i < 5; i++) {
+                params.add(pattern);
+            }
         }
         return jdbcTemplate.query(
                 """
-                SELECT p.id, p.payer_type, p.payment_method, p.paid_at,
-                       COALESCE(p.amount, 0) AS received_amount,
-                       COALESCE((SELECT SUM(r.approved_amount) FROM refunds r
-                                 WHERE r.payment_id = p.id AND r.status = 'PAID'), 0) AS refunded_amount
-                FROM payments p
-                WHERE p.class_id = ? AND p.status = 'PAID'
-                ORDER BY p.id
-                """,
+                SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from,
+                       su.full_name AS student_name, tu.full_name AS tutor_name,
+                       pa.full_name AS parent_name, pa.phone AS parent_phone,
+                       EXISTS (SELECT 1 FROM complaints k WHERE k.class_id = c.id
+                               AND k.status IN ('PENDING', 'PROCESSING', 'NEEDS_INFO')) AS has_open
+                FROM classes c
+                JOIN users su ON su.id = c.student_id
+                LEFT JOIN students st ON st.id = c.student_id
+                LEFT JOIN parents pa ON pa.id = st.parent_id
+                LEFT JOIN users tu ON tu.id = c.tutor_id
+                WHERE (c.status = 'TRIAL'
+                       OR (c.status = 'ACTIVE' AND (c.active_from IS NULL OR c.active_from + INTERVAL '1 month' >= ?)))
+                """ + filter + " ORDER BY c.id DESC LIMIT 50",
                 (rs, i) -> {
-                    BigDecimal received = rs.getBigDecimal("received_amount");
-                    BigDecimal refunded = rs.getBigDecimal("refunded_amount");
-                    return RefundablePaymentResponse.builder()
-                            .paymentId(rs.getLong("id"))
-                            .payerType(rs.getString("payer_type"))
-                            .paymentMethod(rs.getString("payment_method"))
-                            .reviewedAt(rs.getObject("paid_at", OffsetDateTime.class))
-                            .receivedAmount(received)
-                            .refundedAmount(refunded)
-                            .remainingAmount(received.subtract(refunded).max(BigDecimal.ZERO))
+                    LocalDate activeFrom = rs.getObject("active_from", LocalDate.class);
+                    return EligibleClassResponse.builder()
+                            .classId(rs.getLong("id"))
+                            .className(rs.getString("class_name"))
+                            .status(rs.getString("status"))
+                            .teachingMode(rs.getString("teaching_mode"))
+                            .studentName(rs.getString("student_name"))
+                            .parentName(rs.getString("parent_name"))
+                            .parentPhone(rs.getString("parent_phone"))
+                            .tutorName(rs.getString("tutor_name"))
+                            .activeFrom(activeFrom)
+                            .windowEnd(activeFrom == null ? null : activeFrom.plusMonths(1))
+                            .hasOpenComplaint(rs.getBoolean("has_open"))
                             .build();
                 },
-                classId);
+                params.toArray());
+    }
+
+    /** Khoản chi công cho gia sư sinh từ đơn. */
+    public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
+        return jdbcTemplate.query(
+                "SELECT id, amount, status, due_date, paid_at FROM tutor_payouts WHERE complaint_id = ? ORDER BY id",
+                (rs, i) -> TutorPayoutLineResponse.builder()
+                        .id(rs.getLong("id"))
+                        .amount(rs.getBigDecimal("amount"))
+                        .status(rs.getString("status"))
+                        .dueDate(rs.getObject("due_date", LocalDate.class))
+                        .paidAt(rs.getObject("paid_at", OffsetDateTime.class))
+                        .build(),
+                complaintId);
     }
 
     /** Tổng đã hoàn ({@code PAID}) từ một khoản phí, trừ yêu cầu {@code excludeRefundId}. */
@@ -323,7 +382,7 @@ public class ComplaintQueryRepository {
 
     private static ComplaintResponse mapComplaint(ResultSet rs) throws SQLException {
         long id = rs.getLong("id");
-        long classRequestId = rs.getLong("class_request_id");
+        Long classRequestId = nullableLong(rs, "class_request_id");
         return ComplaintResponse.builder()
                 .id(id)
                 .complaintCode(complaintCode(id))
@@ -333,12 +392,18 @@ public class ComplaintQueryRepository {
                 .complainantPhone(rs.getString("complainant_phone"))
                 .complainantRole(rs.getString("complainant_role"))
                 .complaintContent(rs.getString("complaint_content"))
+                .desiredOutcome(rs.getString("desired_outcome"))
+                .caseType(rs.getString("case_type"))
+                .sessionsTaught((Integer) rs.getObject("sessions_taught"))
                 .resolution(rs.getString("resolution"))
+                .rejectReason(rs.getString("reject_reason"))
                 .requestOutcome(rs.getString("request_outcome"))
                 .classRequestId(classRequestId)
-                .requestCode(requestCode(classRequestId, rs.getObject("cr_created_at", OffsetDateTime.class)))
+                .requestCode(classRequestId == null ? null
+                        : requestCode(classRequestId, rs.getObject("cr_created_at", OffsetDateTime.class)))
                 .studentName(rs.getString("student_name"))
                 .parentName(rs.getString("parent_name"))
+                .tutorName(rs.getString("tutor_name"))
                 .classId(nullableLong(rs, "class_id"))
                 .className(rs.getString("class_name"))
                 .teachingMode(rs.getString("teaching_mode"))
@@ -360,6 +425,7 @@ public class ComplaintQueryRepository {
         return RefundResponse.builder()
                 .id(rs.getLong("id"))
                 .status(rs.getString("status"))
+                .transferType(rs.getString("transfer_type"))
                 .complaintId(complaintId)
                 .complaintCode(complaintCode(complaintId))
                 .complaintContent(rs.getString("complaint_content"))
@@ -367,7 +433,8 @@ public class ComplaintQueryRepository {
                 .complainantPhone(rs.getString("complainant_phone"))
                 .classId(nullableLong(rs, "class_id"))
                 .className(rs.getString("class_name"))
-                .requestCode(requestCode(rs.getLong("class_request_id"), rs.getObject("cr_created_at", OffsetDateTime.class)))
+                .requestCode(nullableLong(rs, "class_request_id") == null ? null
+                        : requestCode(rs.getLong("class_request_id"), rs.getObject("cr_created_at", OffsetDateTime.class)))
                 .studentName(rs.getString("student_name"))
                 .paymentId(rs.getLong("payment_id"))
                 .receivedAmount(received)
@@ -389,24 +456,31 @@ public class ComplaintQueryRepository {
                 .build();
     }
 
-    private static ClassInfo mapClass(ResultSet rs) throws SQLException {
-        return new ClassInfo(
-                rs.getLong("id"),
-                rs.getString("status"),
-                rs.getString("teaching_mode"),
-                rs.getObject("active_from", LocalDate.class),
-                rs.getLong("tutor_id"),
-                rs.getLong("student_id"),
-                rs.getString("class_name"));
-    }
-
     private static Long nullableLong(ResultSet rs, String column) throws SQLException {
         long value = rs.getLong(column);
         return rs.wasNull() ? null : value;
     }
 
-    /** Ảnh chụp một lớp học. */
-    public record ClassInfo(
-            Long id, String status, String teachingMode, LocalDate activeFrom,
-            Long tutorId, Long studentId, String className) {}
+    /** Ảnh chụp một lớp học cùng khoản học phí phụ huynh và phí nhận lớp gia sư (null khi không có). */
+    public record ClassContext(
+            Long id, String className, String status, String teachingMode, LocalDate activeFrom,
+            Long classRequestId, Long tutorId, Long studentId,
+            Integer sessionsPerWeek, BigDecimal pricePerSession, BigDecimal feePercentage,
+            String studentName, String tutorName, String parentName, String parentPhone,
+            Long parentPaymentId, String parentPaymentStatus, BigDecimal parentPaymentAmount,
+            Long tutorPaymentId, String tutorPaymentStatus, BigDecimal tutorPaymentAmount,
+            BigDecimal tutorFeePercentage) {
+
+        public boolean online() {
+            return "ONLINE".equalsIgnoreCase(teachingMode);
+        }
+
+        public boolean parentPaid() {
+            return "PAID".equals(parentPaymentStatus);
+        }
+
+        public boolean tutorFeePaid() {
+            return "PAID".equals(tutorPaymentStatus);
+        }
+    }
 }
