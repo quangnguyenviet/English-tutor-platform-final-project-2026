@@ -127,10 +127,12 @@ public class QuizController {
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<QuizDetailResponse>> assignQuiz(
             @PathVariable Long id,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody(required = false)
+                    com.mycompany.englishtutor.module.quiz.api.request.AssignQuizRequest request,
             HttpServletRequest httpRequest) {
         return ResponseEntity.ok(
                 ApiResponse.<QuizDetailResponse>builder()
-                        .result(quizService.assignQuiz(id, httpRequest))
+                        .result(quizService.assignQuiz(id, request, httpRequest))
                         .build());
     }
 

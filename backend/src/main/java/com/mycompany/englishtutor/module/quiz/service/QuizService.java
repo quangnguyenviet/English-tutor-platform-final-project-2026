@@ -249,7 +249,8 @@ public class QuizService {
 
     @Transactional
     public QuizDetailResponse assignQuiz(
-            Long quizId, HttpServletRequest httpRequest) {
+            Long quizId, com.mycompany.englishtutor.module.quiz.api.request.AssignQuizRequest request,
+            HttpServletRequest httpRequest) {
         QuizOwnershipRow quiz =
                 quizRepository
                         .lockQuiz(quizId)
@@ -257,9 +258,14 @@ public class QuizService {
         requireOwnedQuiz(quiz);
         requireDraft(quiz);
 
-        quizRepository.markQuizAssigned(quizId);
+        java.time.OffsetDateTime deadline = request == null ? null : request.deadline();
+        if (deadline != null && !deadline.isAfter(java.time.OffsetDateTime.now())) {
+            throw new AppException(ErrorCode.QUIZ_DEADLINE_IN_PAST);
+        }
+        quizRepository.markQuizAssigned(
+                quizId, deadline, request == null ? null : QuizRepository.trimToNull(request.tutorNote()));
         quizRepository.insertQuizAssignedNotification(
-                quiz.studentId(), quiz.title(), quiz.classId());
+                quiz.studentId(), assignedNotice(quiz.title(), deadline), quizId);
 
         auditLogService.log(
                 getCurrentUserId(),
@@ -273,6 +279,12 @@ public class QuizService {
     }
 
     // ============================================================= GUARDS & HELPERS
+
+    private static String assignedNotice(String title, java.time.OffsetDateTime deadline) {
+        if (deadline == null) return title;
+        return title + " · hạn " + deadline.atZoneSameInstant(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"));
+    }
 
     private void requireOwnedLesson(LessonOwnershipRow lesson) {
         if (!getCurrentUserId().equals(lesson.tutorId())) {

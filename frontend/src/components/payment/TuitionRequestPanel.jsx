@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Loader2, RefreshCw, Send } from "lucide-react";
 import Button from "../ui/Button";
 import Badge from "../ui/Badge";
-import { apiGetClassTuition, apiRequestTuition, apiSyncClassTuition } from "../../lib/paymentApi";
+import BankTransferInfo from "./BankTransferInfo";
+import { useTuitionQr } from "./useTuitionQr";
+import { apiCreateClassTuitionQr, apiGetClassTuition, apiRequestTuition, apiSyncClassTuition } from "../../lib/paymentApi";
 import { formatVnd } from "../../lib/paymentModel";
 
 /**
@@ -26,6 +28,15 @@ export default function TuitionRequestPanel({ classId, reportedSuccess, sessions
   );
 
   useEffect(() => { load(); }, [load]);
+
+  const payable = tuition != null && tuition.amount != null && !["PAID", "CANCELLED"].includes(tuition.status);
+  const { qr, loading: qrLoading, error: qrError, refresh } = useTuitionQr({
+    enabled: payable,
+    amount: tuition?.amount,
+    createQr: () => apiCreateClassTuitionQr(classId),
+    sync: () => apiSyncClassTuition(classId),
+    reload: load,
+  });
 
   async function requestPayment() {
     setBusy(true);
@@ -72,6 +83,14 @@ export default function TuitionRequestPanel({ classId, reportedSuccess, sessions
               : <>Chờ gia sư báo cáo buổi dạy thử thành công, sau đó mới duyệt thu học phí.</>}
       </p>
       {error && <p role="alert" className="break-all text-rose-600 dark:text-rose-400">{error}</p>}
+      {payable && qr && <BankTransferInfo qr={qr} shareLink={`${window.location.origin}/pay/${tuition.token}`} />}
+      {payable && !qr && qrLoading && <div className="h-64 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />}
+      {payable && qrError && (
+        <p role="alert" className="text-rose-600 dark:text-rose-400">
+          {qrError}{" "}
+          <button type="button" onClick={refresh} className="cursor-pointer font-semibold underline">Thử lại</button>
+        </p>
+      )}
       {!paid && (
         <div className="flex flex-wrap gap-2">
           {(requested || reportedSuccess) && (
@@ -87,8 +106,8 @@ export default function TuitionRequestPanel({ classId, reportedSuccess, sessions
             </Button>
           )}
           {requested && (
-            <Button type="button" size="sm" variant="outline" onClick={() => apiSyncClassTuition(classId).catch(() => {}).then(load)} className="cursor-pointer">
-              <RefreshCw size={14} /> Kiểm tra
+            <Button type="button" size="sm" variant="outline" onClick={refresh} disabled={qrLoading} className="cursor-pointer">
+              <RefreshCw size={14} /> Kiểm tra và làm mới mã
             </Button>
           )}
         </div>

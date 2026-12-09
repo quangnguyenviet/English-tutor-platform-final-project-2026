@@ -76,7 +76,7 @@ export default function StudentExercises() {
       ) : classes.length > 0 ? (
         <div role="tablist" aria-label="Lớp học" className="flex gap-2 overflow-x-auto pb-1">
           {classes.map((item) => {
-            const active = String(item.id) === String(selectedClassId);
+            const active = String(item.classId) === String(selectedClassId);
             return (
               <button
                 key={item.classId}

@@ -160,6 +160,9 @@ export const apiGetClassTuition = (classId) =>
 export const apiRequestTuition = (classId, { sessionsPerWeek, pricePerSession } = {}) =>
   request(`/staff/classes/${classId}/tuition-request`, { method: "POST", query: { sessionsPerWeek, pricePerSession } });
 
+export const apiCreateClassTuitionQr = (classId) =>
+  request(`/staff/classes/${classId}/tuition/payos-qr`, { method: "POST" });
+
 /** Phụ huynh đăng nhập. */
 export const apiGetMyTuition = () => request("/parent/tuition");
 export const apiCreateTuitionQr = (paymentId) => request(`/parent/tuition/${paymentId}/payos-qr`, { method: "POST" });

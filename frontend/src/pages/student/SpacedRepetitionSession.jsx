@@ -10,6 +10,7 @@ import {
   Library,
   Loader2,
   RotateCcw,
+  Settings,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -27,6 +28,8 @@ import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import ProgressBar from "../../components/ui/ProgressBar";
 import { ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
+import ReviewSettingsPanel from "../../components/student/ReviewSettingsPanel";
+import Modal from "../../components/ui/Modal";
 
 const RATINGS = [
   {
@@ -216,6 +219,7 @@ export default function SpacedRepetitionSession() {
   const [decksError, setDecksError] = useState("");
   const [activeDeckId, setActiveDeckId] = useState(null); // null = Tất cả
   const [started, setStarted] = useState(false); // chưa chọn deck: chưa bắt đầu phiên
+  const [showSettings, setShowSettings] = useState(false);
 
   const loadDecks = useCallback(async () => {
     if (!token) return;
@@ -377,13 +381,33 @@ export default function SpacedRepetitionSession() {
               : "Chọn một bộ thẻ (hoặc tất cả) để bắt đầu phiên ôn tập ngắt quãng."}
           </p>
         </div>
-        {started && !loading && (
-          <div className="flex gap-2">
-            <Badge tone="blue">{stats?.dueCount ?? items.length} câu đến hạn</Badge>
-            <Badge tone="emerald">{stats?.reviewedToday ?? 0} đã ôn hôm nay</Badge>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {started && !loading && (
+            <>
+              <Badge tone="blue">{stats?.dueCount ?? items.length} câu đến hạn</Badge>
+              <Badge tone="emerald">{stats?.reviewedToday ?? 0} đã ôn hôm nay</Badge>
+            </>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowSettings(true)}
+            aria-haspopup="dialog"
+          >
+            <Settings size={14} />
+            Cài đặt ôn tập
+          </Button>
+        </div>
       </div>
+
+      <Modal
+        open={showSettings}
+        title="Cài đặt ôn tập"
+        description="Cấu hình tự thêm câu sai và quản lý bộ thẻ ôn tập."
+        onClose={() => setShowSettings(false)}
+      >
+        <ReviewSettingsPanel onDecksChanged={loadDecks} />
+      </Modal>
 
       {decks.length > 0 && started && (
         <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-800 dark:bg-slate-900/60">

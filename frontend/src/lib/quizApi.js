@@ -104,9 +104,10 @@ export function apiGetTutorQuizAttemptDetail(token, quizId, attemptId) {
   return request(token, `/api/v1/tutor/quizzes/${encodeURIComponent(quizId)}/attempts/${encodeURIComponent(attemptId)}`);
 }
 
-export function apiAssignQuiz(token, quizId) {
+export function apiAssignQuiz(token, quizId, { deadline, tutorNote } = {}) {
   return request(token, `/api/v1/quizzes/${encodeURIComponent(quizId)}/assign`, {
     method: "POST",
+    body: JSON.stringify({ deadline: deadline || null, tutorNote: tutorNote || null }),
   });
 }
 

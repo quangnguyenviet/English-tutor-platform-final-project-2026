@@ -1,10 +1,8 @@
-import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, SlidersHorizontal, Menu, LogOut } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronRight, Menu, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { useStudentMatching } from "../../context/StudentMatchingContext";
 import ThemeSwitcher from "../ui/ThemeSwitcher";
 import Avatar from "../ui/Avatar";
-import StudentNotificationBell from "../student/StudentNotificationBell";
 import NotificationBell from "../notifications/NotificationBell";
 
 import { ROLE_LABELS } from "../../lib/authRoutes";
@@ -115,14 +113,6 @@ export default function TopBar({ onMenuToggle }) {
   const classId = classIdMatch ? classIdMatch[1] : null;
   const { session, logout } = useAuth();
   const navigate = useNavigate();
-  
-  // Safe student matching context consumption
-  let studentMatching = null;
-  try {
-    studentMatching = useStudentMatching();
-  } catch {
-    studentMatching = null;
-  }
 
   const isTutor = session?.role === "tutor";
   const isStudent = session?.role === "student";
@@ -133,17 +123,6 @@ export default function TopBar({ onMenuToggle }) {
   function handleLogout() {
     logout();
     navigate("/login");
-  }
-
-  function handleDemoStatusChange(e) {
-    const newStatus = e.target.value;
-    if (studentMatching) {
-      studentMatching.setStudentStatus(newStatus);
-      if (newStatus === "SEARCHING") navigate("/student/marketplace");
-      else if (newStatus === "ONBOARDING") navigate("/student/onboarding");
-      else if (newStatus === "CHAT_&_QUIZ" || newStatus === "WAITING_APPROVAL") navigate("/student/chat");
-      else if (newStatus === "MATCHED") navigate("/student");
-    }
   }
 
   return (
@@ -187,31 +166,38 @@ export default function TopBar({ onMenuToggle }) {
 
       {/* Right actions */}
       <div className="flex items-center gap-1 sm:gap-2">
-        {/* Demo Status Switcher for Student Prototype */}
-        {isStudent && studentMatching && (
-          <div className="hidden items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs border border-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-900 lg:flex">
-            <SlidersHorizontal size={13} className="text-indigo-600 dark:text-indigo-400" />
-            <span className="font-medium text-indigo-900 dark:text-indigo-200">Trạng thái Demo:</span>
-            <select
-              value={studentMatching.studentStatus}
-              onChange={handleDemoStatusChange}
-              className="bg-transparent font-bold text-indigo-700 outline-none dark:text-indigo-300 cursor-pointer"
-            >
-              <option value="SEARCHING">1. SEARCHING</option>
-              <option value="ONBOARDING">2. ONBOARDING</option>
-              <option value="CHAT_&_QUIZ">3. CHAT_&_QUIZ</option>
-              <option value="WAITING_APPROVAL">4. WAITING_APPROVAL</option>
-              <option value="MATCHED">5. MATCHED</option>
-            </select>
-          </div>
-        )}
+        {/* Học sinh: nút sáng/tối, chuông, avatar (xếp theo mẫu) */}
+        {isStudent && <ThemeSwitcher variant="icon" />}
 
         {/* Notification bell — students only (UC-ST-17) */}
-        {isStudent && <StudentNotificationBell />}
-        {(isTutor || session?.role === "receptionist") && <NotificationBell />}
+        {(isStudent || isTutor || session?.role === "receptionist") && <NotificationBell />}
 
         {/* Theme switcher */}
-        <ThemeSwitcher />
+        {!isStudent && <ThemeSwitcher />}
+
+        {/* Avatar học sinh → trang cá nhân */}
+        {isStudent && session && (
+          <Link
+            to="/student/profile"
+            title="Trang cá nhân"
+            aria-label={`Trang cá nhân của ${session.name}`}
+            className="cursor-pointer rounded-full transition-transform hover:scale-105 active:scale-[0.97]"
+          >
+            <Avatar
+              initials={
+                session.initials ||
+                String(session.name || "?")
+                  .trim()
+                  .split(/\s+/)
+                  .slice(-2)
+                  .map((word) => word[0])
+                  .join("")
+                  .toUpperCase()
+              }
+              size="sm"
+            />
+          </Link>
+        )}
 
         {/* Avatar + logout — tutor only */}
         {isTutor && session && (

@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { apiGetMySchedule } from "../../lib/studentApi";
 import { formatSessionDate, formatSessionTime, todayISO } from "../../lib/classroomApi";
-import { addDays, buildWeekDays, isStudentSessionLearned, weekStartOf } from "../../lib/studentModel";
+import { addDays, buildWeekDays, isStudentSessionLearned, studentSessionState, weekStartOf } from "../../lib/studentModel";
 import { useStudentData } from "../../hooks/useStudentData";
 import Card from "../../components/ui/Card";
 import StudentSessionDetail from "../../components/student/StudentSessionDetail";
@@ -13,17 +13,10 @@ import { ErrorBox } from "../../components/student/AsyncBlock";
 /** Cùng bảng màu chip của lịch gia sư; buổi đã học (COMPLETED) dùng emerald. */
 const TONE_SURFACE = {
   emerald: "border-emerald-300 border-l-emerald-600 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:border-l-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-100",
+  blue: "border-l-blue-500 bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100",
   amber: "border-l-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
   rose: "border-l-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100",
-  slate: "border-l-slate-400 bg-slate-50 text-slate-800 dark:bg-slate-800/40 dark:text-slate-200",
 };
-
-function toneFor(item) {
-  if (isStudentSessionLearned(item)) return "emerald";
-  if (["CANCELLED", "ABSENT", "STUDENT_ABSENT", "TUTOR_ABSENT"].includes(item.status)) return "rose";
-  if (["IN_PROGRESS", "STARTED", "RESCHEDULED", "ADJUSTED"].includes(item.status)) return "amber";
-  return "slate";
-}
 
 function keyOf(item, index) {
   return item.sessionId ?? item.id ?? `${item.date}-${item.startTime}-${index}`;
@@ -162,7 +155,7 @@ export default function StudentClassSchedule() {
                   {day.sessions.length ? (
                     day.sessions.map((item, index) => {
                       const sessionId = item.sessionId ?? item.id;
-                      const learned = isStudentSessionLearned(item);
+                      const state = studentSessionState(item);
                       const Body = sessionId ? "button" : "div";
                       return (
                         <Body
@@ -171,7 +164,7 @@ export default function StudentClassSchedule() {
                           onClick={sessionId ? () => setOpen(item) : undefined}
                           className={clsx(
                             "block w-full rounded-lg border border-l-4 px-2 py-1.5 text-left transition-all active:scale-[0.99]",
-                            TONE_SURFACE[toneFor(item)],
+                            TONE_SURFACE[state.tone],
                             sessionId && "cursor-pointer",
                           )}
                         >
@@ -180,11 +173,9 @@ export default function StudentClassSchedule() {
                               {formatSessionTime(item.startTime)} - {formatSessionTime(item.endTime)}
                             </p>
                           </div>
-                          {learned && (
-                            <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                              <CheckCircle2 size={11} /> Đã học
-                            </span>
-                          )}
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold">
+                            {state.tone === "emerald" && <CheckCircle2 size={11} />} {state.label}
+                          </span>
                         </Body>
                       );
                     })

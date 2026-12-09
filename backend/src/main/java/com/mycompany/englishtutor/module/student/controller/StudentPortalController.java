@@ -23,6 +23,7 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Answ
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AddReviewCardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AttemptStateResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
@@ -151,6 +152,15 @@ public class StudentPortalController {
         return ok(service.getDashboard());
     }
 
+    @GetMapping("/students/me/elo-history")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Elo cuối mỗi tuần trong N tuần gần nhất (mặc định 6)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<EloPoint>>> eloHistory(@RequestParam(required = false) Integer weeks) {
+        return ok(service.getEloHistory(weeks));
+    }
+
     // ----------------------------------------------------------------- QUIZ & ELO
 
     @GetMapping("/students/me/quizzes")
@@ -161,6 +171,14 @@ public class StudentPortalController {
             @RequestParam(required = false) Long sessionId,
             @RequestParam(required = false) Long classId) {
         return ok(service.getQuizzes(status, sessionId, classId));
+    }
+
+    @GetMapping("/students/me/quizzes/{id}")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(summary = "Giới thiệu bài quiz trước khi làm", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentQuizIntro>>
+            quizIntro(@PathVariable Long id) {
+        return ok(service.getQuizIntro(id));
     }
 
     @PostMapping("/quizzes/{id}/attempts/start")

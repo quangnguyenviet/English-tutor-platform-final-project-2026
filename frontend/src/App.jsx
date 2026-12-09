@@ -74,6 +74,7 @@ import StudentOnboarding from "./pages/student/StudentOnboarding";
 import StudentChat from "./pages/student/StudentChat";
 import StudentExercises from "./pages/student/StudentExercises";
 import ExerciseTaking from "./pages/student/ExerciseTaking";
+import QuizIntro from "./pages/student/QuizIntro";
 import StudentProgress from "./pages/student/StudentProgress";
 import SpacedRepetitionSession from "./pages/student/SpacedRepetitionSession";
 import SettingsPage from "./pages/SettingsPage";
@@ -318,7 +319,8 @@ export default function App() {
             </Route>
             <Route path="schedule" element={<StudentSchedule />} />
             <Route path="exercises" element={<StudentExercises />} />
-            <Route path="exercises/:exerciseId" element={<ExerciseTaking />} />
+            <Route path="exercises/:exerciseId" element={<QuizIntro />} />
+            <Route path="exercises/:exerciseId/take" element={<ExerciseTaking />} />
             <Route path="spaced-repetition" element={<SpacedRepetitionSession />} />
             <Route path="progress" element={<StudentProgress />} />
             <Route path="profile" element={<StudentProfile />} />

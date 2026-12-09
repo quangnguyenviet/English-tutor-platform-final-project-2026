@@ -118,6 +118,13 @@ public final class StudentPortalResponses {
             String uploadedBy,
             OffsetDateTime createdAt) {}
 
+    /** Trang giới thiệu bài tập: đọc thôi, không tạo lượt làm. */
+    public record StudentQuizIntro(
+            StudentQuizItem quiz,
+            String tutorNote,
+            java.util.List<String> skills,
+            java.util.List<StudentClassMaterialItem> materials) {}
+
     public record StudentQuizItem(
             Long id,
             String title,
@@ -127,7 +134,13 @@ public final class StudentPortalResponses {
             Integer answeredCount,
             Long sessionId,
             String sessionTitle,
-            String tutorName) {}
+            String tutorName,
+            Long classId,
+            String className,
+            OffsetDateTime deadline) {}
+
+    /** Một điểm Elo cuối tuần (dùng vẽ biểu đồ nhỏ ở trang tổng quan). */
+    public record EloPoint(LocalDate weekStart, Integer elo) {}
 
     /** Tài liệu lớp hiển thị trong chi tiết buổi (V16: tài liệu nằm ở lesson của lớp). */
     public record StudentMaterialItem(

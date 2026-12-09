@@ -55,6 +55,12 @@ public class ParentController {
         return ApiResponse.<ParentProfileResponse>builder().result(profileService.getMyProfile()).build();
     }
 
+    @GetMapping("/parents/me/children/{studentId}/account")
+    @Operation(summary = "Tài khoản đăng nhập của một con", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<ParentProfileResponse.ChildAccount> childAccount(@PathVariable Long studentId) {
+        return ApiResponse.<ParentProfileResponse.ChildAccount>builder().result(profileService.getChildAccount(studentId)).build();
+    }
+
     @PutMapping("/parents/me/profile")
     @Operation(summary = "Lưu hồ sơ: SĐT, họ tên, khu vực, địa chỉ", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<ParentProfileResponse> saveProfile(@Valid @RequestBody ParentProfileRequest request, HttpServletRequest http) {

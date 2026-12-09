@@ -44,7 +44,7 @@ public class PayosHttpGateway implements PayosGateway {
     public CreatePaymentResponse createPayment(CreatePaymentRequest request) {
         requireConfigured();
         // Gửi hạn cho PayOS để mã cũ thật sự không nhận tiền khi hệ thống tạo mã mới.
-        OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(15);
+        OffsetDateTime expiresAt = OffsetDateTime.now(ZoneOffset.UTC).plusHours(24);
         try {
             String body = objectMapper.writeValueAsString(Map.of(
                     "orderCode", Long.parseLong(request.orderCode()),

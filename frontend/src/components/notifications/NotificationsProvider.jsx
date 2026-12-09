@@ -4,8 +4,8 @@ import { apiGetNotifications, apiMarkAllNotificationsRead, apiMarkNotificationRe
 import { NotificationsContext, NOTIFICATIONS_CHANGED, refreshNotifications } from "./useNotifications";
 
 const POLL_MS = 20000;
-// Học viên có chuông riêng; admin và kế toán chưa dùng thông báo thật.
-const ROLES = ["parent", "tutor", "receptionist"];
+// Admin và kế toán chưa dùng thông báo thật.
+const ROLES = ["parent", "tutor", "receptionist", "student"];
 
 /** Một vòng polling duy nhất cho chuông, menu và trang thông báo. */
 export default function NotificationsProvider({ children }) {

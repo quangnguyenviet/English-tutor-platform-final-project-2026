@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ExternalLink, FileCheck2, GraduationCap, Loader2, QrCode, RefreshCw, UserRound } from "lucide-react";
-import QRCode from "qrcode";
+import { CheckCircle2, FileCheck2, GraduationCap, Loader2, RefreshCw, UserRound } from "lucide-react";
 import Button from "../ui/Button";
 import Badge from "../ui/Badge";
 import Card from "../ui/Card";
+import BankTransferInfo from "./BankTransferInfo";
+import { useTuitionQr } from "./useTuitionQr";
 import { formatDateTime, formatVnd } from "../../lib/paymentModel";
 import { buildWeeks, shortMoney, TUITION_WEEKS, tuitionStatus } from "../../lib/tuitionModel";
-
-const POLL_MS = 10_000;
 
 function OriginNode({ icon: Icon, label, value, hint }) {
   return (
@@ -39,41 +37,13 @@ function FormulaTerm({ label, children }) {
  * createQr trả về mã QR; sync hỏi PayOS; reload tải lại khoản phí để biết đã nhận tiền chưa.
  */
 export default function TuitionCard({ tuition, createQr, sync, reload }) {
-  const [qr, setQr] = useState(null);
-  const [image, setImage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const paid = tuition.status === "PAID";
   const cancelled = tuition.status === "CANCELLED";
   const status = tuitionStatus(tuition.status);
   const weeks = buildWeeks(tuition.scheduleSlots, tuition.sessionsPerWeek);
 
-  async function showQr() {
-    setLoading(true);
-    setError("");
-    try {
-      const next = await createQr();
-      setImage(next.qrCode ? await QRCode.toDataURL(next.qrCode, { margin: 2, width: 320 }) : "");
-      setQr(next);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Hỏi PayOS lỗi thì vẫn tải lại: webhook có thể đã ghi nhận rồi.
-  const check = useRef(null);
-  check.current = () => sync().catch(() => {}).then(reload);
-
-  // Đã có mã QR đang chờ, kể cả khi phụ huynh vừa quay về từ trang PayOS.
-  const waiting = Boolean(qr) && !paid && !cancelled;
-  useEffect(() => {
-    if (!waiting) return undefined;
-    check.current();
-    const timer = window.setInterval(() => check.current(), POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [waiting]);
+  const payable = !paid && !cancelled && tuition.amount != null;
+  const { qr, loading, error, refresh } = useTuitionQr({ enabled: payable, amount: tuition.amount, createQr, sync, reload });
 
   return (
     <Card padded={false} className="overflow-hidden">
@@ -139,31 +109,15 @@ export default function TuitionCard({ tuition, createQr, sync, reload }) {
           </p>
         )}
 
-        {!paid && !cancelled && qr && (
-          <div className="grid items-center gap-4 rounded-xl bg-slate-100 p-3.5 dark:bg-slate-800/50 sm:grid-cols-[160px_1fr]">
-            {image && <img src={image} alt="Mã QR thanh toán PayOS" className="mx-auto h-40 w-40 rounded-xl bg-white" />}
-            <div className="space-y-2">
-              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
-                <li>Mở ứng dụng ngân hàng, chọn quét mã QR</li>
-                <li>Kiểm tra số tiền {formatVnd(tuition.amount)}</li>
-                <li>Xác nhận. Trang tự cập nhật khi nhận tiền</li>
-              </ol>
-              <p className="font-mono text-xs text-amber-700 dark:text-amber-400">Mã hết hạn lúc {formatDateTime(qr.expiresAt)}</p>
-              {qr.checkoutUrl && (
-                <Button as="a" href={qr.checkoutUrl} target="_blank" rel="noreferrer" variant="outline" size="sm">
-                  <ExternalLink size={15} /> Mở trang thanh toán
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+        {payable && qr && <BankTransferInfo qr={qr} />}
+        {payable && !qr && loading && <div className="h-64 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />}
 
         {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
-        {!paid && !cancelled && (
-          <Button onClick={showQr} disabled={loading} className="w-full cursor-pointer justify-center active:scale-[0.98]">
-            {loading ? <Loader2 size={16} className="animate-spin" /> : qr ? <RefreshCw size={16} /> : <QrCode size={16} />}
-            {qr ? "Làm mới mã QR" : "Đóng học phí bằng QR"}
+        {payable && (
+          <Button onClick={refresh} disabled={loading} variant="outline" className="w-full cursor-pointer justify-center active:scale-[0.98]">
+            {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+            Làm mới mã QR
           </Button>
         )}
       </div>

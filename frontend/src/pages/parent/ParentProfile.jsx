@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Mail, MapPin, Pencil, Phone, User, Users } from "lucide-react";
+import { CheckCircle2, ChevronDown, Eye, EyeOff, KeyRound, Mail, MapPin, Pencil, Phone, User, Users } from "lucide-react";
 import Avatar from "../../components/ui/Avatar";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import ParentWizard from "../../components/messaging/ParentWizard";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetParentProfile, initialsOf } from "../../lib/messagingApi";
+import { apiGetChildAccount, apiGetParentProfile, initialsOf } from "../../lib/messagingApi";
 
 function Field({ icon: Icon, label, value, className }) {
   return (
@@ -14,6 +14,65 @@ function Field({ icon: Icon, label, value, className }) {
       <dt className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"><Icon size={14} /> {label}</dt>
       <dd className="mt-1 break-words text-sm font-medium text-slate-900 dark:text-white">{value || "Chưa cập nhật"}</dd>
     </div>
+  );
+}
+
+/** Một con: chỉ hiện tên, bấm mở để xem tài khoản đăng nhập. */
+function ChildRow({ child, token }) {
+  const [open, setOpen] = useState(false);
+  const [account, setAccount] = useState(null);
+  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && !account) {
+      try {
+        setAccount(await apiGetChildAccount(child.studentId, token));
+        setError("");
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+  }
+
+  return (
+    <li className="py-1">
+      <button type="button" onClick={toggle} aria-expanded={open}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1 py-2.5 text-left text-sm transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+        <User size={15} className="text-slate-400" />
+        <span className="flex-1 font-medium text-slate-900 dark:text-white">{child.fullName}</span>
+        <ChevronDown size={16} className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="mb-2 ml-7 space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+          {!account && !error && <div className="h-16 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />}
+          {account && (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Field icon={User} label="Tên đăng nhập" value={account.username} />
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"><KeyRound size={14} /> Mật khẩu</dt>
+                <dd className="mt-1 flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
+                  {account.passwordChanged ? (
+                    <span className="font-normal text-slate-500 dark:text-slate-400">Con đã đổi mật khẩu, không thể xem lại.</span>
+                  ) : (
+                    <>
+                      <span className="font-mono">{showPassword ? account.initialPassword : "••••••"}</span>
+                      <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        className="cursor-pointer rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -91,13 +150,7 @@ export default function ParentProfile() {
               <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có hồ sơ học sinh. Hồ sơ được tạo khi bạn đồng ý một đề xuất lớp học.</p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {profile.children.map((child) => (
-                  <li key={child.studentId} className="flex items-center gap-3 py-2.5 text-sm">
-                    <User size={15} className="text-slate-400" />
-                    <span className="font-medium text-slate-900 dark:text-white">{child.fullName}</span>
-                    {child.grade && <span className="text-slate-500 dark:text-slate-400">{child.grade}</span>}
-                  </li>
-                ))}
+                {profile.children.map((child) => <ChildRow key={child.studentId} child={child} token={authToken} />)}
               </ul>
             )}
           </Card>

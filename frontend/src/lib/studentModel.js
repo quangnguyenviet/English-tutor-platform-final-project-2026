@@ -72,6 +72,8 @@ export function weekRangeLabel(weekStart) {
 
 // ---------- Trạng thái buổi học ----------
 
+const OFF_STATUSES = ["CANCELLED", "ABSENT", "STUDENT_ABSENT", "TUTOR_ABSENT"];
+
 export const SESSION_STATUS_META = {
   SCHEDULED: { label: "Đã lên lịch", tone: "blue" },
   PLANNED: { label: "Đã lên lịch", tone: "blue" },
@@ -86,32 +88,27 @@ export const SESSION_STATUS_META = {
   CANCELLED: { label: "Đã hủy", tone: "rose" },
 };
 
-/**
- * Một ca được xem là đã học khi có nhật ký/COMPLETED hoặc đã qua giờ kết thúc.
- * Ca hủy/vắng luôn bị loại. `now` được truyền vào khi test để tránh phụ thuộc đồng hồ.
- */
-export function isStudentSessionLearned(session, now = new Date()) {
-  if (!session) return false;
-  if (["CANCELLED", "ABSENT", "STUDENT_ABSENT", "TUTOR_ABSENT"].includes(session.status)) {
-    return false;
+/** Buổi đã học xong = gia sư đã ghi nhật ký; chỉ qua giờ thì chưa tính. */
+export function isStudentSessionLearned(session) {
+  if (!session || OFF_STATUSES.includes(session.status)) return false;
+  return Boolean(session.hasLog || session.status === "COMPLETED" || session.logKnowledge || session.logHomework);
+}
+
+/** Nhãn và màu trạng thái buổi học, dùng chung cho tổng quan, lịch học và trang lớp. */
+export function studentSessionState(session, now = new Date()) {
+  if (OFF_STATUSES.includes(session?.status)) return SESSION_STATUS_META[session.status];
+  if (isStudentSessionLearned(session)) return { label: "Đã học xong", tone: "emerald" };
+
+  const date = session?.date ?? session?.sessionDate;
+  const pad = (value) => String(value).padStart(2, "0");
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const ended = date < today || (date === today && session.endTime && String(session.endTime).slice(0, 5) <= time);
+  if (ended) return { label: "Chờ gia sư ghi nhận", tone: "amber" };
+  if (date === today && session.startTime && String(session.startTime).slice(0, 5) <= time) {
+    return SESSION_STATUS_META.IN_PROGRESS;
   }
-  if (
-    session.hasLog
-    || session.status === "COMPLETED"
-    || session.logKnowledge
-    || session.logHomework
-  ) return true;
-
-  const date = session.date ?? session.sessionDate;
-  if (!date) return false;
-  const currentDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-    now.getDate(),
-  ).padStart(2, "0")}`;
-  if (date < currentDate) return true;
-  if (date > currentDate || !session.endTime) return false;
-
-  const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  return String(session.endTime).slice(0, 5) <= currentTime;
+  return { label: "Chưa học", tone: "blue" };
 }
 
 // ---------- Buổi học & nhật ký ----------
@@ -258,4 +255,15 @@ export function dashboardArea(dashboard, key) {
   if (error) return { value: null, error, empty: false };
   const empty = value == null || (Array.isArray(value) && value.length === 0);
   return { value, error: "", empty };
+}
+
+// ---------- Hạn nộp bài ----------
+
+export function formatDeadline(value) {
+  return new Date(value).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+}
+
+/** `at` là lúc nộp; bỏ trống thì so với hiện tại. */
+export function isPastDeadline(deadline, at = new Date()) {
+  return Boolean(deadline) && new Date(at) > new Date(deadline);
 }

@@ -232,6 +232,7 @@ public enum ErrorCode {
     // --- Quiz phía học sinh (làm bài, Elo) & đổi mật khẩu ---
     QUIZ_NOT_AVAILABLE(1406, "Bài quiz chưa được giao hoặc không thuộc về bạn", HttpStatus.NOT_FOUND),
     QUESTION_NOT_FOUND(1407, "Câu hỏi không tồn tại trong quiz này", HttpStatus.NOT_FOUND),
+    QUIZ_DEADLINE_IN_PAST(1409, "Hạn nộp phải sau thời điểm hiện tại", HttpStatus.BAD_REQUEST),
     QUIZ_ANSWER_INVALID(1408, "Đáp án phải là một trong A, B, C, D", HttpStatus.BAD_REQUEST),
     OLD_PASSWORD_INCORRECT(1411, "Mật khẩu hiện tại không đúng", HttpStatus.BAD_REQUEST),
     NEW_PASSWORD_REUSED(1412, "Mật khẩu mới không được trùng mật khẩu cũ hoặc mật khẩu mặc định", HttpStatus.BAD_REQUEST),

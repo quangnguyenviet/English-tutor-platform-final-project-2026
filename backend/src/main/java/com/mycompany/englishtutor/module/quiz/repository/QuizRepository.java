@@ -368,9 +368,11 @@ public class QuizRepository {
     }
 
     /** DRAFT → ASSIGNED (gọi trong transaction, sau khi lock). */
-    public void markQuizAssigned(Long quizId) {
+    public void markQuizAssigned(Long quizId, java.time.OffsetDateTime deadline, String tutorNote) {
         jdbcTemplate.update(
-                "UPDATE quizzes SET status = 'ASSIGNED', updated_at = NOW() WHERE id = ?",
+                "UPDATE quizzes SET status = 'ASSIGNED', deadline = ?, tutor_note = ?, updated_at = NOW() WHERE id = ?",
+                deadline,
+                tutorNote,
                 quizId);
     }
 
@@ -430,16 +432,15 @@ public class QuizRepository {
 
     /** Thông báo học sinh khi gia sư giao quiz. */
     public void insertQuizAssignedNotification(
-            Long studentId, String quizTitle, Long classId) {
+            Long studentId, String quizTitle, Long quizId) {
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
-                VALUES (?, ?, ?, 'CLASS', ?)
+                VALUES (?, 'Quiz mới', ?, 'QUIZ', ?)
                 """,
                 studentId,
-                "Quiz mới được giao",
-                "Quiz " + quizTitle + " đã được giao",
-                classId);
+                quizTitle,
+                quizId);
     }
 
     public static String trimToNull(String value) {

@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { apiGetMySchedule, apiGetMySessions } from "../../lib/studentApi";
 import {
-  SESSION_STATUS_META,
   TEACHING_MODE_LABELS,
   formatSessionDate,
   formatSessionTime,
@@ -24,6 +23,7 @@ import {
   addDays,
   buildWeekDays,
   isStudentSessionLearned,
+  studentSessionState,
   sortSessionsDesc,
   weekRangeLabel,
   weekStartOf,
@@ -50,14 +50,8 @@ const STATUS_SURFACES = {
   slate: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
 };
 
-function sessionMeta(item) {
-  if (isStudentSessionLearned(item)) return { label: "Đã học", tone: "emerald" };
-  if (!item?.status) return { label: "Chưa ghi nhận", tone: "slate" };
-  return SESSION_STATUS_META[item.status] ?? { label: item.status, tone: "slate" };
-}
-
 function sessionSurface(item) {
-  return STATUS_SURFACES[sessionMeta(item).tone] ?? STATUS_SURFACES.slate;
+  return STATUS_SURFACES[studentSessionState(item).tone] ?? STATUS_SURFACES.slate;
 }
 
 function getInitials(name) {
@@ -76,7 +70,7 @@ function sessionKey(item, fallback) {
 }
 
 function CompactSession({ item, onOpen }) {
-  const meta = sessionMeta(item);
+  const meta = studentSessionState(item);
   const sessionId = item.sessionId ?? item.id;
   const Body = sessionId ? "button" : "div";
 
@@ -109,7 +103,7 @@ function CompactSession({ item, onOpen }) {
 }
 
 function SessionCard({ item, onOpen, showDate = true }) {
-  const meta = sessionMeta(item);
+  const meta = studentSessionState(item);
   const sessionId = item.sessionId ?? item.id;
   const date = item.sessionDate ?? item.date;
   const canJoin =

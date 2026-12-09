@@ -89,6 +89,7 @@ public class ClassOccurrenceService {
             Set.of("audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/ogg");
 
     private static final java.time.format.DateTimeFormatter DATE_FMT = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final java.time.format.DateTimeFormatter DAY_FMT = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
     private static final java.time.format.DateTimeFormatter TIME_FMT = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
     ClassroomQueryRepository classroomRepository;
@@ -321,6 +322,13 @@ public class ClassOccurrenceService {
                         request.getReason(),
                         userId);
 
+        boolean cancelled = EXCEPTION_CANCELLED.equals(type);
+        String original = request.getExceptionDate().format(DAY_FMT) + " " + slot.startTime().format(TIME_FMT);
+        String moved = cancelled ? "" : " → " + request.getNewDate().format(DAY_FMT) + " "
+                + request.getNewStartTime().format(TIME_FMT);
+        classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
+                cancelled ? "Hủy buổi học" : "Dời buổi học", original + moved + " · " + state.className());
+
         boolean wasUpdate =
                 classroomRepository
                         .findScheduleException(request.getScheduleId(), request.getExceptionDate())
@@ -353,6 +361,8 @@ public class ClassOccurrenceService {
         if (deleted == 0) {
             throw new AppException(ErrorCode.EXCEPTION_NOT_FOUND);
         }
+        classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
+                "Khôi phục buổi học", exceptionDate.format(DAY_FMT) + " · " + state.className());
         auditLogService.log(
                 userId,
                 "DELETE_EXCEPTION",

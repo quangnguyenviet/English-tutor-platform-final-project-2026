@@ -154,6 +154,10 @@ public class TutorClassService {
         requireNoTrialConflict(tutorId, classId, request.getSessionDate(), request.getStartTime(), request.getEndTime());
 
         classroomRepository.upsertTrialSlot(classId, request, mode, meetingUrl, location);
+        classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
+                "Lịch học thử",
+                request.getSessionDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " "
+                        + request.getStartTime() + " · " + state.className());
 
         auditLogService.log(
                 tutorId,
@@ -222,6 +226,8 @@ public class TutorClassService {
             classroomRepository.deleteSchedules(classId);
         }
         classroomRepository.insertSchedules(classId, request.getSchedules());
+        classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
+                "Lịch học mới", state.className());
 
         auditLogService.log(
                 tutorId,
