@@ -7,9 +7,7 @@ import {
   GraduationCap,
   MapPin,
   Video,
-  Wallet,
 } from "lucide-react";
-import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -76,12 +74,6 @@ export default function TutorClasses() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Cổng gia sư"
-        title="Lớp học của tôi"
-        description="Theo dõi các lớp học bạn đang phụ trách và thiết lập lịch dạy thử cho lớp mới nhận."
-      />
-
       {/* Tabs lọc theo trạng thái lớp */}
       <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
         {TABS.map((tab) => (
@@ -226,26 +218,6 @@ export default function TutorClasses() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { icon: Wallet, label: "Học phí mỗi buổi", value: "Thỏa thuận khi trung tâm ghép lớp" },
-          { icon: CalendarDays, label: "Lịch dạy thử", value: "Thiết lập 1 buổi duy nhất cho lớp TRIAL" },
-          { icon: MapPin, label: "Hình thức học", value: "Online kèm phòng học hoặc tại nhà học sinh" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <item.icon size={15} />
-            </span>
-            <div>
-              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{item.label}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
