@@ -1,103 +1,114 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  REQUEST_OUTCOME,
-  canRequestRefund,
+  canFixTransfer,
+  canLockTutor,
   canResolve,
-  classRequestEligibility,
-  defaultOutcome,
+  classEligibility,
+  defaultCase,
+  defaultSessions,
   isRefundRequester,
   resolveConfirmMessage,
-  selectableOutcomes,
-  validateRefundAmount,
+  validateBank,
   validateResolve,
   windowLabel,
 } from "./complaintModel.js";
 
-const openTarget = { status: "OPEN", allowedOutcomes: ["CANCELLED"], alreadyHandled: { CANCELLED: false, REMATCH: false } };
-const trialTarget = {
-  status: "TRIAL",
+const target = {
+  allowedCases: ["PARENT_REQUEST", "TUTOR_ABANDONED"],
   allowedOutcomes: ["CANCELLED", "REMATCH"],
-  alreadyHandled: { CANCELLED: false, REMATCH: false },
+  firstMonthSessions: 8,
+  loggedSessions: 3,
+  windowEnd: "2026-06-15",
+  windowExpired: false,
 };
-const cancelledTarget = { status: "CANCELLED", allowedOutcomes: [], alreadyHandled: { CANCELLED: true, REMATCH: false } };
-const expiredTarget = {
-  status: "MATCHED",
-  cancelDaysLeft: -2,
-  windowExpired: true,
-  allowedOutcomes: [],
-  alreadyHandled: { CANCELLED: false, REMATCH: false },
-};
+const bank = { recipientName: "Lê Hoàng Nam", bankName: "Vietcombank", bankAccountNumber: "0123456789" };
+const base = { target, caseType: "PARENT_REQUEST", sessionsTaught: 2, outcome: "CANCELLED", resolution: "Đã xác nhận", files: [] };
 
-test("lớp chưa có gia sư chỉ có Hủy lớp và được chọn sẵn", () => {
-  assert.deepEqual(selectableOutcomes(openTarget), ["CANCELLED"]);
-  assert.equal(defaultOutcome(openTarget), "CANCELLED");
+test("lớp đang có đơn mở không chọn được", () => {
+  assert.equal(classEligibility({ hasOpenComplaint: true }).ok, false);
+  assert.equal(classEligibility({ hasOpenComplaint: false }).ok, true);
+  assert.equal(classEligibility(null).ok, false);
 });
 
-test("lớp đang dạy thử có hai lựa chọn và không chọn sẵn", () => {
-  assert.deepEqual(selectableOutcomes(trialTarget), ["CANCELLED", "REMATCH"]);
-  assert.equal(defaultOutcome(trialTarget), "");
-  assert.equal(
-    validateResolve({ target: trialTarget, outcome: "", resolution: "Đã xác nhận", files: [] }),
-    "Vui lòng chọn Hủy lớp hoặc Ghép lại."
-  );
+test("nhãn hạn khiếu nại", () => {
+  assert.equal(windowLabel(target), "Hạn khiếu nại đến 15/06/2026");
+  assert.equal(windowLabel({ windowExpired: true }), "Đã quá hạn tháng đầu");
+  assert.equal(windowLabel({ windowEnd: null }), null);
 });
 
-test("thiếu kết quả xử lý bị chặn", () => {
-  assert.equal(
-    validateResolve({ target: openTarget, outcome: "CANCELLED", resolution: "  ", files: [] }),
-    "Vui lòng nhập kết quả xử lý."
-  );
+test("số buổi gợi ý không vượt tổng buổi tháng đầu", () => {
+  assert.equal(defaultSessions(target), 3);
+  assert.equal(defaultSessions({ loggedSessions: 12, firstMonthSessions: 8 }), 8);
 });
 
-test("lớp đã xử lý thủ công bắt buộc minh chứng", () => {
-  assert.deepEqual(selectableOutcomes(cancelledTarget), ["CANCELLED"]);
-  assert.match(
-    validateResolve({ target: cancelledTarget, outcome: "CANCELLED", resolution: "Đã hủy", files: [] }),
-    /minh chứng đã xử lý/
-  );
-  assert.equal(
-    validateResolve({ target: cancelledTarget, outcome: "CANCELLED", resolution: "Đã hủy", files: [{}] }),
-    null
-  );
-  assert.match(resolveConfirmMessage(cancelledTarget, "CANCELLED"), /đã được xử lý trước đó/);
+test("chọn sẵn tình huống khi chỉ có một", () => {
+  assert.equal(defaultCase({ allowedCases: ["TRIAL"] }), "TRIAL");
+  assert.equal(defaultCase(target), "");
 });
 
-test("lớp quá 7 ngày không còn lựa chọn", () => {
-  assert.deepEqual(selectableOutcomes(expiredTarget), []);
-  assert.match(
-    validateResolve({ target: expiredTarget, outcome: "", resolution: "x", files: [] }),
-    /quá 7 ngày/
-  );
-  assert.equal(windowLabel(expiredTarget), "Đã quá hạn 7 ngày");
-  assert.equal(windowLabel({ status: "MATCHED", cancelDaysLeft: 3 }), "Còn 3 ngày được xử lý");
-  assert.equal(windowLabel(trialTarget), null);
+test("giải quyết hợp lệ không cần tài khoản khi không có tiền hoàn", () => {
+  assert.equal(validateResolve({ ...base, preview: { needsBankAccount: false } }), null);
 });
 
-test("chọn lớp khi tạo đơn", () => {
-  assert.equal(classRequestEligibility({ teachingMode: "AT_HOME", classId: 1 }, "REFUND").ok, false);
-  assert.equal(classRequestEligibility({ teachingMode: "ONLINE", classId: null }, "REFUND").ok, false);
-  assert.equal(classRequestEligibility({ teachingMode: "ONLINE", classId: 3 }, "REFUND").ok, true);
-  assert.equal(classRequestEligibility({ status: "CANCELLED" }, "NON_REFUND").ok, false);
-  assert.equal(classRequestEligibility({ status: "MATCHED", cancelDaysLeft: -1 }, "NON_REFUND").ok, false);
-  assert.equal(classRequestEligibility({ status: "MATCHED", cancelDaysLeft: 0 }, "NON_REFUND").ok, true);
+test("có tiền hoàn thì bắt buộc nhập tài khoản nhận", () => {
+  const preview = { needsBankAccount: true };
+  assert.match(validateResolve({ ...base, preview, bank: {} }), /tài khoản/);
+  assert.equal(validateResolve({ ...base, preview, bank }), null);
 });
 
-test("hạn mức hoàn tiền theo UC-ACC-04", () => {
-  assert.equal(
-    validateRefundAmount(500000, { remaining: 400000 }),
-    "Số tiền hoàn (500.000₫) vượt quá giới hạn tiền trung tâm đã thu của lớp này (còn lại: 400.000₫)."
-  );
-  assert.equal(validateRefundAmount(0, { remaining: 400000 }), "Số tiền hoàn phải lớn hơn 0.");
-  assert.equal(validateRefundAmount(300000, { remaining: 400000, requested: 200000 }), "Số tiền hoàn không được vượt số Lễ tân đề xuất.");
-  assert.equal(validateRefundAmount(200000, { remaining: 400000, requested: 200000 }), null);
+test("số buổi đã dạy phải trong khoảng cho phép", () => {
+  assert.match(validateResolve({ ...base, sessionsTaught: 9 }), /từ 0 đến 8/);
+  assert.match(validateResolve({ ...base, sessionsTaught: -1 }), /từ 0 đến 8/);
+  assert.match(validateResolve({ ...base, sessionsTaught: "" }), /số buổi/);
 });
 
-test("quyền thao tác theo trạng thái và người tạo", () => {
-  assert.equal(canResolve({ status: "PENDING", complaintType: "NON_REFUND" }), true);
-  assert.equal(canResolve({ status: "PENDING", complaintType: "REFUND" }), false);
-  assert.equal(canRequestRefund({ status: "PROCESSING", complaintType: "REFUND" }), false);
+test("dạy thử không cần số buổi", () => {
+  const trial = { ...target, allowedCases: ["TRIAL"] };
+  assert.equal(validateResolve({ ...base, target: trial, caseType: "TRIAL", sessionsTaught: "" }), null);
+});
+
+test("thiếu tình huống, ghi chú hoặc lớp quá hạn đều báo lỗi", () => {
+  assert.match(validateResolve({ ...base, caseType: "" }), /tình huống/);
+  assert.match(validateResolve({ ...base, resolution: " " }), /kết quả xử lý/);
+  assert.match(validateResolve({ ...base, target: { allowedCases: [], windowExpired: true } }), /một tháng đầu/);
+});
+
+test("quá 5 tệp minh chứng bị chặn", () => {
+  assert.match(validateResolve({ ...base, files: new Array(6).fill({}) }), /tối đa 5/);
+});
+
+test("validateBank", () => {
+  assert.equal(validateBank(bank), null);
+  assert.ok(validateBank({ ...bank, bankName: " " }));
+});
+
+test("quyền thao tác theo trạng thái đơn", () => {
+  assert.equal(canResolve({ status: "PENDING", desiredOutcome: "CANCELLED" }), true);
+  assert.equal(canResolve({ status: "PENDING", desiredOutcome: null }), false);
+  assert.equal(canResolve({ status: "PROCESSING", desiredOutcome: "CANCELLED" }), false);
+  assert.equal(canFixTransfer({ status: "NEEDS_INFO" }), true);
+  assert.equal(canFixTransfer({ status: "PROCESSING" }), false);
+});
+
+test("chỉ khóa gia sư với đơn bỏ lớp đã xử lý và gia sư chưa bị khóa", () => {
+  const abandoned = { status: "PROCESSING", caseType: "TUTOR_ABANDONED" };
+  assert.equal(canLockTutor(abandoned, { tutorId: 3, tutorLocked: false }), true);
+  assert.equal(canLockTutor(abandoned, { tutorId: 3, tutorLocked: true }), false);
+  assert.equal(canLockTutor({ ...abandoned, status: "PENDING" }, { tutorId: 3 }), false);
+  assert.equal(canLockTutor({ ...abandoned, caseType: "PARENT_REQUEST" }, { tutorId: 3 }), false);
+});
+
+test("nội dung xác nhận liệt kê các khoản tiền", () => {
+  const fmt = (v) => `${v}đ`;
+  const message = resolveConfirmMessage("REMATCH", { parentRefund: 840000, tutorPayout: 260000 }, fmt);
+  assert.match(message, /Hoàn cho phụ huynh 840000đ/);
+  assert.match(message, /Chi cho gia sư 260000đ/);
+  assert.match(message, /gia sư hiện tại bị loại/);
+});
+
+test("người tạo khoản chuyển không được tự xử lý", () => {
   assert.equal(isRefundRequester({ requestedById: 7 }, 7), true);
+  assert.equal(isRefundRequester({ requestedById: 7 }, 9), false);
   assert.equal(isRefundRequester({ requestedById: 7 }, null), false);
-  assert.equal(REQUEST_OUTCOME.REMATCH, "REMATCH");
 });

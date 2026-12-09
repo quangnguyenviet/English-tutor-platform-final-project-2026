@@ -85,14 +85,17 @@ function upload(path, { fields = {}, files = [] }, onProgress) {
 
 // ------------------------------------------------------------- Khiếu nại
 
-/** Danh sách khiếu nại: status, type, keyword, page, size. */
-export const apiGetComplaints = ({ status, type, keyword, page = 0, size = 20 } = {}) =>
-  request("/complaints", { query: { status, type, keyword: keyword?.trim(), page, size } });
+/** Danh sách khiếu nại: status, keyword, page, size. */
+export const apiGetComplaints = ({ status, keyword, page = 0, size = 20 } = {}) =>
+  request("/complaints", { query: { status, keyword: keyword?.trim(), page, size } });
 
-/** Số đơn theo trạng thái: { PENDING, PROCESSING, RESOLVED, CANCELLED, TOTAL }. */
+/** Số đơn theo trạng thái: { PENDING, PROCESSING, NEEDS_INFO, RESOLVED, REJECTED, CANCELLED, TOTAL }. */
 export const apiGetComplaintCounts = () => request("/complaints/counts");
 
-/** Chi tiết: { complaint, target, attachments, refunds, refundablePayments }. */
+/** Lớp đang dạy thử hoặc còn trong tháng đầu để chọn khi tạo đơn. */
+export const apiGetEligibleClasses = (keyword) => request("/complaints/eligible-classes", { query: { keyword: keyword?.trim() } });
+
+/** Chi tiết: { complaint, target, attachments, refunds, payouts }. */
 export const apiGetComplaint = (id) => request(`/complaints/${id}`);
 
 export const apiCreateComplaint = (payload) => request("/complaints", { method: "POST", json: payload });
@@ -102,19 +105,38 @@ export const apiUpdateComplaint = (id, payload) =>
 
 export const apiCancelComplaint = (id) => request(`/complaints/${id}/cancel`, { method: "POST" });
 
-/** Giải quyết khiếu nại không hoàn tiền: requestOutcome (CANCELLED/REMATCH), resolution, files. */
-export const apiResolveComplaint = (id, { requestOutcome, resolution, files = [] }, onProgress) =>
+export const apiRejectComplaint = (id, reason) =>
+  request(`/complaints/${id}/reject`, { method: "POST", json: { reason } });
+
+/** Xem trước số tiền theo tình huống và số buổi đã dạy (không thay đổi dữ liệu). */
+export const apiPreviewComplaint = (id, { caseType, sessionsTaught }) =>
+  request(`/complaints/${id}/preview`, { method: "POST", json: { caseType, sessionsTaught } });
+
+/** Giải quyết đơn: tình huống, số buổi đã dạy, hướng xử lý, ghi chú, tài khoản nhận tiền (nếu có), minh chứng. */
+export const apiResolveComplaint = (
+  id,
+  { caseType, sessionsTaught, outcome, resolution, recipientName, bankName, bankAccountNumber, files = [] },
+  onProgress
+) =>
   upload(
     `/complaints/${id}/resolve`,
-    { fields: { requestOutcome, resolution }, files: files.map((file) => ({ name: "files", file })) },
+    {
+      fields: { caseType, sessionsTaught, outcome, resolution, recipientName, bankName, bankAccountNumber },
+      files: files.map((file) => ({ name: "files", file })),
+    },
     onProgress
   );
 
-/** Gửi yêu cầu hoàn tiền cho Kế toán. */
-export const apiCreateRefundRequest = (id, payload) =>
-  request(`/complaints/${id}/refund-requests`, { method: "POST", json: payload });
+/** Sửa thông tin nhận tiền khi Kế toán trả lại. */
+export const apiUpdateTransferInfo = (id, payload) =>
+  request(`/complaints/${id}/transfer-info`, { method: "PUT", json: payload });
 
-// ------------------------------------------------------------- Hoàn tiền
+/** Các lớp khác của gia sư sắp bị khóa. */
+export const apiGetTutorClasses = (id) => request(`/complaints/${id}/tutor-classes`);
+
+export const apiLockTutor = (id) => request(`/complaints/${id}/lock-tutor`, { method: "POST" });
+
+// ------------------------------------------------------------- Chuyển khoản của Kế toán
 
 export const apiGetRefunds = ({ tab, page = 0, size = 20 } = {}) =>
   request("/refunds", { query: { tab, page, size } });
@@ -123,8 +145,10 @@ export const apiGetRefundCounts = () => request("/refunds/counts");
 
 export const apiGetRefund = (id) => request(`/refunds/${id}`);
 
-export const apiPayRefund = (id, approvedAmount, file, onProgress) =>
-  upload(`/refunds/${id}/pay`, { fields: { approvedAmount }, files: [{ name: "file", file }] }, onProgress);
+/** Xác nhận đã chuyển đúng số hệ thống đã tính, kèm biên lai. */
+export const apiPayRefund = (id, file, onProgress) =>
+  upload(`/refunds/${id}/pay`, { files: [{ name: "file", file }] }, onProgress);
 
+/** Trả lại cho Lễ tân kèm lý do (sai thông tin nhận tiền...). */
 export const apiRejectRefund = (id, reason) =>
   request(`/refunds/${id}/reject`, { method: "POST", json: { reason } });

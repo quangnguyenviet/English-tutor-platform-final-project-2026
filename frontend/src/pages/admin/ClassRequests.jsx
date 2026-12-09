@@ -111,30 +111,13 @@ function ApplicationStatusBadge({ status }) {
   return <Badge tone="blue">Đã ứng tuyển</Badge>;
 }
 
-/** Đếm ngược thời hạn hủy lớp đã ghép thành công (7 ngày kể từ ngày chính thức). */
+/** Lớp đã ghép thành công (học chính thức) không hủy ở trang này, chỉ hủy hoặc ghép lại qua đơn yêu cầu. */
 function CancelCountdown({ req }) {
-  if (req.status !== "MATCHED" || req.cancelDaysLeft == null) return null;
-  const deadline = formatDate(req.cancelDeadline);
-  if (req.cancelDaysLeft < 0) {
-    return (
-      <div className="flex items-center gap-1.5 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-        <Hourglass size={13} className="shrink-0" />
-        <span>Đã hết hạn hủy lớp từ sau ngày {deadline}.</span>
-      </div>
-    );
-  }
+  if (req.status !== "MATCHED") return null;
   return (
     <div className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
       <Hourglass size={13} className="shrink-0" />
-      <span>
-        {req.cancelDaysLeft === 0 ? (
-          <strong>Hôm nay là ngày cuối được hủy lớp.</strong>
-        ) : (
-          <>
-            Còn <strong className="font-mono">{req.cancelDaysLeft}</strong> ngày để hủy lớp, đến hết ngày {deadline}.
-          </>
-        )}
-      </span>
+      <span>Lớp đã học chính thức: muốn hủy hoặc ghép lại, hãy tạo đơn ở trang Hủy lớp / ghép lại gia sư (trong tháng đầu).</span>
     </div>
   );
 }
@@ -170,7 +153,7 @@ const INITIAL_FORM = {
   sessionsPerWeek: 2,
   teachingMode: "ONLINE",
   pricePerSession: 300000,
-  feePercentage: 40,
+  feePercentage: 35,
   preferredSchedule: "",
   tutorRequirement: "",
   genderRequirement: "",
@@ -314,7 +297,7 @@ export function ClassRequestManagement() {
   // null: lớp không thu học phí phụ huynh (hoặc chưa tải xong).
   const [activateTuition, setActivateTuition] = useState(null);
   const [activateDetail, setActivateDetail] = useState(null);
-  const [activateForm, setActivateForm] = useState({ sessionsPerWeek: "", pricePerSession: "", feePercentage: 40 });
+  const [activateForm, setActivateForm] = useState({ sessionsPerWeek: "", pricePerSession: "", feePercentage: 35 });
   const [activateError, setActivateError] = useState("");
 
   const [confirmModal, setConfirmModal] = useState({ open: false });
@@ -437,7 +420,7 @@ export function ClassRequestManagement() {
       teachingMode: item.teachingMode || "",
       pricePerSession: item.pricePerSession || "",
       // Chỉ đơn đang xử lý mới lấy mức mặc định; lớp đã đăng giữ nguyên phí đã chốt.
-      feePercentage: item.status === "WORKING" ? initialFee(item.feePercentage, feeRates, item.durationType) : item.feePercentage ?? 40,
+      feePercentage: item.status === "WORKING" ? initialFee(item.feePercentage, feeRates, item.durationType) : item.feePercentage ?? 35,
       preferredSchedule: item.preferredSchedule || "",
       tutorRequirement: item.tutorRequirement || "",
       genderRequirement: item.genderRequirement || "",
@@ -532,7 +515,7 @@ export function ClassRequestManagement() {
                 phone: cleanPhone(formData.phone),
                 sessionsPerWeek: Number(formData.sessionsPerWeek) || null,
                 pricePerSession: Number(formData.pricePerSession),
-                feePercentage: Number(formData.feePercentage) || defaultFee(feeRates, "") || 40,
+                feePercentage: Number(formData.feePercentage) || defaultFee(feeRates, "") || 35,
               },
               currentToken
             );
@@ -634,7 +617,7 @@ export function ClassRequestManagement() {
     setActivateDetail(null);
     setActivateTuition(null);
     setActivateError("");
-    setActivateForm({ sessionsPerWeek: "", pricePerSession: "", feePercentage: req.feePercentage ?? 40 });
+    setActivateForm({ sessionsPerWeek: "", pricePerSession: "", feePercentage: req.feePercentage ?? 35 });
     try {
       const detail = await apiGetClassRequestDetail(req.id, currentToken);
       setActivateDetail(detail);
@@ -907,7 +890,7 @@ export function ClassRequestManagement() {
       items.push({ key: "rematch", label: "Ghép lại", icon: RefreshCcw, run: () => handleOpenRematchModal(req) });
     }
     if (req.status !== "CANCELLED") {
-      const cancelExpired = req.status === "MATCHED" && req.cancellable === false;
+      const cancelExpired = req.status === "MATCHED";
       items.push({ key: "cancel", label: "Hủy đơn", icon: XCircle, danger: true, disabled: cancelExpired, run: () => handleOpenCancel(req) });
     }
     return items;

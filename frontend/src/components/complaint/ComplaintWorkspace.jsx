@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Clock, Plus, Search, Wallet, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Clock, Plus, RotateCcw, Search, Wallet } from "lucide-react";
 import PageHeader from "../ui/PageHeader";
 import Card from "../ui/Card";
 import Badge from "../ui/Badge";
@@ -11,10 +11,10 @@ import { apiGetComplaintCounts, apiGetComplaints } from "../../lib/complaintApi"
 import {
   COMPLAINT_STATUS,
   COMPLAINT_STATUS_META,
+  CASE_META,
   COMPLAINT_TABS,
   OUTCOME_META,
   ROLE_LABEL,
-  TYPE_META,
   formatDateTime,
   metaOf,
 } from "../../lib/complaintModel";
@@ -34,7 +34,6 @@ function useDebounced(value, delay = 400) {
 
 function ComplaintRow({ complaint, onOpen }) {
   const status = metaOf(COMPLAINT_STATUS_META, complaint.status);
-  const type = metaOf(TYPE_META, complaint.complaintType);
   return (
     <button
       type="button"
@@ -44,14 +43,18 @@ function ComplaintRow({ complaint, onOpen }) {
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{complaint.complaintCode}</span>
-          <Badge tone={type.tone} size="xs">{type.label}</Badge>
-          {complaint.requestOutcome && (
-            <Badge tone={metaOf(OUTCOME_META, complaint.requestOutcome).tone} size="xs">
-              {metaOf(OUTCOME_META, complaint.requestOutcome).label}
+          {complaint.desiredOutcome && (
+            <Badge tone={metaOf(OUTCOME_META, complaint.desiredOutcome).tone} size="xs">
+              {metaOf(OUTCOME_META, complaint.desiredOutcome).label}
             </Badge>
           )}
-          {complaint.status === COMPLAINT_STATUS.PENDING && complaint.latestRefundStatus === "REJECTED" && (
-            <Badge tone="rose" size="xs">Kế toán từ chối</Badge>
+          {complaint.caseType && (
+            <Badge tone={metaOf(CASE_META, complaint.caseType).tone} size="xs">
+              {metaOf(CASE_META, complaint.caseType).label}
+            </Badge>
+          )}
+          {complaint.status === COMPLAINT_STATUS.NEEDS_INFO && complaint.latestRefundRejectReason && (
+            <Badge tone="rose" size="xs">Kế toán trả lại</Badge>
           )}
         </div>
         <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
@@ -62,8 +65,9 @@ function ComplaintRow({ complaint, onOpen }) {
         </p>
         <p className="line-clamp-1 text-sm text-slate-600 dark:text-slate-300">{complaint.complaintContent}</p>
         <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-mono">{complaint.requestCode}</span>
+          {complaint.className || complaint.requestCode}
           {complaint.studentName ? ` · HS ${complaint.studentName}` : ""}
+          {complaint.tutorName ? ` · GS ${complaint.tutorName}` : ""}
           {" · "}
           {formatDateTime(complaint.createdAt)} · {complaint.receivedByName}
         </p>
@@ -74,12 +78,11 @@ function ComplaintRow({ complaint, onOpen }) {
 }
 
 /**
- * Trang xử lý khiếu nại dùng chung cho Lễ tân và Admin (UC-REC-14/15/16, UC-ADM-13/14/15).
+ * Trang xử lý đơn yêu cầu hủy lớp / ghép lại dùng chung cho Lễ tân và Admin.
  * Tải lại khi quay lại tab trình duyệt để thấy trạng thái Kế toán vừa cập nhật.
  */
 export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage = true }) {
   const [tab, setTab] = useState(COMPLAINT_STATUS.PENDING);
-  const [type, setType] = useState("");
   const [keyword, setKeyword] = useState("");
   const debouncedKeyword = useDebounced(keyword);
   const [page, setPage] = useState(0);
@@ -95,20 +98,20 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
 
   useEffect(() => {
     setPage(0);
-  }, [tab, type, debouncedKeyword]);
+  }, [tab, debouncedKeyword]);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setError("");
-    apiGetComplaints({ status: tab, type: type || undefined, keyword: debouncedKeyword, page, size: PAGE_SIZE })
+    apiGetComplaints({ status: tab, keyword: debouncedKeyword, page, size: PAGE_SIZE })
       .then((result) => alive && setData(result))
       .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [tab, type, debouncedKeyword, page, version]);
+  }, [tab, debouncedKeyword, page, version]);
 
   useEffect(() => {
     let alive = true;
@@ -135,8 +138,8 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         eyebrow={eyebrow}
-        title="Xử lý khiếu nại"
-        description="Tiếp nhận khiếu nại tại quầy, giải quyết hủy lớp hoặc ghép lại, chuyển yêu cầu hoàn tiền cho Kế toán."
+        title="Hủy lớp / ghép lại gia sư"
+        description="Tiếp nhận yêu cầu trong tháng đầu, chọn tình huống để hệ thống tính tiền, rồi chuyển cho Kế toán chuyển khoản."
         actions={
           canManage && (
             <Button onClick={() => setCreating(true)} className="cursor-pointer">
@@ -150,9 +153,9 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
       {counts ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard icon={Clock} label="Chờ xử lý" value={counts.PENDING ?? 0} tone="amber" />
-          <StatCard icon={Wallet} label="Chờ hoàn tiền" value={counts.PROCESSING ?? 0} tone="blue" />
+          <StatCard icon={Wallet} label="Chờ kế toán" value={counts.PROCESSING ?? 0} tone="blue" />
+          <StatCard icon={RotateCcw} label="Cần bổ sung" value={counts.NEEDS_INFO ?? 0} tone="violet" />
           <StatCard icon={CheckCircle} label="Đã xử lý" value={counts.RESOLVED ?? 0} tone="emerald" />
-          <StatCard icon={XCircle} label="Đã hủy" value={counts.CANCELLED ?? 0} tone="slate" />
         </div>
       ) : (
         <StatRowSkeleton />
@@ -189,21 +192,12 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-          >
-            <option value="">Tất cả loại</option>
-            <option value="NON_REFUND">Không hoàn tiền</option>
-            <option value="REFUND">Hoàn tiền</option>
-          </select>
           <div className="relative w-full sm:w-72">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Mã KN, người khiếu nại, học sinh, mã lớp"
+              placeholder="Người yêu cầu, học sinh, phụ huynh, gia sư, tên lớp"
               className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
             />
           </div>
@@ -222,7 +216,7 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Chưa có khiếu nại nào.</p>
+          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Chưa có đơn nào trong mục này.</p>
         ) : (
           <div className={clsx("divide-y divide-slate-200 dark:divide-slate-800", loading && "opacity-60")}>
             {items.map((complaint) => (

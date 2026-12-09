@@ -25,7 +25,7 @@ import { usePaymentsByStatus } from "../../components/payment/usePaymentData";
 import { apiSearchPayments } from "../../lib/paymentApi";
 import { PAYMENT_STATUS } from "../../lib/paymentModel";
 import { useComplaintSummary } from "../../components/complaint/useComplaintSummary";
-import { COMPLAINT_STATUS_META, TYPE_META, metaOf } from "../../lib/complaintModel";
+import { COMPLAINT_STATUS_META, OUTCOME_META, metaOf } from "../../lib/complaintModel";
 
 const fmtVND = (n) => n.toLocaleString("vi-VN") + "₫";
 
@@ -120,7 +120,7 @@ export default function ReceptionistDashboard() {
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <span className="text-3xl font-bold font-mono text-slate-900 dark:text-white">{complaintCounts.PENDING}</span>
-            <span className="text-xs font-medium text-slate-500">{complaintCounts.PROCESSING} chờ hoàn tiền</span>
+            <span className="text-xs font-medium text-slate-500">{complaintCounts.PROCESSING} chờ kế toán</span>
           </div>
         </div>
 
@@ -286,10 +286,12 @@ export default function ReceptionistDashboard() {
             {recentComplaints.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                 <div className="flex items-center gap-3 min-w-0">
-                  <Badge tone={metaOf(TYPE_META, c.complaintType).tone}>{metaOf(TYPE_META, c.complaintType).label}</Badge>
+                  {c.desiredOutcome && (
+                    <Badge tone={metaOf(OUTCOME_META, c.desiredOutcome).tone}>{metaOf(OUTCOME_META, c.desiredOutcome).label}</Badge>
+                  )}
                   <div className="min-w-0">
                     <p className="font-medium text-slate-900 dark:text-white truncate">
-                      {c.complainantName} — <span className="font-mono">{c.requestCode}</span>
+                      {c.complainantName} — {c.className || c.requestCode}
                     </p>
                     <p className="text-[11px] text-slate-400 truncate mt-0.5">{c.complaintContent}</p>
                   </div>

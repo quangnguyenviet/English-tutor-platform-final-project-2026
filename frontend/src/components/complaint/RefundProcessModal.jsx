@@ -12,12 +12,11 @@ import { validateProofFile } from "../../lib/paymentModel";
 import {
   REFUND_STATUS,
   REFUND_STATUS_META,
+  TRANSFER_TYPE_LABEL,
   formatDateTime,
   formatVnd,
   isRefundRequester,
   metaOf,
-  parseMoneyInput,
-  validateRefundAmount,
 } from "../../lib/complaintModel";
 import { Field, InfoRow, Notice, Section, inputClass } from "./fields";
 
@@ -26,7 +25,7 @@ function Reconcile({ refund }) {
   const cells = [
     { tag: "A", label: "Trung tâm đã thu", value: refund.receivedAmount },
     { tag: "B", label: "Đã hoàn trước đó", value: refund.refundedAmount },
-    { tag: "A-B", label: "Còn có thể hoàn", value: refund.remainingAmount, strong: true },
+    { tag: "A-B", label: "Còn có thể chuyển", value: refund.remainingAmount, strong: true },
   ];
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -56,12 +55,11 @@ function Reconcile({ refund }) {
   );
 }
 
-/** Kế toán đối soát, chi tiền kèm biên lai hoặc từ chối kèm lý do (UC-ACC-04, UC-ADM-18). */
+/** Kế toán chuyển đúng số hệ thống đã tính kèm biên lai, hoặc trả lại Lễ tân kèm lý do. */
 export default function RefundProcessModal({ refundId, currentUserId, onClose, onDone }) {
   const toast = useToast();
   const [refund, setRefund] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [amountText, setAmountText] = useState("");
   const [file, setFile] = useState(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -76,8 +74,6 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
       .then((r) => {
         if (!alive) return;
         setRefund(r);
-        const suggested = Math.min(Number(r.requestedAmount || 0), Number(r.remainingAmount || 0));
-        setAmountText(suggested > 0 ? String(suggested) : "");
       })
       .catch((err) => alive && setLoadError(err.message));
     return () => {
@@ -87,7 +83,6 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
 
   const pending = refund?.status === REFUND_STATUS.PENDING;
   const sameActor = refund && isRefundRequester(refund, currentUserId);
-  const amount = parseMoneyInput(amountText);
 
   function pickFile(e) {
     const picked = e.target.files?.[0] || null;
@@ -99,15 +94,14 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
   }
 
   function submitPay() {
-    let problem = validateRefundAmount(amount, { remaining: refund.remainingAmount, requested: refund.requestedAmount });
-    if (!problem && !file) problem = "Vui lòng đính kèm ảnh biên lai chuyển khoản hoàn tiền trước khi xác nhận.";
-    setError(problem || "");
+    const problem = file ? "" : "Vui lòng đính kèm ảnh biên lai chuyển khoản trước khi xác nhận.";
+    setError(problem);
     if (!problem) setConfirm("pay");
   }
 
   function submitReject() {
     if (!reason.trim()) {
-      setError("Vui lòng nhập lý do từ chối hoàn tiền để Lễ tân nắm được thông tin.");
+      setError("Vui lòng nhập lý do trả lại để Lễ tân bổ sung thông tin.");
       return;
     }
     setError("");
@@ -120,11 +114,11 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     setProgress(0);
     try {
       if (action === "pay") {
-        await apiPayRefund(refundId, amount, file, setProgress);
-        toast.success("Đã xác nhận hoàn tiền, khiếu nại chuyển sang Đã xử lý.");
+        await apiPayRefund(refundId, file, setProgress);
+        toast.success("Đã xác nhận chuyển khoản.");
       } else {
         await apiRejectRefund(refundId, reason.trim());
-        toast.success("Đã từ chối yêu cầu, khiếu nại quay về Chờ xử lý.");
+        toast.success("Đã trả lại cho Lễ tân, đơn chuyển sang Cần bổ sung.");
       }
       onDone?.();
     } catch (err) {
@@ -144,18 +138,18 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
         </Button>
         <Button variant="danger" onClick={submitReject} disabled={busy} className="cursor-pointer">
           {busy && <Loader2 size={16} className="animate-spin" />}
-          Xác nhận từ chối
+          Xác nhận trả lại
         </Button>
       </>
     ) : (
       <>
         <Button variant="outline" onClick={() => setRejecting(true)} disabled={busy} className="cursor-pointer">
           <XCircle size={16} />
-          Từ chối
+          Trả lại
         </Button>
         <Button onClick={submitPay} disabled={busy} className="cursor-pointer">
           {busy && <Loader2 size={16} className="animate-spin" />}
-          {busy ? `Đang tải lên ${progress}%` : "Xác nhận đã hoàn tiền"}
+          {busy ? `Đang tải lên ${progress}%` : "Xác nhận đã chuyển"}
         </Button>
       </>
     )
@@ -166,7 +160,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
       <ModalShell
         open
         busy={busy}
-        title={refund ? `Yêu cầu hoàn tiền ${refund.complaintCode}` : "Yêu cầu hoàn tiền"}
+        title={refund ? `Khoản chuyển ${refund.complaintCode}` : "Khoản chuyển"}
         subtitle={refund ? `Lễ tân ${refund.requestedByName} gửi lúc ${formatDateTime(refund.createdAt)}` : undefined}
         onClose={onClose}
         footer={footer}
@@ -182,8 +176,8 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
               <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{refund.requestCode}</span>
             </div>
 
-            <Section title="Khiếu nại">
-              <InfoRow label="Người khiếu nại">{refund.complainantName}</InfoRow>
+            <Section title="Đơn yêu cầu">
+              <InfoRow label="Người yêu cầu">{refund.complainantName}</InfoRow>
               <InfoRow label="Học sinh">{refund.studentName}</InfoRow>
               <InfoRow label="Lớp">{refund.className}</InfoRow>
               <p className="mt-2 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-950 dark:text-slate-300">
@@ -194,7 +188,8 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
             <Section title={`Đối soát khoản phí #${refund.paymentId}`}>
               <Reconcile refund={refund} />
               <div className="mt-3">
-                <InfoRow label="Lễ tân đề xuất" mono>{formatVnd(refund.requestedAmount)}</InfoRow>
+                <InfoRow label="Loại khoản">{TRANSFER_TYPE_LABEL[refund.transferType] || "—"}</InfoRow>
+                <InfoRow label="Số cần chuyển" mono>{formatVnd(refund.requestedAmount)}</InfoRow>
                 <InfoRow label="Chủ tài khoản">{refund.recipientName}</InfoRow>
                 <InfoRow label="Ngân hàng">{refund.bankName}</InfoRow>
                 <InfoRow label="Số tài khoản" mono>{refund.bankAccountNumber}</InfoRow>
@@ -202,36 +197,27 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
             </Section>
 
             {refund.status === REFUND_STATUS.PAID && (
-              <Section title="Đã hoàn tiền">
-                <InfoRow label="Số đã hoàn" mono>{formatVnd(refund.approvedAmount)}</InfoRow>
+              <Section title="Đã chuyển">
+                <InfoRow label="Số đã chuyển" mono>{formatVnd(refund.approvedAmount)}</InfoRow>
                 <InfoRow label="Kế toán">{refund.processedByName}</InfoRow>
                 <InfoRow label="Thời điểm">{formatDateTime(refund.processedAt)}</InfoRow>
                 <div className="mt-2">
-                  <ProofPreview url={refund.proofUrl} alt="Biên lai hoàn tiền" />
+                  <ProofPreview url={refund.proofUrl} alt="Biên lai chuyển khoản" />
                 </div>
               </Section>
             )}
             {refund.status === REFUND_STATUS.REJECTED && (
               <Notice>
-                Đã từ chối bởi {refund.processedByName} lúc {formatDateTime(refund.processedAt)}. Lý do: {refund.rejectReason}
+                Đã trả lại bởi {refund.processedByName} lúc {formatDateTime(refund.processedAt)}. Lý do: {refund.rejectReason}
               </Notice>
             )}
 
             {pending && sameActor && (
-              <Notice tone="amber">Bạn là người tạo yêu cầu này nên không được tự xử lý. Vui lòng chuyển cho Kế toán khác.</Notice>
+              <Notice tone="amber">Bạn là người tạo khoản này nên không được tự xử lý. Vui lòng chuyển cho Kế toán khác.</Notice>
             )}
 
             {pending && !sameActor && !rejecting && (
               <>
-                <Field label="Số tiền hoàn thực tế" required hint={`Tối đa ${formatVnd(Math.min(Number(refund.requestedAmount), Number(refund.remainingAmount)))}`}>
-                  <input
-                    value={amountText}
-                    onChange={(e) => setAmountText(e.target.value)}
-                    inputMode="numeric"
-                    disabled={busy}
-                    className={clsx(inputClass, "font-mono")}
-                  />
-                </Field>
                 <Field label="Biên lai chuyển khoản" required>
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 transition hover:border-blue-400 dark:border-slate-700 dark:text-slate-300">
                     <span className="truncate">{file ? file.name : "Chọn ảnh JPG, PNG hoặc PDF, tối đa 5 MB"}</span>
@@ -243,7 +229,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
             )}
 
             {pending && !sameActor && rejecting && (
-              <Field label="Lý do từ chối" required>
+              <Field label="Lý do trả lại" required>
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -262,16 +248,16 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
 
       <ConfirmModal
         open={confirm === "pay"}
-        title="Xác nhận đã hoàn tiền"
-        message={refund ? `Xác nhận đã chuyển ${formatVnd(amount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})? Khiếu nại sẽ chuyển sang Đã xử lý.` : ""}
+        title="Xác nhận đã chuyển khoản"
+        message={refund ? `Xác nhận đã chuyển ${formatVnd(refund.requestedAmount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})? Khi hết khoản chờ chuyển, đơn sẽ tự đóng.` : ""}
         confirmTone="emerald"
         onConfirm={() => run("pay")}
         onCancel={() => setConfirm(null)}
       />
       <ConfirmModal
         open={confirm === "reject"}
-        title="Từ chối hoàn tiền"
-        message="Yêu cầu sẽ bị từ chối và khiếu nại quay về Chờ xử lý để Lễ tân xử lý lại. Bạn có chắc không?"
+        title="Trả lại cho Lễ tân"
+        message="Khoản chuyển bị trả lại và đơn chuyển sang Cần bổ sung để Lễ tân sửa thông tin. Bạn có chắc không?"
         confirmTone="rose"
         onConfirm={() => run("reject")}
         onCancel={() => setConfirm(null)}
