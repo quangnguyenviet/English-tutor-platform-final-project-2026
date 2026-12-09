@@ -149,9 +149,7 @@ export default function StudentProgress() {
     <div className="space-y-6 pb-12">
       <PageHeader
         className="mb-0"
-        eyebrow="Kết quả học tập"
         title="Kết quả & Tiến bộ"
-        description="Xem xu hướng học tập, tiến trình cùng gia sư và các bài kiểm tra đã hoàn thành."
         actions={
           <Button as={Link} to="/student/exercises" size="sm">
             Tiếp tục làm bài
