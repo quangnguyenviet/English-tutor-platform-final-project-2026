@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý lớp học – Lễ tân (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F8FAFC; --hover:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C;
+    --sl-bg:#F1F5F9; --sl-bd:#E2E8F0; --sl-tx:#475569;
+    --vi-bg:#F5F3FF; --vi-bd:#DDD6FE; --vi-tx:#6D28D9;
+    --te-bg:#F0FDFA; --te-bd:#99F6E4; --te-tx:#0F766E;
+    --shadow:0 16px 40px rgba(15,23,42,.14);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#0D1526; --hover:#132038;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185;
+    --sl-bg:rgba(30,41,59,.6); --sl-bd:#334155; --sl-tx:#CBD5E1;
+    --vi-bg:rgba(46,16,101,.4); --vi-bd:rgba(91,33,182,.5); --vi-tx:#A78BFA;
+    --te-bg:rgba(4,47,46,.4); --te-bd:rgba(17,94,89,.5); --te-tx:#2DD4BF;
+    --shadow:0 16px 40px rgba(0,0,0,.45);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:14px; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:20px; min-height:100dvh; align-content:start; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; gap:24px; } }
+
+  /* header */
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .top-actions { display:flex; gap:8px; }
+  .icon-btn { cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+  .icon-btn:hover { border-color:var(--blue-bd); color:var(--text); } .icon-btn:active { transform:scale(.97); }
+
+  /* buttons + badges */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border:1px solid transparent; border-radius:12px; padding:8px 14px; font-size:14px; font-weight:500; transition:all .15s; white-space:nowrap; }
+  .btn:active { transform:scale(.98); }
+  .btn.sm { padding:6px 10px; font-size:13px; border-radius:10px; }
+  .btn.primary { background:var(--blue); color:#fff; } .btn.primary:hover { background:var(--blue-h); }
+  .btn.outline { background:var(--surface); border-color:var(--border); } .btn.outline:hover { border-color:var(--blue-bd); }
+  .btn.ghost { background:transparent; color:var(--muted); } .btn.ghost:hover { background:var(--hover); color:var(--text); }
+  .btn.success { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .btn.danger { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .badge { display:inline-flex; align-items:center; gap:5px; border:1px solid; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .badge::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .t-blue { background:var(--blue-bg); border-color:var(--blue-bd); color:var(--blue-tx); }
+  .t-emerald { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .t-amber { background:var(--am-bg); border-color:var(--am-bd); color:var(--am-tx); }
+  .t-rose { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .t-slate { background:var(--sl-bg); border-color:var(--sl-bd); color:var(--sl-tx); }
+  .t-violet { background:var(--vi-bg); border-color:var(--vi-bd); color:var(--vi-tx); }
+  .t-teal { background:var(--te-bg); border-color:var(--te-bd); color:var(--te-tx); }
+
+
+  /* status filter cards */
+  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  @media (min-width:768px){ .stats { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .stat { cursor:pointer; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; transition:all .15s; }
+  .stat:hover { border-color:var(--blue-bd); }
+  .stat[aria-pressed="true"] { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .stat .ic { width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:1px solid; }
+  .stat .num { font-size:22px; font-weight:600; line-height:1.1; }
+  .stat .lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+  .stat { position:relative; }
+  .stat .flag { position:absolute; top:10px; right:10px; width:8px; height:8px; border-radius:50%; background:var(--am-tx); box-shadow:0 0 0 3px var(--am-bg); }
+
+  /* panel */
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+  .toolbar { display:flex; gap:8px; padding:12px; border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center; }
+  .select[hidden] { display:none; }
+  .search { flex:0 1 340px; margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:12px; padding:0 12px; height:38px; background:var(--sub); color:var(--faint); }
+  .search:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .search input { border:0; outline:0; background:transparent; flex:1; min-width:0; color:var(--text); }
+  .select { height:38px; border:1px solid var(--border); border-radius:12px; padding:0 30px 0 12px; background:var(--surface); cursor:pointer; appearance:none; flex:0 1 auto; min-width:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:14px; }
+  .select:focus { outline:0; border-color:var(--blue); }
+  .bulk { display:none; align-items:center; gap:8px; padding:10px 12px; background:var(--blue-bg); border-bottom:1px solid var(--blue-bd); color:var(--blue-tx); font-weight:500; flex-wrap:wrap; }
+  .bulk.show { display:flex; }
+  .bulk .sp { flex:1; }
+
+  /* table */
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th { text-align:left; font-size:12px; font-weight:500; color:var(--muted); padding:10px 12px; background:var(--sub); border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tbl td { padding:12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .tbl tbody tr { cursor:pointer; transition:background .12s; }
+  .tbl tbody tr:hover { background:var(--hover); }
+  .tbl tbody tr.sel { background:var(--blue-bg); }
+  .tbl tr:last-child td { border-bottom:0; }
+  .chk { width:16px; height:16px; accent-color:var(--blue); cursor:pointer; }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; }
+  .av { width:36px; height:36px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:#fff; }
+  .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rating { display:inline-flex; align-items:center; gap:4px; font-weight:500; }
+  .rating svg { width:14px; height:14px; color:#F59E0B; fill:#F59E0B; stroke:#F59E0B; }
+  .row-actions { display:flex; gap:6px; justify-content:flex-end; }
+  .muted { color:var(--muted); }
+  .tbl td, .tbl th { white-space:nowrap; }
+  .desktop { display:none; overflow-x:auto; } @media (min-width:1024px){ .desktop { display:block; } .mobile { display:none; } }
+
+  /* mobile cards */
+  .mcard { padding:14px; border-bottom:1px solid var(--border); display:grid; gap:10px; cursor:pointer; }
+  .mcard:last-child { border-bottom:0; }
+  .mcard .line { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .mcard { grid-template-columns:minmax(0,1fr); }
+  .mcard .who { flex:1; }
+  @media (max-width:640px){ .select { flex:1 1 140px; } .search { flex:1 1 100%; margin-left:0; order:-1; } }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { white-space:nowrap; font-size:12px; padding:2px 8px; border-radius:8px; background:var(--sl-bg); color:var(--sl-tx); }
+
+  .empty { padding:48px 16px; text-align:center; color:var(--muted); }
+  .empty .ic { width:44px; height:44px; margin:0 auto 10px; border-radius:14px; background:var(--sl-bg); display:flex; align-items:center; justify-content:center; }
+  .pager { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); flex-wrap:wrap; }
+  .pager .pg { display:flex; gap:4px; }
+  .pager .pg button { min-width:32px; height:32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .pager .pg button[aria-current="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  /* drawer */
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  .overlay.show { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; height:100dvh; width:min(480px,100vw); background:var(--surface); border-left:1px solid var(--border); box-shadow:var(--shadow); transform:translateX(100%); transition:transform .22s ease; z-index:21; display:flex; flex-direction:column; }
+  .drawer.show { transform:none; }
+  .d-head { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:flex-start; }
+  .d-head .av { width:48px; height:48px; font-size:16px; }
+  .d-title { font-size:18px; font-weight:700; }
+  .d-tabs { display:flex; gap:4px; padding:0 20px; border-bottom:1px solid var(--border); }
+  .d-tabs button { cursor:pointer; border:0; background:none; padding:12px 4px; margin-right:16px; color:var(--muted); font-weight:500; border-bottom:2px solid transparent; }
+  .d-tabs button[aria-selected="true"] { color:var(--blue-tx); border-color:var(--blue); }
+  .d-body { flex:1; overflow-y:auto; padding:20px; display:grid; gap:18px; align-content:start; }
+  .sec-title { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin-bottom:8px; }
+  .kv { display:grid; grid-template-columns:130px minmax(0,1fr); gap:8px 12px; font-size:14px; }
+  .kv dt { color:var(--muted); } .kv dd { font-weight:500; overflow-wrap:anywhere; }
+  .box { border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--sub); font-size:14px; line-height:1.55; }
+  .files { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .file { aspect-ratio:4/3; border:1px solid var(--border); border-radius:12px; background:var(--sub); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; text-align:center; padding:6px; }
+  .file:hover { border-color:var(--blue-bd); color:var(--blue-tx); }
+  .vlink { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; color:inherit; text-decoration:none; transition:border-color .15s; }
+  .vlink:hover { border-color:var(--blue-bd); }
+  .vthumb { width:56px; height:40px; flex:none; border-radius:10px; background:var(--ro-bg); color:var(--ro-tx); border:1px solid var(--ro-bd); display:flex; align-items:center; justify-content:center; }
+  .vthumb svg { fill:currentColor; }
+  .vopen { margin-left:auto; font-size:12px; font-weight:500; color:var(--blue-tx); white-space:nowrap; }
+  .cls { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; }
+  .timeline { display:grid; gap:14px; border-left:2px solid var(--border); padding-left:16px; margin-left:6px; }
+  .timeline li { list-style:none; position:relative; font-size:14px; }
+  .timeline li::before { content:""; position:absolute; left:-22px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--blue); border:2px solid var(--surface); }
+  .d-foot { padding:14px 20px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; background:var(--surface); }
+  .d-foot .sp { flex:1; }
+
+  /* modal + toast */
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; z-index:30; background:rgba(15,23,42,.45); }
+  .modal.show { display:flex; }
+  .modal-card { width:min(460px,100%); background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:20px; display:grid; gap:14px; }
+  .modal-card h3 { font-size:16px; font-weight:600; }
+  textarea { width:100%; min-height:96px; border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--sub); resize:vertical; outline:0; }
+  textarea:focus { border-color:var(--blue); }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; }
+  .quick button { cursor:pointer; border:1px dashed var(--border); background:none; border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); }
+  .quick button:hover { border-color:var(--blue-bd); color:var(--blue-tx); }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-weight:500; transition:all .2s; z-index:40; display:flex; gap:8px; align-items:center; max-width:calc(100vw - 32px); }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+
+  /* riêng trang lớp học */
+  .cid { font-size:12px; color:var(--faint); }
+  .kv dd .mono { white-space:nowrap; }
+  .mode { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+  .mode svg { width:14px; height:14px; }
+  .reason { max-width:260px; overflow:hidden; text-overflow:ellipsis; color:var(--muted); }
+  .warn.bad { color:var(--ro-tx); }
+  .warn { color:var(--am-tx); display:inline-flex; align-items:center; gap:4px; font-size:12px; }
+  .warn svg { width:13px; height:13px; }
+  .sched { display:grid; gap:6px; }
+  .sched li { list-style:none; display:flex; justify-content:space-between; gap:8px; padding:8px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; }
+  /* tiến trình dọc trong drawer */
+  .steps { display:grid; }
+  .step { display:flex; gap:12px; font-size:14px; color:var(--muted); position:relative; padding-bottom:14px; }
+  .step:last-child { padding-bottom:0; }
+  .step:not(:last-child)::after { content:""; position:absolute; left:10.5px; top:24px; bottom:2px; width:1px; background:var(--border); }
+  .step .n { width:22px; height:22px; border-radius:50%; border:1px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:12px; flex:none; }
+  .step .sub { font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
+  .step.done { color:var(--text); } .step.done .n { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .step.done:not(:last-child)::after { background:var(--blue); }
+  .step.cur { color:var(--text); font-weight:600; } .step.cur .n { border:2px solid var(--blue); color:var(--blue-tx); }
+  .step.bad { color:var(--ro-tx); font-weight:500; } .step.bad .n { background:var(--ro-tx); border-color:var(--ro-tx); color:#fff; }
+  .pick { display:grid; gap:6px; }
+  .pick label { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; cursor:pointer; }
+  .pick label:has(input:checked) { border-color:var(--blue); background:var(--blue-bg); }
+  .pick input { accent-color:var(--blue); margin-top:3px; }
+  .pick label > div { min-width:0; } .pick .meta { white-space:normal; }
+  /* sidebar mô phỏng AppShell: chỉ nhóm "Quản lý lớp học" */
+  .shell .wrap { max-width:none; margin:0; width:100%; } /* nội dung lấp đầy phần bên phải sidebar, không bị đẩy ra giữa */
+  .shell { display:grid; grid-template-columns:minmax(0,1fr); min-height:100dvh; }
+  .side { background:var(--surface); border-bottom:1px solid var(--border); padding:10px 16px; display:flex; gap:6px; align-items:center; overflow-x:auto; }
+  .side .grp { display:none; }
+  .side a { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; color:var(--muted); text-decoration:none; font-weight:500; white-space:nowrap; cursor:pointer; }
+  .side a:hover { background:var(--hover); color:var(--text); }
+  .side a[aria-current="page"] { background:var(--blue-bg); color:var(--blue-tx); }
+  .side .cnt { margin-left:auto; font-size:12px; padding:1px 7px; border-radius:999px; background:var(--am-bg); color:var(--am-tx); border:1px solid var(--am-bd); }
+  @media (min-width:1024px){
+    .shell { grid-template-columns:240px minmax(0,1fr); }
+    .side { flex-direction:column; align-items:stretch; border-bottom:0; border-right:1px solid var(--border); padding:20px 12px; gap:2px; overflow:visible; }
+    .side .grp { display:flex; align-items:center; gap:10px; padding:8px 12px; font-weight:600; }
+    .side a { padding-left:40px; }
+  }
+  .late { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--ro-tx); font-weight:500; }
+  .late svg { width:13px; height:13px; }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="side" aria-label="Quản lý lớp học">
+  <div class="grp"><svg viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Quản lý lớp học</div>
+  <a data-page="trial">Dạy thử <span class="cnt mono" id="navTodo" title="Lớp cần lễ tân xử lý"></span></a>
+  <a data-page="active">Chính thức</a>
+  <a data-page="cancelled">Đã hủy</a>
+</nav>
+<main class="wrap">
+  <div class="top">
+    <h1 id="pageTitle"></h1>
+    <div class="top-actions">
+      <button class="btn outline" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Xuất Excel</button>
+      <button class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <select class="select" id="status" aria-label="Lọc theo trạng thái lớp"></select>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Tìm tên lớp, học viên, gia sư"></label>
+    </div>
+    <div class="desktop"><table class="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <div class="mobile" id="mlist"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+</main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Chi tiết lớp học"></aside>
+
+<div class="modal" id="modal"><div class="modal-card">
+  <h3 id="mTitle"></h3>
+  <div id="mBody"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn outline" data-close>Đóng</button>
+    <button class="btn primary" id="mOk">Xác nhận</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- icons (lucide) ---------- */
+const I = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>', chevL:'<path d="m15 18-6-6 6-6"/>',
+  pencil:'<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  star:'<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.15a2.12 2.12 0 0 0-.61-1.87L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  userCheck:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+  userX:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  key:'<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  badgeCheck:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8"/>',
+  video:'<path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play:'<path d="M6 3l14 9-14 9z"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  book:'<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+};
+const ic = (n, s) => `<svg viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${I[n]}</svg>`;
+Object.assign(I, {
+  pin:'<path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  bell:'<path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
+});
+
+/* ---------- dữ liệu mẫu (giờ hiện tại giả lập: 10/12/2026 10:00) ---------- */
+const NOW = new Date(2026, 11, 10, 10, 0);
+const LATE_HOURS = 24; // quá 24 giờ sau khi kết thúc buổi dạy thử mà gia sư chưa báo cáo → báo cáo muộn
+const P = (n, x) => ({ parent:'—', pPhone:'0909 000 000', tPhone:'0912 556 201', mode:'ONLINE', start:'', end:'', date:'', ...x, id:n });
+/* st: TRIAL (report: null | SUCCESS | FAIL) · ACTIVE · CANCELLED (stage: TRIAL | ACTIVE) */
+const classes = [
+  P('L1031', { st:'TRIAL', report:'SUCCESS', name:'IELTS 6.5 – Lớp 11', student:'Nguyễn Minh Khôi', parent:'Nguyễn Văn Hùng', pPhone:'0903 412 778', tutor:'Trần Thu Hà', date:'09/12/2026', start:'19:00', end:'20:30', reportAt:'09/12/2026 20:45', price:250000, note:'Học viên phát âm khá, cần củng cố ngữ pháp thì hiện tại hoàn thành. Phụ huynh đồng ý học 2 buổi/tuần.', sched:[['Thứ 3','19:00–20:30'],['Thứ 6','19:00–20:30']] }),
+  P('L1023', { st:'TRIAL', report:'SUCCESS', name:'IELTS Writing 7.0', student:'Trương Bảo Ngọc', tutor:'Phạm Quốc Bảo', tPhone:'0938 117 450', pPhone:'0906 881 352', date:'07/12/2026', start:'19:30', end:'21:00', reportAt:'07/12/2026 21:10', price:300000, note:'Học viên viết Task 2 đạt band ~6.0, cần tập lập dàn ý.', sched:[['Thứ 4','19:30–21:00']] }),
+  P('L1029', { st:'TRIAL', report:'FAIL', name:'Tiếng Anh lớp 5', student:'Lâm Tuệ Nhi', parent:'Lâm Văn Sang', pPhone:'0909 883 120', tutor:'Phạm Quốc Bảo', tPhone:'0938 117 450', date:'08/12/2026', start:'18:00', end:'19:00', reportAt:'08/12/2026 19:20', price:190000, note:'Phụ huynh muốn gia sư nữ, dạy trực tiếp tại nhà thay vì online.' }),
+  P('L1024', { st:'TRIAL', report:'FAIL', name:'IELTS 5.5 – Sinh viên', student:'Tạ Quang Vinh', pPhone:'0913 552 774', tutor:'Ngô Minh Trí', tPhone:'0903 998 120', mode:'OFFLINE', addr:'Ký túc xá khu B, Thủ Đức', date:'09/12/2026', start:'19:00', end:'20:30', reportAt:'09/12/2026 21:05', price:240000, note:'Học viên không có mặt đúng giờ, liên lạc không được.' }),
+  P('L1028', { st:'TRIAL', report:null, name:'Tiếng Anh lớp 6 – Bám sát SGK', student:'Đặng Gia Bảo', parent:'Đặng Thị Mai', pPhone:'0909 334 561', tutor:'Võ Ngọc Anh', tPhone:'0977 403 882', mode:'OFFLINE', addr:'45 Lê Văn Sỹ, Q.3, TP.HCM', date:'08/12/2026', start:'17:30', end:'19:00', price:200000 }),
+  P('L1027', { st:'TRIAL', report:null, name:'TOEIC 650+', student:'Huỳnh Thanh Tâm', pPhone:'0918 772 093', tutor:'Trần Thu Hà', date:'06/12/2026', start:'21:00', end:'22:00', price:240000 }),
+  P('L1030', { st:'TRIAL', report:null, name:'Giao tiếp – Người đi làm', student:'Lê Hoàng Nam', pPhone:'0987 220 114', tutor:'Phạm Quốc Bảo', tPhone:'0938 117 450', date:'09/12/2026', start:'20:00', end:'21:00', price:220000 }),
+  P('L1026', { st:'TRIAL', report:null, name:'Luyện thi vào lớp 10', student:'Bùi Khánh Linh', parent:'Bùi Đức Thắng', pPhone:'0935 610 287', tutor:'Ngô Minh Trí', tPhone:'0903 998 120', mode:'OFFLINE', addr:'12 Nguyễn Trãi, Q.5, TP.HCM', date:'12/12/2026', start:'18:00', end:'19:30', price:230000 }),
+  P('L1025', { st:'TRIAL', report:null, name:'Tiếng Anh lớp 3 – Phát âm', student:'Phan Ngọc Hân', parent:'Phan Văn Lộc', pPhone:'0961 225 047', tutor:'Võ Ngọc Anh', tPhone:'0977 403 882', price:180000 }),
+
+  P('L0998', { st:'ACTIVE', name:'IELTS 7.0 – Lớp 12', student:'Lý Gia Huy', parent:'Lý Văn Phúc', pPhone:'0903 117 662', tutor:'Trần Thu Hà', price:280000, from:'03/11/2026', done:11, sched:[['Thứ 3','19:00–20:30'],['Thứ 6','19:00–20:30']] }),
+  P('L1004', { st:'ACTIVE', name:'Tiếng Anh lớp 8', student:'Đỗ Minh Châu', parent:'Đỗ Thị Hạnh', pPhone:'0938 552 901', tutor:'Ngô Minh Trí', tPhone:'0903 998 120', mode:'OFFLINE', addr:'88 Cách Mạng Tháng 8, Q.10', price:200000, from:'17/11/2026', done:6, sched:[['Thứ 2','17:30–19:00'],['Thứ 5','17:30–19:00']] }),
+  P('L1010', { st:'ACTIVE', name:'Giao tiếp cho trẻ 7 tuổi', student:'Hoàng An Nhiên', parent:'Hoàng Quang Vinh', pPhone:'0977 310 448', tutor:'Võ Ngọc Anh', tPhone:'0977 403 882', price:180000, from:'24/11/2026', done:4, sched:[['Thứ 7','09:00–10:00'],['Chủ nhật','09:00–10:00']] }),
+  P('L0987', { st:'ACTIVE', name:'TOEIC 800+', student:'Vũ Thành Đạt', pPhone:'0915 006 731', tutor:'Phạm Quốc Bảo', tPhone:'0938 117 450', price:260000, from:'20/10/2026', done:14, sched:[['Thứ 4','20:00–21:30']] }),
+  P('L1012', { st:'ACTIVE', name:'Ngữ pháp nền tảng – Lớp 9', student:'Mai Phương Thảo', parent:'Mai Văn Toàn', pPhone:'0908 774 215', tutor:'Ngô Minh Trí', tPhone:'0903 998 120', mode:'OFFLINE', addr:'21 Phan Xích Long, Phú Nhuận', price:210000, from:'01/12/2026', done:2, sched:[['Thứ 3','18:00–19:30'],['Thứ 7','15:00–16:30']] }),
+
+  P('L1015', { st:'CANCELLED', stage:'TRIAL', name:'Tiếng Anh lớp 4', student:'Châu Bảo Trâm', parent:'Châu Minh Đức', pPhone:'0918 330 662', tutor:'Ngô Minh Trí', tPhone:'0903 998 120', mode:'OFFLINE', addr:'7 Hoa Lan, Phú Nhuận', date:'25/11/2026', start:'17:00', end:'18:00', reportAt:'25/11/2026 18:30', price:180000, note:'Gia đình chuyển nhà, tạm dừng nhu cầu học.', doneAt:'26/11/2026 09:15', by:'Lê Thu Trang' }),
+  P('L1009', { st:'CANCELLED', stage:'TRIAL', name:'IELTS 6.0 – Lớp 10', student:'Quách Gia Hân', parent:'Quách Văn Long', pPhone:'0907 552 118', tutor:'Trần Thu Hà', date:'19/11/2026', start:'19:00', end:'20:30', reportAt:'19/11/2026 20:40', price:250000, note:'Phụ huynh không đồng ý mức học phí sau buổi dạy thử.', doneAt:'20/11/2026 14:02', by:'Tôi' }),
+  P('L0975', { st:'CANCELLED', stage:'ACTIVE', name:'IELTS Speaking', student:'Cao Nhật Minh', pPhone:'0937 448 019', tutor:'Trần Thu Hà', price:270000, from:'05/10/2026', done:9, sched:[['Thứ 2','21:00–22:00']], note:'Học viên đi du học sớm hơn dự kiến.', doneAt:'02/12/2026 16:20', by:'Tôi' }),
+];
+
+/* ---------- trạng thái & định dạng ---------- */
+const MODE = { ONLINE:['Online','video'], OFFLINE:['Tại nhà','pin'] };
+const bd = ([l, t]) => `<span class="badge t-${t}">${l}</span>`;
+const $ = id => document.getElementById(id);
+const money = v => `${v.toLocaleString('vi-VN')} đ/buổi`;
+const toDate = s => { const [d, t = '00:00'] = s.split(' '); const [D, M, Y] = d.split('/'); const [h, m] = t.split(':'); return new Date(Y, M - 1, D, h, m); };
+const slot = c => c.date ? `<span class="mono">${c.date}</span> <span class="muted mono">· ${c.start}–${c.end}</span>` : `<span class="warn">${ic('alert')}Chưa đặt lịch</span>`;
+const who = c => `<div style="min-width:0"><div class="name">${c.name}</div><div class="meta"><span class="mono cid">#${c.id}</span> · ${c.student}</div></div>`;
+const schedHtml = c => c.sched.map(s => `${s[0]} <span class="muted mono">${s[1]}</span>`).join('<br>');
+
+/* trạng thái của lớp đang dạy thử, suy ra từ báo cáo và giờ kết thúc buổi dạy thử */
+const hoursSinceEnd = c => c.date ? (NOW - toDate(`${c.date} ${c.end}`)) / 36e5 : -1;
+const trialState = c => c.report ? 'AWAITING' : hoursSinceEnd(c) > LATE_HOURS ? 'LATE' : 'NOT_REPORTED';
+const lateLabel = c => { const h = Math.floor(hoursSinceEnd(c)), d = Math.floor(h / 24); return `Trễ ${d ? `${d} ngày ` : ''}${h % 24} giờ`; };
+const needsAction = c => c.st === 'TRIAL' && ['AWAITING', 'LATE'].includes(trialState(c));
+const TS = { NOT_REPORTED:['Chưa báo cáo','slate'], LATE:['Báo cáo muộn','rose'], AWAITING:['Chờ xác nhận','amber'] };
+const OUTCOME = { SUCCESS:'<span class="meta">Gia sư báo thành công</span>', FAIL:'<span class="late">Gia sư báo thất bại</span>' };
+const badgeOf = c => c.st === 'TRIAL' ? bd(TS[trialState(c)]) : c.st === 'ACTIVE' ? bd(['Đang học', 'emerald']) : bd(['Đã hủy', 'slate']);
+
+const trialCell = c => { const s = trialState(c);
+  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badgeOf(c)}${s === 'AWAITING' ? OUTCOME[c.report] : s === 'LATE' ? `<span class="late">${ic('clock')}${lateLabel(c)}</span>` : ''}</div>`; };
+const viewBtn = c => `<button class="btn sm ghost" data-open="${c.id}">Xem</button>`;
+
+const PAGES = {
+  trial: {
+    title:'Lớp đang dạy thử', st:'TRIAL',
+    filters:[['', 'Tất cả trạng thái'], ['NOT_REPORTED', 'Chưa báo cáo'], ['LATE', 'Báo cáo muộn'], ['AWAITING', 'Chờ xác nhận']],
+    match:(c, v) => trialState(c) === v,
+    cols:['Lớp / học viên', 'Gia sư', 'Trạng thái', ''],
+    cells:c => [who(c), c.tutor, trialCell(c), trialState(c) === 'AWAITING' ? `<button class="btn sm primary" data-open="${c.id}">Xác nhận</button>` : viewBtn(c)],
+    mobile:c => trialCell(c),
+    /* chờ xác nhận (báo cáo cũ nhất trước) → báo cáo muộn (trễ lâu nhất trước) → chưa báo cáo */
+    sort:(a, b) => { const r = { AWAITING:0, LATE:1, NOT_REPORTED:2 }, sa = trialState(a), sb = trialState(b);
+      return r[sa] - r[sb] || (sa === 'AWAITING' ? toDate(a.reportAt) - toDate(b.reportAt) : hoursSinceEnd(b) - hoursSinceEnd(a)); },
+  },
+  active: {
+    title:'Lớp học chính thức', st:'ACTIVE', filters:null,
+    cols:['Lớp / học viên', 'Gia sư', 'Lịch học', ''],
+    cells:c => [who(c), c.tutor, schedHtml(c), viewBtn(c)],
+    mobile:c => `<span class="meta">${c.sched.map(s => `${s[0]} ${s[1]}`).join(' · ')}</span>`,
+    sort:(a, b) => toDate(b.from) - toDate(a.from),
+  },
+  cancelled: {
+    title:'Lớp đã hủy', st:'CANCELLED',
+    filters:[['', 'Tất cả giai đoạn'], ['TRIAL', 'Hủy khi dạy thử'], ['ACTIVE', 'Hủy khi đang học']],
+    match:(c, v) => c.stage === v,
+    cols:['Lớp / học viên', 'Gia sư', 'Giai đoạn', 'Ngày hủy', ''],
+    cells:c => [who(c), c.tutor, c.stage === 'TRIAL' ? 'Dạy thử' : 'Chính thức', `<span class="mono muted">${c.doneAt.slice(0, 10)}</span>`, viewBtn(c)],
+    mobile:c => `<span class="meta">Hủy khi ${c.stage === 'TRIAL' ? 'dạy thử' : 'đang học'} · <span class="mono">${c.doneAt.slice(0, 10)}</span></span>`,
+    sort:(a, b) => toDate(b.doneAt) - toDate(a.doneAt),
+  },
+};
+const S = { page:'trial', st:'', q:'', pg:1, open:null, modal:null };
+const PAGE = 8;
+const cfg = () => PAGES[S.page];
+const pageData = () => classes.filter(c => c.st === cfg().st);
+const find = id => classes.find(c => c.id === id);
+
+function rows() {
+  const q = S.q.trim().toLowerCase();
+  return pageData()
+    .filter(c => !S.st || cfg().match(c, S.st))
+    .filter(c => !q || [c.name, c.student, c.tutor, c.id].join(' ').toLowerCase().includes(q))
+    .sort(cfg().sort);
+}
+
+/* ---------- vẽ danh sách ---------- */
+function renderHeader() {
+  document.querySelectorAll('.side a').forEach(a => a.dataset.page === S.page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const todo = classes.filter(needsAction).length;
+  $('navTodo').textContent = todo; $('navTodo').hidden = !todo;
+  $('pageTitle').textContent = cfg().title;
+  const f = cfg().filters; $('status').hidden = !f;
+  if (f) { const n = v => pageData().filter(c => !v || cfg().match(c, v)).length;
+    $('status').innerHTML = f.map(([v, l]) => `<option value="${v}" ${S.st === v ? 'selected' : ''}>${l} (${n(v)})</option>`).join(''); }
+  $('q').value = S.q;
+  const cols = cfg().cols;
+  $('thead').innerHTML = `<tr>${cols.map((h, i) => `<th${i === cols.length - 1 ? ' style="text-align:right"' : ''}>${h}</th>`).join('')}</tr>`;
+}
+
+function mobileCard(c) {
+  return `<div class="mcard" data-open="${c.id}">
+    <div class="line">${who(c)}</div>
+    <div class="meta">Gia sư: ${c.tutor}</div>
+    <div>${cfg().mobile(c)}</div></div>`;
+}
+
+function renderList() {
+  const all = rows(), pages = Math.max(1, Math.ceil(all.length / PAGE)), n = cfg().cols.length;
+  S.pg = Math.min(S.pg, pages);
+  const list = all.slice((S.pg - 1) * PAGE, S.pg * PAGE);
+  const empty = `<div class="empty"><div class="ic">${ic('search', 20)}</div><div style="font-weight:600;color:var(--text)">Không có lớp phù hợp</div><div style="margin-top:4px">Thử đổi từ khóa hoặc trạng thái.</div></div>`;
+  $('tbody').innerHTML = list.length
+    ? list.map(c => `<tr data-open="${c.id}">${cfg().cells(c).map((v, i) => `<td${i === n - 1 ? ' style="text-align:right"' : ''}>${v}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${n}" style="cursor:default">${empty}</td></tr>`;
+  $('mlist').innerHTML = list.length ? list.map(mobileCard).join('') : empty;
+  const from = all.length ? (S.pg - 1) * PAGE + 1 : 0;
+  $('pager').innerHTML = `<span><span class="mono">${from}–${Math.min(S.pg * PAGE, all.length)}</span> / <span class="mono">${all.length}</span> lớp</span>
+    <div class="pg"><button data-pg="${S.pg - 1}" ${S.pg === 1 ? 'disabled' : ''} aria-label="Trang trước">${ic('chevL', 14)}</button>
+    ${Array.from({ length:pages }, (_, i) => `<button class="mono" data-pg="${i + 1}" aria-current="${S.pg === i + 1}">${i + 1}</button>`).join('')}
+    <button data-pg="${S.pg + 1}" ${S.pg === pages ? 'disabled' : ''} aria-label="Trang sau">${ic('chevR', 14)}</button></div>`;
+}
+function render() { renderHeader(); renderList(); if (S.open) renderDrawer(); }
+
+/* ---------- chi tiết lớp ---------- */
+const kv = pairs => `<dl class="kv">${pairs.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+const sec = (t, body) => `<section><div class="sec-title">${t}</div>${body}</section>`;
+
+/* tiến trình xuyên suốt: Đặt lịch → Gia sư báo cáo → Lễ tân xác nhận → Học chính thức | Ghép lại / Hủy */
+function progress(c) {
+  const st = (label, state = '', sub = '') => ({ label, state, sub });
+  const by = c.doneAt ? `${c.by === 'Tôi' ? 'Bạn' : c.by} · ${c.doneAt}` : '';
+  const wasActive = c.st === 'ACTIVE' || c.stage === 'ACTIVE';
+  const book = st('Đặt lịch dạy thử', c.date || wasActive ? 'done' : 'cur', c.date ? `${c.date} · ${c.start}–${c.end}` : wasActive ? '' : 'Gia sư chưa đặt lịch');
+  if (wasActive) {
+    const list = [book, st('Gia sư báo thành công', 'done'), st('Lễ tân xác nhận', 'done'),
+      st('Học chính thức', c.st === 'ACTIVE' ? 'cur' : 'done', `Từ ${c.from} · đã học ${c.done} buổi`)];
+    if (c.st === 'CANCELLED') list.push(st('Đã hủy lớp', 'bad', by));
+    return list;
+  }
+  if (c.st === 'CANCELLED') return [book, st('Gia sư báo thất bại', 'bad', c.reportAt), st('Lễ tân xác nhận', 'done'), st('Đã hủy lớp', 'bad', by)];
+  const s = trialState(c), fail = c.report === 'FAIL';
+  const report = !c.date ? st('Gia sư báo cáo')
+    : s === 'NOT_REPORTED' ? st('Gia sư báo cáo', 'cur', 'Chờ gia sư báo cáo sau buổi dạy thử')
+    : s === 'LATE' ? st('Gia sư báo cáo', 'cur', `<span class="late">${ic('clock')}${lateLabel(c)}</span>`)
+    : st(fail ? 'Gia sư báo thất bại' : 'Gia sư báo thành công', fail ? 'bad' : 'done', c.reportAt);
+  return [book, report, st('Lễ tân xác nhận', s === 'AWAITING' ? 'cur' : '', s === 'AWAITING' ? 'Đang chờ bạn' : ''),
+    st(fail ? 'Ghép lại gia sư hoặc hủy lớp' : 'Học chính thức')];
+}
+const stepsHtml = c => `<div class="steps">${progress(c).map((s, i) => `<div class="step ${s.state}"><span class="n mono">${s.state === 'done' ? ic('check', 12) : s.state === 'bad' ? ic('x', 12) : i + 1}</span><div><div>${s.label}</div>${s.sub ? `<div class="sub">${s.sub}</div>` : ''}</div></div>`).join('')}</div>`;
+
+function infoSec(c) {
+  return sec('Thông tin lớp', kv([
+    ['Học viên', c.student],
+    ['Phụ huynh', c.parent === '—' ? `<span class="mono">${c.pPhone}</span> <span class="muted">(học viên tự đăng ký)</span>` : `${c.parent} · <span class="mono">${c.pPhone}</span>`],
+    ['Gia sư', `${c.tutor} · <span class="mono">${c.tPhone}</span>`],
+    c.date && ['Ca dạy thử', slot(c)],
+    c.sched && [c.st === 'TRIAL' ? 'Lịch học đề xuất' : 'Lịch học', schedHtml(c)],
+    ['Hình thức', MODE[c.mode][0]],
+    c.addr && ['Địa chỉ', c.addr],
+    ['Học phí', `<span class="mono">${money(c.price)}</span>`],
+  ]));
+}
+
+/* thứ tự drawer: tiến trình → nội dung cần đọc để xử lý → thông tin lớp */
+function drawerBody(c) {
+  const box = (t, txt) => txt ? sec(t, `<div class="box">${txt}</div>`) : '';
+  const key = c.st === 'CANCELLED' ? box('Lý do hủy', c.note)
+    : c.report === 'SUCCESS' ? box('Báo cáo của gia sư', c.note)
+    : c.report === 'FAIL' ? box('Lý do dạy thử thất bại', c.note) : '';
+  return [sec('Tiến trình', stepsHtml(c)), key, infoSec(c)].join('');
+}
+
+function drawerFoot(c) {
+  const close = `<button class="btn ghost" data-act="close">Đóng</button><span class="sp"></span>`;
+  if (c.st === 'ACTIVE') return close + `<button class="btn danger" data-act="cancel">${ic('ban', 15)}Hủy lớp</button>`;
+  if (c.st !== 'TRIAL') return close;
+  return close + ({
+    AWAITING: `<button class="btn outline" data-act="rejectReport">${ic('undo', 15)}Yêu cầu báo lại</button><button class="btn primary" data-act="${c.report === 'FAIL' ? 'confirmFail' : 'confirmSuccess'}">${ic('check', 15)}Xác nhận</button>`,
+    LATE: `<button class="btn outline" data-act="remind">${ic('bell', 15)}Nhắc gia sư báo cáo</button>`,
+  }[trialState(c)] || '');
+}
+
+function renderDrawer() {
+  const c = find(S.open); if (!c) return closeDrawer();
+  $('drawer').innerHTML = `
+    <div class="d-head"><div style="flex:1;min-width:0"><div class="cid mono">#${c.id}</div><div class="d-title">${c.name}</div>
+      <div style="margin-top:8px">${badgeOf(c)}</div></div>
+      <button class="icon-btn" data-act="close" aria-label="Đóng">${ic('x')}</button></div>
+    <div class="d-body">${drawerBody(c)}</div>
+    <div class="d-foot">${drawerFoot(c)}</div>`;
+}
+function openDrawer(id) { S.open = id; renderDrawer(); $('drawer').classList.add('show'); $('overlay').classList.add('show'); }
+function closeDrawer() { S.open = null; $('drawer').classList.remove('show'); $('overlay').classList.remove('show'); }
+
+/* ---------- hành động ---------- */
+function toast(msg) { const t = $('toast'); t.innerHTML = ic('check', 15) + msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+const area = (ph, req) => `<textarea id="mNote" placeholder="${ph}" ${req ? 'data-req' : ''}></textarea>`;
+const cancelIt = (c, stage) => Object.assign(c, { st:'CANCELLED', stage, note:$('mNote').value.trim(), doneAt:'10/12/2026 10:00', by:'Tôi' });
+const failChoice = () => document.querySelector('input[name="fc"]:checked')?.value;
+const MODALS = {
+  confirmSuccess: c => ({ title:'Xác nhận dạy thử thành công', ok:'Xác nhận',
+    body:`<p class="muted" style="margin-bottom:10px">Lớp chuyển sang <b style="color:var(--text)">Chính thức</b> với lịch học gia sư đề xuất:</p>${kv([['Lịch học', schedHtml(c)], ['Học phí', `<span class="mono">${money(c.price)}</span>`]])}`,
+    run:() => { Object.assign(c, { st:'ACTIVE', from:'10/12/2026', done:0 }); return 'Đã xác nhận, lớp chuyển sang Chính thức'; } }),
+  confirmFail: c => ({ title:'Xác nhận dạy thử thất bại', ok:'Xác nhận',
+    body:`<p class="muted" style="margin-bottom:10px">Chọn cách xử lý tiếp theo cho lớp:</p>
+      <div class="pick">
+        <label><input type="radio" name="fc" value="rematch" checked><div><div>Ghép lại gia sư</div><div class="meta">Lớp quay về Quản lý lớp cần gia sư để tìm gia sư mới</div></div></label>
+        <label><input type="radio" name="fc" value="cancel"><div><div>Hủy lớp</div><div class="meta">Lớp chuyển sang Đã hủy, thông báo cho phụ huynh và gia sư</div></div></label>
+      </div><div style="margin-top:10px">${area('Ghi chú (bắt buộc khi hủy lớp)')}</div>`,
+    need:() => failChoice() === 'cancel',
+    run:() => { if (failChoice() === 'cancel') { cancelIt(c, 'TRIAL'); return 'Đã hủy lớp và thông báo cho phụ huynh, gia sư'; }
+      classes.splice(classes.indexOf(c), 1); closeDrawer(); return 'Đã đưa lớp về Quản lý lớp cần gia sư'; } }),
+  rejectReport: c => ({ title:'Yêu cầu gia sư báo cáo lại', ok:'Gửi yêu cầu', body:area('Nội dung cần gia sư bổ sung…', true),
+    run:() => { Object.assign(c, { report:null, reportAt:'', note:'' }); return `Đã gửi yêu cầu cho gia sư ${c.tutor}`; } }),
+  cancel: c => ({ title:`Hủy lớp ${c.name}`, ok:'Hủy lớp', danger:true, body:area('Lý do hủy lớp…', true),
+    run:() => { cancelIt(c, 'ACTIVE'); return 'Đã hủy lớp và thông báo cho phụ huynh, gia sư'; } }),
+};
+
+function openModal(kind, c) {
+  const m = MODALS[kind](c); S.modal = m;
+  $('mTitle').textContent = m.title; $('mBody').innerHTML = m.body;
+  $('mOk').textContent = m.ok; $('mOk').className = `btn ${m.danger ? 'danger' : 'primary'}`;
+  $('modal').classList.add('show'); $('mNote')?.focus();
+}
+function closeModal() { $('modal').classList.remove('show'); S.modal = null; }
+$('mOk').addEventListener('click', () => {
+  const n = $('mNote'), need = S.modal.need ? S.modal.need() : n?.dataset.req !== undefined;
+  if (n && need && !n.value.trim()) { n.style.borderColor = 'var(--ro-tx)'; n.placeholder = 'Vui lòng nhập lý do'; n.focus(); return; }
+  const msg = S.modal.run(); closeModal(); toast(msg); render();
+});
+$('modal').addEventListener('click', e => { if (e.target === $('modal') || e.target.closest('[data-close]')) closeModal(); });
+
+function act(k) {
+  if (k === 'close') return closeDrawer();
+  if (k === 'remind') return toast(`Đã nhắc ${find(S.open).tutor} gửi báo cáo dạy thử`);
+  openModal(k, find(S.open));
+}
+
+/* ---------- sự kiện ---------- */
+document.querySelector('.side').addEventListener('click', e => {
+  const a = e.target.closest('[data-page]'); if (!a || a.dataset.page === S.page) return;
+  Object.assign(S, { page:a.dataset.page, st:'', q:'', pg:1 }); closeDrawer(); render();
+});
+$('status').addEventListener('change', e => { S.st = e.target.value; S.pg = 1; renderList(); });
+$('q').addEventListener('input', e => { S.q = e.target.value; S.pg = 1; renderList(); });
+document.querySelector('.panel').addEventListener('click', e => {
+  const pg = e.target.closest('[data-pg]'); if (pg) { if (!pg.disabled) { S.pg = +pg.dataset.pg; renderList(); } return; }
+  const o = e.target.closest('[data-open]'); if (o) openDrawer(o.dataset.open);
+});
+$('drawer').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) act(a.dataset.act); });
+$('overlay').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.modal) closeModal(); else closeDrawer(); } });
+$('exportBtn').addEventListener('click', () => toast(`Đã xuất ${rows().length} lớp ra Excel`));
+
+/* ---------- giao diện sáng / tối ---------- */
+const root = document.documentElement;
+let theme; try { theme = localStorage.getItem('ep-theme'); } catch {}
+theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function applyTheme() { root.dataset.theme = theme; $('themeBtn').innerHTML = ic(theme === 'dark' ? 'sun' : 'moon'); }
+$('themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ep-theme', theme); } catch {} applyTheme(); });
+applyTheme(); render();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useState, useEffect } from "react";
 import { apiGetInboxSummary } from "../../lib/staffClassRequestApi";
-import { apiGetTrialReportTaskCounts } from "../../lib/trialReportTaskApi";
+import { apiGetStaffClassCounts } from "../../lib/staffClassApi";
 import { apiGetUnreadCount } from "../../lib/notificationApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import {
@@ -204,12 +204,12 @@ function AppShellInner() {
     };
   }, [isReceptionist, currentToken]);
 
-  // Báo cáo dạy thử thất bại chưa xử lý (badge menu "Quản lý lớp học" của lễ tân).
+  // Lớp dạy thử cần lễ tân xử lý: chờ xác nhận báo cáo + báo cáo muộn (badge menu "Quản lý lớp học").
   const [openTrialTaskCount, setOpenTrialTaskCount] = useState(0);
   useEffect(() => {
     if (!isReceptionist) return undefined;
-    const load = () => apiGetTrialReportTaskCounts(currentToken)
-      .then((c) => setOpenTrialTaskCount(Number(c?.PENDING || 0) + Number(c?.IN_PROGRESS || 0)))
+    const load = () => apiGetStaffClassCounts(currentToken)
+      .then((c) => setOpenTrialTaskCount(Number(c?.TRIAL_AWAITING || 0) + Number(c?.TRIAL_LATE || 0)))
       .catch(() => {});
     load();
     const interval = setInterval(load, 20000);

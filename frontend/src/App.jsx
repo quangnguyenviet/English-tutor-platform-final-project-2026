@@ -224,7 +224,7 @@ export default function App() {
             <Route path="payouts" element={<TutorPayouts />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="notifications" element={<AdminNotifications />} />
@@ -363,7 +363,7 @@ export default function App() {
             <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
             <Route path="students" element={<Navigate to="/receptionist/people?tab=student" replace />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="complaints" element={<ReceptionistComplaints />} />

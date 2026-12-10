@@ -38,11 +38,12 @@ public class StaffClassController {
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<StaffClassListItemResponse>>> list(
             @RequestParam String status,
+            @RequestParam(required = false) String state,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(ApiResponse.<PageResponse<StaffClassListItemResponse>>builder()
-                .result(staffClassService.list(status, q, page, size))
+                .result(staffClassService.list(status, state, q, page, size))
                 .build());
     }
 
