@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
   CheckCircle2,
@@ -71,7 +71,8 @@ function SkeletonCard() {
 export default function AvailableClasses() {
   const { token } = useAuth();
 
-  const [activeTab, setActiveTab] = useState("feed");
+  const [searchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "applications" ? "my_applications" : "feed";
 
   const [feedItems, setFeedItems] = useState([]);
   const [feedPage, setFeedPage] = useState(0);
@@ -277,11 +278,6 @@ export default function AvailableClasses() {
     } finally {
       setWithdrawing(false);
     }
-  };
-
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === "my_applications") loadApplications();
   };
 
   const renderClassCard = (cls) => (
@@ -696,44 +692,15 @@ export default function AvailableClasses() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Quản lý lớp cần gia sư" className="flex overflow-x-auto rounded-xl border border-slate-200 bg-slate-100/80 p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-        <button
-          role="tab"
-          aria-selected={activeTab === "feed"}
-          onClick={() => handleTabChange("feed")}
-          className={clsx(
-            "flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all active:scale-[0.98]",
-            activeTab === "feed"
-              ? "bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300"
-              : "text-slate-500 hover:bg-white/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200",
-          )}
-        >
-          <Briefcase size={16} />
-          <span>Bảng tin lớp cần gia sư</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-            {feedTotalItems}
-          </span>
-        </button>
-
-        <button
-          role="tab"
-          aria-selected={activeTab === "my_applications"}
-          onClick={() => handleTabChange("my_applications")}
-          className={clsx(
-            "flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all active:scale-[0.98]",
-            activeTab === "my_applications"
-              ? "bg-white text-blue-700 shadow-sm dark:bg-slate-800 dark:text-blue-300"
-              : "text-slate-500 hover:bg-white/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200",
-          )}
-        >
-          <Send size={16} />
-          <span>Đơn ứng tuyển của tôi</span>
-          {applications.length > 0 && (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-              {applications.length}
-            </span>
-          )}
-        </button>
+      <div className="flex items-center gap-2">
+        {activeTab === "feed" ? (
+          <Briefcase size={18} className="text-blue-600 dark:text-blue-400" />
+        ) : (
+          <Send size={18} className="text-blue-600 dark:text-blue-400" />
+        )}
+        <h1 className="text-base font-bold text-slate-900 dark:text-slate-50">
+          {activeTab === "feed" ? "Bảng tin lớp cần gia sư" : "Đơn ứng tuyển của tôi"}
+        </h1>
       </div>
 
       {activeTab === "feed" && (
@@ -977,7 +944,7 @@ export default function AvailableClasses() {
                 Bạn chưa gửi đơn ứng tuyển cho lớp học nào.
               </p>
               <p className="text-xs">
-                Chuyển sang tab "Bảng tin lớp cần gia sư" để chọn lớp và bấm ứng tuyển.
+                Vào "Bảng tin lớp cần gia sư" ở menu bên trái để chọn lớp và bấm ứng tuyển.
               </p>
             </Card>
           ) : (
