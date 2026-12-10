@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowDown, Ban, ChevronUp, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowDown, Ban, CalendarCheck2, CalendarDays, ChevronUp, EyeOff, FileText, Loader2, Lock, MapPin, MessageCircleQuestion, SendHorizontal, ShieldCheck, Users, X } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
 import Badge from "../ui/Badge";
+import Avatar from "../ui/Avatar";
 import { useToast } from "../../hooks/useToast";
 import ProposalChip from "./ProposalChip";
 import ProposalDetailModal from "./ProposalDetailModal";
@@ -15,6 +16,7 @@ import {
   AUDIENCE,
   CHAT_ROOM_DISABLED,
   CHAT_ROOM_NOT_FOUND,
+  CLASS_MODE_LABEL,
   apiGetParticipants,
   apiAcceptProposal,
   apiCheckMessage,
@@ -24,11 +26,157 @@ import {
   apiRejectProposal,
   apiSendMessage,
   apiWithdrawProposal,
+  initialsOf,
 } from "../../lib/messagingApi";
 
 const PRESENCE_REFRESH_MS = 30_000;
 const POLICY_NOTICE = "Tin này sẽ bị chặn theo chính sách bảo mật: không chia sẻ số điện thoại, email hoặc liên kết mạng xã hội.";
 const POLICY_NOTICE_MS = 3000;
+
+const ROLE_LABELS = { PARENT: "Phụ huynh", TUTOR: "Gia sư", STAFF: "Lễ tân" };
+
+/** Nhãn vai trò của người đang xem, dùng trong danh sách người tham gia. */
+function viewerSelfRole(viewer) {
+  return viewer === "TUTOR" ? "Gia sư (Bạn)" : viewer === "STAFF" ? "Nhân viên (Bạn)" : "Phụ huynh (Bạn)";
+}
+
+/** Modal thông tin cuộc trò chuyện: người tham gia, kết nối 3 bên (nếu có lễ tân) và trạng thái phòng. */
+function ParticipantsPanel({ detail, participants, viewer, onClose }) {
+  const room = detail?.room;
+  const counterpart = room?.counterpart;
+  const loadedPeople = Array.isArray(participants) ? participants.filter(Boolean) : [];
+  const others = loadedPeople.length ? loadedPeople : counterpart ? [{ ...counterpart, online: false }] : [];
+  const staff = others.find((p) => p.role === "STAFF");
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Thông tin cuộc trò chuyện" onClick={onClose}>
+      <div className="max-h-[min(640px,100%)] w-full max-w-[420px] overflow-y-auto rounded-2xl bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-1 flex items-start justify-between gap-3">
+          <p className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+            <MessageCircleQuestion size={19} className="text-blue-700" /> Thông tin cuộc trò chuyện
+          </p>
+          <button type="button" onClick={onClose} aria-label="Đóng"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border text-slate-500 transition-colors hover:bg-slate-100 active:scale-[0.98] dark:hover:bg-slate-800"><X size={16} /></button>
+        </div>
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">Chi tiết đoạn chat và những người đang tham gia.</p>
+
+        {staff && (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 dark:border-blue-900/40 dark:bg-blue-950/30">
+            <Users size={18} className="mt-0.5 shrink-0 text-blue-700 dark:text-blue-300" />
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Kết nối 3 bên</p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">Nhân viên trung tâm cùng đồng hành trong đoạn chat này để hỗ trợ khi cần.</p>
+            </div>
+          </div>
+        )}
+
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Người tham gia</p>
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Avatar initials="B" size="lg" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">Bạn</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{viewerSelfRole(viewer)}</p>
+            </div>
+          </div>
+          {others.map((person) => (
+            <div key={`${person.role}-${person.userId}`} className="flex items-center gap-3">
+              <span className="relative shrink-0">
+                <Avatar initials={initialsOf(person.fullName)} src={person.avatarUrl} size="lg" />
+                {person.online && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{person.fullName || "Chưa cập nhật tên"}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{ROLE_LABELS[person.role] || "Thành viên"}{person.online && " · Đang online"}</p>
+                {person.role === "STAFF" && <p className="mt-0.5 text-[11px] text-slate-400">Hỗ trợ lịch học, học phí và xác nhận thông tin.</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="my-4 border-t border-border" />
+        <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+          <CalendarDays size={18} className="shrink-0 text-blue-700 dark:text-blue-300" />
+          <div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Hoạt động gần nhất</p>
+            <p className="font-semibold text-slate-900 dark:text-white">{room?.lastMessageAt ? new Date(room.lastMessageAt).toLocaleString("vi-VN") : "Chưa có tin nhắn"}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Thẻ giới thiệu ở đầu đoạn chat: trạng thái kết nối, người tham gia và gợi ý nội dung có thể trao đổi. */
+function RoomIntroCard({ detail, viewer, participants }) {
+  const room = detail.room;
+  const counterpart = room.counterpart;
+  const staff = participants?.find((p) => p.role === "STAFF");
+  const status = room.disabled
+    ? { label: "Đã bị vô hiệu", dot: "bg-rose-500" }
+    : !room.writable
+    ? { label: "Đã khóa", dot: "bg-slate-400" }
+    : { label: "Đã kết nối", dot: "bg-emerald-500" };
+  const modeLabel = detail.classInfo?.teachingMode ? CLASS_MODE_LABEL[detail.classInfo.teachingMode] : null;
+
+  return (
+    <div className="mx-auto mb-5 w-full max-w-[560px] rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <span className={clsx("h-2 w-2 rounded-full", status.dot)} /> {status.label}
+      </span>
+      <p className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">
+        {staff ? "Phòng trao đổi có nhân viên đồng hành" : `Bắt đầu trò chuyện với ${ROLE_LABELS[counterpart.role] === "Gia sư" ? "gia sư" : "phụ huynh"}`}
+      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-center gap-6">
+        <div className="flex flex-col items-center gap-1.5">
+          <Avatar initials="B" size="md" />
+          <p className="text-xs font-semibold text-slate-900 dark:text-white">Bạn</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{viewerSelfRole(viewer).replace(" (Bạn)", "")}</p>
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <Avatar initials={initialsOf(counterpart.fullName)} src={counterpart.avatarUrl} size="md" />
+          <p className="max-w-[96px] truncate text-xs font-semibold text-slate-900 dark:text-white">{counterpart.fullName}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{ROLE_LABELS[counterpart.role] || "Thành viên"}</p>
+        </div>
+        {staff && (
+          <div className="flex flex-col items-center gap-1.5">
+            <Avatar initials={initialsOf(staff.fullName)} src={staff.avatarUrl} size="md" />
+            <p className="max-w-[96px] truncate text-xs font-semibold text-slate-900 dark:text-white">{staff.fullName}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Nhân viên</p>
+          </div>
+        )}
+      </div>
+      <div className="mb-4 rounded-xl bg-blue-50/70 p-3.5 text-left dark:bg-blue-950/20">
+        <p className="mb-2 text-xs text-slate-600 dark:text-slate-300">Bạn có thể dùng đoạn chat này để:</p>
+        <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
+          <li className="flex items-center gap-2"><CalendarCheck2 size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Trao đổi lịch học phù hợp</li>
+          <li className="flex items-center gap-2"><FileText size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Gửi và theo dõi đề xuất lớp học</li>
+          <li className="flex items-center gap-2"><ShieldCheck size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Xác nhận thông tin trước khi bắt đầu</li>
+        </ul>
+      </div>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <MapPin size={14} /> {modeLabel || (room.classRequestId ? "Theo tin đăng" : "Nhắn tin trực tiếp")}
+      </span>
+      {viewer === "PARENT" && (
+        <p className="mt-4 flex items-start gap-1.5 text-left text-xs text-slate-500 dark:text-slate-400">
+          <ShieldCheck size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          Vì an toàn của gia đình, không chia sẻ số điện thoại hoặc địa chỉ nhà cho gia sư.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "28/09" nếu khác năm hiện tại thì thêm năm; dùng làm vạch chia ngày giữa các nhóm tin. */
+function dayKey(iso) {
+  const d = new Date(iso);
+  return d.toDateString();
+}
+function dayLabel(iso) {
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: sameYear ? undefined : "numeric" });
+}
 
 /** Nhãn cho tin riêng, theo người đang xem. */
 function privateLabel(audience, viewer) {
@@ -75,6 +223,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   const [openProposalId, setOpenProposalId] = useState(null);
   const [showProposalList, setShowProposalList] = useState(false);
   const [participants, setParticipants] = useState([]);
+  const [showParticipants, setShowParticipants] = useState(false);
   const [audience, setAudience] = useState(AUDIENCE.ALL);
   const [disabledNotice, setDisabledNotice] = useState("");
   // Đang xem trang quanh một tin cũ (không phải tin mới nhất); khi đó không trộn tin realtime để khỏi hở giữa chừng.
@@ -308,6 +457,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   }
 
   const parts = useMemo(() => highlight(draft, violations), [draft, violations]);
+  const quickReplies = ["Em muốn hỏi thêm về lịch học", "Cảm ơn gia sư, em đã nắm được", "Gia sư có thể tư vấn giúp em không?"];
 
   if (loading) {
     return <div className="flex h-full items-center justify-center text-sm text-slate-500"><Loader2 size={18} className="mr-2 animate-spin" /> Đang tải cuộc trò chuyện...</div>;
@@ -330,75 +480,105 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   const parentInfo = detail.parent;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
-        onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete} />
+        onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete}
+        onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants} />
 
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background px-5 py-5"
+      {showParticipants && <ParticipantsPanel detail={detail} participants={participants} viewer={viewer} onClose={() => setShowParticipants(false)} />}
+
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/70 px-5 py-5 dark:bg-slate-950/20"
         onScroll={(e) => {
           const el = e.currentTarget;
           stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}>
         {/* Luôn cao hơn khung 1px để overscroll-contain có tác dụng cả khi ít tin nhắn. */}
-        <div className="min-h-[calc(100%+1px)] space-y-3">
+        <div className="min-h-[calc(100%+1px)]">
+        {!nextCursor && <RoomIntroCard detail={detail} viewer={viewer} participants={participants} />}
         {nextCursor && (
-          <div className="flex justify-center">
+          <div className="mb-3 flex justify-center">
             <Button variant="ghost" size="sm" className="cursor-pointer" onClick={loadOlder} disabled={loadingOlder}>
               {loadingOlder ? <Loader2 size={14} className="animate-spin" /> : <ChevronUp size={14} />} Xem tin cũ hơn
             </Button>
           </div>
         )}
         {messages.length === 0 && <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Chưa có tin nhắn. Hãy bắt đầu cuộc trò chuyện.</p>}
-        {messages.map((m) => {
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const showDateDivider = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt);
+          const divider = showDateDivider && (
+            <div key={`div-${m.id}`} className="my-4 flex justify-center">
+              <span className="rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">{dayLabel(m.createdAt)}</span>
+            </div>
+          );
+
           if (m.type === "SYSTEM") {
-            return <p key={m.id} className="text-center text-xs text-slate-500 dark:text-slate-400">{m.text}</p>;
+            return (
+              <div key={m.id}>
+                {divider}
+                <div className="my-2 flex justify-center">
+                  <span className="max-w-[90%] rounded-full border border-border bg-card px-3.5 py-1.5 text-center text-xs text-slate-500 dark:text-slate-400">{m.text}</span>
+                </div>
+              </div>
+            );
           }
           const fromTutor = m.senderRole === "TUTOR";
           const fromStaff = m.senderRole === "STAFF";
           // Phụ huynh và gia sư: tin của mình nằm bên phải (xanh), tin nhận được bên trái. Nhân viên giữ cách cũ: gia sư và nhân viên bên phải.
           const mine = viewer === "STAFF" ? false : m.senderRole === viewer;
           const alignRight = viewer === "STAFF" ? fromTutor || fromStaff : mine;
+          const avatar = <Avatar initials={initialsOf(mine ? "Bạn" : m.senderName || "?")} size="sm" />;
           if (m.type === "PROPOSAL" && m.proposal) {
             return (
-              <div key={m.id} className={clsx("flex", alignRight ? "justify-end" : "justify-start")}>
-                <ProposalChip proposal={m.proposal} onOpen={setOpenProposalId} />
+              <div key={m.id} className="mt-4">
+                {divider}
+                <div className={clsx("flex flex-col", alignRight ? "items-end" : "items-start")}>
+                  <p className="mb-1.5 text-xs text-slate-500 dark:text-slate-400"><strong className="font-semibold text-slate-700 dark:text-slate-200">{mine ? "Bạn" : (m.senderName || "Thành viên")}</strong> · {ROLE_LABELS[m.senderRole] || "Thành viên"}</p>
+                  <ProposalChip proposal={m.proposal} onOpen={setOpenProposalId} />
+                </div>
               </div>
             );
           }
           return (
-            <div key={m.id} id={`msg-${m.id}`} className={clsx("flex rounded-2xl transition-colors duration-700",
-              alignRight ? "justify-end" : "justify-start",
-              highlightId === m.id && "bg-amber-100/70 ring-2 ring-amber-300 dark:bg-amber-900/20 dark:ring-amber-700/60")}>
-              {fromStaff && <span className="mr-2 self-end pb-1 text-[10px] text-slate-400">{m.senderName || "Nhân viên"} · Trung tâm</span>}
-              <div className={clsx("max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm",
-                m.blocked
-                  ? "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
-                  : mine
-                  ? "rounded-br-[4px] bg-primary text-primary-foreground"
-                  : fromStaff
-                  ? "bg-emerald-50 text-slate-900 dark:bg-emerald-950/40 dark:text-slate-100"
-                  : fromTutor && viewer === "STAFF"
-                  ? "bg-blue-50 text-slate-900 dark:bg-blue-950/40 dark:text-slate-100"
-                  : "border border-border bg-card text-card-foreground",
-                !mine && !m.blocked && !fromStaff && !(fromTutor && viewer === "STAFF") && "rounded-bl-[4px]",
-                m.audience > 0 && !m.blocked && "border border-dashed !border-violet-400 dark:!border-violet-600",
-                m.blocked && "border border-rose-300 dark:border-rose-800/60")}>
-                {m.blocked && viewer === "STAFF" && (
-                  <p className="mb-1">
-                    <Badge tone="rose" size="xs"><Ban size={11} /> Đã chặn · {m.senderRole === "PARENT" ? "gia sư" : "phụ huynh"} không thấy tin này</Badge>
-                  </p>
-                )}
-                {m.audience > 0 && !m.blocked && (
-                  <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300">
-                    <Lock size={11} /> {privateLabel(m.audience, viewer)}
-                  </p>
-                )}
-                {m.blocked && viewer !== "STAFF" ? (
-                  <p className="flex items-center gap-1.5 italic text-rose-700 dark:text-rose-300"><EyeOff size={14} /> {m.text}</p>
-                ) : (
-                  <p className="whitespace-pre-wrap break-words">{m.text}</p>
-                )}
-                <p className={clsx("mt-1 text-right font-mono text-[10px]", mine ? "text-white/70" : "text-slate-400")}>{formatClock(m.createdAt)}</p>
+            <div key={m.id} className="mt-4">
+              {divider}
+              <div className={clsx("flex flex-col", alignRight ? "items-end" : "items-start")}>
+                <p className="mb-1.5 text-xs text-slate-500 dark:text-slate-400"><strong className="font-semibold text-slate-700 dark:text-slate-200">{mine ? "Bạn" : (m.senderName || "Thành viên")}</strong> · {ROLE_LABELS[m.senderRole] || "Thành viên"}</p>
+                <div id={`msg-${m.id}`} className={clsx("flex items-end gap-2.5 rounded-2xl transition-colors duration-700",
+                  alignRight ? "flex-row-reverse" : "flex-row",
+                  highlightId === m.id && "bg-amber-100/70 ring-2 ring-amber-300 dark:bg-amber-900/20 dark:ring-amber-700/60")}>
+                  {avatar}
+                  <div className={clsx("max-w-[min(75%,480px)] rounded-2xl px-3.5 py-2.5 text-sm",
+                    m.blocked
+                      ? "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+                      : mine
+                      ? "rounded-br-[4px] bg-primary text-primary-foreground"
+                      : fromStaff
+                      ? "bg-emerald-50 text-slate-900 dark:bg-emerald-950/40 dark:text-slate-100"
+                      : fromTutor && viewer === "STAFF"
+                      ? "bg-blue-50 text-slate-900 dark:bg-blue-950/40 dark:text-slate-100"
+                      : "border border-border bg-card text-card-foreground",
+                    !mine && !m.blocked && !fromStaff && !(fromTutor && viewer === "STAFF") && "rounded-bl-[4px]",
+                    m.audience > 0 && !m.blocked && "border border-dashed !border-violet-400 dark:!border-violet-600",
+                    m.blocked && "border border-rose-300 dark:border-rose-800/60")}>
+                    {m.blocked && viewer === "STAFF" && (
+                      <p className="mb-1">
+                        <Badge tone="rose" size="xs"><Ban size={11} /> Đã chặn · {m.senderRole === "PARENT" ? "gia sư" : "phụ huynh"} không thấy tin này</Badge>
+                      </p>
+                    )}
+                    {m.audience > 0 && !m.blocked && (
+                      <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                        <Lock size={11} /> {privateLabel(m.audience, viewer)}
+                      </p>
+                    )}
+                    {m.blocked && viewer !== "STAFF" ? (
+                      <p className="flex items-center gap-1.5 italic text-rose-700 dark:text-rose-300"><EyeOff size={14} /> {m.text}</p>
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                    )}
+                    <p className={clsx("mt-1 text-right font-mono text-[10px]", mine ? "text-white/70" : "text-slate-400")}>{formatClock(m.createdAt)}</p>
+                  </div>
+                </div>
               </div>
             </div>
           );
@@ -418,6 +598,14 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
 
       {writable && (
         <form onSubmit={send} className="shrink-0 border-t border-border bg-card p-3.5">
+          {viewer === "PARENT" && violations.length === 0 && !draft && messages.length === 0 && (
+            <div className="mb-3 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              {quickReplies.map((reply) => (
+                <button key={reply} type="button" onClick={() => setDraft(reply)}
+                  className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-400 dark:hover:border-blue-800 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">{reply}</button>
+              ))}
+            </div>
+          )}
           {violations.length > 0 && (
             <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-sm dark:border-rose-800/40 dark:bg-rose-950/40" role="alert">
               <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-400">
@@ -431,14 +619,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
             </div>
           )}
           {sendError && violations.length === 0 && <p className="mb-2 text-xs text-rose-600 dark:text-rose-400" role="alert">{sendError}</p>}
-          {viewer === "PARENT" && violations.length === 0 && (
-            <p className="mb-2 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-              Vì an toàn của gia đình, không chia sẻ số điện thoại hoặc địa chỉ nhà cho gia sư.
-            </p>
-          )}
           {showAudience && <AudiencePicker viewer={viewer} value={audience} onChange={setAudience} />}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-end gap-2.5">
             <textarea
               rows={1}
               maxLength={2000}
@@ -453,9 +635,10 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
               placeholder="Nhập tin nhắn…"
               className="h-11 min-h-[44px] flex-1 resize-none rounded-[10px] border border-border bg-background px-3.5 py-[11px] text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
-            <Button type="submit" className="cursor-pointer h-11 !rounded-[10px] !bg-blue-700 !px-[18px] font-semibold hover:!bg-blue-800" disabled={!draft.trim() || sending} aria-label="Gửi tin nhắn">
-              {sending ? <Loader2 size={16} className="animate-spin" /> : "Gửi"}
-            </Button>
+            <button type="submit" aria-label="Gửi tin nhắn" disabled={!draft.trim() || sending}
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-700 text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
+              {sending ? <Loader2 size={17} className="animate-spin" /> : <SendHorizontal size={17} />}
+            </button>
           </div>
         </form>
       )}
