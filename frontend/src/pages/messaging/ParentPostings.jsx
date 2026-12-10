@@ -78,7 +78,7 @@ function ApplicantsModal({ posting, token, onClose }) {
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900 dark:text-white">{a.tutorName}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {[a.university, a.experienceYears != null ? `${a.experienceYears} năm kinh nghiệm` : null].filter(Boolean).join(" · ")}
+                    {a.university}
                   </p>
                   {a.bio && <p className="mt-2 line-clamp-3 text-sm text-slate-600 dark:text-slate-300">{a.bio}</p>}
                   {a.message && <p className="mt-2 rounded-lg bg-slate-50 p-2.5 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">“{a.message}”</p>}

@@ -226,8 +226,6 @@ public class PublicTutorService {
                 .avatarUrl(tutor.getUser().getAvatarUrl())
                 .university(tutor.getUniversity())
                 .educationStatus(tutor.getEducationStatus())
-                .experienceYears(
-                        tutor.getExperienceYears() == null ? null : tutor.getExperienceYears().intValue())
                 .bio(tutor.getBio())
                 .hometown(tutor.getHometown())
                 .address(tutor.getAddress())

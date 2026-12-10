@@ -88,7 +88,6 @@ test("mapApiToForm: null → empty form", () => {
 test("mapApiToForm: undefined → empty form", () => {
   const form = mapApiToForm(undefined);
   assert.equal(form.bio, "");
-  assert.equal(form.experienceYears, 0);
 });
 
 test("mapApiToForm: map đầy đủ các trường đơn", () => {
@@ -105,7 +104,6 @@ test("mapApiToForm: map đầy đủ các trường đơn", () => {
     address: "123 Lê Lợi, Q1, TP.HCM",
     university: "ĐH Quốc gia",
     educationStatus: "GRADUATED",
-    experienceYears: 5,
     bio: "Là gia sư tiếng Anh",
     videoUrl: "https://youtube.com/demo",
     profileStatus: "ACTIVE",
@@ -123,7 +121,6 @@ test("mapApiToForm: map đầy đủ các trường đơn", () => {
   assert.equal(form.hometown, "Hà Nội");
   assert.equal(form.address, "123 Lê Lợi, Q1, TP.HCM");
   assert.equal(form.university, "ĐH Quốc gia");
-  assert.equal(form.experienceYears, 5);
   assert.equal(form.profileStatus, "ACTIVE");
   assert.equal(form.userId, 10);
   assert.equal(form.tutorId, 100);
@@ -201,7 +198,6 @@ test("buildUpsertPayload: INCOMPLETE gửi đủ mọi trường", () => {
   form.hometown = "Hà Nội";
   form.university = "ĐH Quốc gia";
   form.educationStatus = "GRADUATED";
-  form.experienceYears = 3;
   form.bio = "Giới thiệu";
   form.videoUrl = "https://youtube.com/x";
   form.avatarUrl = "https://file.com/a.jpg";
@@ -235,7 +231,6 @@ test("buildUpsertPayload: vẫn gửi trường bị khóa (backend tự bỏ qu
   form.phone = "0912345678";
   form.address = "123 Lê Lợi";
   form.educationStatus = "GRADUATED";
-  form.experienceYears = 3;
   form.bio = "Giới thiệu";
 
   const payload = buildUpsertPayload(form);
@@ -274,7 +269,6 @@ test("validate: form hợp lệ INCOMPLETE → không lỗi", () => {
     address: "123 Lê Lợi",
     university: "ĐH Quốc gia",
     educationStatus: "GRADUATED",
-    experienceYears: 3,
     bio: "Giới thiệu về bản thân",
   };
   const errors = validate(form, PROFILE_STATUS.INCOMPLETE);
@@ -309,28 +303,10 @@ test("validate: phone sai định dạng → lỗi", () => {
     address: "x",
     university: "y",
     educationStatus: "GRADUATED",
-    experienceYears: 1,
     bio: "z",
   };
   const errors = validate(form, PROFILE_STATUS.INCOMPLETE);
   assert.equal(errors.phone, "Số điện thoại không hợp lệ");
-});
-
-test("validate: experienceYears âm → lỗi", () => {
-  const form = {
-    ...emptyForm(),
-    fullName: "A",
-    dateOfBirth: "2000-01-15",
-    gender: "MALE",
-    phone: "0912345678",
-    address: "x",
-    university: "y",
-    educationStatus: "GRADUATED",
-    experienceYears: -1,
-    bio: "z",
-  };
-  const errors = validate(form, PROFILE_STATUS.INCOMPLETE);
-  assert.equal(errors.experienceYears, "Số năm kinh nghiệm phải >= 0");
 });
 
 test("validate: ACTIVE chỉ kiểm tra trường có thể sửa", () => {
@@ -341,7 +317,6 @@ test("validate: ACTIVE chỉ kiểm tra trường có thể sửa", () => {
     phone: "0912345678",
     address: "123 Lê Lợi",
     educationStatus: "GRADUATED",
-    experienceYears: 3,
     bio: "Giới thiệu",
   };
   const errors = validate(form, PROFILE_STATUS.ACTIVE);

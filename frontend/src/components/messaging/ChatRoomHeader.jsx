@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Briefcase, FilePlus2, FileText, GraduationCap, Lock, MapPin, MoreVertical, Phone, Trash2, Users } from "lucide-react";
+import { BookOpen, FilePlus2, FileText, GraduationCap, Lock, MapPin, MoreVertical, Phone, Trash2, Users } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
@@ -105,9 +105,8 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
       {tutor && (
         <div className={infoBoxClass}>
           {tutor.university && <InfoItem icon={GraduationCap}>{tutor.university}</InfoItem>}
-          {tutor.experienceYears != null && <InfoItem icon={Briefcase}>{tutor.experienceYears} năm kinh nghiệm</InfoItem>}
           {tutor.bio && <p className="line-clamp-2 w-full text-xs text-slate-500 dark:text-slate-400">{tutor.bio}</p>}
-          {!tutor.university && tutor.experienceYears == null && !tutor.bio && (
+          {!tutor.university && !tutor.bio && (
             <p className="text-slate-500 dark:text-slate-400">Gia sư chưa cập nhật thông tin giới thiệu.</p>
           )}
         </div>

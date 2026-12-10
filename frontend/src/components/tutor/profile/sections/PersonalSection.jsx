@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Mail,
-  Phone,
-  Calendar,
-  User,
-  MapPin,
-  Upload,
-  Image as ImageIcon,
-} from "lucide-react";
+import { Mail, Phone, Calendar, User, MapPin, Upload } from "lucide-react";
 import Card from "../../../ui/Card";
-import { SectionCard, Field, TextField, LockedField } from "./EditFields";
+import {
+  SectionCard,
+  Field,
+  TextField,
+  LockedField,
+  FieldError,
+  INPUT_CLASS,
+} from "./EditFields";
 import { isFieldLocked } from "../../../../lib/tutorProfileModel";
 
 function formatDate(iso) {
@@ -21,6 +20,12 @@ function formatDate(iso) {
   });
 }
 
+function getInitials(fullName) {
+  const words = (fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  return words.slice(-2).map((w) => w[0]).join("").toUpperCase();
+}
+
 const GENDER_LABEL = { MALE: "Nam", FEMALE: "Nữ", OTHER: "Khác" };
 const GENDER_OPTIONS = [
   { value: "MALE", label: "Nam" },
@@ -29,7 +34,7 @@ const GENDER_OPTIONS = [
 ];
 
 /**
- * PersonalSection — Thông tin cá nhân & liên hệ (chế độ xem).
+ * PersonalSection — Thông tin cơ bản & giới thiệu (chế độ xem).
  * @param {Object} data
  */
 export default function PersonalSection({
@@ -39,24 +44,27 @@ export default function PersonalSection({
   dateOfBirth,
   gender,
   hometown,
+  address,
   avatarUrl,
+  bio,
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const showAvatar = Boolean(avatarUrl) && !avatarFailed;
+  const initials = getInitials(fullName);
 
   return (
-    <Card className="col-span-1 lg:col-span-3">
+    <Card>
       <div className="flex flex-col items-center text-center mb-5">
         {showAvatar ? (
           <img
             src={avatarUrl}
             alt="Ảnh đại diện"
             onError={() => setAvatarFailed(true)}
-            className="w-32 h-32 rounded-full object-cover border-4 border-white dark:border-slate-900 shadow-md mb-3"
+            className="w-28 h-28 rounded-full object-cover border-4 border-white dark:border-slate-900 shadow-md mb-3"
           />
         ) : (
-          <div className="w-32 h-32 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
-            <User size={28} />
+          <div className="w-28 h-28 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white text-2xl font-bold shadow-md mb-3">
+            {initials || <User size={28} />}
           </div>
         )}
         <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -82,6 +90,26 @@ export default function PersonalSection({
           label="Quê quán"
           value={hometown || "–"}
         />
+        <DetailRow
+          icon={MapPin}
+          label="Địa chỉ"
+          value={address || "–"}
+        />
+      </div>
+
+      <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          Giới thiệu bản thân
+        </span>
+        {bio ? (
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            {bio}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-slate-400 dark:text-slate-500 italic">
+            Chưa có mô tả giới thiệu.
+          </p>
+        )}
       </div>
     </Card>
   );
@@ -102,7 +130,9 @@ function DetailRow({ icon: Icon, label, value }) {
 }
 
 /**
- * PersonalSectionEdit — Thông tin cá nhân & liên hệ (chế độ sửa).
+ * PersonalSectionEdit — Thông tin cơ bản & giới thiệu (chế độ sửa).
+ * Bố cục giống prototype quản lý hồ sơ gia sư: ảnh đại diện ở đầu card,
+ * rồi lưới thông tin liên hệ, rồi giới thiệu bản thân — tất cả trong 1 card.
  * Khi hồ sơ ACTIVE: fullName, dateOfBirth, gender, hometown hiển thị khóa.
  *
  * @param {Object} form - form state (mapApiToForm)
@@ -150,13 +180,61 @@ export function PersonalSectionEdit({
   };
 
   const showPreview = Boolean(previewUrl) || (Boolean(form.avatarUrl) && !avatarFailed);
+  const initials = getInitials(form.fullName);
 
   return (
     <SectionCard
       icon={User}
       iconClass="text-blue-600 dark:text-blue-400"
-      title="Thông tin cá nhân & liên hệ"
+      title="Thông tin cơ bản"
+      hint="Thông tin này hiển thị công khai trên hồ sơ của bạn."
     >
+      {/* Ảnh đại diện — luôn ở đầu card, chỉ upload thật khi bấm Lưu (task 7) */}
+      <div className="flex flex-col sm:flex-row items-center gap-4 pb-5 mb-5 border-b border-slate-100 dark:border-slate-800">
+        <div className="w-20 h-20 rounded-full border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+          {showPreview ? (
+            <img
+              src={previewUrl || form.avatarUrl}
+              alt="Ảnh đại diện"
+              onError={() => setAvatarFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-lg font-bold text-slate-400">
+              {initials || <User className="w-7 h-7" />}
+            </span>
+          )}
+        </div>
+        <div className="flex-1 space-y-1.5 text-center sm:text-left">
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">Ảnh đại diện</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {avatarFile ? avatarFile.name : "JPG hoặc PNG, tối thiểu 400×400px, dưới 5MB."}
+          </p>
+          <div className="flex items-center justify-center sm:justify-start gap-2">
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer shadow-sm transition-all active:scale-[0.98]">
+              <Upload className="w-3.5 h-3.5" />
+              <span>{avatarFile ? "Đổi ảnh" : "Tải ảnh lên"}</span>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+            {avatarFile && (
+              <button
+                type="button"
+                onClick={handleRemoveNewAvatar}
+                className="text-xs font-medium text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 cursor-pointer transition-colors"
+              >
+                Gỡ ảnh mới
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
         {locked("fullName") ? (
           <LockedField label="Họ và tên" value={form.fullName} />
@@ -237,54 +315,41 @@ export function PersonalSectionEdit({
             hint="Tối đa 100 ký tự"
           />
         )}
+
+        <TextField
+          fieldId="address"
+          label="Địa chỉ"
+          required
+          maxLength={500}
+          value={form.address}
+          onChange={(e) => onChange("address", e.target.value)}
+          error={errors.address}
+          placeholder="VD: Cầu Giấy, Hà Nội"
+        />
       </div>
 
-      {/* Ảnh đại diện — chỉ upload khi bấm Lưu (task 7) */}
+      {/* Giới thiệu bản thân — cùng card với thông tin cơ bản, giống prototype */}
       <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 mb-3">
-          <ImageIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          Ảnh đại diện
-        </span>
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <div className="w-24 h-24 rounded-full border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
-            {showPreview ? (
-              <img
-                src={previewUrl || form.avatarUrl}
-                alt="Ảnh đại diện"
-                onError={() => setAvatarFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <User className="w-7 h-7 text-slate-400" />
-            )}
-          </div>
-          <div className="space-y-1.5 text-center sm:text-left">
-            <div className="flex items-center justify-center sm:justify-start gap-2">
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer shadow-sm transition-all active:scale-[0.98]">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{avatarFile ? "Đổi ảnh" : "Chọn ảnh"}</span>
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-              </label>
-              {avatarFile && (
-                <button
-                  type="button"
-                  onClick={handleRemoveNewAvatar}
-                  className="text-xs font-medium text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 cursor-pointer transition-colors"
-                >
-                  Gỡ ảnh mới
-                </button>
-              )}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {avatarFile
-                ? avatarFile.name
-                : "Kích thước khuyên dùng: 300×400px, dưới 5MB"}
+        <div id="field-bio" className="space-y-1.5">
+          <label
+            htmlFor="bio"
+            className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+          >
+            Giới thiệu bản thân <span className="text-rose-500">*</span>
+          </label>
+          <textarea
+            id="bio"
+            rows={4}
+            value={form.bio}
+            onChange={(e) => onChange("bio", e.target.value)}
+            maxLength={500}
+            placeholder="VD: Mình là sinh viên năm 3 Sư phạm Anh, có 2 năm kinh nghiệm dạy tiếng Anh..."
+            className={`${INPUT_CLASS} resize-none`}
+          />
+          <div className="flex items-start justify-between gap-2">
+            <FieldError error={errors.bio} />
+            <p className="text-xs text-slate-400 ml-auto shrink-0">
+              {(form.bio || "").length}/500
             </p>
           </div>
         </div>

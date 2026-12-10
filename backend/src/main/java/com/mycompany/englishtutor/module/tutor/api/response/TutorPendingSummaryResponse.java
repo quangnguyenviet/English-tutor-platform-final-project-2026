@@ -33,7 +33,6 @@ public class TutorPendingSummaryResponse {
     String avatarUrl;
     String university;
     String educationStatus;
-    Integer experienceYears;
     String profileStatus;
     /** Thời điểm gia sư gửi duyệt hồ sơ lần gần nhất. */
     OffsetDateTime submittedAt;

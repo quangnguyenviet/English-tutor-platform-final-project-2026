@@ -290,7 +290,6 @@ export function TutorManagement() {
           phone: detail.phone || "",
           university: detail.university || "",
           educationStatus: detail.educationStatus || "STUDENT",
-          experienceYears: detail.experienceYears ?? 0,
           hometown: detail.hometown || "",
           address: detail.address || "",
           bio: detail.bio || "",
@@ -897,16 +896,6 @@ export function TutorManagement() {
                     <option value="GRADUATED">Đã tốt nghiệp</option>
                     <option value="LECTURER">Giảng viên</option>
                   </select>
-                </div>
-                <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Kinh nghiệm (năm):</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={editModal.form.experienceYears ?? 0}
-                    onChange={(e) => setEditModal((prev) => ({ ...prev, form: { ...prev.form, experienceYears: Number(e.target.value) } }))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-800 dark:text-white"
-                  />
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Quê quán:</label>

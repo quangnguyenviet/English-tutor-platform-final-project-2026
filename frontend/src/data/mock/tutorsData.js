@@ -484,7 +484,6 @@ export const tutorProfile = {
   tutorId: "t1",
   subjects: ["IELTS", "Giao tiếp cơ bản", "Ngữ pháp", "Phát âm"],
   qualificationLevel: "teacher",
-  experienceYears: 5,
   bio: "Giáo viên tiếng Anh với 5 năm kinh nghiệm luyện thi IELTS và giao tiếp cho học sinh cấp 2-3.",
   certificates: [
     { id: "c1", name: "IELTS 8.5 Overall", issuer: "British Council", year: "2022" },

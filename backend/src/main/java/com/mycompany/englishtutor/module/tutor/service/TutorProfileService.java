@@ -37,6 +37,7 @@ public class TutorProfileService {
     TutorPriceRepository tutorPriceRepository;
     TutorAvailabilityRepository tutorAvailabilityRepository;
     TutorServiceAreaRepository tutorServiceAreaRepository;
+    TutorExperienceRepository tutorExperienceRepository;
     StorageService storageService;
     TutorProfileMapper tutorProfileMapper;
 
@@ -118,11 +119,11 @@ public class TutorProfileService {
         if (request.getUniversity() != null) {
             tutor.setUniversity(request.getUniversity());
         }
+        if (request.getMajor() != null) {
+            tutor.setMajor(request.getMajor());
+        }
         if (request.getEducationStatus() != null) {
             tutor.setEducationStatus(request.getEducationStatus());
-        }
-        if (request.getExperienceYears() != null) {
-            tutor.setExperienceYears(request.getExperienceYears().shortValue());
         }
         if (request.getBio() != null) {
             tutor.setBio(request.getBio());
@@ -139,6 +140,7 @@ public class TutorProfileService {
         updatePrices(tutor, request.getPrices());
         updateAvailabilities(tutor, request.getAvailabilities());
         updateCredentials(tutor, request.getCredentials());
+        updateExperiences(tutor, request.getExperiences());
 
         log.info("Tutor profile upserted for userId: {}", userId);
 
@@ -176,9 +178,6 @@ public class TutorProfileService {
         if (request.getEducationStatus() != null) {
             tutor.setEducationStatus(request.getEducationStatus());
         }
-        if (request.getExperienceYears() != null) {
-            tutor.setExperienceYears(request.getExperienceYears().shortValue());
-        }
         if (request.getBio() != null) {
             tutor.setBio(request.getBio());
         }
@@ -187,12 +186,13 @@ public class TutorProfileService {
         }
         tutorRepository.save(tutor);
 
-        // 5 mảng con — cho phép cập nhật tất cả
+        // 6 mảng con — cho phép cập nhật tất cả
         updateServiceAreas(tutor, request.getServiceAreas());
         updateSpecialties(tutor, request.getSpecialties());
         updatePrices(tutor, request.getPrices());
         updateAvailabilities(tutor, request.getAvailabilities());
         updateCredentials(tutor, request.getCredentials());
+        updateExperiences(tutor, request.getExperiences());
 
         log.info("Tutor profile updated (restricted fields) for userId: {}", user.getId());
 
@@ -408,6 +408,25 @@ public class TutorProfileService {
                     .build());
         }
         tutorCredentialRepository.saveAll(entities);
+    }
+
+    private void updateExperiences(Tutor tutor, List<TutorProfileUpsertRequest.ExperienceDto> dtos) {
+        tutorExperienceRepository.deleteByTutorId(tutor.getId());
+
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+
+        List<TutorExperience> entities = new ArrayList<>();
+        for (var dto : dtos) {
+            entities.add(TutorExperience.builder()
+                    .tutor(tutor)
+                    .role(dto.getRole())
+                    .organization(dto.getOrganization())
+                    .period(dto.getPeriod())
+                    .build());
+        }
+        tutorExperienceRepository.saveAll(entities);
     }
 
 }

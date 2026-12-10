@@ -11,7 +11,6 @@ import {
   FileCheck,
   User,
   Calendar,
-  Briefcase,
   Home,
   Video,
   ExternalLink,
@@ -188,8 +187,8 @@ export function GuestTutorDetailPage({ studentView = false }) {
                 <span>{currentTutor.university}</span>
               </p>
 
-              {/* 4 Stats Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-border my-4 text-xs text-muted-foreground">
+              {/* 3 Stats Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 border-y border-border my-4 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
                     <Award className="w-4 h-4" />
@@ -213,20 +212,6 @@ export function GuestTutorDetailPage({ studentView = false }) {
                       {currentTutor.district ? `${currentTutor.district}, ${currentTutor.province}` : currentTutor.location}
                     </div>
                     <div className="text-[11px] truncate">{currentTutor.learningModeLabel}</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
-                    <Briefcase className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">
-                      {currentTutor.experienceYears != null && currentTutor.experienceYears > 0
-                        ? `${currentTutor.experienceYears} năm`
-                        : "Mới gia nhập"}
-                    </div>
-                    <div className="text-[11px]">Kinh nghiệm dạy</div>
                   </div>
                 </div>
 
@@ -563,14 +548,6 @@ export function GuestTutorDetailPage({ studentView = false }) {
                   <div className="flex items-center justify-between py-2 border-b border-border">
                     <span className="text-muted-foreground">Trình độ học vấn:</span>
                     <span className="font-semibold text-foreground">{currentTutor.educationStatusLabel}</span>
-                  </div>
-                )}
-                {currentTutor.experienceYears != null && (
-                  <div className="flex items-center justify-between py-2 border-b border-border">
-                    <span className="text-muted-foreground">Kinh nghiệm:</span>
-                    <span className="font-semibold text-foreground">
-                      {currentTutor.experienceYears > 0 ? `${currentTutor.experienceYears} năm` : "Mới tốt nghiệp"}
-                    </span>
                   </div>
                 )}
               </div>

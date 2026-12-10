@@ -1,5 +1,6 @@
-import { CheckCircle2, Loader2, PauseCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import clsx from "clsx";
+import Card from "../ui/Card";
 
 /**
  * Thẻ bật/tắt "Đang mở nhận lớp" (tutors.is_open_to_teaching).
@@ -11,31 +12,23 @@ import clsx from "clsx";
  */
 export default function OpenToTeachingToggle({ open, busy = false, onToggle }) {
   return (
-    <div
-      className={clsx(
-        "rounded-xl border p-4 shadow-xs",
-        open
-          ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/40"
-          : "border-amber-200 bg-amber-50 dark:border-amber-800/40 dark:bg-amber-950/40",
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          {open ? (
-            <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <PauseCircle size={20} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          )}
-          <div>
-            <p className="text-xs font-bold text-slate-900 dark:text-white">
-              {open ? "Đang mở nhận lớp" : "Đang tạm ngưng nhận lớp mới"}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-              {open
-                ? "Bạn đang thấy các lớp đang tuyển và có thể gửi đơn ứng tuyển."
-                : "Bạn sẽ không thấy lớp đang tuyển và không ứng tuyển được. Các lớp đang dạy vẫn giữ nguyên."}
-            </p>
-          </div>
+    <Card>
+      <div className="pb-3">
+        <h3 className="font-semibold text-slate-900 dark:text-white">Chế độ nhận lớp</h3>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          Tạm ẩn hồ sơ khi bạn không nhận thêm học viên.
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="flex-1">
+          <h5 className="text-sm font-semibold text-slate-900 dark:text-white">
+            {open ? "Đang nhận học viên mới" : "Đã tạm ngưng nhận học viên mới"}
+          </h5>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {open
+              ? "Hồ sơ của bạn sẽ hiển thị trong kết quả tìm kiếm."
+              : "Hồ sơ của bạn sẽ bị ẩn khỏi kết quả tìm kiếm."}
+          </p>
         </div>
         <button
           type="button"
@@ -46,7 +39,7 @@ export default function OpenToTeachingToggle({ open, busy = false, onToggle }) {
           disabled={busy}
           className={clsx(
             "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60",
-            open ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700",
+            open ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700",
           )}
         >
           <span
@@ -59,6 +52,6 @@ export default function OpenToTeachingToggle({ open, busy = false, onToggle }) {
           </span>
         </button>
       </div>
-    </div>
+    </Card>
   );
 }

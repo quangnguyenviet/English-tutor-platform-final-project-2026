@@ -47,11 +47,6 @@ export function TutorCard({ tutor, index = 0, onConnect, onViewDetail, detailBas
         {tutor.educationStatusLabel && (
           <span className={`${chip} border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-400`}>{tutor.educationStatusLabel}</span>
         )}
-        {tutor.experienceYears != null && (
-          <span className={`${chip} border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400`}>
-            {tutor.experienceYears > 0 ? `${tutor.experienceYears} năm KN` : "Mới tốt nghiệp"}
-          </span>
-        )}
       </div>
 
       {tutor.bio && <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">&ldquo;{tutor.bio}&rdquo;</p>}

@@ -10,11 +10,13 @@ import com.mycompany.englishtutor.module.tutor.domain.StorageTier;
 import com.mycompany.englishtutor.module.tutor.domain.Tutor;
 import com.mycompany.englishtutor.module.tutor.domain.TutorAvailability;
 import com.mycompany.englishtutor.module.tutor.domain.TutorCredential;
+import com.mycompany.englishtutor.module.tutor.domain.TutorExperience;
 import com.mycompany.englishtutor.module.tutor.domain.TutorPrice;
 import com.mycompany.englishtutor.module.tutor.domain.TutorServiceArea;
 import com.mycompany.englishtutor.module.tutor.domain.TutorSpecialty;
 import com.mycompany.englishtutor.module.tutor.repository.TutorAvailabilityRepository;
 import com.mycompany.englishtutor.module.tutor.repository.TutorCredentialRepository;
+import com.mycompany.englishtutor.module.tutor.repository.TutorExperienceRepository;
 import com.mycompany.englishtutor.module.tutor.repository.TutorPriceRepository;
 import com.mycompany.englishtutor.module.tutor.repository.TutorServiceAreaRepository;
 import com.mycompany.englishtutor.module.tutor.repository.TutorSpecialtyRepository;
@@ -42,6 +44,7 @@ public class TutorProfileMapper {
     TutorPriceRepository tutorPriceRepository;
     TutorAvailabilityRepository tutorAvailabilityRepository;
     TutorCredentialRepository tutorCredentialRepository;
+    TutorExperienceRepository tutorExperienceRepository;
     StorageTierRepository storageTierRepository;
 
     /**
@@ -61,8 +64,6 @@ public class TutorProfileMapper {
                 .avatarUrl(user.getAvatarUrl())
                 .university(tutor.getUniversity())
                 .educationStatus(tutor.getEducationStatus())
-                .experienceYears(
-                        tutor.getExperienceYears() != null ? tutor.getExperienceYears().intValue() : null)
                 .profileStatus(tutor.getProfileStatus())
                 .submittedAt(tutor.getSubmittedAt())
                 .updatedAt(tutor.getUpdatedAt())
@@ -75,6 +76,7 @@ public class TutorProfileMapper {
         List<TutorPrice> prices = tutorPriceRepository.findByTutorId(tutor.getId());
         List<TutorAvailability> availabilities = tutorAvailabilityRepository.findByTutorId(tutor.getId());
         List<TutorCredential> credentials = tutorCredentialRepository.findByTutorId(tutor.getId());
+        List<TutorExperience> experiences = tutorExperienceRepository.findByTutorId(tutor.getId());
 
         return TutorProfileResponse.builder()
                 .userId(user.getId())
@@ -89,8 +91,7 @@ public class TutorProfileMapper {
                 .hometown(tutor.getHometown())
                 .university(tutor.getUniversity())
                 .educationStatus(tutor.getEducationStatus())
-                .experienceYears(
-                        tutor.getExperienceYears() != null ? tutor.getExperienceYears().intValue() : null)
+                .major(tutor.getMajor())
                 .bio(tutor.getBio())
                 .videoUrl(tutor.getVideoUrl())
                 .profileStatus(tutor.getProfileStatus())
@@ -141,6 +142,14 @@ public class TutorProfileMapper {
                                 .type(c.getType())
                                 .score(c.getScore())
                                 .fileUrl(c.getFileUrl())
+                                .build())
+                        .toList())
+                .experiences(experiences.stream()
+                        .map(e -> TutorProfileResponse.ExperienceResponse.builder()
+                                .id(e.getId())
+                                .role(e.getRole())
+                                .organization(e.getOrganization())
+                                .period(e.getPeriod())
                                 .build())
                         .toList())
                 .build();

@@ -36,8 +36,8 @@ public class Tutor {
     @Column(name = "education_status", length = 30)
     String educationStatus; // 'STUDENT', 'GRADUATED', 'LECTURER'
 
-    @Column(name = "experience_years")
-    Short experienceYears;
+    @Column(length = 200)
+    String major;
 
     @Column(columnDefinition = "TEXT")
     String bio;

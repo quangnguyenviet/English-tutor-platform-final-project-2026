@@ -1,6 +1,5 @@
 package com.mycompany.englishtutor.module.tutor.api.request;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -23,9 +22,6 @@ public class TutorAdminUpdateRequest {
 
     @Pattern(regexp = "^(STUDENT|GRADUATED|LECTURER)$", message = "Tình trạng học vấn không hợp lệ")
     String educationStatus;
-
-    @Min(value = 0, message = "Số năm kinh nghiệm không được nhỏ hơn 0")
-    Short experienceYears;
 
     @Size(max = 100, message = "Quê quán không được vượt quá 100 ký tự")
     String hometown;

@@ -65,7 +65,6 @@ export function mapPublicTutor(profile) {
     university: profile.university || "Thông tin đang cập nhật",
     educationStatus: profile.educationStatus,
     educationStatusLabel: EDUCATION_STATUS_LABELS[profile.educationStatus] || profile.educationStatus || "",
-    experienceYears: profile.experienceYears,
     bio: profile.bio || "Gia sư đã được EnglishPath thẩm định hồ sơ.",
     hometown: profile.hometown || "",
     address: profile.address || "",

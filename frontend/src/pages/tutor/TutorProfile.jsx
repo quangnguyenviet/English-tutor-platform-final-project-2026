@@ -1,37 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
 import {
   apiGetTutorProfile,
   apiSetOpenToTeaching,
+  apiSubmitTutorProfile,
   apiSubmitProfileForReview,
+  uploadTutorAvatar,
+  uploadTutorCredentials,
 } from "../../lib/tutorApi";
-import { PROFILE_STATUS, getEditMode } from "../../lib/tutorProfileModel";
+import {
+  PROFILE_STATUS,
+  buildUpsertPayload,
+  emptyForm,
+  getEditMode,
+  validateCollections,
+  validateRows,
+} from "../../lib/tutorProfileModel";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import ProfileSkeleton from "../../components/tutor/profile/ProfileSkeleton";
 import ProfileView from "../../components/tutor/profile/ProfileView";
-import OpenToTeachingToggle from "../../components/tutor/OpenToTeachingToggle";
+import ProfileEditForm from "../../components/tutor/profile/ProfileEditForm";
 import TutorBankAccountCard from "../../components/tutor/TutorBankAccountCard";
 
 /**
- * TutorProfile — Route /tutor/profile (chỉ xem).
- * - Chưa có hồ sơ: chuyển sang /tutor/profile/edit (chế độ tạo mới).
- * - Có hồ sơ: hiển thị ProfileView + các hành động chuyển sang route sửa.
+ * TutorProfile — Route /tutor/profile.
+ * Trang duy nhất cho hồ sơ gia sư: sửa trực tiếp rồi lưu, không qua trang/nút
+ * "Chỉnh sửa" riêng.
+ * - Chưa có hồ sơ / INCOMPLETE / REJECTED: form sửa đầy đủ (tạo mới / gửi duyệt lại).
+ * - ACTIVE: form sửa với vài trường bị khóa, lưu trực tiếp không cần duyệt lại.
+ * - PENDING / INACTIVE: chỉ xem, không sửa được.
  */
 export default function TutorProfile() {
-  const { token } = useAuth();
+  const { token, session } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [notFound, setNotFound] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   const loadProfile = useCallback(async function loadProfile() {
     if (!token) {
@@ -42,17 +54,13 @@ export default function TutorProfile() {
 
     setLoading(true);
     setError(null);
-    setNotFound(false);
 
     try {
       const data = await apiGetTutorProfile(token);
-      setProfile(data || null);
-      if (!data || Object.keys(data).length === 0) {
-        setNotFound(true);
-      }
+      setProfile(data && Object.keys(data).length > 0 ? data : null);
     } catch (err) {
       if (err.status === 404) {
-        setNotFound(true);
+        setProfile(null);
         setError(null);
       } else if (err.status === 401) {
         setError("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");
@@ -70,25 +78,87 @@ export default function TutorProfile() {
 
   const retry = () => loadProfile();
   const handleGoLogin = () => navigate("/login?role=tutor");
-  const handleGoEdit = () => navigate("/tutor/profile/edit");
 
-  // Chỉ cho vào trang sửa khi trạng thái cho phép (INCOMPLETE / REJECTED / ACTIVE)
-  const handleEdit = () => {
-    if (getEditMode(profile?.profileStatus) === "locked") return;
-    navigate("/tutor/profile/edit");
+  /**
+   * Lưu hồ sơ: upload avatar/file chứng chỉ mới → build payload → POST.
+   * thenSubmit = true: gửi duyệt ngay sau khi lưu.
+   */
+  const persist = async ({ form, avatarFile }, thenSubmit) => {
+    if (!token) {
+      navigate("/login?role=tutor");
+      return;
+    }
+
+    const status = profile?.profileStatus || PROFILE_STATUS.INCOMPLETE;
+    const isFullEdit = getEditMode(status) === "full";
+
+    // Kiểm tra mảng con (khu vực dạy, chuyên môn, lịch rảnh, chứng chỉ)
+    const collectionErrors = isFullEdit ? validateCollections(form) : validateRows(form);
+    if (collectionErrors.length > 0) {
+      toast.error(collectionErrors[0]);
+      return;
+    }
+
+    // 1. Upload avatar mới (nếu có)
+    let avatarUrl = form.avatarUrl || "";
+    if (avatarFile) {
+      avatarUrl = await uploadTutorAvatar(token, avatarFile);
+    }
+
+    // 2. Chỉ giữ các dòng chứng chỉ hợp lệ (có tên + file/URL), upload file mới
+    const rows = (Array.isArray(form.credentials) ? form.credentials : []).filter(
+      (c) => (c.title || "").trim() && (c.file || c.fileUrl),
+    );
+    const newFiles = rows.filter((c) => c.file).map((c) => c.file);
+    const uploadedUrls =
+      newFiles.length > 0
+        ? await uploadTutorCredentials(token, newFiles)
+        : [];
+
+    // 3. Ghép URL vào từng chứng chỉ; loại File object khỏi payload
+    let urlIndex = 0;
+    const credentials = rows.map(({ file, ...rest }) => ({
+      ...rest,
+      title: (rest.title || "").trim(),
+      score: (rest.score || "").trim() || null,
+      fileUrl: file ? uploadedUrls[urlIndex++] || null : rest.fileUrl || null,
+    }));
+
+    if (credentials.some((c) => !c.fileUrl)) {
+      throw new Error(
+        "Không nhận được URL file minh chứng sau khi tải lên. Vui lòng thử lại.",
+      );
+    }
+
+    // 4. Build payload & lưu
+    const payload = buildUpsertPayload({ ...form, avatarUrl, credentials });
+    await apiSubmitTutorProfile(token, payload);
+
+    // 5. Gửi duyệt (nếu yêu cầu)
+    if (thenSubmit) {
+      await apiSubmitProfileForReview(token);
+    }
+
+    toast.success(thenSubmit ? "Đã gửi hồ sơ chờ duyệt" : "Đã lưu hồ sơ");
+
+    // Nạp lại dữ liệu mới nhất từ server và làm mới form (bỏ File đã upload)
+    await loadProfile();
+    setFormKey((k) => k + 1);
   };
 
-  const handleSubmitForReview = async () => {
-    if (!token || submitting) return;
-    setSubmitting(true);
+  const handleSave = async (data) => {
     try {
-      await apiSubmitProfileForReview(token);
-      toast.success("Đã gửi hồ sơ chờ duyệt");
-      await loadProfile();
+      await persist(data, false);
+    } catch (err) {
+      toast.error(err.message || "Lưu hồ sơ thất bại. Vui lòng thử lại.");
+    }
+  };
+
+  const handleSubmitForReview = async (data) => {
+    try {
+      await persist(data, true);
     } catch (err) {
       toast.error(err.message || "Gửi duyệt thất bại. Vui lòng thử lại.");
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -112,11 +182,6 @@ export default function TutorProfile() {
     return <ProfileSkeleton />;
   }
 
-  // Chưa có hồ sơ hoặc hồ sơ chưa hoàn thiện → vào thẳng form tạo/sửa
-  if (notFound || profile?.profileStatus === PROFILE_STATUS.INCOMPLETE) {
-    return <Navigate to="/tutor/profile/edit" replace />;
-  }
-
   // Error
   if (error) {
     const isAuthError = /đăng nhập/i.test(error);
@@ -129,30 +194,38 @@ export default function TutorProfile() {
             <Button onClick={handleGoLogin}>Đăng nhập lại</Button>
           </div>
         ) : (
-          <div className="mt-6 flex justify-center gap-2">
+          <div className="mt-6 flex justify-center">
             <Button onClick={retry}>Thử lại</Button>
-            <Button variant="outline" onClick={handleGoEdit}>
-              Tạo hồ sơ mới
-            </Button>
           </div>
         )}
       </Card>
     );
   }
 
+  // PENDING / INACTIVE: không được sửa, chỉ xem
+  if (profile && getEditMode(profile.profileStatus) === "locked") {
+    return (
+      <div className="space-y-6">
+        <ProfileView profile={profile} />
+        <TutorBankAccountCard />
+      </div>
+    );
+  }
+
+  // Chưa có hồ sơ / INCOMPLETE / REJECTED / ACTIVE: sửa trực tiếp trên trang này
   return (
     <div className="space-y-6">
-      {profile?.profileStatus === PROFILE_STATUS.ACTIVE && (
-        <OpenToTeachingToggle
-          open={profile?.openToTeaching !== false}
-          busy={togglingOpen}
-          onToggle={handleToggleOpenToTeaching}
-        />
-      )}
-      <ProfileView
+      <ProfileEditForm
+        key={formKey}
         profile={profile}
-        onEdit={handleEdit}
+        initialForm={
+          profile ? undefined : { ...emptyForm(), fullName: session?.name || "" }
+        }
+        onSave={handleSave}
         onSubmitForReview={handleSubmitForReview}
+        openToTeaching={profile?.openToTeaching}
+        togglingOpen={togglingOpen}
+        onToggleOpenToTeaching={handleToggleOpenToTeaching}
       />
       <TutorBankAccountCard />
     </div>
