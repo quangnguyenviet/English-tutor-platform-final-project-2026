@@ -45,9 +45,13 @@ public class CreateClassRequest {
     @Schema(description = "Mục tiêu học tập", example = "Đạt IELTS 6.5 trong 6 tháng")
     String learningGoal;
 
-    @NotBlank(message = "Yêu cầu lớp học không được để trống")
-    @Schema(description = "Yêu cầu lớp học / môn học", example = "Luyện IELTS từ 5.0 lên 6.5, tập trung Speaking và Grammar")
+    @Schema(description = "Yêu cầu lớp học / môn học; để trống thì hệ thống tự sinh từ mục tiêu học",
+            example = "Luyện IELTS từ 5.0 lên 6.5, tập trung Speaking và Grammar")
     String classRequirement;
+
+    @Pattern(regexp = "^(MALE|FEMALE|ANY)$", message = "Yêu cầu giới tính không hợp lệ")
+    @Schema(description = "Yêu cầu giới tính gia sư (MALE / FEMALE / ANY), không bắt buộc", example = "FEMALE")
+    String genderRequirement;
 
     @Min(value = 1, message = "Số buổi mỗi tuần phải lớn hơn 0")
     @Schema(description = "Số buổi mỗi tuần", example = "2")

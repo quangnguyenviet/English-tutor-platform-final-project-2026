@@ -153,15 +153,16 @@ public class StaffClassRequestService {
         Long classRequestId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO class_requests (
-                    parent_id, class_requirement, teaching_mode, price_per_session,
+                    parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
                     student_name, student_grade, student_school, student_learning_goal,
                     status, created_by, assigned_staff_id, assigned_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?) RETURNING id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
-                request.getClassRequirement().trim(),
+                classRequirementOf(request),
+                request.getGenderRequirement(),
                 request.getTeachingMode(),
                 request.getPricePerSession(),
                 request.getSessionsPerWeek(),
@@ -179,9 +180,17 @@ public class StaffClassRequestService {
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
         details.put("studentName", request.getStudentName());
-        details.put("classRequirement", request.getClassRequirement());
+        details.put("classRequirement", classRequirementOf(request));
         auditLogService.log(currentUserId, "CREATE_CLASS_REQUEST", "CLASS_REQUEST", classRequestId, details, httpRequest);
         return getClassRequest(classRequestId);
+    }
+
+    /** "Yêu cầu lớp học" không bắt buộc khi tạo; để trống thì sinh từ mục tiêu học (đơn cần nội dung này để đăng). */
+    private static String classRequirementOf(CreateClassRequest request) {
+        String text = trimToNull(request.getClassRequirement());
+        if (text != null) return text;
+        String goal = trimToNull(request.getLearningGoal());
+        return "Tìm gia sư tiếng Anh 1 kèm 1 - " + (goal != null ? goal : request.getStudentName().trim());
     }
 
     /**

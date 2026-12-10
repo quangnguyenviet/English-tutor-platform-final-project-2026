@@ -84,16 +84,18 @@ export default function ConfirmModal({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5">
-          {typeof message === "string" ? (
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {message}
-            </p>
-          ) : (
-            message
-          )}
-        </div>
+        {/* Body — bỏ trống message thì chỉ còn tiêu đề và nút */}
+        {message && (
+          <div className="p-5">
+            {typeof message === "string" ? (
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {message}
+              </p>
+            ) : (
+              message
+            )}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3.5 dark:border-slate-800">
