@@ -188,21 +188,21 @@ export default function MessagesPage({ viewer, basePath }) {
   return (
     <div className={clsx("mx-auto flex w-full flex-col gap-4",
       viewer === "TUTOR" ? "h-full min-h-0" : "max-w-7xl 2xl:max-w-[1440px] px-4 py-4 lg:px-8 2xl:px-12 lg:py-6")}>
-      {/* Gia sư mở đoạn chat trên màn hình thấp thì ẩn tiêu đề trang để dành chỗ cho tin nhắn. */}
-      <div className={clsx("shrink-0", viewer === "TUTOR" && hasActive && "[@media(max-height:820px)]:hidden")}>
-        <PageHeader
-          className={clsx("!mb-0 shrink-0", hasActive && "!hidden lg:!flex")}
-          eyebrow="Tin nhắn"
-          title="Trò chuyện"
-          description={viewer === "PARENT"
-            ? "Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất."
-            : "Trao đổi với phụ huynh và gửi đề xuất lớp học."}
-        />
-      </div>
+      {/* Header chỉ hiển thị trên trang phụ huynh; trang gia sư dành toàn bộ chiều cao cho khung chat. */}
+      {viewer === "PARENT" && (
+        <div className="shrink-0">
+          <PageHeader
+            className={clsx("!mb-0 shrink-0", hasActive && "!hidden lg:!flex")}
+            eyebrow="Tin nhắn"
+            title="Trò chuyện"
+            description="Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất."
+          />
+        </div>
+      )}
 
-      {/* Gia sư: khung trang không cuộn nên khung chat lấp phần còn lại dưới tiêu đề, ô nhập luôn nhìn thấy.
+      {/* Gia sư: khung trang không cuộn nên khung chat lấp phần còn lại, ô nhập luôn nhìn thấy.
           Phụ huynh: trang cuộn được, khung chat cao bằng màn hình trừ header (65px, màn hẹp 102px). */}
-      <div className={clsx("grid grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[340px_minmax(0,1fr)]",
+      <div className={clsx("grid grid-rows-[minmax(0,1fr)] overflow-hidden border border-border bg-card lg:grid-cols-[340px_minmax(0,1fr)]",
         viewer === "TUTOR" ? "min-h-0 flex-1" : "h-[calc(100dvh-102px-2rem)] shrink-0 md:h-[calc(100dvh-65px-2rem)] lg:h-[calc(100dvh-65px-3rem-6rem)] lg:min-h-[420px]")}>
         <aside className={clsx("min-h-0 overflow-y-auto overscroll-contain border-border lg:border-r", hasActive && "hidden lg:block")}>
           <div className="sticky top-0 z-10 border-b border-border bg-card p-3.5">
