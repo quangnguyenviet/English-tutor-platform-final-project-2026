@@ -425,10 +425,6 @@ public class ClassOccurrenceService {
                         knowledge,
                         homework);
 
-        if (upserted.firstPublish()) {
-            classroomRepository.insertLogFirstPublishNotification(state.studentId(), state.className(), request.getLogDate(), classId);
-        }
-
         auditLogService.log(
                 userId,
                 upserted.firstPublish() ? "CREATE_LOG" : "UPDATE_LOG",
@@ -577,6 +573,12 @@ public class ClassOccurrenceService {
                         fileUrl,
                         fileType,
                         file.getSize());
+
+        if ("PUBLISHED".equals(lesson.status()) && lesson.studentId() != null) {
+            classroomRepository.insertMaterialNotification(
+                    lesson.studentId(), lesson.classId(), lesson.className(),
+                    file.getOriginalFilename() != null ? file.getOriginalFilename() : "Tài liệu");
+        }
 
         auditLogService.log(
                 userId,

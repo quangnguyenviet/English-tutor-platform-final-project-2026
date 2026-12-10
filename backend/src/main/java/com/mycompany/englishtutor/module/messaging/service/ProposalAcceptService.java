@@ -170,6 +170,8 @@ public class ProposalAcceptService {
         outbox.notifyUser(tutorId, "Đề xuất được đồng ý",
                 "Phụ huynh đã đồng ý đề xuất cho học sinh " + studentName + ". Lớp dạy thử đã được tạo, số điện thoại phụ huynh đã được mở khóa.",
                 "CLASS", classId);
+        outbox.notifyUser(studentId, "Lớp học mới",
+                "Bạn đã được ghép lớp học thử với gia sư. Bấm để xem thông tin lớp và gia sư.", "CLASS", classId);
         auditLogService.log(access.userId(), "ACCEPT_PROPOSAL", "PROPOSAL", proposalId,
                 Map.of("classId", classId, "classRequestId", String.valueOf(classRequestId), "studentId", studentId), http);
         outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));

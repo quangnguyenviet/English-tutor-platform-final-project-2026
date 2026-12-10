@@ -153,6 +153,8 @@ export default function StudentDashboard() {
   const weekItems = schedule.data?.items || [];
   const doneThisWeek = weekItems.filter((item) => isStudentSessionLearned(item)).length;
   const dueReviews = reviews.data?.dueCount ?? 0;
+  const reviewedToday = reviews.data?.reviewedToday ?? 0;
+  const nextReview = reviews.data?.nextReview ? new Date(reviews.data.nextReview) : null;
   const pendingReady = !dash.loading && !quizzesArea.error;
 
   return (
@@ -280,15 +282,21 @@ export default function StudentDashboard() {
                         <span className="text-xs text-slate-500 dark:text-slate-400">thẻ cần ôn</span>
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Ước tính {Math.max(1, Math.round(dueReviews * 0.4))} phút
+                        {reviewedToday > 0 ? `Hôm nay đã ôn ${reviewedToday} thẻ` : "Hôm nay bạn chưa ôn thẻ nào"}
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Hôm nay bạn không có thẻ nào cần ôn.</p>
+                    <>
+                      <p className="text-sm text-slate-900 dark:text-white">Không có thẻ nào cần ôn lúc này.</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {reviewedToday > 0 ? `Hôm nay đã ôn ${reviewedToday} thẻ` : "Chưa có thẻ ôn tập nào"}
+                        {nextReview && ` · Thẻ kế tiếp: ${nextReview.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}`}
+                      </p>
+                    </>
                   )}
                 </div>
                 {dueReviews > 0 && (
-                  <Button as={Link} to="/student/spaced-repetition" size="sm">Bắt đầu ôn</Button>
+                  <Button as={Link} to="/student/exercises/review" size="sm">Bắt đầu ôn</Button>
                 )}
               </div>
             )}

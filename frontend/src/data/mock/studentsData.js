@@ -1547,7 +1547,7 @@ export const studentNotifications = [
     body: "Theo lịch ôn tập ngắt quãng SM-2, bạn có 5 thẻ cần ôn hôm nay — chỉ mất khoảng 5 phút.",
     createdAt: "2026-08-04T06:30:00+07:00",
     read: false,
-    link: "/student/spaced-repetition",
+    link: "/student/exercises/review",
   },
   {
     id: "sn-4",

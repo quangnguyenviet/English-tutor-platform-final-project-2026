@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { Flame, TrendingDown, TrendingUp } from "lucide-react";
+import { Flame } from "lucide-react";
 import { useCountUp } from "../../../hooks/useCountUp";
-import { answerCheer, getEloRank } from "../../../lib/eloModel";
+import { getEloRank } from "../../../lib/eloModel";
 import { formatEloChange } from "../../../lib/studentModel";
-import { EloEmblem, EloProgress } from "./EloParts";
+import { EloEmblem } from "./EloParts";
 import { TIER_STYLES } from "./tierStyles";
 
 /** Nhãn chuỗi câu đúng liên tiếp; chỉ hiện từ 2 câu. */
@@ -17,43 +17,52 @@ export function EloStreakChip({ streak }) {
 }
 
 /**
- * Phần thưởng Elo sau một câu. `fresh` là câu vừa trả lời: điểm chạy từ trước sang sau kèm lời cổ vũ;
- * xem lại câu cũ thì hiện tĩnh.
+ * Khối Elo gọn sau một câu: huy hiệu hạng, điểm chạy từ trước sang sau, chip thay đổi và thanh tiến độ.
+ * `fresh` là câu vừa trả lời (điểm chạy lên/xuống); xem lại câu cũ thì hiện tĩnh.
  */
-export default function EloAnswerReward({ feedback, fresh = false, streak = 0 }) {
-  const { eloBefore, eloAfter, eloChange, isCorrect } = feedback;
+export default function EloAnswerReward({ feedback, fresh = false }) {
+  const { eloBefore, eloAfter, eloChange } = feedback;
   const shown = useCountUp(fresh ? eloBefore : eloAfter, eloAfter);
-  // Hạng và thanh tiến độ đi theo con số đang chạy nên tự đổi màu khi vượt mốc.
+  // Hạng và thanh tiến độ đi theo con số đang chạy nên tự đổi huy hiệu khi vượt mốc.
   const rank = getEloRank(shown);
+  const style = TIER_STYLES[rank.tier.key];
   const gained = eloChange > 0;
 
   return (
-    <div className={clsx("rounded-2xl border p-3.5", TIER_STYLES[rank.tier.key].panel)}>
+    <div className="grid content-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
       <div className="flex items-center gap-3">
-        <EloEmblem tierKey={rank.tier.key} size="sm" />
-        <div className="min-w-0 flex-1">
-          <p className={clsx("text-xs font-bold uppercase tracking-wider", TIER_STYLES[rank.tier.key].text)}>Hạng {rank.tier.name}</p>
-          <p className="flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-bold leading-tight tabular-nums text-slate-900 dark:text-white">{shown}</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">ELO</span>
+        <EloEmblem key={rank.tier.key} tierKey={rank.tier.key} size="sm" className={fresh ? "elo-pop" : undefined} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className={clsx("text-[11px] font-semibold uppercase tracking-wider", style.text)}>{rank.tier.name}</p>
+          <p className="flex items-baseline gap-2">
+            <span className="font-mono text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{shown}</span>
+            <span
+              className={clsx(
+                "rounded-full px-2 py-0.5 font-mono text-xs font-semibold",
+                fresh && "elo-pop",
+                gained
+                  ? "bg-emerald-600 text-white dark:bg-emerald-500"
+                  : "border border-rose-200 bg-white text-rose-700 dark:border-rose-800/40 dark:bg-slate-900 dark:text-rose-400",
+              )}
+            >
+              {formatEloChange(eloChange)}
+            </span>
           </p>
         </div>
-        <span className={clsx("inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 font-mono text-lg font-bold",
-          fresh && "elo-pop",
-          gained
-            ? "bg-emerald-600 text-white dark:bg-emerald-500"
-            : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200")}>
-          {eloChange < 0 ? <TrendingDown size={17} /> : <TrendingUp size={17} />}
-          {formatEloChange(eloChange)}
-        </span>
       </div>
-      <EloProgress rank={rank} className="mt-3" />
-      {fresh && (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200" aria-live="polite">
-          {answerCheer(isCorrect, streak)}
-          <EloStreakChip streak={streak} />
-        </p>
-      )}
+      <div
+        className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={rank.progress}
+        aria-label="Tiến độ lên hạng kế tiếp"
+      >
+        <div className={clsx("h-full rounded-full transition-[width] duration-500", style.solid)} style={{ width: `${rank.progress}%` }} />
+      </div>
+      <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+        {rank.next ? `${rank.pointsToNext} nữa lên ${rank.next.name}` : "Hạng cao nhất"}
+      </p>
     </div>
   );
 }

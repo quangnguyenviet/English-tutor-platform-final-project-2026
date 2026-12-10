@@ -36,7 +36,28 @@ export function useNotifications() {
       .forEach((x) => markOne(x.id));
   }
 
+  /** Số đối tượng (lớp, quiz...) có thông báo chưa đọc của một loại; truyền classId để chỉ tính một lớp. */
+  function unreadCountOf(types, entityId) {
+    const list = Array.isArray(types) ? types : [types];
+    const ids = new Set(
+      unreadItems
+        .filter((x) => list.includes(x.linkEntityType) && (entityId == null || String(x.linkEntityId) === String(entityId)))
+        .map((x) => `${x.linkEntityType}-${x.linkEntityId}`),
+    );
+    return ids.size;
+  }
+
+  /** Đánh dấu đã đọc mọi thông báo chưa đọc thuộc loại (và đối tượng) đã cho — dùng khi người dùng mở đúng trang đó. */
+  function markTypeRead(types, entityId) {
+    const list = Array.isArray(types) ? types : [types];
+    unreadItems
+      .filter((x) => list.includes(x.linkEntityType) && (entityId == null || String(x.linkEntityId) === String(entityId)))
+      .forEach((x) => markOne(x.id));
+  }
+
   return {
+    unreadCountOf,
+    markTypeRead,
     items,
     error,
     unread: unreadItems.length,

@@ -12,12 +12,14 @@ import {
   NotebookText,
   User,
   Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetClassDetail, mapClassDetail } from "../../lib/classroomApi";
 
 const NAV_ITEMS = [
   { to: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { to: "messages", label: "Tin nhắn", icon: MessageSquare },
   { to: "schedule", label: "Lịch dạy", icon: CalendarClock },
   { to: "teaching-logs", label: "Nhật ký dạy học", icon: NotebookText },
   { to: "path", label: "Lộ trình học", icon: GraduationCap },

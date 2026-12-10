@@ -23,21 +23,19 @@ import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.Answ
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AddReviewCardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.AttemptStateResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DashboardResponse;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloLeaderboardResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.RecentResultItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizResultResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewItem;
-import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewScheduleResponse;
-import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewSettingsResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewStatsResponse;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewDeckResponse;
 import com.mycompany.englishtutor.module.student.api.AddReviewCardRequest;
 import com.mycompany.englishtutor.module.student.api.CreateReviewDeckRequest;
 import com.mycompany.englishtutor.module.student.api.RenameReviewDeckRequest;
 import com.mycompany.englishtutor.module.student.api.ReviewAnswerRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewRateRequest;
-import com.mycompany.englishtutor.module.student.api.ReviewSettingsRequest;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentClassDetail;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentClassMaterialItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.StudentClassSummary;
@@ -161,6 +159,25 @@ public class StudentPortalController {
         return ok(service.getEloHistory(weeks));
     }
 
+    @GetMapping("/students/me/recent-results")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Kết quả các bài quiz hoàn thành gần nhất (mặc định 8)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<RecentResultItem>>> recentResults(
+            @RequestParam(required = false) Integer limit) {
+        return ok(service.getRecentResults(limit));
+    }
+
+    @GetMapping("/students/me/elo-leaderboard")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(
+            summary = "Bảng xếp hạng Elo toàn hệ thống (top 5 + hạng của tôi)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<EloLeaderboardResponse>> eloLeaderboard() {
+        return ok(service.getEloLeaderboard());
+    }
+
     // ----------------------------------------------------------------- QUIZ & ELO
 
     @GetMapping("/students/me/quizzes")
@@ -256,48 +273,23 @@ public class StudentPortalController {
     @PreAuthorize("hasRole('STUDENT')")
     @Operation(summary = "Các câu sai đã đến hạn ôn", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<DueReviewItem>>> dueReviews(
-            @RequestParam(required = false) Integer limit,
-            @RequestParam(required = false) Long deckId) {
-        return ok(service.getDueReviews(limit, deckId));
+            @RequestParam(required = false) Integer limit) {
+        return ok(service.getDueReviews(limit));
     }
 
     @GetMapping("/students/me/reviews/stats")
     @PreAuthorize("hasRole('STUDENT')")
     @Operation(summary = "Thống kê phiên ôn tập", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ReviewStatsResponse>> reviewStats(
-            @RequestParam(required = false) Long deckId) {
-        return ok(service.getReviewStats(deckId));
+    public ResponseEntity<ApiResponse<ReviewStatsResponse>> reviewStats() {
+        return ok(service.getReviewStats());
     }
 
     @PostMapping("/students/me/reviews/{cardId}/answer")
     @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Trả lời lại một câu sai", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Trả lời thẻ ôn tập, chấm và lên lịch SM-2", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ReviewFeedback>> answerReview(
             @PathVariable Long cardId, @Valid @RequestBody ReviewAnswerRequest request) {
-        return ok(service.answerReview(cardId, request.selectedAnswer()));
-    }
-
-    @PostMapping("/students/me/reviews/{cardId}/rate")
-    @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Tự đánh giá và lên lịch lượt ôn kế tiếp", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ReviewScheduleResponse>> rateReview(
-            @PathVariable Long cardId, @Valid @RequestBody ReviewRateRequest request) {
-        return ok(service.rateReview(cardId, request));
-    }
-
-    @GetMapping("/students/me/review-settings")
-    @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Cấu hình ôn tập (tự động thêm câu sai)", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ReviewSettingsResponse>> reviewSettings() {
-        return ok(service.getReviewSettings());
-    }
-
-    @PutMapping("/students/me/review-settings")
-    @PreAuthorize("hasRole('STUDENT')")
-    @Operation(summary = "Cập nhật cấu hình ôn tập", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ReviewSettingsResponse>> updateReviewSettings(
-            @Valid @RequestBody ReviewSettingsRequest request) {
-        return ok(service.updateReviewSettings(request));
+        return ok(service.answerReview(cardId, request.selectedAnswer(), request.responseMs()));
     }
 
     @PostMapping("/students/me/review-cards")

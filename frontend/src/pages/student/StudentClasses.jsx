@@ -84,9 +84,7 @@ export default function StudentClasses() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
       <PageHeader
         className="mb-0"
-        eyebrow="Không gian học tập"
         title="Lớp học của tôi"
-        description="Mở từng lớp để xem lịch học, bài giảng, bài tập và tài liệu từ gia sư."
       />
 
       {loading ? (

@@ -23,7 +23,7 @@ function keyOf(item, index) {
 }
 
 export default function StudentClassSchedule() {
-  const { classId, detail } = useOutletContext();
+  const { classId } = useOutletContext();
   const [weekStart, setWeekStart] = useState(() => weekStartOf(todayISO()));
   const [open, setOpen] = useState(null);
   const { data, loading, error, retry } = useStudentData(
@@ -38,13 +38,7 @@ export default function StudentClassSchedule() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          {detail.className}
-        </p>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lịch dạy</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Theo dõi lịch học và các buổi đã hoàn thành của lớp.
-        </p>
       </div>
 
       <Card className="border-slate-200/80 dark:border-slate-800">

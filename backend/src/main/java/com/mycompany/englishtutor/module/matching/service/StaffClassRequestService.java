@@ -395,6 +395,8 @@ public class StaffClassRequestService {
         lifecycle.notifyUser(tutorId, "Lớp dạy thử mới được ghép",
                 "Bạn đã được ghép lớp dạy thử: " + className + ". Vui lòng liên hệ phụ huynh để sắp xếp lịch học thử.",
                 "CLASS", classId);
+        lifecycle.notifyUser(studentId, "Lớp học mới",
+                "Bạn đã được ghép lớp " + className + ". Bấm để xem thông tin lớp và gia sư.", "CLASS", classId);
         for (Long rejectedTutor : rejectedTutors) {
             lifecycle.notifyUser(rejectedTutor, "Kết quả ứng tuyển lớp",
                     "Lớp bạn ứng tuyển đã chọn được gia sư khác. Cảm ơn bạn đã quan tâm, hẹn gặp lại ở các lớp tiếp theo.",

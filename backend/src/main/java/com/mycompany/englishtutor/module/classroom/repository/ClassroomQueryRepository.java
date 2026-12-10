@@ -1144,6 +1144,18 @@ public class ClassroomQueryRepository {
                 .findFirst();
     }
 
+    /** Thông báo học sinh khi gia sư thêm tài liệu vào bài giảng đã công bố (link CLASS_MATERIAL). */
+    public void insertMaterialNotification(Long studentId, Long classId, String className, String fileName) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
+                VALUES (?, 'Tài liệu mới', ?, 'CLASS_MATERIAL', ?)
+                """,
+                studentId,
+                fileName + " · " + className,
+                classId);
+    }
+
     /** Thông báo học sinh khi lần đầu lưu nhật ký dạy học (link CLASS). */
     public void insertLogFirstPublishNotification(
             Long studentId, String className, LocalDate logDate, Long classId) {

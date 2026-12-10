@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
   MapPin,
@@ -38,8 +38,14 @@ const SLOT_LABELS = {
   EVENING: "Tối",
 };
 
-export function GuestTutorDetailPage() {
+export function GuestTutorDetailPage({ studentView = false }) {
   const { tutorId } = useParams();
+  const navigate = useNavigate();
+  // Học sinh xem trong khu vực học sinh: quay lại trang trước, không có nút thuê/nhắn tin của khách.
+  const backProps = studentView
+    ? { to: "#", onClick: (e) => { e.preventDefault(); navigate(-1); } }
+    : { to: "/tutors" };
+  const backLabel = studentView ? "Quay lại" : "Quay lại danh sách gia sư";
   // Có khi phụ huynh mở hồ sơ từ danh sách ứng viên của tin đăng.
   const [searchParams] = useSearchParams();
   const applicationId = Number(searchParams.get("applicationId")) || null;
@@ -100,10 +106,10 @@ export function GuestTutorDetailPage() {
         <h1 className="mt-4 text-lg font-bold text-foreground">Không thể hiển thị hồ sơ gia sư</h1>
         <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
         <Link
-          to="/tutors"
+          {...backProps}
           className="mt-5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold active:scale-[0.98] transition-all"
         >
-          Quay lại danh sách gia sư
+          {backLabel}
         </Link>
       </div>
     );
@@ -115,16 +121,16 @@ export function GuestTutorDetailPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className={studentView ? "bg-background pb-12" : "min-h-screen bg-background pb-24"}>
       {/* ── Top Navigation Bar ────────────────────────────────────────── */}
-      <div className="sticky top-16 z-30 bg-background/80 backdrop-blur-md border-b border-border py-3.5 px-4 sm:px-6 lg:px-8">
+      <div className={`sticky ${studentView ? "top-0" : "top-16"} z-30 bg-background/80 backdrop-blur-md border-b border-border py-3.5 px-4 sm:px-6 lg:px-8`}>
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <Link
-            to="/tutors"
+            {...backProps}
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại danh sách gia sư</span>
+            <span>{backLabel}</span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -258,7 +264,7 @@ export function GuestTutorDetailPage() {
         {/* ── Content Sections (Grid 2 cols) ──────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column (2 Cols on Large) */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className={`${studentView ? "lg:col-span-3" : "lg:col-span-2"} space-y-8`}>
             {/* 1. TỰ GIỚI THIỆU & VIDEO */}
             <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
               <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-border">
@@ -519,6 +525,8 @@ export function GuestTutorDetailPage() {
             )}
           </div>
 
+          {!studentView && (
+          <>
           {/* Right Column: Sticky Contact Sidebar */}
           <div className="space-y-6">
             <div className="sticky top-32 rounded-3xl border border-border bg-card p-6 shadow-sm space-y-6">
@@ -590,16 +598,18 @@ export function GuestTutorDetailPage() {
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
       </div>
 
       {/* Hire Specific Tutor Modal */}
-      <HireTutorModal
+      {!studentView && <HireTutorModal
         isOpen={isHireModalOpen}
         onClose={() => setIsHireModalOpen(false)}
         tutor={currentTutor}
         applicationId={applicationId}
-      />
+      />}
     </div>
   );
 }

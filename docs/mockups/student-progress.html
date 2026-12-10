@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kết quả & Tiến bộ – Học sinh (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em:#10B981; --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am:#F59E0B; --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-tx:#BE123C;
+    --track:#E2E8F0;
+    --gold:#D97706; --silver:#64748B; --bronze:#B45309;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#111C33;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em:#34D399; --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am:#FBBF24; --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-tx:#FB7185;
+    --track:#1E293B;
+    --gold:#FBBF24; --silver:#94A3B8; --bronze:#F59E0B;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:20px; min-height:100dvh; align-content:start; }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; } }
+  .wrap > * { min-width:0; }
+  .theme { position:fixed; top:16px; right:16px; z-index:30; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; padding:8px 10px; display:flex; }
+
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:700; }
+  .btn { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--blue); background:var(--blue); color:#fff; border-radius:12px; padding:9px 14px; font-size:14px; font-weight:500; text-decoration:none; transition:all .15s; }
+  .btn:hover { background:var(--blue-h); } .btn:active { transform:scale(.98); }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+  .card-h { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--border); }
+  .card-h h2 { font-size:15px; font-weight:600; }
+  .card-h p { font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* hạng Elo */
+  .hero { display:grid; gap:20px; padding:20px; background:linear-gradient(135deg,var(--blue-bg),var(--surface) 70%); border-color:var(--blue-bd); }
+  @media (min-width:800px){ .hero { grid-template-columns:1.1fr 1fr; align-items:center; } }
+  .rank { display:flex; align-items:center; gap:16px; }
+  .medal { width:64px; height:64px; border-radius:18px; background:var(--am-bg); border:1px solid var(--am-bd); color:var(--gold); display:grid; place-items:center; flex:none; }
+  .medal svg { width:30px; height:30px; }
+  .tier { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
+  .elo { display:flex; align-items:baseline; gap:10px; margin-top:2px; }
+  .elo b { font-size:38px; font-weight:600; line-height:1; }
+  .delta { font-size:13px; font-weight:600; color:var(--em-tx); display:inline-flex; align-items:center; gap:3px; }
+  .delta svg { width:14px; height:14px; }
+  .next { margin-top:14px; }
+  .bar { height:8px; border-radius:99px; background:var(--track); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--blue); border-radius:99px; }
+  .next p { font-size:12px; color:var(--muted); margin-top:7px; }
+  .next b { color:var(--text); }
+  .spark-t { font-size:12px; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between; }
+  .spark { width:100%; height:92px; display:block; }
+  .spark path.l { fill:none; stroke:var(--blue); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
+  .spark path.a { fill:var(--blue); opacity:.1; }
+  .spark circle { fill:var(--surface); stroke:var(--blue); stroke-width:2.5; }
+
+  /* chỉ số */
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .stat { padding:14px 16px; }
+  .stat small { font-size:12px; color:var(--muted); display:block; }
+  .stat b { font-size:24px; font-weight:600; display:block; margin-top:4px; }
+  .stat span { font-size:11px; color:var(--faint); }
+  @media (max-width:520px){ .stat { padding:12px; } .stat b { font-size:20px; } }
+
+  /* lưới 2 cột */
+  .cols { display:grid; gap:20px; }
+  @media (min-width:960px){ .cols { grid-template-columns:3fr 2fr; align-items:start; } }
+
+  /* bảng xếp hạng */
+  .seg { display:inline-flex; gap:2px; background:var(--sub); border:1px solid var(--border); border-radius:12px; padding:3px; }
+  .seg button { border:0; background:transparent; border-radius:9px; padding:6px 12px; font-size:13px; font-weight:500; color:var(--muted); transition:all .15s; }
+  .seg button:hover { color:var(--text); }
+  .seg button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.1); }
+  .row { display:flex; align-items:center; gap:12px; padding:11px 18px; border-bottom:1px solid var(--border); }
+  .row:last-child { border-bottom:0; }
+  .pos { width:28px; text-align:center; font-size:14px; font-weight:600; color:var(--muted); flex:none; }
+  .pos svg { width:20px; height:20px; }
+  .pos.p1 { color:var(--gold); } .pos.p2 { color:var(--silver); } .pos.p3 { color:var(--bronze); }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--sub); border:1px solid var(--border); display:grid; place-items:center; font-size:12px; font-weight:600; color:var(--muted); flex:none; }
+  .who { flex:1; min-width:0; }
+  .who p { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .who small { font-size:12px; color:var(--faint); }
+  .pts { text-align:right; flex:none; }
+  .pts b { font-size:14px; font-weight:600; display:block; }
+  .pts small { font-size:11px; font-weight:600; }
+  .up { color:var(--em-tx); } .down { color:var(--ro-tx); } .flat { color:var(--faint); }
+  .row.me { background:var(--blue-bg); }
+  .row.me .av { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .row.me .who p::after { content:"Bạn"; margin-left:8px; font-size:11px; font-weight:600; color:var(--blue-tx); background:var(--surface); border:1px solid var(--blue-bd); border-radius:99px; padding:1px 8px; }
+  .gap { text-align:center; font-size:12px; color:var(--faint); padding:4px 0; border-bottom:1px solid var(--border); letter-spacing:.3em; }
+  .foot { padding:11px 18px; font-size:12px; color:var(--muted); border-top:1px solid var(--border); background:var(--sub); border-radius:0 0 16px 16px; }
+
+  /* kết quả gần đây */
+  .res { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .15s; }
+  .res:last-child { border-bottom:0; } .res:hover { background:var(--sub); }
+  .res .sc { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-size:13px; font-weight:600; flex:none; }
+  .sc.hi { background:var(--em-bg); color:var(--em-tx); border:1px solid var(--em-bd); }
+  .sc.mid { background:var(--am-bg); color:var(--am-tx); border:1px solid var(--am-bd); }
+  .sc.lo { background:var(--ro-bg); color:var(--ro-tx); }
+  .res .who small { display:block; margin-top:2px; }
+  .more { display:flex; justify-content:center; padding:11px; font-size:13px; font-weight:500; color:var(--blue-tx); border-top:1px solid var(--border); text-decoration:none; }
+  .more:hover { background:var(--sub); border-radius:0 0 16px 16px; }
+
+  /* tiến độ theo lớp */
+  .cls { padding:14px 18px; border-bottom:1px solid var(--border); }
+  .cls:last-child { border-bottom:0; }
+  .cls-t { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px; }
+  .cls-t p { font-size:14px; font-weight:600; }
+  .cls-t small { font-size:12px; color:var(--muted); }
+  .cls .bar i { background:var(--em); }
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Đổi giao diện sáng/tối"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+
+<main class="wrap">
+  <div class="top">
+    <h1>Kết quả & Tiến bộ</h1>
+    <a class="btn" href="#">Tiếp tục làm bài<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+
+  <!-- 1. Hạng Elo của tôi -->
+  <section class="card hero" aria-label="Hạng Elo">
+    <div>
+      <div class="rank">
+        <div class="medal"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/></svg></div>
+        <div>
+          <p class="tier">Hạng Vàng</p>
+          <div class="elo"><b class="mono">1.168</b><span class="delta mono"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>+14</span></div>
+        </div>
+      </div>
+      <div class="next">
+        <div class="bar"><i style="width:68%"></i></div>
+        <p>Còn <b class="mono">32</b> điểm để lên hạng <b>Bạch Kim</b> (1.200)</p>
+      </div>
+    </div>
+    <div>
+      <div class="spark-t"><span>Elo 8 bài gần nhất</span><span class="mono up">+62</span></div>
+      <svg class="spark" viewBox="0 0 320 92" preserveAspectRatio="none" id="spark"></svg>
+    </div>
+  </section>
+
+  <!-- 2. Ba chỉ số chính -->
+  <section class="stats" aria-label="Chỉ số tiến bộ">
+    <div class="card stat"><small>Bài đã làm</small><b class="mono">12</b></div>
+    <div class="card stat"><small>Tỷ lệ đúng</small><b class="mono">82%</b></div>
+    <div class="card stat"><small>Buổi đã học</small><b class="mono">18</b></div>
+  </section>
+
+  <div class="cols">
+    <!-- 3. Bảng xếp hạng Elo -->
+    <section class="card" aria-label="Bảng xếp hạng Elo">
+      <div class="card-h">
+        <h2>Bảng xếp hạng Elo</h2>
+      </div>
+      <div id="board"></div>
+    </section>
+
+    <div>
+      <!-- 4. Kết quả gần đây -->
+      <section class="card" aria-label="Kết quả gần đây">
+        <div class="card-h"><h2>Kết quả gần đây</h2></div>
+        <div id="results"></div>
+        <a class="more" href="#">Xem tất cả bài tập</a>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const crown = '<svg viewBox="0 0 24 24"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
+
+  // đồ thị Elo
+  const pts = [1106,1112,1103,1121,1130,1142,1154,1168];
+  const min = Math.min(...pts) - 8, max = Math.max(...pts) + 8, W = 320, H = 92, p = 8;
+  const xy = pts.map((v,i)=>[p + i*(W-2*p)/(pts.length-1), H-p-(v-min)/(max-min)*(H-2*p)]);
+  const line = xy.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const last = xy[xy.length-1];
+  $('spark').innerHTML = `<path class="a" d="${line} L${last[0]} ${H} L${xy[0][0]} ${H}Z"/><path class="l" d="${line}"/><circle cx="${last[0]}" cy="${last[1]}" r="4.5"/>`;
+
+  // bảng xếp hạng toàn bộ học sinh
+  const rows = [
+    ['Vũ Quang Huy',1486,'+11'],['Hoàng Ngọc Anh',1452,'+6'],['Bùi Đức Long',1431,'-8'],
+    ['Nguyễn Minh Khôi',1214,'+9'],['Lê Hoàng Nam',1187,'+3'],
+    ['Bạn',1168,'+14',true,37]
+  ];
+  const initials = n => n.split(' ').slice(-2).map(w=>w[0]).join('');
+  $('board').innerHTML = rows.map((r,i)=>{
+    const [name,elo,d,me,rank] = r;
+    const pos = me ? rank : i+1;
+    const gap = me ? '<div class="gap">···</div>' : '';
+    const posHtml = pos<=3 ? `<span class="pos p${pos}">${crown}</span>` : `<span class="pos mono">${pos}</span>`;
+    const c = d.startsWith('+')?'up':d.startsWith('-')?'down':'flat';
+    return gap + `<div class="row ${me?'me':''}">${posHtml}<div class="av">${me?'B':initials(name)}</div>
+      <div class="who"><p>${name}</p></div>
+      <div class="pts"><b class="mono">${elo.toLocaleString('vi-VN')}</b><small class="mono ${c}">${d}</small></div></div>`;
+  }).join('');
+
+  // kết quả gần đây
+  const res = [
+    ['Kiểm tra giữa kỳ','Buổi 3 · Diệp',17,20,'+12'],
+    ['Phát âm nguyên âm đôi','Buổi 1 · Hạnh',9,10,'+6'],
+    ['Unit 5 – Thì hiện tại hoàn thành','Buổi 5 · Diệp',6,10,'-4'],
+    ['Từ vựng chủ đề Du lịch','Buổi 4 · Diệp',13,15,'+8']
+  ];
+  $('results').innerHTML = res.map(([t,m,a,n,d])=>{
+    const pct=a/n, c = pct>=.8?'hi':pct>=.6?'mid':'lo';
+    return `<div class="res"><div class="sc mono ${c}">${Math.round(pct*100)}%</div>
+      <div class="who"><p>${t}</p><small>${m} · ${a}/${n} câu</small></div>
+      <span class="mono ${d.startsWith('+')?'up':'down'}" style="font-size:13px;font-weight:600">${d}</span></div>`;
+  }).join('');
+
+  // giao diện sáng/tối
+  $('theme').onclick = () => {
+    const r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark';
+  };
+</script>
+</body>
+</html>

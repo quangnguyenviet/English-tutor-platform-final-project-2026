@@ -14,7 +14,9 @@ import org.springframework.stereotype.Repository;
 
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.QuizQuestionForStudent;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.DueReviewItem;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloLeaderboardEntry;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.EloPoint;
+import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.RecentResultItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewFeedback;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewItem;
 import com.mycompany.englishtutor.module.student.api.StudentPortalResponses.ReviewStatsResponse;
@@ -64,24 +66,21 @@ public class StudentPortalRepository {
     public record StoredAnswerRow(
             String selectedAnswer, boolean correct, Integer eloBefore, Integer eloAfter, Integer eloChange) {}
 
-    /** Trạng thái một thẻ ôn tập (snapshot review_cards). */
+    /** Trạng thái một thẻ ôn tập (snapshot review_cards) cùng các thông số SM-2. */
     public record ReviewCardStateRow(
             Long cardId,
             String correctAnswer,
             String explanation,
-            OffsetDateTime nextReview) {}
-
-    public record ReviewAttemptRow(
-            Long id,
-            Long cardId,
-            String selectedAnswer,
-            boolean correct,
-            String correctAnswer,
-            String explanation,
-            String rating,
             OffsetDateTime nextReview,
-            Integer intervalSeconds,
-            Integer reviewCount) {}
+            double easinessFactor,
+            int repetitions,
+            int intervalSeconds) {
+
+        /** Khoảng cách ôn hiện tại theo ngày (0 nếu chưa ôn lần nào). */
+        public int intervalDays() {
+            return intervalSeconds / (24 * 60 * 60);
+        }
+    }
 
     /** Một bộ thẻ ôn tập kèm số thẻ và số câu đến hạn (đến hạn = next_review <= NOW hoặc
      *  còn lượt trả lời chưa đánh giá). */
@@ -180,9 +179,25 @@ public class StudentPortalRepository {
         jdbc.update("UPDATE students SET elo = ?, updated_at = NOW() WHERE id = ?", elo, studentId);
     }
 
+    /** Elo chỉ tính cho lần làm đầu tiên của một quiz; các lượt làm lại không đổi Elo. */
+    public boolean isFirstAttempt(Long attemptId) {
+        Boolean first = jdbc.queryForObject(
+                """
+                SELECT NOT EXISTS (
+                    SELECT 1 FROM quiz_attempts a
+                    JOIN quiz_attempts earlier
+                      ON earlier.quiz_id = a.quiz_id AND earlier.student_id = a.student_id AND earlier.id < a.id
+                    WHERE a.id = ?)
+                """,
+                Boolean.class,
+                attemptId);
+        return first == null || first;
+    }
+
     public Integer lastEloChange(Long studentId) {
         List<Integer> rows = jdbc.query(
-                "SELECT elo_change FROM quiz_answers WHERE student_id = ? ORDER BY answered_at DESC, id DESC LIMIT 1",
+                "SELECT elo_change FROM quiz_answers WHERE student_id = ? AND elo_change IS NOT NULL"
+                        + " ORDER BY answered_at DESC, id DESC LIMIT 1",
                 (rs, i) -> rs.getObject(1, Integer.class),
                 studentId);
         return rows.isEmpty() ? null : rows.get(0);
@@ -205,6 +220,67 @@ public class StudentPortalRepository {
                 studentId,
                 weeks - 1);
     }
+
+    /** {@code limit} bài quiz hoàn thành gần nhất (chỉ lần làm đầu, vì chỉ lần đó tính Elo). */
+    public List<RecentResultItem> findRecentResults(Long studentId, int limit) {
+        return jdbc.query(
+                """
+                SELECT a.quiz_id, q.title, u.full_name AS tutor_name, l.title AS lesson_title,
+                       a.correct_count, a.total_questions, a.elo_change, a.completed_at,
+                       (SELECT qa.elo_after FROM quiz_answers qa
+                         WHERE qa.attempt_id = a.id AND qa.elo_after IS NOT NULL
+                         ORDER BY qa.answered_at DESC, qa.id DESC LIMIT 1) AS elo_after
+                FROM quiz_attempts a
+                JOIN quizzes q ON q.id = a.quiz_id
+                JOIN lessons l ON l.id = q.lesson_id
+                JOIN classes c ON c.id = l.class_id
+                JOIN users u ON u.id = c.tutor_id
+                WHERE a.student_id = ? AND a.status = 'COMPLETED'
+                  AND a.id = (SELECT MIN(f.id) FROM quiz_attempts f
+                               WHERE f.quiz_id = a.quiz_id AND f.student_id = a.student_id)
+                ORDER BY a.completed_at DESC, a.id DESC
+                LIMIT ?
+                """,
+                (rs, i) -> new RecentResultItem(
+                        rs.getLong("quiz_id"), rs.getString("title"), rs.getString("tutor_name"),
+                        rs.getString("lesson_title"), rs.getInt("correct_count"), rs.getInt("total_questions"),
+                        rs.getInt("elo_change"), rs.getObject("elo_after", Integer.class),
+                        rs.getObject("completed_at", OffsetDateTime.class)),
+                studentId,
+                limit);
+    }
+
+    /** Top {@code limit} học sinh theo Elo giảm dần (đồng điểm cùng hạng). */
+    public List<EloLeaderboardEntry> findEloTop(Long currentStudentId, int limit) {
+        return jdbc.query(
+                ELO_RANKED_SQL + " SELECT rk, full_name, elo, id FROM ranked ORDER BY rk, id LIMIT ?",
+                (rs, i) -> new EloLeaderboardEntry(
+                        rs.getInt("rk"), rs.getString("full_name"), rs.getInt("elo"),
+                        rs.getLong("id") == currentStudentId),
+                limit);
+    }
+
+    /** Hạng Elo của một học sinh trong toàn hệ thống. */
+    public EloLeaderboardEntry findEloRank(Long studentId) {
+        List<EloLeaderboardEntry> rows = jdbc.query(
+                ELO_RANKED_SQL + " SELECT rk, full_name, elo, id FROM ranked WHERE id = ?",
+                (rs, i) -> new EloLeaderboardEntry(
+                        rs.getInt("rk"), rs.getString("full_name"), rs.getInt("elo"), true),
+                studentId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public int countStudents() {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM students", Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    private static final String ELO_RANKED_SQL =
+            """
+            WITH ranked AS (
+                SELECT s.id, u.full_name, s.elo, RANK() OVER (ORDER BY s.elo DESC) AS rk
+                FROM students s JOIN users u ON u.id = s.id)
+            """;
 
     public int countUnreadNotifications(Long userId) {
         Integer count = jdbc.queryForObject(
@@ -985,7 +1061,7 @@ public class StudentPortalRepository {
     /** Ghi bài làm trong một lượt; UNIQUE (attempt, question) chống ghi trùng. */
     public int insertAnswer(
             Long attemptId, Long studentId, Long questionId, String selected, boolean correct,
-            int before, int after, int change) {
+            Integer before, Integer after, Integer change) {
         return jdbc.update(
                 """
                 INSERT INTO quiz_answers (attempt_id, question_id, student_id, selected_answer, is_correct,
@@ -1005,7 +1081,7 @@ public class StudentPortalRepository {
 
     /**
      * Sinh thẻ ôn tập: snapshot nội dung câu hỏi vào review_cards (không giữ FK
-     * với quiz) và lên lịch ôn đầu tiên ngay bây giờ. Dùng khi học sinh trả lời
+     * với quiz) và lên lịch ôn đầu tiên vào 00:00 ngày hôm sau (giờ Việt Nam). Dùng khi học sinh trả lời
      * sai (auto) hoặc chủ động thêm câu (thủ công). Trùng nội dung (cùng học sinh
      * + câu + CEFR) thì bỏ qua — thẻ đã có lịch riêng.
      * @return id thẻ nếu chèn mới, null nếu thẻ đã tồn tại.
@@ -1131,7 +1207,7 @@ public class StudentPortalRepository {
 
     /**
      * Sinh thẻ ôn tập: snapshot nội dung câu hỏi vào review_cards (không giữ FK
-     * với quiz) và lên lịch ôn đầu tiên ngay bây giờ. Dùng khi học sinh trả lời
+     * với quiz) và lên lịch ôn đầu tiên vào 00:00 ngày hôm sau (giờ Việt Nam). Dùng khi học sinh trả lời
      * sai (auto, vào deck mặc định) hoặc chủ động thêm câu (thủ công, chọn deck).
      * Trùng nội dung trong cùng deck (cùng học sinh + câu + CEFR) thì bỏ qua —
      * thẻ đã có lịch riêng; cùng nội dung trong deck khác được phép, lịch độc lập.
@@ -1147,7 +1223,8 @@ public class StudentPortalRepository {
                         SELECT ? AS student_id, ? AS deck_id,
                                qq.question_text, qq.option_a, qq.option_b, qq.option_c, qq.option_d,
                                qq.correct_answer, qq.explanation, cs.name, qq.cefr_level,
-                               NOW()
+                               ((date_trunc('day', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh') + INTERVAL '1 day')
+                                   AT TIME ZONE 'Asia/Ho_Chi_Minh')
                         FROM quiz_questions qq
                         LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                         WHERE qq.id = ?
@@ -1208,28 +1285,6 @@ public class StudentPortalRepository {
         return found != null && found;
     }
 
-    /** Đọc setting ôn tập; chưa có row → {@code true} (mặc định, tương đương hành vi cũ). */
-    public boolean findAutoReviewWrongSetting(Long studentId) {
-        List<Boolean> rows = jdbc.query(
-                "SELECT auto_review_wrong FROM student_settings WHERE student_id = ?",
-                (rs, i) -> rs.getBoolean(1),
-                studentId);
-        return rows.isEmpty() || rows.get(0);
-    }
-
-    public void upsertReviewSetting(Long studentId, boolean autoReviewWrong) {
-        jdbc.update(
-                """
-                INSERT INTO student_settings (student_id, auto_review_wrong)
-                VALUES (?, ?)
-                ON CONFLICT (student_id) DO UPDATE
-                    SET auto_review_wrong = EXCLUDED.auto_review_wrong,
-                        updated_at = NOW()
-                """,
-                studentId,
-                autoReviewWrong);
-    }
-
     /** Tổng hợp kết quả: [số đúng, tổng thay đổi Elo]. */
     public int[] summarize(Long quizId, Long studentId) {
         return jdbc.queryForObject(
@@ -1244,212 +1299,152 @@ public class StudentPortalRepository {
                 studentId);
     }
 
-    /** Thẻ đến hạn (next_review <= NOW hoặc còn lượt chưa đánh giá); {@code deckId} null = tất cả deck. */
-    public List<DueReviewItem> findDueReviews(Long studentId, Long deckId, int limit) {
+    /** Thẻ đến hạn (next_review <= NOW), quá hạn lâu nhất trước. */
+    public List<DueReviewItem> findDueReviews(Long studentId, int limit) {
         return jdbc.query(
                         """
-                SELECT c.id AS card_id, c.student_id, c.question_text,
+                SELECT c.id AS card_id, c.question_text,
                        c.option_a, c.option_b, c.option_c, c.option_d,
-                       c.correct_answer, c.explanation, c.skill_name, c.cefr_level,
-                       c.next_review, c.review_count, c.last_rating,
-                       rr.id AS review_attempt_id, rr.selected_answer AS review_selected_answer,
-                       rr.is_correct AS review_is_correct,
-                       CASE WHEN rr.id IS NOT NULL THEN c.correct_answer END AS review_correct_answer,
-                       CASE WHEN rr.id IS NOT NULL THEN c.explanation END AS review_explanation
+                       c.skill_name, c.cefr_level, c.next_review, c.review_count,
+                       c.review_interval_seconds
                 FROM review_cards c
-                LEFT JOIN spaced_repetition_reviews rr
-                       ON rr.student_id = c.student_id
-                      AND rr.card_id = c.id
-                      AND rr.rating IS NULL
                 WHERE c.student_id = ?
-                  AND (?::bigint IS NULL OR c.deck_id = ?)
                   AND c.next_review IS NOT NULL
-                  AND (c.next_review <= NOW() OR rr.id IS NOT NULL)
-                ORDER BY CASE WHEN rr.id IS NOT NULL THEN 0 ELSE 1 END,
-                         c.next_review NULLS FIRST, c.id
+                  AND c.next_review <= NOW()
+                ORDER BY c.next_review, c.id
                 LIMIT ?
                 """,
-                        (rs, i) -> {
-                            Long attemptId = rs.getObject("review_attempt_id", Long.class);
-                            ReviewFeedback feedback = attemptId == null
-                                    ? null
-                                    : new ReviewFeedback(
-                                            attemptId,
-                                            rs.getString("review_selected_answer").trim(),
-                                            rs.getBoolean("review_is_correct"),
-                                            rs.getString("review_correct_answer").trim(),
-                                            rs.getString("review_explanation"));
-                            return new DueReviewItem(
-                                    rs.getLong("card_id"),
-                                    rs.getString("question_text"),
-                                    rs.getString("option_a"),
-                                    rs.getString("option_b"),
-                                    rs.getString("option_c"),
-                                    rs.getString("option_d"),
-                                    rs.getString("skill_name"),
-                                    rs.getString("cefr_level"),
-                                    rs.getObject("next_review", OffsetDateTime.class),
-                                    rs.getInt("review_count"),
-                                    rs.getString("last_rating"),
-                                    feedback);
-                        },
+                        (rs, i) -> new DueReviewItem(
+                                rs.getLong("card_id"),
+                                rs.getString("question_text"),
+                                rs.getString("option_a"),
+                                rs.getString("option_b"),
+                                rs.getString("option_c"),
+                                rs.getString("option_d"),
+                                rs.getString("skill_name"),
+                                rs.getString("cefr_level"),
+                                rs.getObject("next_review", OffsetDateTime.class),
+                                rs.getInt("review_count")),
                         studentId,
-                        deckId,
-                        deckId,
                         limit);
     }
 
-    public ReviewStatsResponse findReviewStats(Long studentId, Long deckId) {
+    public ReviewStatsResponse findReviewStats(Long studentId) {
         return jdbc.queryForObject(
                         """
                 SELECT
                     (SELECT COUNT(*) FROM review_cards c
-                      WHERE c.student_id = ? AND (?::bigint IS NULL OR c.deck_id = ?)
-                        AND c.next_review <= NOW()) AS due_count,
+                      WHERE c.student_id = ? AND c.next_review <= NOW()) AS due_count,
+                    (SELECT COUNT(*) FROM review_cards c
+                      WHERE c.student_id = ?) AS total_count,
                     (SELECT COUNT(*) FROM spaced_repetition_reviews rr
-                      WHERE rr.student_id = ? AND (?::bigint IS NULL OR rr.card_id IN
-                        (SELECT c2.id FROM review_cards c2
-                          WHERE c2.student_id = ? AND (?::bigint IS NULL OR c2.deck_id = ?)))
-                        AND rr.rated_at >= date_trunc('day', NOW())) AS reviewed_today,
+                      WHERE rr.student_id = ?
+                        AND rr.rated_at >= (date_trunc('day', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                                            AT TIME ZONE 'Asia/Ho_Chi_Minh')) AS reviewed_today,
                     (SELECT MIN(c.next_review) FROM review_cards c
-                      WHERE c.student_id = ? AND (?::bigint IS NULL OR c.deck_id = ?)
-                        AND c.next_review > NOW()) AS next_review
+                      WHERE c.student_id = ? AND c.next_review > NOW()) AS next_review
                 """,
                         (rs, i) -> new ReviewStatsResponse(
                                 rs.getInt("due_count"),
+                                rs.getInt("total_count"),
                                 rs.getInt("reviewed_today"),
                                 rs.getObject("next_review", OffsetDateTime.class)),
                         studentId,
-                        deckId,
-                        deckId,
                         studentId,
-                        deckId,
                         studentId,
-                        deckId,
-                        deckId,
-                        studentId,
-                        deckId,
-                        deckId);
+                        studentId);
     }
 
-    public Optional<ReviewCardStateRow> findReviewCard(Long studentId, Long cardId) {
-        return jdbc.query(
-                        """
-                        SELECT c.id AS card_id, c.correct_answer, c.explanation, c.next_review
-                        FROM review_cards c
-                        WHERE c.student_id = ? AND c.id = ?
-                        """,
-                        (rs, i) -> new ReviewCardStateRow(
-                                rs.getLong("card_id"),
-                                rs.getString("correct_answer").trim(),
-                                rs.getString("explanation"),
-                                rs.getObject("next_review", OffsetDateTime.class)),
-                        studentId,
-                        cardId)
-                .stream()
-                .findFirst();
-    }
+    private static final String REVIEW_CARD_STATE_SELECT =
+            """
+            SELECT c.id AS card_id, c.correct_answer, c.explanation, c.next_review,
+                   c.easiness_factor, c.repetitions, COALESCE(c.review_interval_seconds, 0) AS interval_seconds
+            FROM review_cards c
+            """;
 
-    public Optional<ReviewAttemptRow> findPendingReviewAttempt(Long studentId, Long cardId) {
-        return jdbc.query(
-                        """
-                        SELECT rr.id, rr.card_id, rr.selected_answer,
-                               rr.is_correct, c.correct_answer, c.explanation, rr.rating,
-                               rr.next_review, rr.interval_seconds, c.review_count
-                        FROM spaced_repetition_reviews rr
-                        JOIN review_cards c ON c.id = rr.card_id
-                        WHERE rr.student_id = ? AND rr.card_id = ? AND rr.rating IS NULL
-                        """,
-                        (rs, i) -> mapReviewAttempt(rs),
-                        studentId,
-                        cardId)
-                .stream()
-                .findFirst();
-    }
-
-    public Optional<Long> insertReviewAttempt(
-            Long cardId, Long studentId, String selected, boolean correct) {
-        return jdbc.query(
-                        """
-                        INSERT INTO spaced_repetition_reviews
-                            (card_id, student_id, selected_answer, is_correct)
-                        VALUES (?, ?, ?, ?)
-                        ON CONFLICT DO NOTHING
-                        RETURNING id
-                        """,
-                        (rs, i) -> rs.getLong("id"),
-                        cardId,
-                        studentId,
-                        selected,
-                        correct)
-                .stream()
-                .findFirst();
-    }
-
-    public Optional<ReviewAttemptRow> lockReviewAttempt(Long studentId, Long cardId, Long attemptId) {
-        return jdbc.query(
-                        """
-                        SELECT rr.id, rr.card_id, rr.selected_answer,
-                               rr.is_correct, c.correct_answer, c.explanation, rr.rating,
-                               rr.next_review, rr.interval_seconds, c.review_count
-                        FROM spaced_repetition_reviews rr
-                        JOIN review_cards c ON c.id = rr.card_id
-                        WHERE rr.student_id = ? AND rr.card_id = ? AND rr.id = ?
-                        FOR UPDATE OF rr, c
-                        """,
-                        (rs, i) -> mapReviewAttempt(rs),
-                        studentId,
-                        cardId,
-                        attemptId)
-                .stream()
-                .findFirst();
-    }
-
-    public void rateReviewAttempt(Long attemptId, String rating, OffsetDateTime ratedAt,
-            OffsetDateTime nextReview, int intervalSeconds) {
-        jdbc.update(
-                """
-                UPDATE spaced_repetition_reviews
-                SET rating = ?, rated_at = ?, next_review = ?, interval_seconds = ?
-                WHERE id = ? AND rating IS NULL
-                """,
-                rating,
-                ratedAt,
-                nextReview,
-                intervalSeconds,
-                attemptId);
-    }
-
-    public int updateReviewCardSchedule(Long cardId, String rating, OffsetDateTime reviewedAt,
-            OffsetDateTime nextReview, int intervalSeconds) {
-        jdbc.update(
-                """
-                UPDATE review_cards
-                SET next_review = ?, review_count = review_count + 1,
-                    last_reviewed_at = ?, last_rating = ?, review_interval_seconds = ?
-                WHERE id = ?
-                """,
-                nextReview,
-                reviewedAt,
-                rating,
-                intervalSeconds,
-                cardId);
-        return jdbc.queryForObject(
-                "SELECT review_count FROM review_cards WHERE id = ?", Integer.class, cardId);
-    }
-
-    private static ReviewAttemptRow mapReviewAttempt(ResultSet rs) throws SQLException {
-        return new ReviewAttemptRow(
-                rs.getLong("id"),
+    private static ReviewCardStateRow mapReviewCardState(ResultSet rs) throws SQLException {
+        return new ReviewCardStateRow(
                 rs.getLong("card_id"),
-                rs.getString("selected_answer").trim(),
-                rs.getBoolean("is_correct"),
                 rs.getString("correct_answer").trim(),
                 rs.getString("explanation"),
-                rs.getString("rating"),
                 rs.getObject("next_review", OffsetDateTime.class),
-                rs.getObject("interval_seconds", Integer.class),
-                rs.getInt("review_count"));
+                rs.getBigDecimal("easiness_factor").doubleValue(),
+                rs.getInt("repetitions"),
+                rs.getInt("interval_seconds"));
+    }
+
+    /** Khoá dòng thẻ để hai lần trả lời đồng thời không cùng lên lịch. */
+    public Optional<ReviewCardStateRow> lockReviewCard(Long studentId, Long cardId) {
+        return jdbc.query(
+                        REVIEW_CARD_STATE_SELECT + " WHERE c.student_id = ? AND c.id = ? FOR UPDATE OF c",
+                        (rs, i) -> mapReviewCardState(rs),
+                        studentId,
+                        cardId)
+                .stream()
+                .findFirst();
+    }
+
+    /** Thẻ của học sinh có nội dung trùng câu hỏi này (ở bất kỳ deck nào). */
+    public Optional<ReviewCardStateRow> lockReviewCardForQuestion(Long studentId, Long questionId) {
+        return jdbc.query(
+                        REVIEW_CARD_STATE_SELECT
+                                + """
+                                  JOIN quiz_questions qq ON qq.id = ?
+                                  WHERE c.student_id = ?
+                                    AND c.question_text = qq.question_text
+                                    AND c.cefr_level IS NOT DISTINCT FROM qq.cefr_level
+                                  ORDER BY c.id
+                                  LIMIT 1
+                                  FOR UPDATE OF c
+                                  """,
+                        (rs, i) -> mapReviewCardState(rs),
+                        questionId,
+                        studentId)
+                .stream()
+                .findFirst();
+    }
+
+    /** Ghi lịch sử một lần ôn (đã chấm và lên lịch xong). */
+    public void insertReviewLog(Long cardId, Long studentId, String selected, boolean correct, int quality,
+            Integer responseMs, OffsetDateTime ratedAt, OffsetDateTime nextReview, int intervalSeconds) {
+        jdbc.update(
+                """
+                INSERT INTO spaced_repetition_reviews
+                    (card_id, student_id, selected_answer, is_correct, quality, response_ms,
+                     answered_at, rated_at, next_review, interval_seconds)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                cardId,
+                studentId,
+                selected,
+                correct,
+                quality,
+                responseMs,
+                ratedAt,
+                ratedAt,
+                nextReview,
+                intervalSeconds);
+    }
+
+    /** Cập nhật thông số SM-2 của thẻ; trả về review_count mới. */
+    public int updateReviewCardSm2(Long cardId, OffsetDateTime reviewedAt, double easinessFactor, int repetitions,
+            boolean lapsed, OffsetDateTime nextReview, int intervalSeconds) {
+        return jdbc.queryForObject(
+                """
+                UPDATE review_cards
+                SET next_review = ?, review_interval_seconds = ?, easiness_factor = ?, repetitions = ?,
+                    lapses = lapses + ?, review_count = review_count + 1, last_reviewed_at = ?
+                WHERE id = ?
+                RETURNING review_count
+                """,
+                Integer.class,
+                nextReview,
+                intervalSeconds,
+                easinessFactor,
+                repetitions,
+                lapsed ? 1 : 0,
+                reviewedAt,
+                cardId);
     }
 
     /** Toàn bộ thẻ (mới nhất trước); {@code deckId} null = tất cả deck. */

@@ -6,6 +6,8 @@ export function notificationPath(role, item) {
     // Thông báo quiz cũ chỉ lưu mã lớp: mở tab bài tập của lớp.
     if (type === "CLASS" && role === "student" && title === "Quiz mới được giao") return `/student/classes/${id}/exercises`;
     if (type === "CLASS" && role === "student") return `/student/classes/${id}`;
+    if (type === "CLASS_CHAT") return role === "student" ? `/student/classes/${id}/messages` : `/${role}/classes/${id}/messages`;
+    if (type === "CLASS_MATERIAL" && role === "student") return `/student/classes/${id}/materials`;
     if (type === "CLASS_SCHEDULE" && role === "student") return `/student/classes/${id}/schedule`;
     if (type === "CLASS_REQUEST") {
       if (role === "receptionist" || role === "admin") return `/${role}/class-requests?requestId=${id}`;

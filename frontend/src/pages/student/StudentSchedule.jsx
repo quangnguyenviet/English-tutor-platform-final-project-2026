@@ -417,9 +417,7 @@ export default function StudentSchedule() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
       <PageHeader
         className="mb-0"
-        eyebrow="Học tập"
         title="Lịch học"
-        description="Theo dõi lịch tuần, vào lớp trực tuyến và xem lại nội dung từng buổi học."
         actions={
           <span className="hidden h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 sm:flex">
             <GraduationCap size={19} />

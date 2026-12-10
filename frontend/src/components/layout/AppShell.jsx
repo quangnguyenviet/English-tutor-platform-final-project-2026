@@ -224,7 +224,31 @@ function AppShellInner() {
   const unreadNotifCount = isReceptionist
     ? receptionistUnread
     : notificationList?.filter((n) => !n.read).length || 0;
-  const { unreadChatRooms } = useNotifications();
+  const { unreadChatRooms, unreadCountOf, markTypeRead } = useNotifications();
+  const studentBadges = {
+    chat: unreadCountOf("CLASS_CHAT"),
+    classes: unreadCountOf("CLASS"),
+    schedule: unreadCountOf("CLASS_SCHEDULE"),
+    exercises: unreadCountOf("QUIZ"),
+    materials: unreadCountOf("CLASS_MATERIAL"),
+  };
+
+  // Học sinh mở đúng trang thì thông báo tương ứng được đánh dấu đã đọc (badge biến mất).
+  const studentBadgeKey = Object.values(studentBadges).join("-");
+  useEffect(() => {
+    if (session?.role !== "student") return;
+    const classMatch = location.pathname.match(/^\/student\/classes\/([^/]+)(?:\/([^/]+))?/);
+    if (classMatch) {
+      const [, id, tab] = classMatch;
+      if (tab === "materials") markTypeRead("CLASS_MATERIAL", id);
+      else if (tab === "schedule") markTypeRead("CLASS_SCHEDULE", id);
+      else if (tab === "exercises") markTypeRead("QUIZ");
+      else if (tab === "overview" || !tab) markTypeRead("CLASS", id);
+    } else if (location.pathname === "/student/materials") markTypeRead("CLASS_MATERIAL");
+    else if (location.pathname === "/student/schedule") markTypeRead("CLASS_SCHEDULE");
+    else if (location.pathname === "/student/exercises") markTypeRead("QUIZ");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, studentBadgeKey, session?.role]);
   const items = buildNavItems(session?.role, {
     unreadChatRooms,
     pendingMatchCount,
@@ -234,6 +258,7 @@ function AppShellInner() {
     openTrialTaskCount,
     isMatched: studentMatching?.studentStatus === "MATCHED",
     hasPendingApproval: studentMatching?.studentStatus === "WAITING_APPROVAL",
+    badges: studentBadges,
   });
 
   // Detect workspace lớp học. Parse pathname vì useParams() ở layout route không thấy param của route con

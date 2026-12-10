@@ -3,9 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
-  BookmarkPlus,
+  Bookmark,
   CheckCircle2,
-  Layers,
   ListChecks,
   Loader2,
   RotateCcw,
@@ -18,7 +17,6 @@ import {
   apiAnswerQuestion,
   apiGetQuizDetail,
   apiGetQuizResult,
-  apiGetReviewDecks,
   apiStartAttempt,
   apiSubmitAttempt,
 } from "../../lib/studentApi";
@@ -42,9 +40,9 @@ import { EloBurst } from "../../components/student/elo/EloParts";
 const EMPTY_RUN = { freshId: null, streak: 0, bestStreak: 0, startElo: null, finished: false };
 
 function optionClass({ locked, selected, feedback, optionKey }) {
-  const base = "relative flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-all";
+  const base = "relative flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[15px] transition-all";
   if (!locked) {
-    return `${base} cursor-pointer border-slate-200 bg-white text-slate-900 hover:border-blue-300 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-800`;
+    return `${base} cursor-pointer border-slate-200 bg-white text-slate-900 hover:border-blue-300 hover:bg-blue-50/60 active:scale-[0.995] dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-800 dark:hover:bg-blue-950/30`;
   }
   if (feedback && optionKey === feedback.correctAnswer) {
     return `${base} border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400`;
@@ -52,7 +50,18 @@ function optionClass({ locked, selected, feedback, optionKey }) {
   if (selected && feedback && !feedback.isCorrect) {
     return `${base} border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400`;
   }
-  return `${base} cursor-not-allowed border-slate-200 bg-white text-slate-500 opacity-70 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400`;
+  return `${base} cursor-default border-slate-200 bg-white text-slate-500 opacity-55 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400`;
+}
+
+/** Ô số câu trong bảng điều hướng: xanh = đúng, đỏ = sai, viền xanh dương = đang xem. */
+function navCellClass(item, active) {
+  const base = "flex aspect-square min-w-[34px] cursor-pointer items-center justify-center rounded-lg border text-xs font-medium transition-all active:scale-95";
+  const tone = !item.answered
+    ? "border-slate-200 bg-white text-slate-500 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+    : item.feedback?.isCorrect
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+      : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400";
+  return `${base} ${tone}${active ? " ring-2 ring-blue-500 ring-offset-1 ring-offset-transparent" : ""}`;
 }
 
 function toNavigableQuestion(raw) {
@@ -127,7 +136,7 @@ function ResultSummary({ result, run, onReview, onRetake, canRetake }) {
           </Button>
         )}
         {wrong > 0 && (
-          <Button as={Link} to="/student/spaced-repetition" variant="outline">
+          <Button as={Link} to="/student/exercises/review" variant="outline">
             <RotateCcw size={16} />
             Ôn tập ngắt quãng
           </Button>
@@ -156,23 +165,12 @@ export default function ExerciseTaking() {
   const [pendingSelection, setPendingSelection] = useState(null);
   const [result, setResult] = useState(null);
   const [addingReviewQuestionId, setAddingReviewQuestionId] = useState(null);
-  const [manuallyAddedReview, setManuallyAddedReview] = useState(() => new Map());
-  const [reviewDecks, setReviewDecks] = useState([]);
-  const [deckPickerQuestionId, setDeckPickerQuestionId] = useState(null);
+  // Các câu đã nằm trong danh sách ôn tập (do tự thêm hoặc đã có sẵn).
+  const [reviewQuestionIds, setReviewQuestionIds] = useState(() => new Set());
   const [run, setRun] = useState(EMPTY_RUN);
   const [tierUpElo, setTierUpElo] = useState(null);
   // Hạng cao nhất đã ăn mừng trong lượt này, tránh mừng lại khi điểm lên xuống quanh mốc.
   const celebratedTier = useRef(-1);
-
-  useEffect(() => {
-    if (!token) return;
-    apiGetReviewDecks(token)
-      .then((decks) => setReviewDecks(Array.isArray(decks) ? decks : []))
-      .catch(() => setReviewDecks([]));
-  }, [token]);
-
-  // Câu nào đã có thẻ trong deck nào (bất kể do auto hay thêm thủ công).
-  const decksOf = (questionId) => manuallyAddedReview.get(questionId) ?? new Set();
 
   const loadResult = useCallback(async () => {
     const summary = await apiGetQuizResult(token, quizId);
@@ -301,16 +299,8 @@ export default function ExerciseTaking() {
         ),
       );
       recordRun(current.id, feedback);
-      // inReview (bất kỳ deck nào): coi như câu đã nằm trong deck mặc định.
       if (feedback.inReview) {
-        const defaultDeck = reviewDecks.find((d) => d.isDefault);
-        setManuallyAddedReview((prev) => {
-          const next = new Map(prev);
-          const set = new Set(prev.get(current.id));
-          if (defaultDeck) set.add(defaultDeck.id);
-          next.set(current.id, set);
-          return next;
-        });
+        setReviewQuestionIds((prev) => new Set(prev).add(current.id));
       }
       setAttempt((previous) => ({
         ...previous,
@@ -355,36 +345,18 @@ export default function ExerciseTaking() {
     setPendingSelection(null);
   }
 
-  async function addReview(questionId, deckId) {
+  async function addReview(questionId) {
     if (addingReviewQuestionId != null) return;
     setAddingReviewQuestionId(questionId);
     setAnswerError("");
-    setDeckPickerQuestionId(null);
     try {
-      await apiAddReviewCard(token, quizId, questionId, deckId ?? undefined);
-      setManuallyAddedReview((prev) => {
-        const next = new Map(prev);
-        const set = new Set(prev.get(questionId));
-        set.add(deckId ?? null); // null = đã thêm (deck mặc định, không rõ id)
-        next.set(questionId, set);
-        return next;
-      });
+      await apiAddReviewCard(token, quizId, questionId);
+      setReviewQuestionIds((prev) => new Set(prev).add(questionId));
     } catch (err) {
       setAnswerError(err.message || "Không thể thêm câu vào danh sách ôn.");
     } finally {
       setAddingReviewQuestionId(null);
     }
-  }
-
-  /** Mở bộ chọn deck; chỉ 1 deck thì thêm thẳng (về deck mặc định). */
-  function openDeckPicker(questionId) {
-    const available = reviewDecks.filter((deck) => !decksOf(questionId).has(deck.id));
-    if (available.length === 0) return;
-    setDeckPickerQuestionId(questionId);
-  }
-
-  function onPickDeck(questionId, deckId) {
-    addReview(questionId, deckId);
   }
 
   async function submitAttempt() {
@@ -427,263 +399,298 @@ export default function ExerciseTaking() {
   const isSubmitting = submittingQuestionId === question?.id;
   const isFresh = question != null && run.freshId === question.id && feedback?.eloChange != null;
 
-  return (
-    <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
-      <Link
-        to="/student/exercises"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-blue-600 dark:text-slate-400"
-      >
-        <ArrowLeft size={16} />
-        Danh sách bài
-      </Link>
+  const locked = question?.answered || isSubmitting;
+  const isLast = currentIndex >= questions.length - 1;
+  const hasElo = feedback?.eloChange != null && feedback?.eloBefore != null && feedback?.eloAfter != null;
+  const inReview = question != null && (feedback?.inReview || reviewQuestionIds.has(question.id));
 
+  /** Nút chính sau khi trả lời: câu tiếp, nộp bài (câu cuối) hoặc xem tổng kết (bài đã nộp). */
+  function goNext() {
+    if (!isLast) moveQuestion(1);
+    else if (attempt?.completed) showSummary();
+    else submitAttempt();
+  }
+
+  // Phím tắt: 1-4 chọn đáp án, ←/→ chuyển câu, Enter sang câu tiếp khi đã trả lời.
+  useEffect(() => {
+    if (phase !== "question" || !question || tierUpElo != null) return undefined;
+    function onKey(event) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (/^(input|textarea|select)$/i.test(event.target?.tagName ?? "")) return;
+      if (event.key >= "1" && event.key <= "4") {
+        const option = question.options[Number(event.key) - 1];
+        if (option) handleSelect(option.key);
+      } else if (event.key === "ArrowLeft" && currentIndex > 0) {
+        moveQuestion(-1);
+      } else if (event.key === "ArrowRight" && !isLast) {
+        moveQuestion(1);
+      } else if (event.key === "Enter" && question.answered && event.target?.tagName !== "BUTTON") {
+        goNext();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const submitLabel = submittingAttempt ? "Đang nộp bài..." : `Nộp bài (${answered}/${total})`;
+
+  return (
+    <div className="mx-auto min-h-[100dvh] max-w-5xl space-y-4 px-4 py-5 pb-10 lg:px-8 lg:py-6">
       {phase === "loading" && <SkeletonRows rows={3} className="h-24" />}
       {phase === "error" && <ErrorBox message={error} onRetry={start} />}
       {phase === "summary" && (
-        <ResultSummary
-          result={result}
-          run={run}
-          canRetake
-          onReview={() => {
-            setRun((previous) => ({ ...previous, freshId: null }));
-            setCurrentIndex(0);
-            setPhase("question");
-          }}
-          onRetake={retake}
-        />
+        <div className="mx-auto max-w-3xl">
+          <ResultSummary
+            result={result}
+            run={run}
+            canRetake
+            onReview={() => {
+              setRun((previous) => ({ ...previous, freshId: null }));
+              setCurrentIndex(0);
+              setPhase("question");
+            }}
+            onRetake={retake}
+          />
+        </div>
       )}
 
       {phase === "question" && question && (
         <>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-base font-semibold text-slate-900 dark:text-white">{attempt?.title}</h1>
-              <div className="flex shrink-0 items-center gap-2">
-                <EloStreakChip streak={run.streak} />
-                <Badge tone={attempt?.completed ? "emerald" : "blue"}>
-                  {attempt?.completed ? "Đã hoàn thành" : `${answered}/${total} câu đã làm`}
-                </Badge>
-              </div>
-            </div>
-            <ProgressBar value={quizProgressPercent(answered, total)} />
-            {answered < total && (
-              <p className="text-right text-xs text-amber-700 dark:text-amber-400">
-                Còn {total - answered} câu chưa trả lời; bạn vẫn có thể nộp bài.
-              </p>
-            )}
-          </div>
-
-          <Card className="space-y-4 p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {question.skillName && <Badge skill={question.skillName}>{question.skillName}</Badge>}
-                {question.cefrLevel && <Badge tone="slate">{question.cefrLevel}</Badge>}
-              </div>
-              <span className="shrink-0 font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Câu {currentIndex + 1}/{questions.length}
+          <header className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <Link
+                to="/student/exercises"
+                aria-label="Danh sách bài"
+                title="Danh sách bài"
+                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <ArrowLeft size={18} />
+              </Link>
+              <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+                {attempt?.title}
+              </h1>
+              <EloStreakChip streak={run.streak} />
+              <span className="shrink-0 font-mono text-sm text-slate-500 dark:text-slate-400">
+                {answered}/{total}
               </span>
             </div>
-            <p className="text-base font-medium leading-relaxed text-slate-900 dark:text-white">
-              {question.content}
-            </p>
+            <ProgressBar value={quizProgressPercent(answered, total)} size="sm" />
+          </header>
 
-            <div className="space-y-2.5" role="radiogroup" aria-label="Các đáp án">
-              {question.options.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected === option.key}
-                  disabled={question.answered || isSubmitting}
-                  onClick={() => handleSelect(option.key)}
-                  className={`${optionClass({
-                    locked: question.answered || isSubmitting,
-                    selected: selected === option.key,
-                    feedback,
-                    optionKey: option.key,
-                  })}${isFresh && selected === option.key && !feedback.isCorrect ? " elo-shake" : ""}`}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs font-semibold">
-                    {option.key}
-                  </span>
-                  <span className="min-w-0 flex-1">{option.text}</span>
-                  {isSubmitting && selected === option.key && <Loader2 size={16} className="shrink-0 animate-spin" />}
-                  {feedback && option.key === feedback.correctAnswer && <CheckCircle2 size={18} className="shrink-0" />}
-                  {feedback && selected === option.key && !feedback.isCorrect && <XCircle size={18} className="shrink-0" />}
-                  {isFresh && selected === option.key && (
-                    <>
-                      <span aria-hidden="true"
-                        className={`elo-float absolute -top-3 right-10 z-20 rounded-full px-3 py-1 font-mono text-lg font-bold text-white shadow-lg ${
-                          feedback.isCorrect ? "bg-emerald-600" : "bg-slate-500"
-                        }`}>
-                        {formatEloChange(feedback.eloChange)}
-                      </span>
-                      {feedback.isCorrect && (
-                        <span className="absolute right-6 top-1/2 h-0 w-0">
-                          <EloBurst />
-                        </span>
-                      )}
-                    </>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {answerError && <ErrorBox message={answerError} />}
-          </Card>
-
-          {feedback && (
-            <Card
-              className={`space-y-3 p-5 ${
-                feedback.isCorrect
-                  ? "border-emerald-200 dark:border-emerald-800/40"
-                  : "border-rose-200 dark:border-rose-800/40"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p
-                  className={`flex items-center gap-2 text-base font-semibold ${
-                    feedback.isCorrect
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-rose-700 dark:text-rose-400"
-                  }`}
-                >
-                  {feedback.isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
-                  {feedback.isCorrect ? "Chính xác" : `Chưa đúng — đáp án đúng là ${feedback.correctAnswer}`}
-                </p>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
+            <div className="min-w-0 space-y-3">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden" aria-label="Danh sách câu">
+                {questions.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setCurrentIndex(index)}
+                    aria-label={`Câu ${index + 1}`}
+                    aria-current={index === currentIndex}
+                    className={`${navCellClass(item, index === currentIndex)} w-[34px] shrink-0`}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
               </div>
-              {feedback.eloChange != null && feedback.eloBefore != null && feedback.eloAfter != null && (
-                <EloAnswerReward key={question.id} feedback={feedback} fresh={isFresh} streak={run.streak} />
-              )}
-              {feedback.explanation && (
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  <span className="font-semibold text-slate-900 dark:text-white">Giải thích: </span>
-                  {feedback.explanation}
+
+              <Card className="space-y-3.5 p-4 sm:p-5">
+                <div className="flex items-center gap-2">
+                  {question.skillName && <Badge skill={question.skillName}>{question.skillName}</Badge>}
+                  {question.cefrLevel && <Badge tone="slate">{question.cefrLevel}</Badge>}
+                  <span className="ml-auto font-mono text-xs text-slate-400">
+                    Câu {currentIndex + 1}/{questions.length}
+                  </span>
+                </div>
+                <p className="text-[17px] font-medium leading-relaxed text-slate-900 dark:text-white">
+                  {question.content}
                 </p>
-              )}
-              {(() => {
-                const addedDecks = decksOf(question.id);
-                const inReview = feedback.inReview || manuallyAddedReview.has(question.id);
-                const availableDecks = reviewDecks.filter((deck) => {
-                  if (addedDecks.has(deck.id)) return false;
-                  // null trong Set = đã thêm (deck mặc định) nhưng không rõ id
-                  return !(deck.isDefault && addedDecks.has(null));
-                });
-                const pickerOpen = deckPickerQuestionId === question.id;
-                return (
-                  <div className="space-y-2">
-                    {inReview && (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                        <CheckCircle2 size={14} /> Đã trong danh sách ôn tập
+
+                <div className="space-y-2" role="radiogroup" aria-label="Các đáp án">
+                  {question.options.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected === option.key}
+                      disabled={locked}
+                      onClick={() => handleSelect(option.key)}
+                      className={`${optionClass({
+                        locked,
+                        selected: selected === option.key,
+                        feedback,
+                        optionKey: option.key,
+                      })}${isFresh && selected === option.key && !feedback.isCorrect ? " elo-shake" : ""}`}
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current/30 font-mono text-xs font-semibold">
+                        {option.key}
+                      </span>
+                      <span className="min-w-0 flex-1">{option.text}</span>
+                      {isSubmitting && selected === option.key && <Loader2 size={16} className="shrink-0 animate-spin" />}
+                      {feedback && option.key === feedback.correctAnswer && <CheckCircle2 size={18} className="shrink-0" />}
+                      {feedback && selected === option.key && !feedback.isCorrect && <XCircle size={18} className="shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+
+                {answerError && <ErrorBox message={answerError} />}
+
+                {feedback && (
+                  <div className="elo-pop space-y-3 pt-1" key={question.id}>
+                    <div className="flex items-center justify-between gap-3">
+                      <p
+                        className={`flex items-center gap-2 text-[15px] font-semibold ${
+                          feedback.isCorrect
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
+                        }`}
+                      >
+                        {feedback.isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
+                        {feedback.isCorrect ? "Chính xác" : `Đáp án đúng: ${feedback.correctAnswer}`}
                       </p>
-                    )}
-                    {pickerOpen ? (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
-                        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          <Layers size={14} /> Thêm câu này vào bộ thẻ nào?
-                        </p>
-                        <div className="space-y-1.5">
-                          {availableDecks.map((deck) => (
-                            <button
-                              key={deck.id}
-                              type="button"
-                              onClick={() => onPickDeck(question.id, deck.id)}
-                              className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition-all active:scale-[0.98] hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:border-blue-700"
-                            >
-                              <span className="flex items-center gap-1.5">
-                                <BookmarkPlus size={14} />
-                                {deck.name}
-                              </span>
-                              {deck.isDefault && <Badge tone="blue">Mặc định</Badge>}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex shrink-0 items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setDeckPickerQuestionId(null)}
-                          className="mt-2 text-xs font-medium text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                          disabled={inReview || addingReviewQuestionId !== null}
+                          onClick={() => addReview(question.id)}
+                          aria-label={inReview ? "Đã trong danh sách ôn tập" : "Thêm vào ôn tập"}
+                          aria-pressed={inReview}
+                          title={inReview ? "Đã thêm vào ôn tập" : "Thêm vào ôn tập"}
+                          className={`flex cursor-pointer items-center justify-center rounded-xl border p-2 transition-all active:scale-[0.97] ${
+                            inReview
+                              ? "cursor-default border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800"
+                          }`}
                         >
-                          Hủy
+                          {addingReviewQuestionId === question.id ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <Bookmark size={16} className={inReview ? "fill-current" : ""} />
+                          )}
                         </button>
+                        <Button type="button" size="sm" onClick={goNext} disabled={submittingAttempt}>
+                          {isLast ? (
+                            attempt?.completed ? (
+                              <>
+                                <Trophy size={15} />
+                                Xem tổng kết
+                              </>
+                            ) : (
+                              <>
+                                {submittingAttempt ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+                                {submitLabel}
+                              </>
+                            )
+                          ) : (
+                            <>
+                              Câu tiếp
+                              <ArrowRight size={15} />
+                            </>
+                          )}
+                        </Button>
                       </div>
-                    ) : !(inReview && availableDecks.length === 0) ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={addingReviewQuestionId !== null}
-                        onClick={() => {
-                          if (availableDecks.length === 0) return;
-                          if (availableDecks.length === 1) onPickDeck(question.id, availableDecks[0].id);
-                          else openDeckPicker(question.id);
-                        }}
-                      >
-                        {addingReviewQuestionId === question.id ? (
-                          <Loader2 size={14} className="animate-spin" />
-                        ) : (
-                          <BookmarkPlus size={14} />
-                        )}
-                        {inReview ? "Thêm vào bộ thẻ khác" : "Thêm vào danh sách ôn"}
-                      </Button>
-                    ) : null}
-                  </div>
-                );
-              })()}
-            </Card>
-          )}
+                    </div>
 
-          <Card className="p-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentIndex === 0}
-                onClick={() => moveQuestion(-1)}
-                aria-label="Câu trước"
-                title="Câu trước"
-              >
-                <ArrowLeft size={17} />
-              </Button>
-              <div className="text-center">
-                <p className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                  {currentIndex + 1} / {questions.length}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={currentIndex >= questions.length - 1}
-                onClick={() => moveQuestion(1)}
-                aria-label="Câu tiếp theo"
-                title="Câu tiếp theo"
-              >
-                <ArrowRight size={17} />
-              </Button>
-            </div>
-            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              {!attempt?.completed && (
+                    {(hasElo || feedback.explanation) && (
+                      <div className={`grid gap-2.5 ${hasElo && feedback.explanation ? "sm:grid-cols-[220px_minmax(0,1fr)]" : ""}`}>
+                        {hasElo && <EloAnswerReward key={question.id} feedback={feedback} fresh={isFresh} />}
+                        {feedback.explanation && (
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
+                            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Giải thích
+                            </p>
+                            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                              {feedback.explanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Card>
+
+              <div className="flex items-center gap-2.5">
                 <Button
                   type="button"
-                  className="w-full"
-                  disabled={submittingAttempt || submittingQuestionId != null}
-                  onClick={submitAttempt}
+                  variant="outline"
+                  size="sm"
+                  disabled={currentIndex === 0}
+                  onClick={() => moveQuestion(-1)}
+                  aria-label="Câu trước"
+                  title="Câu trước"
                 >
-                  {submittingAttempt ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                  {submittingAttempt ? "Đang nộp bài..." : `Nộp bài (${answered}/${total})`}
+                  <ArrowLeft size={17} />
                 </Button>
-              )}
-              {attempt?.completed && (
-                <div className="flex justify-center">
-                  <Button type="button" size="sm" onClick={showSummary}>
-                    <Trophy size={16} />
+                <p className="hidden text-xs text-slate-400 lg:block">
+                  Phím <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">1</kbd>–
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">4</kbd> chọn đáp án ·{" "}
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">←</kbd>
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">→</kbd> chuyển câu
+                </p>
+                {!feedback && !isLast && (
+                  <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => moveQuestion(1)}>
+                    Bỏ qua
+                  </Button>
+                )}
+                {!feedback && isLast && !attempt?.completed && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="ml-auto"
+                    disabled={submittingAttempt || submittingQuestionId != null}
+                    onClick={submitAttempt}
+                  >
+                    <CheckCircle2 size={15} />
+                    {submitLabel}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <aside className="hidden lg:block">
+              <div className="sticky top-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Câu hỏi</p>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {questions.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setCurrentIndex(index)}
+                      aria-label={`Câu ${index + 1}`}
+                      aria-current={index === currentIndex}
+                      className={navCellClass(item, index === currentIndex)}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-emerald-500" />Đúng</span>
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-rose-500" />Sai</span>
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-blue-500" />Đang xem</span>
+                </div>
+                {attempt?.completed ? (
+                  <Button type="button" size="sm" className="w-full" onClick={showSummary}>
+                    <Trophy size={15} />
                     Xem tổng kết
                   </Button>
-                </div>
-              )}
-            </div>
-          </Card>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={answered >= total ? "primary" : "outline"}
+                    className="w-full"
+                    disabled={submittingAttempt || submittingQuestionId != null}
+                    onClick={submitAttempt}
+                  >
+                    <CheckCircle2 size={15} />
+                    {submitLabel}
+                  </Button>
+                )}
+              </div>
+            </aside>
+          </div>
         </>
       )}
 
