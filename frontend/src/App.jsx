@@ -160,8 +160,7 @@ export default function App() {
             <Route element={<RequireRole role="parent"><Outlet /></RequireRole>}>
               <Route path="/parent" element={<ParentOverview />} />
               <Route path="/parent/profile" element={<ParentProfile />} />
-              <Route path="/parent/messages" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
-              <Route path="/parent/messages/:roomId" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
+              <Route path="/parent/messages/:roomId?" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/postings" element={<ParentPostings />} />
               <Route path="/parent/progress" element={<ParentLearningProgress />} />
               <Route path="/parent/payments" element={<ParentPayments />} />
@@ -245,8 +244,7 @@ export default function App() {
           >
             <Route index element={<TutorDashboard />} />
             <Route path="notifications" element={<TutorNotifications />} />
-            <Route path="messages" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
-            <Route path="messages/:roomId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
+            <Route path="messages/:roomId?" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/class/:classId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="schedule" element={<TutorSchedule />} />
             <Route path="payments" element={<TutorPayments />} />

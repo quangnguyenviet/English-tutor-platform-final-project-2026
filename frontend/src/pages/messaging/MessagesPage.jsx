@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { NavLink, useNavigate, useParams } from "react-router-dom";
+import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ChevronDown, Loader2, MessageCircle, Search } from "lucide-react";
 import clsx from "clsx";
 import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import ConfirmModal from "../../components/ui/ConfirmModal";
-import PageHeader from "../../components/ui/PageHeader";
 import CountBadge from "../../components/notifications/CountBadge";
 import ChatPolicyModal from "../../components/messaging/ChatPolicyModal";
 import { classCode } from "../../components/messaging/ClassInfoModal";
@@ -32,7 +31,7 @@ function RoomRow({ room, basePath, unreadChatRoomIds, nested }) {
     <NavLink to={`${basePath}/${room.id}`}
       className={({ isActive }) => clsx(
         "flex items-center gap-3 border-b border-border py-3.5 pr-4 transition-colors", nested ? "pl-8" : "pl-4",
-        isActive ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/50")}>
+        isActive ? "relative bg-blue-50/80 before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-blue-600 dark:bg-blue-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/50")}>
       <Avatar initials={initialsOf(room.counterpart.fullName)} src={room.counterpart.avatarUrl} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
@@ -94,6 +93,7 @@ export default function MessagesPage({ viewer, basePath }) {
   const { unreadChatRoomIds } = useNotifications();
   const toast = useToast();
   const [query, setQuery] = useState("");
+  const [listFilter, setListFilter] = useState("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Chỉ tính một lần khi mở trang, để thông báo không bật lên giữa lúc đang nhắn tin.
   const [policyDue, setPolicyDue] = useState(() => viewer === "PARENT" && isChatPolicyDue(session?.userId));
@@ -147,10 +147,15 @@ export default function MessagesPage({ viewer, basePath }) {
     // Tìm không phân biệt hoa thường, dấu: theo tên đối phương hoặc mã lớp của tin đăng.
     const norm = (text) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
     const q = norm(query.trim());
-    const visible = q
+    const searched = q
       ? rooms.filter((room) => norm(room.counterpart.fullName).includes(q)
         || (room.classRequestId ? norm(classCode(room.classRequestId)).includes(q) || String(room.classRequestId) === q : norm("Trực tiếp").includes(q)))
       : rooms;
+    const visible = listFilter === "unread"
+      ? searched.filter((room) => room.unread > 0 || unreadChatRoomIds.has(room.id))
+      : listFilter === "proposal"
+        ? searched.filter((room) => room.pendingProposals > 0)
+        : searched;
     if (viewer !== "PARENT") return { direct: visible, groups: [], shown: visible.length };
     const byRequest = new Map();
     const noRequest = [];
@@ -160,7 +165,7 @@ export default function MessagesPage({ viewer, basePath }) {
       byRequest.get(room.classRequestId).push(room);
     });
     return { direct: noRequest, groups: [...byRequest.entries()], shown: visible.length };
-  }, [rooms, viewer, query]);
+  }, [rooms, viewer, query, listFilter, unreadChatRoomIds]);
 
   async function deleteActiveRoom() {
     try {
@@ -186,26 +191,26 @@ export default function MessagesPage({ viewer, basePath }) {
   const refreshTick = tick.roomId === null || tick.roomId === activeId ? tick.count : 0;
 
   return (
-    <div className={clsx("mx-auto flex w-full flex-col gap-4",
-      viewer === "TUTOR" ? "h-full min-h-0" : "max-w-7xl 2xl:max-w-[1440px] px-4 py-4 lg:px-8 2xl:px-12 lg:py-6")}>
-      {/* Header chỉ hiển thị trên trang phụ huynh; trang gia sư dành toàn bộ chiều cao cho khung chat. */}
-      {viewer === "PARENT" && (
-        <div className="shrink-0">
-          <PageHeader
-            className={clsx("!mb-0 shrink-0", hasActive && "!hidden lg:!flex")}
-            eyebrow="Tin nhắn"
-            title="Trò chuyện"
-            description="Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất."
-          />
-        </div>
-      )}
-
-      {/* Gia sư: khung trang không cuộn nên khung chat lấp phần còn lại, ô nhập luôn nhìn thấy.
-          Phụ huynh: trang cuộn được, khung chat cao bằng màn hình trừ header (65px, màn hẹp 102px). */}
-      <div className={clsx("grid grid-rows-[minmax(0,1fr)] overflow-hidden border border-border bg-card lg:grid-cols-[340px_minmax(0,1fr)]",
-        viewer === "TUTOR" ? "min-h-0 flex-1" : "h-[calc(100dvh-102px-2rem)] shrink-0 md:h-[calc(100dvh-65px-2rem)] lg:h-[calc(100dvh-65px-3rem-6rem)] lg:min-h-[420px]")}>
+    <div className="mx-auto flex w-full min-h-0 flex-1 flex-col gap-4 max-w-none">
+      {/* Khung trang không cuộn nên khung chat lấp phần còn lại, ô nhập luôn nhìn thấy. Danh sách và chat luôn dùng cùng một bố cục dù chưa chọn hay đã chọn đoạn chat. */}
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_12px_40px_rgba(15,23,42,0.06)] lg:grid-cols-[340px_minmax(0,1fr)] dark:shadow-none">
         <aside className={clsx("min-h-0 overflow-y-auto overscroll-contain border-border lg:border-r", hasActive && "hidden lg:block")}>
-          <div className="sticky top-0 z-10 border-b border-border bg-card p-3.5">
+          <div className="sticky top-0 z-10 border-b border-border bg-card px-4 pb-3.5 pt-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {viewer === "PARENT" && (
+                  <Link to="/parent" aria-label="Về trang chính" title="Về trang chính"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70">
+                    <ArrowLeft size={17} />
+                  </Link>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">Cuộc trò chuyện</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{rooms.length} cuộc trò chuyện</p>
+                </div>
+              </div>
+              <MessageCircle size={18} className="shrink-0 text-blue-500" />
+            </div>
             <label className="relative block">
               <span className="sr-only">Tìm đoạn chat</span>
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -213,6 +218,17 @@ export default function MessagesPage({ viewer, basePath }) {
                 placeholder={viewer === "PARENT" ? "Tìm gia sư hoặc tin đăng" : "Tìm phụ huynh hoặc tin đăng"}
                 className="w-full rounded-[10px] border border-border bg-background py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
             </label>
+            {viewer === "PARENT" && (
+              <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+                {[['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['proposal', 'Có đề xuất']].map(([value, label]) => (
+                  <button key={value} type="button" onClick={() => setListFilter(value)}
+                    className={clsx("shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98]",
+                      listFilter === value
+                        ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                        : "border-border bg-card text-slate-500 hover:border-blue-200 hover:text-blue-600 dark:text-slate-400")}>{label}</button>
+                ))}
+              </div>
+            )}
           </div>
           {loading && <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải...</div>}
           {error && <p role="alert" className="p-4 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
@@ -271,7 +287,15 @@ export default function MessagesPage({ viewer, basePath }) {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-slate-500 dark:text-slate-400">Chọn một cuộc trò chuyện để bắt đầu.</p>
+            <div className="flex flex-col items-center gap-2 px-6 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/40">
+                <MessageCircle size={24} className="text-blue-500" />
+              </div>
+              <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">Chọn một cuộc trò chuyện để bắt đầu</p>
+              <p className="max-w-[260px] text-xs text-slate-500 dark:text-slate-400">
+                {viewer === "PARENT" ? "Chọn một gia sư ở danh sách bên trái để xem và tiếp tục nhắn tin." : "Chọn một phụ huynh ở danh sách bên trái để xem và tiếp tục nhắn tin."}
+              </p>
+            </div>
           )}
         </section>
       </div>

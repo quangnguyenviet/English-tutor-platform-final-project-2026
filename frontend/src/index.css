@@ -106,15 +106,28 @@ body {
   border-color: var(--border);
 }
 
-/* Custom scrollbar styling */
+/* Custom scrollbar styling: mảnh, chỉ hiện rõ khi rê chuột vào để trông gọn hơn. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+*:hover {
+  scrollbar-color: var(--border) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: transparent;
   border-radius: 9999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--border);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -125,17 +138,12 @@ body {
   background: transparent;
 }
 
-[data-theme="dark"]::-webkit-scrollbar-thumb {
+[data-theme="dark"] *:hover::-webkit-scrollbar-thumb {
   background: rgba(0, 191, 255, 0.3);
-  border-radius: 9999px;
 }
 
 [data-theme="dark"]::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 191, 255, 0.5);
-}
-
-[data-theme="dark"]::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
 }
 
 /* ===== Accent utility classes (theme-aware) ===== */

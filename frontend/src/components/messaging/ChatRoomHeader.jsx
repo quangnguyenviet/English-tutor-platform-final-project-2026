@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, FilePlus2, FileText, GraduationCap, Lock, MapPin, MoreVertical, Phone, Trash2, Users } from "lucide-react";
+import clsx from "clsx";
+import { ArrowLeft, BookOpen, FilePlus2, FileText, Info, MapPin, MoreVertical, Phone, Trash2, Users } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
-import ParticipantAvatars from "./ParticipantAvatars";
 import ClassInfoModal, { classCode } from "./ClassInfoModal";
 import { initialsOf } from "../../lib/messagingApi";
 
@@ -53,21 +53,38 @@ function RoomMenu({ onDelete }) {
 }
 
 /** Phần đầu phòng chat, luôn nằm trên cùng: đối phương, thông tin liên quan và các nút thao tác đề xuất. */
-export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals, onDelete }) {
-  const { room, parent, tutor, classInfo } = detail;
+export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals, onDelete, onToggleParticipants, participantsOpen }) {
+  const { room, parent, classInfo } = detail;
   const [showClass, setShowClass] = useState(false);
   const counterpart = room.counterpart;
   const profilePath = viewer === "PARENT" ? `/tutors/${counterpart.userId}` : null;
+  const counterpartOnline = participants?.some((participant) => participant.userId === counterpart.userId && participant.online);
+
+  const statusText = room.disabled
+    ? "Đã bị vô hiệu"
+    : !room.writable
+    ? "Đã khóa"
+    : room.pendingProposals > 0
+    ? "Có đề xuất chờ phản hồi"
+    : counterpartOnline
+    ? "Đang online"
+    : "Cuộc trò chuyện đang diễn ra";
 
   const identity = (
     <>
-      <Avatar initials={initialsOf(counterpart.fullName)} src={counterpart.avatarUrl} size="md" />
+      <span className="relative shrink-0">
+        <Avatar initials={initialsOf(counterpart.fullName)} src={counterpart.avatarUrl} size="md" />
+        <span className={clsx("absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900",
+          counterpartOnline ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600")} />
+      </span>
       <div className="min-w-0">
-        <p className="truncate text-base font-semibold text-slate-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+        <p className="truncate text-base font-semibold text-blue-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
           {counterpart.fullName}
         </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Nhắn tin trực tiếp"}
+        <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <span className={clsx("h-1.5 w-1.5 shrink-0 rounded-full", counterpartOnline ? "bg-emerald-500" : "bg-amber-400")} />
+          {statusText}
+          {room.classRequestId && ` · Lớp ${classCode(room.classRequestId)}`}
           {profilePath && " · Xem hồ sơ gia sư"}
         </p>
       </div>
@@ -75,15 +92,20 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
   );
 
   return (
-    <header className="shrink-0 border-b border-border bg-card px-4 py-3">
+    <header className="shrink-0 border-b border-border bg-card px-4 py-3.5 shadow-[0_1px_0_rgba(15,23,42,0.02)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {profilePath
-          ? <Link to={profilePath} className="group flex min-w-0 items-center gap-3">{identity}</Link>
-          : <div className="flex min-w-0 items-center gap-3">{identity}</div>}
-        <div className="flex flex-wrap items-center gap-3">
-          <ParticipantAvatars participants={participants} />
-          {room.disabled && <Badge tone="rose"><Lock size={12} /> Đã bị vô hiệu</Badge>}
-          {!room.disabled && !room.writable && <Badge tone="rose"><Lock size={12} /> Phòng đã khóa</Badge>}
+        <div className="flex min-w-0 items-center gap-2">
+          {viewer === "PARENT" && (
+            <Link to="/parent" aria-label="Về trang chính" title="Về trang chính"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70 lg:hidden">
+              <ArrowLeft size={17} />
+            </Link>
+          )}
+          {profilePath
+            ? <Link to={profilePath} className="group flex min-w-0 items-center gap-3">{identity}</Link>
+            : <div className="flex min-w-0 items-center gap-3">{identity}</div>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {classInfo && (
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setShowClass(true)}>
               <BookOpen size={15} /> Xem thông tin lớp
@@ -98,19 +120,18 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
               <FilePlus2 size={15} /> Tạo đề xuất
             </Button>
           )}
+          {onToggleParticipants && (
+            <button type="button" aria-label={participantsOpen ? "Ẩn thông tin cuộc trò chuyện" : "Xem thông tin cuộc trò chuyện"}
+              aria-expanded={participantsOpen} onClick={onToggleParticipants}
+              className={clsx("flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors active:scale-[0.98]",
+                participantsOpen ? "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                  : "border-slate-200 text-slate-500 hover:border-blue-200 hover:text-blue-600 dark:border-slate-700 dark:text-slate-400")}>
+              <Info size={16} />
+            </button>
+          )}
           {viewer === "PARENT" && onDelete && <RoomMenu onDelete={onDelete} />}
         </div>
       </div>
-
-      {tutor && (
-        <div className={infoBoxClass}>
-          {tutor.university && <InfoItem icon={GraduationCap}>{tutor.university}</InfoItem>}
-          {tutor.bio && <p className="line-clamp-2 w-full text-xs text-slate-500 dark:text-slate-400">{tutor.bio}</p>}
-          {!tutor.university && !tutor.bio && (
-            <p className="text-slate-500 dark:text-slate-400">Gia sư chưa cập nhật thông tin giới thiệu.</p>
-          )}
-        </div>
-      )}
 
       {parent && (
         <div className={infoBoxClass}>

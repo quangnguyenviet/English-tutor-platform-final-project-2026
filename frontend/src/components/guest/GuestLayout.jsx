@@ -9,7 +9,7 @@ export function GuestLayout() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const { session } = useAuth();
 
-  // Trang tin nhắn không có footer để cuộn trang dừng lại ở khung chat.
+  // Trang tin nhắn không có footer, và thay thanh menu chính bằng 1 nút quay lại, để dồn chỗ cho khung chat.
   const isMessagesPage = useLocation().pathname.startsWith("/parent/messages");
 
   // Học sinh chỉ dùng khu vực /student, không vào các trang công khai (gia sư, lớp cần gia sư, hỏi đáp...).
@@ -19,10 +19,10 @@ export function GuestLayout() {
   const closeContactModal = () => setIsContactModalOpen(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
-      <SiteHeader />
-      
-      <main className="flex-grow">
+    <div className={`${isMessagesPage ? "h-dvh min-h-0" : "min-h-screen"} bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground`}>
+      {!isMessagesPage && <SiteHeader />}
+
+      <main className={isMessagesPage ? "flex min-h-0 flex-1 flex-col" : "flex-grow"}>
         {/* Child guest pages will render here via Outlet */}
         <Outlet context={{ openContactModal }} />
       </main>
