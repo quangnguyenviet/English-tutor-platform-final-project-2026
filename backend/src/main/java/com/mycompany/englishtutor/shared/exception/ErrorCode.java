@@ -205,6 +205,8 @@ public enum ErrorCode {
     PAYMENT_ALREADY_PAID(1212, "Khoản phí đã được thanh toán", HttpStatus.CONFLICT),
     PAYOS_NOT_CONFIGURED(1213, "Thanh toán PayOS hiện chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE),
     PAYOS_CREATE_FAILED(1214, "Không thể tạo mã QR PayOS, vui lòng thử lại", HttpStatus.BAD_GATEWAY),
+    PAYMENT_PARENT_NO_ACCOUNT(
+            1211, "Phụ huynh chưa có tài khoản để nhận thông báo, hãy gửi link thanh toán", HttpStatus.CONFLICT),
     PAYOUT_NOT_FOUND(1232, "Khoản chi cho gia sư không tồn tại", HttpStatus.NOT_FOUND),
     PAYOUT_NOT_READY(1233, "Khoản chi đã thực hiện, chưa đến hạn hoặc đang chờ hoàn tiền", HttpStatus.CONFLICT),
     PAYOUT_BANK_REQUIRED(1234, "Vui lòng nhập đủ tên người nhận, ngân hàng và số tài khoản", HttpStatus.BAD_REQUEST),

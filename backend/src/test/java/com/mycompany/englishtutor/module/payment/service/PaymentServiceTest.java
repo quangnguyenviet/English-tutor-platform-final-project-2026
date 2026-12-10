@@ -284,6 +284,53 @@ class PaymentServiceTest {
         assertError(ErrorCode.PAYMENT_ACCESS_DENIED, () -> service.getDetail(PAYMENT_ID));
     }
 
+    private PaymentResponse unpaid(PayerType payerType) {
+        return PaymentResponse.builder()
+                .id(PAYMENT_ID).tutorId(TUTOR_ID).className("IELTS 6.5").payerType(payerType)
+                .status(PaymentStatus.UNPAID).amount(BigDecimal.valueOf(960_000))
+                .dueDate(java.time.LocalDate.of(2026, 12, 5)).build();
+    }
+
+    @Test
+    void remind_tutorFee_notifiesTutor() {
+        when(queryRepository.findDetail(PAYMENT_ID)).thenReturn(Optional.of(unpaid(PayerType.TUTOR)));
+
+        service.remind(PAYMENT_ID);
+
+        ArgumentCaptor<String> content = ArgumentCaptor.forClass(String.class);
+        verify(queryRepository).notifyUser(eq(TUTOR_ID), eq("Nhắc thanh toán phí nhận lớp"), content.capture(),
+                eq(PAYMENT_ID));
+        assertThat(content.getValue()).contains("960.000 ₫").contains("05/12/2026");
+    }
+
+    @Test
+    void remind_parentTuition_notifiesParentAccount() {
+        when(queryRepository.findDetail(PAYMENT_ID)).thenReturn(Optional.of(unpaid(PayerType.PARENT)));
+        when(queryRepository.findParentUserId(PAYMENT_ID)).thenReturn(Optional.of(55L));
+
+        service.remind(PAYMENT_ID);
+
+        verify(queryRepository).notifyUser(eq(55L), eq("Nhắc đóng học phí tháng đầu"), any(), eq(PAYMENT_ID));
+    }
+
+    @Test
+    void remind_parentWithoutAccount_isRejected() {
+        when(queryRepository.findDetail(PAYMENT_ID)).thenReturn(Optional.of(unpaid(PayerType.PARENT)));
+        when(queryRepository.findParentUserId(PAYMENT_ID)).thenReturn(Optional.empty());
+
+        assertError(ErrorCode.PAYMENT_PARENT_NO_ACCOUNT, () -> service.remind(PAYMENT_ID));
+        verify(queryRepository, never()).notifyUser(anyLong(), any(), any(), anyLong());
+    }
+
+    @Test
+    void remind_paidPayment_isRejected() {
+        PaymentResponse paid = unpaid(PayerType.TUTOR);
+        paid.setStatus(PaymentStatus.PAID);
+        when(queryRepository.findDetail(PAYMENT_ID)).thenReturn(Optional.of(paid));
+
+        assertError(ErrorCode.PAYMENT_INVALID_STATE, () -> service.remind(PAYMENT_ID));
+    }
+
     @Test
     void firstMonthAmount_isFourWeeksOfSessions() {
         assertThat(ParentTuitionService.firstMonthAmount(BigDecimal.valueOf(200_000), 2))

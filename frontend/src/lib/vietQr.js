@@ -12,6 +12,19 @@ const BANKS = {
   970454: "BVBank", 970457: "Woori Bank",
 };
 
+// Tên đầy đủ để hiển thị trên trang chuyển khoản; ngân hàng không có ở đây dùng tên ngắn.
+const BANK_FULL_NAMES = {
+  970403: "Ngân hàng TMCP Sài Gòn Thương Tín", 970405: "Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam",
+  970407: "Ngân hàng TMCP Kỹ thương Việt Nam", 970415: "Ngân hàng TMCP Công thương Việt Nam",
+  970416: "Ngân hàng TMCP Á Châu", 970418: "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam",
+  970422: "Ngân hàng TMCP Quân đội", 970423: "Ngân hàng TMCP Tiên Phong",
+  970426: "Ngân hàng TMCP Hàng Hải Việt Nam", 970431: "Ngân hàng TMCP Xuất Nhập khẩu Việt Nam",
+  970432: "Ngân hàng TMCP Việt Nam Thịnh Vượng", 970436: "Ngân hàng TMCP Ngoại thương Việt Nam",
+  970437: "Ngân hàng TMCP Phát triển TP. Hồ Chí Minh", 970440: "Ngân hàng TMCP Đông Nam Á",
+  970441: "Ngân hàng TMCP Quốc tế Việt Nam", 970443: "Ngân hàng TMCP Sài Gòn – Hà Nội",
+  970448: "Ngân hàng TMCP Phương Đông", 970449: "Ngân hàng TMCP Lộc Phát Việt Nam",
+};
+
 /** Tách chuỗi dạng [mã 2 số][độ dài 2 số][giá trị]. */
 function readFields(text) {
   const fields = {};
@@ -33,7 +46,9 @@ export function parseVietQr(qrCode) {
   const accountNumber = receiver["01"];
   if (!bin || !accountNumber) return null;
   return {
+    bin,
     bankName: BANKS[bin] || `Ngân hàng mã BIN ${bin}`,
+    bankFullName: BANK_FULL_NAMES[bin] || BANKS[bin] || `Ngân hàng mã BIN ${bin}`,
     accountNumber,
     content: readFields(root["62"] || "")["08"] || "",
   };

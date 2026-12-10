@@ -1,7 +1,9 @@
 package com.mycompany.englishtutor.module.payment.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -128,15 +130,43 @@ public class PaymentService {
                 : List.of(status);
         PageResponse<PaymentResponse> result =
                 paymentQueryRepository.search(null, statuses, null, actor.id(), PayerType.TUTOR,
-                        clampPage(page), clampSize(size));
+                        false, clampPage(page), clampSize(size));
         result.getItems().forEach(PaymentService::hideLockedContact);
         return result;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> search(String keyword, PaymentStatus status, YearMonth month, Long tutorId,
-            int page, int size) {
-        return paymentQueryRepository.search(keyword, status, month, tutorId, null, clampPage(page), clampSize(size));
+            PayerType payerType, boolean overdue, int page, int size) {
+        return paymentQueryRepository.search(keyword, status, month, tutorId, payerType, overdue,
+                clampPage(page), clampSize(size));
+    }
+
+    /** Lễ tân nhắc người thanh toán đóng khoản phí còn nợ qua thông báo trong ứng dụng. */
+    @Transactional
+    public void remind(Long paymentId) {
+        PaymentResponse payment = paymentQueryRepository.findDetail(paymentId)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        if (payment.getStatus() != PaymentStatus.UNPAID) throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
+
+        boolean parentPays = payment.getPayerType() == PayerType.PARENT;
+        Long recipientId = parentPays
+                ? paymentQueryRepository.findParentUserId(paymentId)
+                        .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_PARENT_NO_ACCOUNT))
+                : payment.getTutorId();
+
+        String title = parentPays ? "Nhắc đóng học phí tháng đầu" : "Nhắc thanh toán phí nhận lớp";
+        String due = payment.getDueDate() == null ? ""
+                : " trước ngày " + payment.getDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String content = "Lớp \"" + payment.getClassName() + "\" còn khoản " + formatVnd(payment.getAmount())
+                + " chưa thanh toán. Vui lòng thanh toán" + due + ".";
+        paymentQueryRepository.notifyUser(recipientId, title, content, paymentId);
+        auditIfActor("PAYMENT_REMIND", paymentId, Map.of("recipientId", recipientId));
+    }
+
+    private static String formatVnd(BigDecimal amount) {
+        if (amount == null) return "—";
+        return String.format("%,d", amount.setScale(0, RoundingMode.HALF_UP).longValue()).replace(',', '.') + " ₫";
     }
 
     private static void hideLockedContact(PaymentResponse response) {

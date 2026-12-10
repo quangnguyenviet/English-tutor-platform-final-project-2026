@@ -110,9 +110,17 @@ export const apiGetPaymentTransactions = (paymentId, { page = 0, size = 20 } = {
 export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
   request("/tutors/me/payments", { query: { tab, page, size } });
 
-/** Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh. */
-export const apiSearchPayments = ({ keyword, status, month, tutorId, page = 0, size = 20 } = {}) =>
-  request("/payments", { query: { keyword: keyword?.trim(), status, month, tutorId, page, size } });
+/**
+ * Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh.
+ * payerType = TUTOR | PARENT; overdue = true chỉ lấy khoản chưa thanh toán đã qua hạn.
+ */
+export const apiSearchPayments = ({ keyword, status, month, tutorId, payerType, overdue, page = 0, size = 20 } = {}) =>
+  request("/payments", {
+    query: { keyword: keyword?.trim(), status, month, tutorId, payerType, overdue: overdue || undefined, page, size },
+  });
+
+/** Lễ tân / Admin: gửi thông báo nhắc người thanh toán đóng khoản phí còn nợ. */
+export const apiRemindPayment = (id) => request(`/payments/${id}/remind`, { method: "POST" });
 
 /** Admin / Kế toán: giao dịch thanh toán bất thường (ORPHAN + ANOMALY). */
 export const apiGetTransactionAnomalies = ({ page = 0, size = 20 } = {}) =>
