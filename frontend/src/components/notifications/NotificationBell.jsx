@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { NavLink } from "react-router-dom";
+import clsx from "clsx";
 import { Bell } from "lucide-react";
 import NotificationList from "./NotificationList";
 import CountBadge from "./CountBadge";
 import { useNotifications } from "./useNotifications";
 
-/** Chuông thông báo của học viên, phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem. */
-export default function NotificationBell() {
+/** Chuông thông báo của học viên, phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem.
+ * variant="menu": hiện thành một dòng trong danh sách menu (dùng cho sidebar gia sư), dẫn tới trang thông báo riêng thay vì mở dropdown. */
+export default function NotificationBell({ variant = "icon", to = "/tutor/notifications" }) {
   const { items, error, unread, openItem, markAll } = useNotifications();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -21,6 +24,26 @@ export default function NotificationBell() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+
+  if (variant === "menu") {
+    return (
+      <NavLink to={to}
+        className={({ isActive }) => clsx(
+          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition",
+          isActive
+            ? "accent-bg-light accent-text-dark dark:accent-bg-dark dark:accent-text-dark"
+            : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        )}>
+        <Bell size={18} strokeWidth={1.75} />
+        <span className="flex-1">Thông báo</span>
+        {unread > 0 && (
+          <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </NavLink>
+    );
+  }
 
   return (
     <div className="relative" ref={containerRef}>

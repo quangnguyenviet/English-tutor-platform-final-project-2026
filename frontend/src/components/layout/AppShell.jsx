@@ -23,6 +23,7 @@ import Avatar from "../ui/Avatar";
 import TopBar from "./TopBar";
 import TutorClassSidebar from "./TutorClassSidebar";
 import StudentClassSidebar from "./StudentClassSidebar";
+import NotificationBell from "../notifications/NotificationBell";
 import { useNotifications } from "../notifications/useNotifications";
 
 /** Mục menu có menu con xổ ra/thu lại (item.collapsible). */
@@ -335,7 +336,7 @@ function AppShellInner() {
               aria-label={classSidebarCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
               className={clsx(
                 "rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300",
-                !classSidebarCompact && "ml-auto"
+                classSidebarCompact && "ml-auto"
               )}
             >
               {classSidebarCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
@@ -358,6 +359,8 @@ function AppShellInner() {
                   Adaptive Matching
                 </p>
               )}
+
+              {isTutor && <NotificationBell variant="menu" />}
 
               {/* Main nav */}
               {items.map((item) => {
@@ -495,7 +498,7 @@ function AppShellInner() {
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenuToggle={() => setMobileOpen(true)} />
+        {!isTutor && <TopBar onMenuToggle={() => setMobileOpen(true)} />}
 
         <div className="flex min-h-0 flex-1">
           <main className={clsx(
@@ -504,8 +507,8 @@ function AppShellInner() {
             isMessagesPage && "[container-type:size]"
           )}>
             <div className={clsx(
-              "mx-auto w-full max-w-7xl",
-              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "px-3 py-3 sm:px-4 lg:px-5 lg:py-4"
+              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "mx-auto w-full max-w-7xl px-3 py-3 sm:px-4 lg:px-5 lg:py-4",
+              isMessagesPage && "mx-auto w-full max-w-none"
             )}>
               <Outlet />
             </div>

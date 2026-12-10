@@ -101,6 +101,7 @@ import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymen
 import ReceptionistTutorList from "./pages/receptionist/ReceptionistTutorList";
 import ReceptionistStudentList from "./pages/receptionist/ReceptionistStudentList";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
+import TutorNotifications from "./pages/tutor/TutorNotifications";
 import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
 
 import AccountantDashboard from "./pages/accountant/AccountantDashboard";
@@ -244,6 +245,7 @@ export default function App() {
             }
           >
             <Route index element={<TutorDashboard />} />
+            <Route path="notifications" element={<TutorNotifications />} />
             <Route path="messages" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/:roomId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/class/:classId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
