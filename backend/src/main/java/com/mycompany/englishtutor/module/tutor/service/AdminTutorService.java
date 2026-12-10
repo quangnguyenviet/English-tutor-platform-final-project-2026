@@ -62,6 +62,15 @@ public class AdminTutorService {
     StorageTierRepository storageTierRepository;
     TutorProfileMapper tutorProfileMapper;
     AuditLogService auditLogService;
+    org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate namedJdbc;
+
+    /** "Đã duyệt" = đang hoạt động + ngưng hoạt động. */
+    static final List<String> APPROVED_STATUSES =
+            List.of(ProfileStatus.ACTIVE.name(), ProfileStatus.INACTIVE.name());
+    /** "Đã gửi hồ sơ" = mọi trạng thái trừ INCOMPLETE (dùng cho "Tất cả" ở trang lễ tân). */
+    static final List<String> SUBMITTED_STATUSES = List.of(
+            ProfileStatus.PENDING.name(), ProfileStatus.ACTIVE.name(),
+            ProfileStatus.INACTIVE.name(), ProfileStatus.REJECTED.name());
 
     /**
      * Lấy danh sách gia sư có phân trang, lọc theo status và tìm kiếm từ khóa.
@@ -72,18 +81,82 @@ public class AdminTutorService {
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status.trim())) {
             normalizedStatus = status.trim().toUpperCase();
         }
+        List<String> statuses = resolveStatuses(normalizedStatus);
 
         String trimmedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
         int clampedSize = Math.max(1, Math.min(size, 100));
         int clampedPage = Math.max(0, page);
 
         Pageable pageable = PageRequest.of(clampedPage, clampedSize);
-        Page<Tutor> tutorPage = tutorRepository.findTutorsWithFilter(normalizedStatus, trimmedKeyword, pageable);
+        Page<Tutor> tutorPage = tutorRepository.findTutorsWithFilter(
+                statuses == null, statuses == null ? List.of("") : statuses, trimmedKeyword, pageable);
 
         log.info("Fetched {} tutor(s) with filter [status={}, keyword={}, page={}, size={}]",
                 tutorPage.getNumberOfElements(), normalizedStatus, trimmedKeyword, clampedPage, clampedSize);
 
-        return PageResponse.from(tutorPage, tutor -> tutorProfileMapper.mapToSummary(tutor.getUser(), tutor));
+        List<Long> ids = tutorPage.getContent().stream().map(Tutor::getId).toList();
+        Map<Long, List<String>> specialtiesByTutor = loadSpecialtyNames(ids);
+        Map<Long, Integer> classCounts = loadActiveClassCounts(ids);
+
+        return PageResponse.from(tutorPage, tutor -> {
+            TutorPendingSummaryResponse item = tutorProfileMapper.mapToSummary(tutor.getUser(), tutor);
+            item.setSpecialties(specialtiesByTutor.getOrDefault(tutor.getId(), List.of()));
+            item.setActiveClassCount(classCounts.getOrDefault(tutor.getId(), 0));
+            return item;
+        });
+    }
+
+    /** Lớp TRIAL / ACTIVE của gia sư, mới nhất trước. */
+    @Transactional(readOnly = true)
+    public List<com.mycompany.englishtutor.module.tutor.api.response.TutorClassItem> getActiveClasses(Long tutorId) {
+        if (!tutorRepository.existsById(tutorId)) {
+            throw new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND);
+        }
+        return namedJdbc.query(
+                "SELECT c.id, c.class_name, c.student_id, u.full_name, c.status, "
+                        + "COALESCE(c.active_from, c.trial_date) AS start_date "
+                        + "FROM classes c JOIN users u ON u.id = c.student_id "
+                        + "WHERE c.tutor_id = :tutorId AND c.status IN ('TRIAL', 'ACTIVE') "
+                        + "ORDER BY c.created_at DESC",
+                Map.of("tutorId", tutorId),
+                (rs, i) -> new com.mycompany.englishtutor.module.tutor.api.response.TutorClassItem(
+                        rs.getLong("id"),
+                        rs.getString("class_name"),
+                        rs.getLong("student_id"),
+                        rs.getString("full_name"),
+                        rs.getString("status"),
+                        rs.getObject("start_date", java.time.LocalDate.class)));
+    }
+
+    /** null = không lọc; APPROVED / SUBMITTED là nhóm trạng thái; còn lại là một trạng thái. */
+    private List<String> resolveStatuses(String normalizedStatus) {
+        if (normalizedStatus == null) return null;
+        return switch (normalizedStatus) {
+            case "APPROVED" -> APPROVED_STATUSES;
+            case "SUBMITTED" -> SUBMITTED_STATUSES;
+            default -> List.of(normalizedStatus);
+        };
+    }
+
+    private Map<Long, List<String>> loadSpecialtyNames(List<Long> tutorIds) {
+        if (tutorIds.isEmpty()) return Map.of();
+        Map<Long, List<String>> result = new HashMap<>();
+        for (TutorSpecialty s : tutorSpecialtyRepository.findByTutorIdIn(tutorIds)) {
+            List<String> names = result.computeIfAbsent(s.getTutor().getId(), k -> new java.util.ArrayList<>());
+            if (!names.contains(s.getSpecialty())) names.add(s.getSpecialty());
+        }
+        return result;
+    }
+
+    private Map<Long, Integer> loadActiveClassCounts(List<Long> tutorIds) {
+        if (tutorIds.isEmpty()) return Map.of();
+        Map<Long, Integer> result = new HashMap<>();
+        namedJdbc.query(
+                "SELECT tutor_id, COUNT(*) AS n FROM classes "
+                        + "WHERE tutor_id IN (:ids) AND status IN ('TRIAL', 'ACTIVE') GROUP BY tutor_id",
+                Map.of("ids", tutorIds),
+                rs -> { result.put(rs.getLong("tutor_id"), rs.getInt("n")); });
+        return result;
     }
 
     /**
@@ -97,6 +170,8 @@ public class AdminTutorService {
         counts.put("INACTIVE", tutorRepository.countByProfileStatus(ProfileStatus.INACTIVE.name()));
         counts.put("REJECTED", tutorRepository.countByProfileStatus(ProfileStatus.REJECTED.name()));
         counts.put("ALL", tutorRepository.count());
+        counts.put("APPROVED", tutorRepository.countByProfileStatusIn(APPROVED_STATUSES));
+        counts.put("SUBMITTED", tutorRepository.countByProfileStatusIn(SUBMITTED_STATUSES));
         return counts;
     }
 

@@ -189,7 +189,7 @@ export default function ReceptionistDashboard() {
           </Link>
 
           <Link
-            to="/receptionist/tutors"
+            to="/receptionist/people"
             className="group relative flex flex-col justify-between rounded-xl bg-white p-4 border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md dark:bg-slate-900 dark:border-slate-800 dark:hover:border-blue-700"
           >
             <div className="flex items-start justify-between">
@@ -209,7 +209,7 @@ export default function ReceptionistDashboard() {
           </Link>
 
           <Link
-            to="/receptionist/students"
+            to="/receptionist/people?tab=student"
             className="group relative flex flex-col justify-between rounded-xl bg-white p-4 border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:bg-slate-900 dark:border-slate-800 dark:hover:border-indigo-700"
           >
             <div className="flex items-start justify-between">

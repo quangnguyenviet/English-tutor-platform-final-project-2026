@@ -97,8 +97,7 @@ import GuestContactPage from "./pages/guest/GuestContactPage";
 import ReceptionistDashboard from "./pages/receptionist/ReceptionistDashboard";
 import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
 import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
-import ReceptionistTutorList from "./pages/receptionist/ReceptionistTutorList";
-import ReceptionistStudentList from "./pages/receptionist/ReceptionistStudentList";
+import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
 import TutorNotifications from "./pages/tutor/TutorNotifications";
 import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
@@ -360,8 +359,9 @@ export default function App() {
             <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
-            <Route path="tutors" element={<ReceptionistTutorList />} />
-            <Route path="students" element={<ReceptionistStudentList />} />
+            <Route path="people" element={<ReceptionistPeople />} />
+            <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
+            <Route path="students" element={<Navigate to="/receptionist/people?tab=student" replace />} />
             <Route path="lessons" element={<LessonOperations />} />
             <Route path="class-management" element={<Navigate to="failed" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />

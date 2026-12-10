@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý gia sư & học sinh – Lễ tân (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F8FAFC; --hover:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C;
+    --sl-bg:#F1F5F9; --sl-bd:#E2E8F0; --sl-tx:#475569;
+    --vi-bg:#F5F3FF; --vi-bd:#DDD6FE; --vi-tx:#6D28D9;
+    --te-bg:#F0FDFA; --te-bd:#99F6E4; --te-tx:#0F766E;
+    --shadow:0 16px 40px rgba(15,23,42,.14);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#0D1526; --hover:#132038;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185;
+    --sl-bg:rgba(30,41,59,.6); --sl-bd:#334155; --sl-tx:#CBD5E1;
+    --vi-bg:rgba(46,16,101,.4); --vi-bd:rgba(91,33,182,.5); --vi-tx:#A78BFA;
+    --te-bg:rgba(4,47,46,.4); --te-bd:rgba(17,94,89,.5); --te-tx:#2DD4BF;
+    --shadow:0 16px 40px rgba(0,0,0,.45);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:14px; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:20px; min-height:100dvh; align-content:start; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; gap:24px; } }
+
+  /* header */
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .top-actions { display:flex; gap:8px; }
+  .icon-btn { cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+  .icon-btn:hover { border-color:var(--blue-bd); color:var(--text); } .icon-btn:active { transform:scale(.97); }
+
+  /* buttons + badges */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border:1px solid transparent; border-radius:12px; padding:8px 14px; font-size:14px; font-weight:500; transition:all .15s; white-space:nowrap; }
+  .btn:active { transform:scale(.98); }
+  .btn.sm { padding:6px 10px; font-size:13px; border-radius:10px; }
+  .btn.primary { background:var(--blue); color:#fff; } .btn.primary:hover { background:var(--blue-h); }
+  .btn.outline { background:var(--surface); border-color:var(--border); } .btn.outline:hover { border-color:var(--blue-bd); }
+  .btn.ghost { background:transparent; color:var(--muted); } .btn.ghost:hover { background:var(--hover); color:var(--text); }
+  .btn.success { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .btn.danger { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .badge { display:inline-flex; align-items:center; gap:5px; border:1px solid; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .badge::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .t-blue { background:var(--blue-bg); border-color:var(--blue-bd); color:var(--blue-tx); }
+  .t-emerald { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .t-amber { background:var(--am-bg); border-color:var(--am-bd); color:var(--am-tx); }
+  .t-rose { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .t-slate { background:var(--sl-bg); border-color:var(--sl-bd); color:var(--sl-tx); }
+  .t-violet { background:var(--vi-bg); border-color:var(--vi-bd); color:var(--vi-tx); }
+  .t-teal { background:var(--te-bg); border-color:var(--te-bd); color:var(--te-tx); }
+
+  /* segmented tabs */
+  .seg { display:inline-flex; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:4px; gap:4px; }
+  .seg button { cursor:pointer; border:0; background:transparent; border-radius:10px; padding:8px 16px; font-weight:500; color:var(--muted); display:flex; align-items:center; gap:8px; transition:all .15s; }
+  .seg button:hover { color:var(--text); }
+  .seg button[aria-selected="true"] { background:var(--blue); color:#fff; }
+  .seg .count { font-size:12px; padding:1px 7px; border-radius:999px; background:var(--sl-bg); color:var(--sl-tx); }
+  .seg button[aria-selected="true"] .count { background:rgba(255,255,255,.22); color:#fff; }
+
+  /* status filter cards */
+  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  @media (min-width:768px){ .stats { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .stat { cursor:pointer; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; transition:all .15s; }
+  .stat:hover { border-color:var(--blue-bd); }
+  .stat[aria-pressed="true"] { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .stat .ic { width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:1px solid; }
+  .stat .num { font-size:22px; font-weight:600; line-height:1.1; }
+  .stat .lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+  .stat { position:relative; }
+  .stat .flag { position:absolute; top:10px; right:10px; width:8px; height:8px; border-radius:50%; background:var(--am-tx); box-shadow:0 0 0 3px var(--am-bg); }
+
+  /* panel */
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+  .toolbar { display:flex; gap:8px; padding:12px; border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center; }
+  .select[hidden] { display:none; }
+  .seg .dot { width:7px; height:7px; border-radius:50%; background:var(--am-tx); box-shadow:0 0 0 2px var(--am-bg); }
+  .search { flex:0 1 340px; margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:12px; padding:0 12px; height:38px; background:var(--sub); color:var(--faint); }
+  .search:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .search input { border:0; outline:0; background:transparent; flex:1; min-width:0; color:var(--text); }
+  .select { height:38px; border:1px solid var(--border); border-radius:12px; padding:0 30px 0 12px; background:var(--surface); cursor:pointer; appearance:none; flex:0 1 auto; min-width:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:14px; }
+  .select:focus { outline:0; border-color:var(--blue); }
+  .bulk { display:none; align-items:center; gap:8px; padding:10px 12px; background:var(--blue-bg); border-bottom:1px solid var(--blue-bd); color:var(--blue-tx); font-weight:500; flex-wrap:wrap; }
+  .bulk.show { display:flex; }
+  .bulk .sp { flex:1; }
+
+  /* table */
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th { text-align:left; font-size:12px; font-weight:500; color:var(--muted); padding:10px 12px; background:var(--sub); border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tbl td { padding:12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .tbl tbody tr { cursor:pointer; transition:background .12s; }
+  .tbl tbody tr:hover { background:var(--hover); }
+  .tbl tbody tr.sel { background:var(--blue-bg); }
+  .tbl tr:last-child td { border-bottom:0; }
+  .chk { width:16px; height:16px; accent-color:var(--blue); cursor:pointer; }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; }
+  .av { width:36px; height:36px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:#fff; }
+  .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rating { display:inline-flex; align-items:center; gap:4px; font-weight:500; }
+  .rating svg { width:14px; height:14px; color:#F59E0B; fill:#F59E0B; stroke:#F59E0B; }
+  .row-actions { display:flex; gap:6px; justify-content:flex-end; }
+  .muted { color:var(--muted); }
+  .tbl td, .tbl th { white-space:nowrap; }
+  .desktop { display:none; overflow-x:auto; } @media (min-width:1024px){ .desktop { display:block; } .mobile { display:none; } }
+
+  /* mobile cards */
+  .mcard { padding:14px; border-bottom:1px solid var(--border); display:grid; gap:10px; cursor:pointer; }
+  .mcard:last-child { border-bottom:0; }
+  .mcard .line { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .mcard { grid-template-columns:minmax(0,1fr); }
+  .mcard .who { flex:1; }
+  @media (max-width:640px){ .select { flex:1 1 140px; } .search { flex:1 1 100%; margin-left:0; order:-1; } }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { white-space:nowrap; font-size:12px; padding:2px 8px; border-radius:8px; background:var(--sl-bg); color:var(--sl-tx); }
+
+  .empty { padding:48px 16px; text-align:center; color:var(--muted); }
+  .empty .ic { width:44px; height:44px; margin:0 auto 10px; border-radius:14px; background:var(--sl-bg); display:flex; align-items:center; justify-content:center; }
+  .pager { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); flex-wrap:wrap; }
+  .pager .pg { display:flex; gap:4px; }
+  .pager .pg button { min-width:32px; height:32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .pager .pg button[aria-current="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  /* drawer */
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  .overlay.show { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; height:100dvh; width:min(480px,100vw); background:var(--surface); border-left:1px solid var(--border); box-shadow:var(--shadow); transform:translateX(100%); transition:transform .22s ease; z-index:21; display:flex; flex-direction:column; }
+  .drawer.show { transform:none; }
+  .d-head { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:flex-start; }
+  .d-head .av { width:48px; height:48px; font-size:16px; }
+  .d-title { font-size:18px; font-weight:700; }
+  .d-tabs { display:flex; gap:4px; padding:0 20px; border-bottom:1px solid var(--border); }
+  .d-tabs button { cursor:pointer; border:0; background:none; padding:12px 4px; margin-right:16px; color:var(--muted); font-weight:500; border-bottom:2px solid transparent; }
+  .d-tabs button[aria-selected="true"] { color:var(--blue-tx); border-color:var(--blue); }
+  .d-body { flex:1; overflow-y:auto; padding:20px; display:grid; gap:18px; align-content:start; }
+  .sec-title { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin-bottom:8px; }
+  .kv { display:grid; grid-template-columns:130px minmax(0,1fr); gap:8px 12px; font-size:14px; }
+  .kv dt { color:var(--muted); } .kv dd { font-weight:500; overflow-wrap:anywhere; }
+  .box { border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--sub); font-size:14px; line-height:1.55; }
+  .files { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .file { aspect-ratio:4/3; border:1px solid var(--border); border-radius:12px; background:var(--sub); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; text-align:center; padding:6px; }
+  .file:hover { border-color:var(--blue-bd); color:var(--blue-tx); }
+  .vlink { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; color:inherit; text-decoration:none; transition:border-color .15s; }
+  .vlink:hover { border-color:var(--blue-bd); }
+  .vthumb { width:56px; height:40px; flex:none; border-radius:10px; background:var(--ro-bg); color:var(--ro-tx); border:1px solid var(--ro-bd); display:flex; align-items:center; justify-content:center; }
+  .vthumb svg { fill:currentColor; }
+  .vopen { margin-left:auto; font-size:12px; font-weight:500; color:var(--blue-tx); white-space:nowrap; }
+  .cls { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; }
+  .timeline { display:grid; gap:14px; border-left:2px solid var(--border); padding-left:16px; margin-left:6px; }
+  .timeline li { list-style:none; position:relative; font-size:14px; }
+  .timeline li::before { content:""; position:absolute; left:-22px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--blue); border:2px solid var(--surface); }
+  .d-foot { padding:14px 20px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; background:var(--surface); }
+  .d-foot .sp { flex:1; }
+
+  /* modal + toast */
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; z-index:30; background:rgba(15,23,42,.45); }
+  .modal.show { display:flex; }
+  .modal-card { width:min(460px,100%); background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:20px; display:grid; gap:14px; }
+  .modal-card h3 { font-size:16px; font-weight:600; }
+  textarea { width:100%; min-height:96px; border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--sub); resize:vertical; outline:0; }
+  textarea:focus { border-color:var(--blue); }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; }
+  .quick button { cursor:pointer; border:1px dashed var(--border); background:none; border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); }
+  .quick button:hover { border-color:var(--blue-bd); color:var(--blue-tx); }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-weight:500; transition:all .2s; z-index:40; display:flex; gap:8px; align-items:center; max-width:calc(100vw - 32px); }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1 id="pageTitle">Quản lý gia sư</h1>
+    <div class="top-actions">
+      <button class="btn outline" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Xuất Excel</button>
+      <button class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+
+  <div><div class="seg" role="tablist">
+    <button role="tab" data-view="tutor" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M21.42 10.92a1 1 0 0 0-.02-1.84l-8.57-3.9a2 2 0 0 0-1.66 0l-8.57 3.9a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Gia sư <span class="count mono" id="cTutor"></span></button>
+    <button role="tab" data-view="student" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Học sinh <span class="count mono" id="cStudent"></span></button>
+  </div></div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <select class="select" id="status" aria-label="Lọc theo trạng thái"></select>
+      <select class="select" id="f1"></select>
+      <select class="select" id="f2"></select>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Tìm theo tên, số điện thoại..."></label>
+    </div>
+    <div class="bulk" id="bulk"></div>
+    <div class="desktop"><table class="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <div class="mobile" id="mlist"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Chi tiết"></aside>
+
+<div class="modal" id="rejectModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 id="rejectTitle">Từ chối hồ sơ</h3>
+    <div class="quick" id="quickReasons"></div>
+    <textarea id="rejectReason" placeholder="Nhập lý do cụ thể để gửi cho gia sư..."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn outline" data-close>Hủy</button>
+      <button class="btn danger" id="rejectOk">Từ chối hồ sơ</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- icons (lucide) ---------- */
+const I = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>', chevL:'<path d="m15 18-6-6 6-6"/>',
+  pencil:'<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  star:'<path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.15a2.12 2.12 0 0 0-.61-1.87L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  userCheck:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+  userX:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  key:'<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  badgeCheck:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8"/>',
+  video:'<path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play:'<path d="M6 3l14 9-14 9z"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  book:'<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+};
+const ic = (n, s) => `<svg viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${I[n]}</svg>`;
+
+/* ---------- dữ liệu mẫu ---------- */
+const tutors = [
+  { id:'GS-1042', name:'Nguyễn Thu Trang', phone:'0912 345 678', school:'ĐH Ngoại ngữ – ĐHQGHN', edu:'Sinh viên', exp:2, subjects:['IELTS','Giao tiếp'], area:'Cầu Giấy, Hà Nội', classes:0, rating:null, status:'PENDING', applied:'09/12/2026', plan:'Miễn phí (1 GB)', bio:'Sinh viên năm 4 ngành Ngôn ngữ Anh, IELTS 8.0. Đã kèm 6 học sinh luyện thi IELTS band 5.5–6.5.' },
+  { id:'GS-1039', name:'Lê Hoàng Nam', phone:'0987 220 115', school:'ĐH Sư phạm Hà Nội', edu:'Đã tốt nghiệp', exp:5, subjects:['Tiếng Anh THCS','Ôn thi vào 10'], area:'Đống Đa, Hà Nội', classes:0, rating:null, status:'PENDING', applied:'08/12/2026', plan:'Miễn phí (1 GB)', bio:'Giáo viên tiếng Anh THCS 5 năm, chuyên ôn thi vào lớp 10 chuyên.' },
+  { id:'GS-1031', name:'Phạm Minh Châu', phone:'0903 778 210', school:'ĐH Hà Nội', edu:'Đã tốt nghiệp', exp:3, subjects:['Giao tiếp','Tiếng Anh trẻ em'], area:'Hà Đông, Hà Nội', classes:0, rating:null, status:'PENDING', applied:'07/12/2026', plan:'Miễn phí (1 GB)', bio:'Có chứng chỉ TESOL, 3 năm dạy tiếng Anh trẻ em tại trung tâm.' },
+  { id:'GS-0988', name:'Đặng Gia Bảo', phone:'0934 556 120', school:'ĐH Ngoại thương', edu:'Đã tốt nghiệp', exp:6, subjects:['IELTS','TOEIC'], area:'Ba Đình, Hà Nội', classes:4, rating:4.9, status:'ACTIVE', applied:'12/03/2026', plan:'Pro (10 GB)', bio:'IELTS 8.5, 6 năm luyện thi IELTS/TOEIC cho học sinh THPT và người đi làm.' },
+  { id:'GS-0952', name:'Trần Khánh Linh', phone:'0968 101 442', school:'ĐH Sư phạm Hà Nội', edu:'Giảng viên', exp:9, subjects:['Tiếng Anh THPT','Ôn thi ĐH'], area:'Thanh Xuân, Hà Nội', classes:3, rating:4.8, status:'ACTIVE', applied:'02/02/2026', plan:'Premium (50 GB)', bio:'Giảng viên khoa Tiếng Anh, chuyên luyện thi THPT Quốc gia.' },
+  { id:'GS-0917', name:'Vũ Đức Anh', phone:'0915 663 007', school:'ĐH Bách khoa Hà Nội', edu:'Sinh viên', exp:1, subjects:['Tiếng Anh THCS'], area:'Hai Bà Trưng, Hà Nội', classes:1, rating:4.5, status:'ACTIVE', applied:'15/05/2026', plan:'Miễn phí (1 GB)', bio:'IELTS 7.5, kèm tiếng Anh THCS buổi tối.' },
+  { id:'GS-0874', name:'Hoàng Mai Phương', phone:'0977 432 818', school:'ĐH Hà Nội', edu:'Đã tốt nghiệp', exp:4, subjects:['Giao tiếp','IELTS'], area:'Long Biên, Hà Nội', classes:2, rating:4.7, status:'ACTIVE', applied:'20/01/2026', plan:'Pro (10 GB)', bio:'Từng làm phiên dịch, mạnh về Speaking và phát âm.' },
+  { id:'GS-0811', name:'Bùi Quang Huy', phone:'0938 214 650', school:'ĐH Ngoại ngữ – ĐHQGHN', edu:'Đã tốt nghiệp', exp:3, subjects:['TOEIC'], area:'Nam Từ Liêm, Hà Nội', classes:0, rating:4.2, status:'INACTIVE', applied:'11/11/2025', plan:'Miễn phí (1 GB)', bio:'Tạm nghỉ dạy từ 10/2026 do đi học thạc sĩ.' },
+  { id:'GS-0790', name:'Ngô Thảo Vy', phone:'0909 887 312', school:'ĐH Sư phạm Hà Nội', edu:'Sinh viên', exp:1, subjects:['Tiếng Anh trẻ em'], area:'Hoàng Mai, Hà Nội', classes:0, rating:null, status:'REJECTED', applied:'01/12/2026', plan:'Miễn phí (1 GB)', bio:'Ảnh chứng chỉ bị mờ, chưa bổ sung lại.' },
+];
+const students = [
+  { id:'HS-2208', name:'Nguyễn Minh Khôi', grade:'Lớp 8', level:'THCS', parent:'Nguyễn Hải Yến', parentPhone:'0966 223 344', area:'Cầu Giấy, Hà Nội', goal:'Ôn thi vào 10 chuyên Anh', schedule:'Thứ 2 – 4 – 6 (19:30 – 21:00)', tutor:null, status:'ACTIVE', created:'09/12/2026', note:'Con hơi yếu ngữ pháp, cần gia sư kiên nhẫn.' },
+  { id:'HS-2207', name:'Trịnh Bảo Ngọc', grade:'Lớp 11', level:'THPT', parent:'Trịnh Văn Long', parentPhone:'0913 447 902', area:'Đống Đa, Hà Nội', goal:'IELTS 6.5 trong 6 tháng', schedule:'Thứ 3 – 5 (18:00 – 19:30)', tutor:null, status:'ACTIVE', created:'09/12/2026', note:'' },
+  { id:'HS-2201', name:'Lê Anh Thư', grade:'Lớp 4', level:'Tiểu học', parent:'Phạm Thu Hà', parentPhone:'0988 120 567', area:'Hà Đông, Hà Nội', goal:'Giao tiếp tự tin', schedule:'Thứ 7 – CN (9:00 – 10:30)', tutor:null, status:'ACTIVE', created:'06/12/2026', note:'Ưu tiên gia sư nữ.' },
+  { id:'HS-2195', name:'Đỗ Quang Minh', grade:'Người đi làm', level:'Người đi làm', parent:'—', parentPhone:'0936 554 781', area:'Ba Đình, Hà Nội', goal:'TOEIC 750', schedule:'Thứ 2 – 4 (20:00 – 21:30)', tutor:'Đặng Gia Bảo', status:'ACTIVE', created:'28/11/2026', note:'' },
+  { id:'HS-2180', name:'Phan Gia Hân', grade:'Lớp 12', level:'THPT', parent:'Phan Minh Đức', parentPhone:'0904 332 118', area:'Thanh Xuân, Hà Nội', goal:'Ôn thi THPT Quốc gia 9+', schedule:'Thứ 3 – 5 – 7 (19:00 – 20:30)', tutor:'Trần Khánh Linh', status:'ACTIVE', created:'15/11/2026', note:'' },
+  { id:'HS-2172', name:'Vương Tuấn Kiệt', grade:'Lớp 7', level:'THCS', parent:'Vương Thị Lan', parentPhone:'0975 661 204', area:'Hai Bà Trưng, Hà Nội', goal:'Củng cố ngữ pháp, từ vựng', schedule:'Thứ 2 – 5 (17:30 – 19:00)', tutor:'Vũ Đức Anh', status:'INACTIVE', created:'10/11/2026', note:'' },
+  { id:'HS-2166', name:'Mai Khánh Vy', grade:'Lớp 9', level:'THCS', parent:'Mai Văn Tùng', parentPhone:'0916 778 330', area:'Long Biên, Hà Nội', goal:'Ôn thi vào 10', schedule:'Thứ 4 – 6 (19:00 – 20:30)', tutor:null, status:'ACTIVE', created:'05/12/2026', note:'' },
+  { id:'HS-2150', name:'Hồ Nhật Nam', grade:'Lớp 10', level:'THPT', parent:'Hồ Thị Mai', parentPhone:'0989 004 551', area:'Hoàng Mai, Hà Nội', goal:'IELTS 5.5', schedule:'CN (14:00 – 16:00)', tutor:'Hoàng Mai Phương', status:'ACTIVE', created:'01/11/2026', note:'' },
+];
+
+const META = {
+  tutor: {
+    PENDING:{ label:'Chờ duyệt', tone:'amber' }, ACTIVE:{ label:'Đang hoạt động', tone:'emerald' },
+    INACTIVE:{ label:'Ngưng hoạt động', tone:'slate' }, REJECTED:{ label:'Bị từ chối', tone:'rose' },
+  },
+  student: {
+    // Tài khoản học sinh do hệ thống tự tạo, chỉ còn trạng thái hoạt động (users.status)
+    ACTIVE:{ label:'Đang hoạt động', tone:'emerald' }, INACTIVE:{ label:'Ngưng hoạt động', tone:'slate' },
+  },
+};
+const AV = ['#2563EB','#0D9488','#7C3AED','#059669','#D97706','#0284C7','#DB2777'];
+const initials = n => n.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
+const avColor = id => AV[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+const av = p => `<span class="av" style="background:${avColor(p.id)}">${initials(p.name)}</span>`;
+const badge = (view, s) => { const m = META[view][s]; return `<span class="badge t-${m.tone}">${m.label}</span>`; };
+
+/* ---------- state ---------- */
+const S = { view:'tutor', status:'ALL', q:'', f1:'', f2:'', sel:new Set(), page:1, open:null, dtab:0, edit:false, rejectIds:[] };
+const PAGE = 6;
+
+/* ---------- cấu hình theo tab ---------- */
+const CFG = {
+  tutor: {
+    title:'Quản lý gia sư', data:tutors, placeholder:'Tìm theo tên, số điện thoại, trường...',
+    // Một bộ lọc, chia nhóm: "Đã duyệt" = Đang hoạt động + Ngưng hoạt động
+    statuses:[
+      { group:null, opts:[['ALL', 'Tất cả trạng thái', null]] },
+      { group:'Hồ sơ', opts:[['PENDING', 'Chờ duyệt', ['PENDING']], ['APPROVED', 'Đã duyệt', ['ACTIVE', 'INACTIVE']], ['REJECTED', 'Từ chối', ['REJECTED']]] },
+      { group:'Hoạt động (đã duyệt)', opts:[['ACTIVE', 'Đang hoạt động', ['ACTIVE']], ['INACTIVE', 'Ngưng hoạt động', ['INACTIVE']]] },
+    ],
+    pending:'PENDING', f1:null, f2:null,
+    cols:['Gia sư','Học vấn','Chuyên môn','Đánh giá','Trạng thái',''],
+    search:p => `${p.name} ${p.phone} ${p.school} ${p.id}`,
+  },
+  student: {
+    title:'Quản lý học sinh', data:students, placeholder:'Tìm theo tên học sinh, phụ huynh, số điện thoại...',
+    statuses:null, pending:null,
+    f2:{ label:'Tất cả học sinh', opts:['Đã có gia sư','Chưa có gia sư'], match:(p, v) => (v === 'Đã có gia sư') === !!p.tutor },
+    f1:{ label:'Mọi cấp học', opts:['Tiểu học','THCS','THPT','Người đi làm'], match:(p, v) => p.level === v },
+    cols:['Học sinh','Phụ huynh','Khu vực','Mục tiêu','Gia sư phụ trách','Trạng thái',''],
+    search:p => `${p.name} ${p.parent} ${p.parentPhone} ${p.id} ${p.goal}`,
+  },
+};
+const cfg = () => CFG[S.view];
+const $ = id => document.getElementById(id);
+const toDate = s => s.split('/').reverse().join('');
+
+function rows() {
+  const c = cfg(), q = S.q.trim().toLowerCase();
+  const want = c.statuses ? statusOpt(S.status)[2] : null;
+  let list = c.data.filter(p =>
+    (!want || want.includes(p.status)) &&
+    (!q || c.search(p).toLowerCase().includes(q)) &&
+    (!S.f1 || c.f1.match(p, S.f1)) && (!S.f2 || c.f2.match(p, S.f2)));
+  // Hồ sơ chờ duyệt luôn lên đầu, sau đó mới nhất trước
+  return list.sort((a, b) => (b.status === c.pending) - (a.status === c.pending)
+    || toDate(b.applied || b.created).localeCompare(toDate(a.applied || a.created)));
+}
+const statusOpt = v => cfg().statuses.flatMap(g => g.opts).find(o => o[0] === v);
+const countOf = st => st ? cfg().data.filter(p => st.includes(p.status)).length : cfg().data.length;
+
+/* ---------- render ---------- */
+function renderHeader() {
+  $('pageTitle').textContent = cfg().title;
+  const dot = (data, st) => data.some(p => p.status === st) ? '<span class="dot" title="Có hồ sơ chờ duyệt"></span>' : '';
+  $('cTutor').textContent = tutors.length; $('cStudent').textContent = students.length;
+  document.querySelectorAll('.seg .dot').forEach(d => d.remove());
+  $('cTutor').insertAdjacentHTML('afterend', dot(tutors, 'PENDING'));
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === S.view));
+  $('q').placeholder = cfg().placeholder; $('q').value = S.q;
+  const o = ([v, l, st]) => `<option value="${v}" ${v === S.status ? 'selected' : ''}>${l} (${countOf(st)})</option>`;
+  $('status').hidden = !cfg().statuses;
+  if (cfg().statuses) $('status').innerHTML = cfg().statuses.map(g => g.group ? `<optgroup label="${g.group}">${g.opts.map(o).join('')}</optgroup>` : g.opts.map(o).join('')).join('');
+  const opt = (f, v) => `<option value="">${f.label}</option>` + f.opts.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+  ['f1', 'f2'].forEach(k => { const f = cfg()[k]; $(k).hidden = !f; if (f) $(k).innerHTML = opt(f, S[k]); });
+}
+
+function quickActions(p) {
+  if (S.view === 'tutor') {
+    if (p.status === 'PENDING') return `<button class="btn sm success" data-act="approve" data-id="${p.id}">${ic('check', 14)}Duyệt</button><button class="btn sm outline" data-act="reject" data-id="${p.id}">Từ chối</button>`;
+    return `<button class="btn sm ghost" data-act="open" data-id="${p.id}">Chi tiết${ic('chevR', 14)}</button>`;
+  }
+  return `<button class="btn sm ghost" data-act="open" data-id="${p.id}">Chi tiết${ic('chevR', 14)}</button>`;
+}
+
+function cells(p) {
+  const chk = `<td style="width:36px" data-stop><input type="checkbox" class="chk" data-chk="${p.id}" ${S.sel.has(p.id) ? 'checked' : ''} aria-label="Chọn ${p.name}"></td>`;
+  if (S.view === 'tutor') return chk + `
+    <td><div class="who">${av(p)}<div style="min-width:0"><div class="name">${p.name}</div><div class="meta mono">${p.phone}</div></div></div></td>
+    <td><div style="max-width:190px"><div class="name" style="font-weight:500">${p.school}</div><div class="meta">${p.edu} · ${p.exp} năm KN</div></div></td>
+    <td><div class="chips" style="flex-wrap:nowrap"><span class="chip">${p.subjects[0]}</span>${p.subjects.length > 1 ? `<span class="chip" title="${p.subjects.slice(1).join(', ')}">+${p.subjects.length - 1}</span>` : ''}</div></td>
+    <td>${p.rating ? `<span class="rating">${ic('star')}<span class="mono">${p.rating.toFixed(1)}</span></span>` : '<span class="muted">Chưa có</span>'}</td>
+    <td>${badge('tutor', p.status)}</td>
+    <td data-stop><div class="row-actions">${quickActions(p)}</div></td>`;
+  return chk + `
+    <td><div class="who">${av(p)}<div style="min-width:0"><div class="name">${p.name}</div><div class="meta">${p.grade}</div></div></div></td>
+    <td><div class="name" style="font-weight:500">${p.parent}</div><div class="meta mono">${p.parentPhone}</div></td>
+    <td class="muted" style="white-space:nowrap">${p.area.split(',')[0]}</td>
+    <td><div class="meta" style="max-width:170px;color:var(--text)">${p.goal}</div></td>
+    <td>${p.tutor ? `<span class="name" style="font-weight:500">${p.tutor}</span>` : '<span class="badge t-slate">Chưa phân công</span>'}</td>
+    <td>${badge('student', p.status)}</td>
+    <td data-stop><div class="row-actions">${quickActions(p)}</div></td>`;
+}
+
+function mobileCard(p) {
+  const sub = S.view === 'tutor' ? `${p.edu} · ${p.school}` : `${p.grade} · PH: ${p.parent}`;
+  const chips = S.view === 'tutor' ? p.subjects.map(s => `<span class="chip">${s}</span>`).join('') : `<span class="chip">${p.goal}</span>`;
+  return `<div class="mcard" data-row="${p.id}">
+    <div class="line"><div class="who">${av(p)}<div style="min-width:0"><div class="name">${p.name}</div><div class="meta">${sub}</div></div></div>${badge(S.view, p.status)}</div>
+    <div class="chips">${chips}</div>
+    <div class="row-actions" data-stop style="justify-content:flex-start">${quickActions(p)}</div></div>`;
+}
+
+function renderList() {
+  const all = rows(), pages = Math.max(1, Math.ceil(all.length / PAGE));
+  S.page = Math.min(S.page, pages);
+  const list = all.slice((S.page - 1) * PAGE, S.page * PAGE);
+  const allSel = list.length && list.every(p => S.sel.has(p.id));
+  $('thead').innerHTML = `<tr><th><input type="checkbox" class="chk" id="chkAll" ${allSel ? 'checked' : ''} aria-label="Chọn tất cả"></th>${cfg().cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+  const empty = `<div class="empty"><div class="ic">${ic('search', 20)}</div><div style="font-weight:600;color:var(--text)">Không có kết quả phù hợp</div><div style="margin-top:4px">Thử đổi từ khóa hoặc bỏ bớt bộ lọc.</div></div>`;
+  $('tbody').innerHTML = list.length ? list.map(p => `<tr data-row="${p.id}" class="${S.sel.has(p.id) ? 'sel' : ''}">${cells(p)}</tr>`).join('') : `<tr><td colspan="8" style="padding:0">${empty}</td></tr>`;
+  $('mlist').innerHTML = list.length ? list.map(mobileCard).join('') : empty;
+  const from = all.length ? (S.page - 1) * PAGE + 1 : 0;
+  $('pager').innerHTML = `<span>Hiển thị <b class="mono">${from}–${(S.page - 1) * PAGE + list.length}</b> / <span class="mono">${all.length}</span></span>
+    <div class="pg"><button data-pg="${S.page - 1}" ${S.page === 1 ? 'disabled' : ''} aria-label="Trang trước">${ic('chevL', 14)}</button>
+    ${Array.from({ length:pages }, (_, i) => `<button class="mono" data-pg="${i + 1}" aria-current="${S.page === i + 1}">${i + 1}</button>`).join('')}
+    <button data-pg="${S.page + 1}" ${S.page === pages ? 'disabled' : ''} aria-label="Trang sau">${ic('chevR', 14)}</button></div>`;
+  renderBulk();
+}
+
+function renderBulk() {
+  const n = S.sel.size, b = $('bulk');
+  b.classList.toggle('show', n > 0);
+  if (!n) return;
+  const acts = S.view === 'tutor'
+    ? `<button class="btn sm success" data-bulk="approve">${ic('check', 14)}Duyệt hồ sơ</button><button class="btn sm outline" data-bulk="reject">Từ chối</button><button class="btn sm outline" data-bulk="pause">${ic('pause', 14)}Ngưng hoạt động</button>`
+    : `<button class="btn sm outline" data-bulk="pause">${ic('pause', 14)}Ngưng hoạt động</button><button class="btn sm outline" data-bulk="resume">${ic('play', 14)}Kích hoạt lại</button>`;
+  b.innerHTML = `<span>Đã chọn <b class="mono">${n}</b></span>${acts}<span class="sp"></span><button class="btn sm ghost" data-bulk="clear">Bỏ chọn</button>`;
+}
+
+function render() { renderHeader(); renderList(); if (S.open) renderDrawer(); }
+
+/* ---------- ngăn chi tiết ---------- */
+const find = id => cfg().data.find(p => p.id === id);
+const EDITABLE = ['phone', 'area', 'school', 'exp', 'grade', 'goal', 'schedule', 'parent', 'parentPhone'];
+const field = (label, key, p, mono) => S.edit && EDITABLE.includes(key)
+  ? `<dt>${label}</dt><dd><input data-edit="${key}" value="${p[key]}" style="width:100%;height:34px;border:1px solid var(--border);border-radius:10px;padding:0 10px;background:var(--sub)"></dd>`
+  : `<dt>${label}</dt><dd class="${mono ? 'mono' : ''}">${p[key] ?? label}</dd>`;
+
+function classesOf(p) {
+  if (S.view === 'tutor') {
+    const pool = students.filter(s => s.tutor === p.name);
+    const extra = ['Lê Minh Đức – Lớp 10','Phạm Hà My – Lớp 6','Nguyễn Tuấn – Người đi làm'];
+    return Array.from({ length:p.classes }, (_, i) => pool[i] ? `${pool[i].name} – ${pool[i].grade}` : extra[i % extra.length]);
+  }
+  return p.tutor ? [`${p.goal} – GS ${p.tutor}`] : [];
+}
+
+function drawerBody(p) {
+  const T = S.view === 'tutor';
+  if (S.dtab === 1) {
+    const cls = classesOf(p);
+    return cls.length ? cls.map(c => `<div class="cls"><div style="display:flex;gap:10px;align-items:center"><span class="ic t-blue" style="width:32px;height:32px;border-radius:10px;border:1px solid;display:flex;align-items:center;justify-content:center">${ic('book', 15)}</span><span style="font-weight:500">${c}</span></div><span class="badge t-emerald">Đang học</span></div>`).join('')
+      : `<div class="empty" style="padding:32px 8px">${T ? 'Gia sư chưa nhận lớp nào.' : 'Học sinh chưa được ghép lớp.'}</div>`;
+  }
+  if (S.dtab === 2) {
+    const ev = T
+      ? [[p.applied, 'Gửi hồ sơ đăng ký'], ...(p.status === 'ACTIVE' ? [['—', 'Hồ sơ được duyệt bởi Lễ tân Trần Hồng Nhung']] : []), ...(p.status === 'REJECTED' ? [['01/12/2026', 'Từ chối: ảnh chứng chỉ không rõ']] : []), ...(p.status === 'INACTIVE' ? [['10/10/2026', 'Chuyển sang ngưng hoạt động']] : [])]
+      : [[p.created, 'Hệ thống tự tạo tài khoản học sinh'], ...(p.tutor ? [['—', `Ghép lớp với gia sư ${p.tutor}`]] : []), ...(p.status === 'INACTIVE' ? [['—', 'Chuyển sang ngưng hoạt động']] : [])];
+    return `<ul class="timeline">${ev.map(([d, t]) => `<li><div style="font-weight:500">${t}</div><div class="meta mono">${d}</div></li>`).join('')}</ul>`;
+  }
+  if (T) return `
+    <div><div class="sec-title">Thông tin liên hệ</div><dl class="kv">${field('Mã gia sư', 'id', p, 1)}${field('Số điện thoại', 'phone', p, 1)}${field('Khu vực', 'area', p)}</dl></div>
+    <div><div class="sec-title">Chuyên môn</div><dl class="kv">${field('Trường', 'school', p)}${field('Học vấn', 'edu', p)}${S.edit ? field('Kinh nghiệm (năm)', 'exp', p) : `<dt>Kinh nghiệm</dt><dd>${p.exp} năm</dd>`}<dt>Môn dạy</dt><dd><div class="chips">${p.subjects.map(s => `<span class="chip">${s}</span>`).join('')}</div></dd>${field('Gói lưu trữ', 'plan', p)}</dl></div>
+    <div><div class="sec-title">Giới thiệu</div><div class="box">${p.bio}</div></div>
+    <div><div class="sec-title">Chứng chỉ</div><div class="files">
+      <div class="file">${ic('file', 20)}Bằng đại học</div><div class="file">${ic('file', 20)}IELTS / TESOL</div></div></div>
+    <div><div class="sec-title">Video giới thiệu</div>${p.status === 'REJECTED'
+      ? '<div class="box muted">Gia sư chưa gửi video giới thiệu.</div>'
+      : `<a class="vlink" href="#" onclick="return false"><span class="vthumb">${ic('play', 16)}</span><span style="min-width:0"><span class="name" style="display:block">Video giới thiệu – ${p.name}</span><span class="meta mono" style="display:block">youtube.com/watch?v=${p.id.replace('-', '').toLowerCase()}</span></span><span class="vopen">Mở YouTube</span></a>`}</div>`;
+  return `
+    <div><div class="sec-title">Học sinh</div><dl class="kv">${field('Mã học sinh', 'id', p, 1)}${field('Lớp', 'grade', p)}${field('Mục tiêu', 'goal', p)}${field('Lịch mong muốn', 'schedule', p)}</dl></div>
+    <div><div class="sec-title">Phụ huynh</div><dl class="kv">${field('Họ tên', 'parent', p)}${field('Số điện thoại', 'parentPhone', p, 1)}${field('Khu vực', 'area', p)}</dl></div>
+    <div><div class="sec-title">Gia sư phụ trách</div>${p.tutor ? `<div class="cls"><div class="who">${av({ id:p.tutor, name:p.tutor })}<span style="font-weight:500">${p.tutor}</span></div></div>` : '<div class="box muted">Chưa phân công — lớp sẽ được ghép ở trang Lớp cần gia sư.</div>'}</div>
+    <div><div class="sec-title">Ghi chú của phụ huynh</div><div class="box">${p.note || '<span class="muted">Không có ghi chú.</span>'}</div></div>`;
+}
+
+function drawerFoot(p) {
+  if (S.edit) return `<span class="sp"></span><button class="btn outline" data-act="cancelEdit">Hủy</button><button class="btn primary" data-act="save" data-id="${p.id}">${ic('check', 15)}Lưu thay đổi</button>`;
+  const edit = `<button class="btn outline" data-act="edit">${ic('pencil', 15)}Sửa</button>`;
+  if (S.view === 'tutor') {
+    const main = { PENDING:`<button class="btn outline" data-act="reject" data-id="${p.id}">Từ chối</button><button class="btn primary" data-act="approve" data-id="${p.id}">${ic('check', 15)}Duyệt hồ sơ</button>`,
+      ACTIVE:`<button class="btn outline" data-act="toggle" data-id="${p.id}">${ic('pause', 15)}Ngưng hoạt động</button>`,
+      INACTIVE:`<button class="btn primary" data-act="toggle" data-id="${p.id}">${ic('play', 15)}Kích hoạt lại</button>`, REJECTED:'' }[p.status];
+    return `<span class="sp"></span>${main}`;
+  }
+  const main = p.status === 'ACTIVE'
+    ? `<button class="btn outline" data-act="toggle" data-id="${p.id}">${ic('pause', 15)}Ngưng hoạt động</button>`
+    : `<button class="btn primary" data-act="toggle" data-id="${p.id}">${ic('play', 15)}Kích hoạt lại</button>`;
+  return `<span class="sp"></span>${main}`;
+}
+
+function renderDrawer() {
+  const p = find(S.open); if (!p) return closeDrawer();
+  const tabs = S.view === 'tutor' ? ['Hồ sơ', 'Lớp đang dạy', 'Lịch sử'] : ['Thông tin', 'Lớp học'];
+  const sub = S.view === 'tutor' ? `<span class="mono">${p.phone}</span>` : `${p.grade} · <span class="mono">${p.parentPhone}</span>`;
+  $('drawer').innerHTML = `
+    <div class="d-head">${av(p)}<div style="flex:1;min-width:0"><div class="d-title">${p.name}</div><div class="meta" style="margin:2px 0 8px">${sub}</div>${badge(S.view, p.status)}</div>
+      <button class="icon-btn" data-act="close" aria-label="Đóng">${ic('x')}</button></div>
+    <div class="d-tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" data-dtab="${i}" aria-selected="${S.dtab === i}">${t}</button>`).join('')}</div>
+    <div class="d-body">${drawerBody(p)}</div>
+    <div class="d-foot">${drawerFoot(p)}</div>`;
+}
+function openDrawer(id) { S.open = id; S.dtab = 0; S.edit = false; renderDrawer(); $('drawer').classList.add('show'); $('overlay').classList.add('show'); }
+function closeDrawer() { S.open = null; S.edit = false; $('drawer').classList.remove('show'); $('overlay').classList.remove('show'); }
+
+/* ---------- hành động ---------- */
+function toast(msg) { const t = $('toast'); t.innerHTML = ic('check', 15) + msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function setStatus(ids, from, to) { let n = 0; ids.forEach(id => { const p = find(id); if (p && from.includes(p.status)) { p.status = to; n++; } }); return n; }
+
+function act(kind, ids) {
+  const T = S.view === 'tutor';
+  const who = T ? 'gia sư' : 'học sinh';
+  if (kind === 'approve') { const n = setStatus(ids, ['PENDING'], 'ACTIVE'); toast(n ? `Đã duyệt ${n} hồ sơ gia sư` : 'Không có hồ sơ nào đang chờ duyệt'); }
+  if (kind === 'pause') { const n = setStatus(ids, ['ACTIVE'], 'INACTIVE'); toast(`Đã ngưng hoạt động ${n} ${who}`); }
+  if (kind === 'resume') { const n = setStatus(ids, ['INACTIVE'], 'ACTIVE'); toast(`Đã kích hoạt lại ${n} ${who}`); }
+  if (kind === 'toggle') { const p = find(ids[0]); p.status = p.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'; toast(p.status === 'ACTIVE' ? `Đã kích hoạt lại ${who}` : `Đã ngưng hoạt động ${who}`); }
+  if (kind === 'reject') { openReject(ids); return; }
+  S.sel.clear(); render();
+}
+
+const REASONS = ['Ảnh chứng chỉ không rõ', 'Thiếu bằng cấp / chứng chỉ', 'Video giới thiệu chưa đạt', 'Thông tin cá nhân chưa khớp'];
+function openReject(ids) {
+  S.rejectIds = ids;
+  $('rejectTitle').textContent = ids.length > 1 ? `Từ chối ${ids.length} hồ sơ gia sư` : `Từ chối hồ sơ ${find(ids[0]).name}`;
+  $('quickReasons').innerHTML = REASONS.map(r => `<button type="button">${r}</button>`).join('');
+  $('rejectReason').value = ''; $('rejectModal').classList.add('show'); $('rejectReason').focus();
+}
+
+/* ---------- sự kiện ---------- */
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.view === S.view) return;
+  Object.assign(S, { view:b.dataset.view, status:'ALL', q:'', f1:'', f2:'', page:1 }); S.sel.clear(); closeDrawer();
+  render();
+});
+$('q').addEventListener('input', e => { S.q = e.target.value; S.page = 1; renderList(); });
+['status', 'f1', 'f2'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.value; S.page = 1; renderList(); }));
+
+document.querySelector('.panel').addEventListener('click', e => {
+  const pg = e.target.closest('[data-pg]'); if (pg && !pg.disabled) { S.page = +pg.dataset.pg; renderList(); return; }
+  const bk = e.target.closest('[data-bulk]'); if (bk) { bk.dataset.bulk === 'clear' ? (S.sel.clear(), renderList()) : act(bk.dataset.bulk, [...S.sel]); return; }
+  if (e.target.id === 'chkAll') { const list = rows().slice((S.page - 1) * PAGE, S.page * PAGE); list.forEach(p => e.target.checked ? S.sel.add(p.id) : S.sel.delete(p.id)); renderList(); return; }
+  const chk = e.target.closest('[data-chk]'); if (chk) { chk.checked ? S.sel.add(chk.dataset.chk) : S.sel.delete(chk.dataset.chk); renderList(); return; }
+  const a = e.target.closest('[data-act]'); if (a) { a.dataset.act === 'open' ? openDrawer(a.dataset.id) : act(a.dataset.act, [a.dataset.id]); return; }
+  if (e.target.closest('[data-stop]')) return;
+  const row = e.target.closest('[data-row]'); if (row) openDrawer(row.dataset.row);
+});
+
+$('drawer').addEventListener('click', e => {
+  const t = e.target.closest('[data-dtab]'); if (t) { S.dtab = +t.dataset.dtab; S.edit = false; renderDrawer(); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const k = a.dataset.act;
+  if (k === 'close') return closeDrawer();
+  if (k === 'edit') { S.edit = true; S.dtab = 0; return renderDrawer(); }
+  if (k === 'cancelEdit') { S.edit = false; return renderDrawer(); }
+  if (k === 'save') { const p = find(a.dataset.id); $('drawer').querySelectorAll('[data-edit]').forEach(i => { p[i.dataset.edit] = i.dataset.edit === 'exp' ? +i.value || 0 : i.value; }); S.edit = false; toast('Đã lưu thay đổi'); return render(); }
+  act(k, [a.dataset.id]);
+});
+$('overlay').addEventListener('click', closeDrawer);
+
+$('quickReasons').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') $('rejectReason').value = e.target.textContent; });
+$('rejectModal').addEventListener('click', e => { if (e.target === $('rejectModal') || e.target.closest('[data-close]')) $('rejectModal').classList.remove('show'); });
+$('rejectOk').addEventListener('click', () => {
+  const r = $('rejectReason').value.trim();
+  if (!r) { $('rejectReason').style.borderColor = 'var(--ro-tx)'; $('rejectReason').placeholder = 'Vui lòng nhập lý do từ chối'; return; }
+  $('rejectReason').style.borderColor = '';
+  const n = setStatus(S.rejectIds, ['PENDING'], 'REJECTED');
+  $('rejectModal').classList.remove('show'); S.sel.clear(); toast(n ? `Đã từ chối ${n} hồ sơ và gửi lý do cho gia sư` : 'Chỉ từ chối được hồ sơ đang chờ duyệt'); render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('rejectModal').classList.remove('show'); closeDrawer(); } });
+$('exportBtn').addEventListener('click', () => toast(`Đã xuất ${rows().length} dòng ra Excel`));
+
+/* ---------- giao diện sáng / tối ---------- */
+const root = document.documentElement;
+let theme; try { theme = localStorage.getItem('ep-theme'); } catch {}
+theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function applyTheme() { root.dataset.theme = theme; $('themeBtn').innerHTML = ic(theme === 'dark' ? 'sun' : 'moon'); }
+$('themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ep-theme', theme); } catch {} applyTheme(); });
+applyTheme(); render();
+</script>
+</body>
+</html>
