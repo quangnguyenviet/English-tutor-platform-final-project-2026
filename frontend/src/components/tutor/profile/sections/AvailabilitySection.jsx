@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Calendar } from "lucide-react";
 import Badge from "../../../ui/Badge";
 import Card from "../../../ui/Card";
@@ -14,6 +15,8 @@ const DAY_LABEL = {
 };
 const SLOT_LABEL = { MORNING: "Sáng", AFTERNOON: "Chiều", EVENING: "Tối" };
 const TIME_SLOTS = ["MORNING", "AFTERNOON", "EVENING"];
+const SHORT_DAY_LABEL = { 1: "T2", 2: "T3", 3: "T4", 4: "T5", 5: "T6", 6: "T7", 7: "CN" };
+const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 /**
  * AvailabilitySection — Lịch rảnh (chế độ xem).
@@ -96,15 +99,17 @@ export default function AvailabilitySection({ availabilities = [] }) {
 
 /**
  * AvailabilitySectionEdit — Lịch rảnh (chế độ sửa).
- * Bảng checkbox 7 ngày × 3 ca; tick = có thể dạy khung giờ đó.
+ * Lưới nút bấm 7 ngày × 3 ca; bấm để chọn/bỏ khung giờ có thể dạy
+ * (phong cách lưới khung giờ của prototype quản lý hồ sơ gia sư).
  */
 export function AvailabilitySectionEdit({ form, onChange }) {
   const availabilities = form.availabilities || [];
 
+  const isOn = (day, slot) =>
+    availabilities.some((a) => a.dayOfWeek === day && a.timeSlot === slot);
+
   const toggleSlot = (dayOfWeek, timeSlot) => {
-    const exists = availabilities.some(
-      (a) => a.dayOfWeek === dayOfWeek && a.timeSlot === timeSlot,
-    );
+    const exists = isOn(dayOfWeek, timeSlot);
     onChange(
       "availabilities",
       exists
@@ -120,52 +125,50 @@ export function AvailabilitySectionEdit({ form, onChange }) {
       icon={Calendar}
       iconClass="text-blue-600 dark:text-blue-400"
       title="Lịch rảnh"
-      hint="Chọn các khung giờ bạn có thể sắp xếp dạy."
+      hint="Nhấn vào ô để chọn khung giờ bạn có thể sắp xếp dạy."
     >
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm text-center">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800">
-              <th className="py-2 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide w-20">
-                Khung
-              </th>
-              {TIME_SLOTS.map((slot) => (
-                <th
-                  key={slot}
-                  className="py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide px-2"
-                >
-                  {SLOT_LABEL[slot]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-              <tr
-                key={day}
-                className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-              >
-                <td className="py-2.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 pr-2">
-                  {DAY_LABEL[day]}
-                </td>
-                {TIME_SLOTS.map((slot) => (
-                  <td key={slot} className="py-2.5 px-2">
-                    <label className="inline-flex items-center justify-center cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={availabilities.some(
-                          (a) => a.dayOfWeek === day && a.timeSlot === slot,
-                        )}
-                        onChange={() => toggleSlot(day, slot)}
-                        className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                      />
-                    </label>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="overflow-x-auto pb-1">
+        <div
+          className="grid min-w-[520px] gap-1.5"
+          style={{ gridTemplateColumns: "64px repeat(7, 1fr)" }}
+        >
+          <div />
+          {WEEK_DAYS.map((day) => (
+            <div
+              key={day}
+              className="text-center text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 pb-1"
+            >
+              {SHORT_DAY_LABEL[day]}
+            </div>
+          ))}
+
+          {TIME_SLOTS.map((slot) => (
+            <Fragment key={slot}>
+              <div className="flex items-center text-xs font-semibold text-slate-600 dark:text-slate-400 pr-1">
+                {SLOT_LABEL[slot]}
+              </div>
+              {WEEK_DAYS.map((day) => {
+                const active = isOn(day, slot);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleSlot(day, slot)}
+                    aria-pressed={active}
+                    className={
+                      "rounded-lg border py-2 text-[11px] font-semibold cursor-pointer transition-colors active:scale-[0.97] " +
+                      (active
+                        ? "border-blue-600 bg-blue-600 text-white shadow-sm shadow-blue-500/20"
+                        : "border-slate-200 bg-white text-slate-400 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500 dark:hover:border-blue-700 dark:hover:bg-blue-950/30")
+                    }
+                  >
+                    {active ? "Rảnh" : "—"}
+                  </button>
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
       </div>
 
       {availabilities.length === 0 && (

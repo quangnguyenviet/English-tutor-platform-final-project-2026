@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý hồ sơ gia sư — TutorLink</title>
+<style>
+  :root{
+    --primary:#4f46e5; --primary-600:#4338ca; --primary-50:#eef2ff;
+    --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --bg:#f6f7fb;
+    --green:#16a34a; --green-50:#f0fdf4; --amber:#f59e0b; --red:#ef4444;
+    --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg); color:var(--text); font-size:14px; line-height:1.5;
+  }
+  button{font-family:inherit}
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:248px;flex:none;background:#fff;border-right:1px solid var(--border);
+    position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+    padding:18px 14px;gap:20px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 6px}
+  .brand-logo{
+    width:38px;height:38px;border-radius:11px;flex:none;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    color:#fff;font-weight:800;display:grid;place-items:center;font-size:17px;
+  }
+  .brand-name{font-weight:800;font-size:15px;letter-spacing:-.2px}
+  .brand-sub{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  nav{display:flex;flex-direction:column;gap:2px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+    color:#475569;font-weight:600;font-size:13.5px;cursor:pointer;
+    text-decoration:none;white-space:nowrap;transition:.15s;
+  }
+  .nav-item .ic{width:18px;text-align:center;opacity:.75;font-size:15px}
+  .nav-item:hover{background:#f1f5f9;color:var(--text)}
+  .nav-item.active{background:var(--primary-50);color:var(--primary-600)}
+  .badge{
+    margin-left:auto;background:var(--primary);color:#fff;font-size:11px;
+    font-weight:700;padding:1px 7px;border-radius:99px;
+  }
+  .side-foot{
+    margin-top:auto;background:var(--green-50);border:1px solid #bbf7d0;
+    border-radius:12px;padding:12px;
+  }
+  .side-foot h4{margin:0 0 4px;font-size:13px;color:#15803d}
+  .side-foot p{margin:0;font-size:12px;color:#166534;opacity:.85;line-height:1.45}
+
+  /* ---------- MAIN ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    height:60px;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);display:flex;align-items:center;
+    justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:20;
+  }
+  .crumb{font-size:13px;color:var(--muted);font-weight:600}
+  .crumb b{color:var(--text)}
+  .user-chip{display:flex;align-items:center;gap:10px}
+  .user-chip .ava{
+    width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);
+    color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;
+  }
+  .user-chip small{display:block;color:var(--muted);font-size:11.5px;font-weight:500}
+
+  .content{padding:24px;max-width:1060px;width:100%;margin:0 auto}
+
+  /* ---------- PAGE HEAD ---------- */
+  .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .page-head h1{margin:0 0 4px;font-size:23px;letter-spacing:-.5px}
+  .page-head p{margin:0;color:var(--muted);font-size:13.5px}
+  .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);
+    background:#fff;color:var(--text);padding:9px 16px;border-radius:10px;
+    font-size:13.5px;font-weight:650;cursor:pointer;transition:.15s;
+  }
+  .btn:hover{background:#f8fafc;border-color:#cbd5e1}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(79,70,229,.28)}
+  .btn-primary:hover{background:var(--primary-600);border-color:var(--primary-600)}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--primary-600)}
+  .btn-ghost:hover{background:var(--primary-50)}
+  .btn-sm{padding:6px 12px;font-size:12.5px;border-radius:8px}
+
+  /* ---------- CARD ---------- */
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* ---------- PROGRESS ---------- */
+  .progress-card{padding:20px;margin-bottom:18px;display:flex;gap:26px;flex-wrap:wrap;align-items:center}
+  .progress-left{min-width:230px;flex:1}
+  .progress-top{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+  .progress-num{font-size:28px;font-weight:800;letter-spacing:-1px;color:var(--primary-600)}
+  .progress-label{font-size:13px;color:var(--muted);font-weight:600}
+  .bar{height:9px;border-radius:99px;background:#eef2f7;overflow:hidden;margin:10px 0 8px}
+  .bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#8b5cf6);transition:width .35s ease;width:0}
+  .progress-hint{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .checklist{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;flex:1.4;min-width:280px}
+  .check{display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;font-weight:550}
+  .check .dot{
+    width:17px;height:17px;border-radius:50%;flex:none;border:1.5px solid #cbd5e1;
+    display:grid;place-items:center;font-size:10px;color:transparent;transition:.2s;
+  }
+  .check.done{color:var(--muted);text-decoration:line-through;text-decoration-color:#cbd5e1}
+  .check.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    display:flex;gap:2px;border-bottom:1px solid var(--border);
+    margin-bottom:18px;overflow-x:auto;scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    background:none;border:0;padding:11px 15px;font-size:13.5px;font-weight:650;
+    color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;
+    white-space:nowrap;transition:.15s;margin-bottom:-1px;
+  }
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--primary-600);border-bottom-color:var(--primary)}
+
+  .panel{display:none;animation:fade .22s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .section{padding:22px;margin-bottom:16px}
+  .section-head{margin-bottom:18px}
+  .section-head h3{margin:0 0 3px;font-size:15px;letter-spacing:-.2px}
+  .section-head p{margin:0;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- FORM ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .span2{grid-column:1/-1}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field > label{font-size:12.5px;font-weight:700;color:#334155}
+  .field .hint{font-size:11.5px;color:var(--muted);font-weight:500}
+  input[type=text],input[type=email],input[type=tel],input[type=number],
+  input[type=date],input[type=url],select,textarea{
+    width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+    font:inherit;font-size:13.5px;background:#fff;color:var(--text);transition:.15s;
+  }
+  textarea{resize:vertical;min-height:104px;line-height:1.6}
+  input:focus,select:focus,textarea:focus{
+    outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50);
+  }
+  .input-suffix{position:relative}
+  .input-suffix input{padding-right:58px}
+  .input-suffix span{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    font-size:12.5px;color:var(--muted);font-weight:600;pointer-events:none;
+  }
+  .counter{font-size:11.5px;color:var(--muted);text-align:right;font-weight:600}
+
+  /* ---------- AVATAR ---------- */
+  .avatar-row{display:flex;align-items:center;gap:18px;margin-bottom:22px;flex-wrap:wrap}
+  .avatar{
+    width:82px;height:82px;border-radius:50%;flex:none;overflow:hidden;
+    background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;
+    display:grid;place-items:center;font-size:28px;font-weight:700;
+    border:3px solid #fff;box-shadow:0 0 0 1px var(--border);
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .avatar-meta h4{margin:0 0 2px;font-size:14px}
+  .avatar-meta p{margin:0 0 9px;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- CHIPS ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    padding:7px 14px;border-radius:99px;border:1.5px solid var(--border);
+    background:#fff;font-size:12.5px;font-weight:650;color:#475569;cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:#a5b4fc;color:var(--primary-600)}
+  .chip.on{background:var(--primary-50);border-color:var(--primary);color:var(--primary-600)}
+
+  /* ---------- LIST ITEMS (certs / exp) ---------- */
+  .list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+  .list-item{
+    display:flex;align-items:flex-start;gap:12px;padding:13px 15px;
+    border:1px solid var(--border);border-radius:12px;background:#fcfdff;
+  }
+  .list-item .lic{
+    width:36px;height:36px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:var(--primary-50);color:var(--primary-600);font-size:16px;
+  }
+  .list-item .li-body{flex:1;min-width:0}
+  .list-item h5{margin:0 0 2px;font-size:13.5px}
+  .list-item p{margin:0;font-size:12.5px;color:var(--muted)}
+  .icon-btn{
+    border:0;background:transparent;color:#94a3b8;cursor:pointer;
+    padding:5px;border-radius:7px;font-size:15px;line-height:1;transition:.15s;
+  }
+  .icon-btn:hover{background:#fee2e2;color:var(--red)}
+  .add-row{
+    display:grid;grid-template-columns:1.4fr 1.2fr .7fr auto;gap:10px;
+    padding:13px;border:1.5px dashed #cbd5e1;border-radius:12px;background:#fbfcfe;
+  }
+  .empty{padding:16px;text-align:center;color:var(--muted);font-size:13px;
+    border:1.5px dashed var(--border);border-radius:12px;background:#fbfcfe}
+
+  /* ---------- AVAILABILITY GRID ---------- */
+  .avail-wrap{overflow-x:auto;padding-bottom:4px}
+  .avail{display:grid;grid-template-columns:96px repeat(7,minmax(66px,1fr));gap:6px;min-width:620px}
+  .avail .cell-head{
+    font-size:11.5px;font-weight:700;color:var(--muted);text-align:center;
+    padding:6px 0;text-transform:uppercase;letter-spacing:.4px;
+  }
+  .avail .cell-head.time{text-align:left;padding-left:4px}
+  .slot{
+    border:1px solid var(--border);background:#fff;border-radius:9px;
+    padding:9px 4px;font-size:11.5px;font-weight:650;color:#94a3b8;
+    cursor:pointer;transition:.13s;text-align:center;
+  }
+  .slot:hover{border-color:#a5b4fc;background:#fafaff}
+  .slot.on{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 2px 6px rgba(79,70,229,.25)}
+  .time-label{
+    display:flex;align-items:center;font-size:12px;font-weight:650;color:#475569;
+  }
+
+  /* ---------- SWITCH ---------- */
+  .switch-row{
+    display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #f1f5f9;
+  }
+  .switch-row:last-child{border-bottom:0}
+  .switch-row .sr-body{flex:1}
+  .switch-row h5{margin:0 0 2px;font-size:13.5px}
+  .switch-row p{margin:0;font-size:12.5px;color:var(--muted)}
+  .switch{position:relative;display:inline-block;width:44px;height:24px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{
+    position:absolute;inset:0;background:#cbd5e1;border-radius:99px;
+    cursor:pointer;transition:.2s;
+  }
+  .slider:before{
+    content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;
+    background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .switch input:checked + .slider{background:var(--primary)}
+  .switch input:checked + .slider:before{transform:translateX(20px)}
+
+  /* ---------- TOAST ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);
+    background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;
+    font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;
+    transition:.25s;z-index:200;box-shadow:0 10px 30px rgba(15,23,42,.3);
+    display:flex;align-items:center;gap:9px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .t-ic{color:#4ade80;font-size:15px}
+
+  /* ---------- MODAL PREVIEW ---------- */
+  .modal{
+    position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    opacity:0;pointer-events:none;transition:.2s;z-index:150;
+  }
+  .modal.show{opacity:1;pointer-events:auto}
+  .modal-box{
+    background:#fff;border-radius:18px;max-width:540px;width:100%;
+    max-height:90vh;overflow:auto;transform:translateY(12px);transition:.22s;
+  }
+  .modal.show .modal-box{transform:none}
+  .modal-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 22px;border-bottom:1px solid var(--border);
+  }
+  .modal-head h3{margin:0;font-size:15px}
+  .modal-body{padding:22px}
+  .preview-top{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+  .preview-top .avatar{width:66px;height:66px;font-size:23px}
+  .preview-top h2{margin:0 0 3px;font-size:18px;letter-spacing:-.3px}
+  .preview-top p{margin:0;font-size:13px;color:var(--muted)}
+  .stars{color:#f59e0b;font-size:12.5px;font-weight:700;margin-top:4px}
+  .preview-price{
+    display:flex;gap:10px;margin:16px 0;flex-wrap:wrap;
+  }
+  .price-box{
+    flex:1;min-width:140px;background:#f8fafc;border:1px solid var(--border);
+    border-radius:12px;padding:12px 14px;
+  }
+  .price-box span{display:block;font-size:11.5px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.4px}
+  .price-box b{font-size:16px;color:var(--primary-600)}
+
+  @media(max-width:900px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;height:auto;position:static;flex-direction:row;align-items:center;gap:14px;padding:12px 16px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border)}
+    .sidebar nav{flex-direction:row}
+    .side-foot{display:none}
+    .brand-sub{display:none}
+    .grid{grid-template-columns:1fr}
+    .checklist{grid-template-columns:1fr}
+    .add-row{grid-template-columns:1fr 1fr;gap:8px}
+    .content{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">T</div>
+      <div>
+        <div class="brand-name">TutorLink</div>
+        <div class="brand-sub">Gia sư</div>
+      </div>
+    </div>
+    <nav>
+      <a class="nav-item"><span class="ic">▦</span> Tổng quan</a>
+      <a class="nav-item active"><span class="ic">◉</span> Hồ sơ của tôi</a>
+      <a class="nav-item"><span class="ic">▤</span> Lịch dạy</a>
+      <a class="nav-item"><span class="ic">✉</span> Tin nhắn <span class="badge">3</span></a>
+      <a class="nav-item"><span class="ic">★</span> Đánh giá</a>
+      <a class="nav-item"><span class="ic">₫</span> Thu nhập</a>
+      <a class="nav-item"><span class="ic">⚙</span> Cài đặt</a>
+    </nav>
+    <div class="side-foot">
+      <h4>✓ Đã xác minh</h4>
+      <p>Hồ sơ của bạn đã được xác minh. Gia sư xác minh nhận được <b>nhiều hơn 3×</b> lượt liên hệ.</p>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">Gia sư / <b>Hồ sơ của tôi</b></div>
+      <div class="user-chip">
+        <div class="ava">MA</div>
+        <div>
+          <b style="font-size:13px">Minh Anh</b>
+          <small>Gia sư IELTS</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- PAGE HEAD -->
+      <div class="page-head">
+        <div>
+          <h1>Hồ sơ gia sư</h1>
+          <p>Hồ sơ đầy đủ giúp bạn tăng đáng kể khả năng được học viên liên hệ.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" id="btnPreview">👁 Xem trước hồ sơ</button>
+          <button class="btn btn-primary" id="btnSave">Lưu thay đổi</button>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="card progress-card">
+        <div class="progress-left">
+          <div class="progress-top">
+            <span class="progress-num" id="progressNum">0%</span>
+            <span class="progress-label">hoàn thiện hồ sơ</span>
+          </div>
+          <div class="bar"><i id="progressBar"></i></div>
+          <div class="progress-hint" id="progressHint">Hãy hoàn thiện các mục còn thiếu bên cạnh.</div>
+        </div>
+        <div class="checklist" id="checklist"></div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab active" data-target="p1">Thông tin cá nhân</button>
+        <button class="tab" data-target="p2">Chuyên môn &amp; chứng chỉ</button>
+        <button class="tab" data-target="p3">Kinh nghiệm</button>
+        <button class="tab" data-target="p4">Lịch dạy &amp; học phí</button>
+        <button class="tab" data-target="p5">Phương thức dạy</button>
+      </div>
+
+      <!-- ============ PANEL 1: CÁ NHÂN ============ -->
+      <div class="panel active" id="p1">
+        <div class="card section">
+          <div class="section-head">
+            <h3>Thông tin cơ bản</h3>
+            <p>Thông tin này hiển thị công khai trên hồ sơ của bạn.</p>
+          </div>
+
+          <div class="avatar-row">
+            <div class="avatar" id="avatarBox">MA</div>
+            <div class="avatar-meta">
+              <h4>Ảnh đại diện</h4>
+              <p>JPG hoặc PNG, tối thiểu 400×400px.</p>
+              <button class="btn btn-sm" id="btnAvatar">Tải ảnh lên</button>
+              <input type="file" id="avatarInput" accept="image/*" hidden>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="field">
+              <label>Họ và tên</label>
+              <input type="text" id="fullName" value="Nguyễn Minh Anh">
+            </div>
+            <div class="field">
+              <label>Email</label>
+              <input type="email" value="minhanh.ielts@gmail.com">
+            </div>
+            <div class="field">
+              <label>Số điện thoại</label>
+              <input type="tel" value="0912 345 678">
+            </div>
+            <div class="field">
+              <label>Ngày sinh</label>
+              <input type="date" value="1995-04-12">
+            </div>
+            <div class="field">
+              <label>Giới tính</label>
+              <select>
+                <option>Nữ</option><option>Nam</option><option>Khác</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Khu vực sinh sống</label>
+              <select>
+                <option>TP. Hồ Chí Minh</option>
+                <option>Hà Nội</option>
+                <option>Đà Nẵng</option>
+                <option>Cần Thơ</option>
+              </select>
+            </div>
+            <div class="field span2">
+              <label>Giới thiệu bản thân</label>
+              <textarea id="bio" maxlength="600">Chào các bạn! Mình là Minh Anh, gia sư IELTS với 5 năm kinh nghiệm luyện thi cho học viên từ mất gốc đến band 7.0+. Mình tập trung vào việc xây nền tảng ngữ pháp vững chắc, sửa phát âm chuẩn bản xứ và luyện phản xạ nói theo chủ đề thực tế. Mỗi học viên đều có lộ trình riêng và được giao bài tập về nhà có chấm chữa chi tiết.</textarea>
+              <div class="counter"><span id="bioCount">0</span>/600 ký tự</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Video giới thiệu</h3>
+            <p>Một video ngắn 60–90 giây giúp học viên tin tưởng bạn hơn rất nhiều.</p>
+          </div>
+          <div class="field">
+            <label>Link video (YouTube / Drive)</label>
+            <input type="url" id="videoUrl" placeholder="https://youtube.com/watch?v=...">
+            <span class="hint">Đặt chế độ công khai hoặc "ai có link đều xem được".</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 2: CHUYÊN MÔN ============ -->
+      <div class="panel" id="p2">
+        <div class="card section">
+          <div class="section-head">
+            <h3>Chứng chỉ &amp; bằng cấp</h3>
+            <p>Chứng chỉ được xác minh sẽ có huy hiệu trên hồ sơ công khai.</p>
+          </div>
+          <div class="list" id="certList"></div>
+          <div class="add-row">
+            <input type="text" id="certName" placeholder="Tên chứng chỉ (VD: IELTS 8.0)">
+            <input type="text" id="certIssuer" placeholder="Đơn vị cấp">
+            <input type="text" id="certYear" placeholder="Năm">
+            <button class="btn btn-primary btn-sm" id="btnAddCert">+ Thêm</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Trình độ nhận dạy</h3>
+            <p>Chọn tất cả các nhóm học viên bạn có thể đảm nhận.</p>
+          </div>
+          <div class="chips" id="levelChips">
+            <button class="chip" data-level="Mất gốc">Mất gốc</button>
+            <button class="chip" data-level="A1 - A2">A1 – A2</button>
+            <button class="chip on" data-level="B1 - B2">B1 – B2</button>
+            <button class="chip" data-level="C1">C1</button>
+            <button class="chip on" data-level="IELTS">IELTS</button>
+            <button class="chip" data-level="TOEIC">TOEIC</button>
+            <button class="chip on" data-level="Giao tiếp">Tiếng Anh giao tiếp</button>
+            <button class="chip" data-level="Trẻ em">Tiếng Anh trẻ em</button>
+            <button class="chip" data-level="Business">Business English</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Kỹ năng chuyên sâu</h3>
+            <p>Giúp học viên tìm đúng người cho mục tiêu của họ.</p>
+          </div>
+          <div class="chips">
+            <button class="chip on">Luyện Speaking</button>
+            <button class="chip on">Sửa phát âm</button>
+            <button class="chip">Writing Task 2</button>
+            <button class="chip on">Luyện đề Listening</button>
+            <button class="chip">Ngữ pháp nền tảng</button>
+            <button class="chip">Phỏng vấn xin việc</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 3: KINH NGHIỆM ============ -->
+      <div class="panel" id="p3">
+        <div class="card section">
+          <div class="section-head">
+            <h3>Kinh nghiệm giảng dạy</h3>
+            <p>Liệt kê các vị trí bạn đã từng dạy, gần nhất ở trên cùng.</p>
+          </div>
+          <div class="list" id="expList"></div>
+          <div class="add-row">
+            <input type="text" id="expRole" placeholder="Vị trí (VD: Gia sư IELTS)">
+            <input type="text" id="expOrg" placeholder="Đơn vị / Trung tâm">
+            <input type="text" id="expPeriod" placeholder="2021 - nay">
+            <button class="btn btn-primary btn-sm" id="btnAddExp">+ Thêm</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Học vấn</h3>
+            <p>Bằng cấp chuyên môn của bạn.</p>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>Trường / Tổ chức</label>
+              <input type="text" value="Đại học Ngoại ngữ – ĐHQG Hà Nội">
+            </div>
+            <div class="field">
+              <label>Chuyên ngành</label>
+              <input type="text" value="Ngôn ngữ Anh">
+            </div>
+            <div class="field">
+              <label>Năm tốt nghiệp</label>
+              <input type="text" value="2017">
+            </div>
+            <div class="field">
+              <label>Xếp loại</label>
+              <select><option>Xuất sắc</option><option selected>Giỏi</option><option>Khá</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 4: LỊCH & HỌC PHÍ ============ -->
+      <div class="panel" id="p4">
+        <div class="card section">
+          <div class="section-head">
+            <h3>Học phí</h3>
+            <p>Đơn giá tính theo giờ. Bạn có thể thay đổi bất cứ lúc nào.</p>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>Học phí dạy online</label>
+              <div class="input-suffix">
+                <input type="number" id="priceOnline" value="250000" min="0" step="10000">
+                <span>đ/giờ</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Học phí dạy tại nhà</label>
+              <div class="input-suffix">
+                <input type="number" id="priceOffline" value="350000" min="0" step="10000">
+                <span>đ/giờ</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Buổi học thử</label>
+              <select>
+                <option>Miễn phí 30 phút</option>
+                <option>Miễn phí 60 phút</option>
+                <option>Thu 50% học phí</option>
+                <option>Không hỗ trợ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Thời lượng tối thiểu mỗi buổi</label>
+              <select><option>60 phút</option><option selected>90 phút</option><option>120 phút</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Khung giờ rảnh trong tuần</h3>
+            <p>Nhấn vào ô để chọn khung giờ bạn có thể dạy. Học viên sẽ chỉ đặt được lịch trong các ô này.</p>
+          </div>
+          <div class="avail-wrap">
+            <div class="avail" id="availGrid"></div>
+          </div>
+          <div style="margin-top:14px;font-size:12.5px;color:var(--muted)">
+            Đã chọn <b id="slotCount" style="color:var(--primary-600)">0</b> khung giờ.
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 5: PHƯƠNG THỨC DẠY ============ -->
+      <div class="panel" id="p5">
+        <div class="card section">
+          <div class="section-head">
+            <h3>Hình thức dạy</h3>
+            <p>Bật những hình thức bạn sẵn sàng nhận lớp.</p>
+          </div>
+          <div class="switch-row">
+            <div class="sr-body">
+              <h5>Dạy online</h5>
+              <p>Qua Zoom / Google Meet — nhận học viên toàn quốc.</p>
+            </div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div class="sr-body">
+              <h5>Dạy tại nhà học viên</h5>
+              <p>Di chuyển đến địa chỉ của học viên trong khu vực đã chọn.</p>
+            </div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <div class="sr-body">
+              <h5>Dạy tại trung tâm / quán cà phê</h5>
+              <p>Địa điểm trung lập, phù hợp học viên cần tập trung.</p>
+            </div>
+            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Khu vực nhận dạy tại nhà</h3>
+            <p>Chọn các quận/huyện bạn có thể di chuyển tới.</p>
+          </div>
+          <div class="chips">
+            <button class="chip on">Quận 1</button>
+            <button class="chip on">Quận 3</button>
+            <button class="chip on">Bình Thạnh</button>
+            <button class="chip">Quận 7</button>
+            <button class="chip">Tân Bình</button>
+            <button class="chip">Thủ Đức</button>
+            <button class="chip">Phú Nhuận</button>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-head">
+            <h3>Chế độ nhận lớp</h3>
+            <p>Tạm ẩn hồ sơ khi bạn không nhận thêm học viên.</p>
+          </div>
+          <div class="switch-row">
+            <div class="sr-body">
+              <h5>Đang nhận học viên mới</h5>
+              <p>Hồ sơ của bạn sẽ hiển thị trong kết quả tìm kiếm.</p>
+            </div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="t-ic">✓</span><span id="toastMsg">Đã lưu</span></div>
+
+<!-- MODAL PREVIEW -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Xem trước hồ sơ công khai</h3>
+      <button class="icon-btn" id="modalClose" style="font-size:20px">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-top">
+        <div class="avatar" id="pvAvatar">MA</div>
+        <div>
+          <h2 id="pvName">Nguyễn Minh Anh</h2>
+          <p>Gia sư IELTS · 5 năm kinh nghiệm · TP.HCM</p>
+          <div class="stars">★★★★★ <span style="color:#64748b;font-weight:600">4.9 (38 đánh giá)</span></div>
+        </div>
+      </div>
+      <div class="chips" id="pvChips" style="margin-bottom:4px"></div>
+      <div class="preview-price">
+        <div class="price-box"><span>Online</span><b id="pvOnline">250.000đ/giờ</b></div>
+        <div class="price-box"><span>Tại nhà</span><b id="pvOffline">350.000đ/giờ</b></div>
+        <div class="price-box"><span>Lịch rảnh</span><b id="pvSlots">0 khung giờ</b></div>
+      </div>
+      <p style="font-size:13px;color:#475569;line-height:1.65;margin:0" id="pvBio"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ STATE ============ */
+const state = {
+  hasAvatar: true,
+  certs: [
+    { name: 'IELTS 8.0', issuer: 'British Council', year: '2023' },
+    { name: 'TESOL Certificate', issuer: 'Trinity College London', year: '2021' }
+  ],
+  exps: [
+    { role: 'Gia sư IELTS 1-1', org: 'Tự do', period: '2021 - nay' },
+    { role: 'Giáo viên tiếng Anh', org: 'Trung tâm Anh ngữ ABC', period: '2018 - 2021' }
+  ],
+  slots: new Set(['T2|18-21', 'T4|18-21', 'T6|18-21', 'T7|9-12']),
+  levels: new Set(['B1 - B2', 'IELTS', 'Giao tiếp'])
+};
+
+const DAYS = ['T2','T3','T4','T5','T6','T7','CN'];
+const TIMES = [
+  { k: '6-9',   l: '06:00 – 09:00' },
+  { k: '9-12',  l: '09:00 – 12:00' },
+  { k: '12-15', l: '12:00 – 15:00' },
+  { k: '15-18', l: '15:00 – 18:00' },
+  { k: '18-21', l: '18:00 – 21:00' }
+];
+
+/* ============ TABS ============ */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.target).classList.add('active');
+  });
+});
+
+/* ============ TOAST ============ */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ============ CHIPS ============ */
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    chip.classList.toggle('on');
+    const lv = chip.dataset.level;
+    if (lv) {
+      chip.classList.contains('on') ? state.levels.add(lv) : state.levels.delete(lv);
+    }
+    updateCompletion();
+  });
+});
+
+/* ============ CERTIFICATES ============ */
+function renderCerts() {
+  const box = document.getElementById('certList');
+  if (!state.certs.length) {
+    box.innerHTML = '<div class="empty">Chưa có chứng chỉ nào. Thêm chứng chỉ để tăng độ tin cậy.</div>';
+    return;
+  }
+  box.innerHTML = state.certs.map((c, i) => `
+    <div class="list-item">
+      <div class="lic">🎓</div>
+      <div class="li-body">
+        <h5>${c.name}</h5>
+        <p>${c.issuer}${c.year ? ' · ' + c.year : ''}</p>
+      </div>
+      <button class="icon-btn" data-del-cert="${i}" title="Xoá">🗑</button>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-del-cert]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.certs.splice(+btn.dataset.delCert, 1);
+      renderCerts(); updateCompletion();
+    });
+  });
+}
+
+document.getElementById('btnAddCert').addEventListener('click', () => {
+  const name = document.getElementById('certName').value.trim();
+  if (!name) return toast('Vui lòng nhập tên chứng chỉ');
+  state.certs.unshift({
+    name,
+    issuer: document.getElementById('certIssuer').value.trim() || 'Chưa rõ đơn vị cấp',
+    year: document.getElementById('certYear').value.trim()
+  });
+  document.getElementById('certName').value = '';
+  document.getElementById('certIssuer').value = '';
+  document.getElementById('certYear').value = '';
+  renderCerts(); updateCompletion();
+  toast('Đã thêm chứng chỉ');
+});
+
+/* ============ EXPERIENCE ============ */
+function renderExps() {
+  const box = document.getElementById('expList');
+  if (!state.exps.length) {
+    box.innerHTML = '<div class="empty">Chưa có kinh nghiệm giảng dạy nào.</div>';
+    return;
+  }
+  box.innerHTML = state.exps.map((e, i) => `
+    <div class="list-item">
+      <div class="lic">💼</div>
+      <div class="li-body">
+        <h5>${e.role}</h5>
+        <p>${e.org} · ${e.period}</p>
+      </div>
+      <button class="icon-btn" data-del-exp="${i}" title="Xoá">🗑</button>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-del-exp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.exps.splice(+btn.dataset.delExp, 1);
+      renderExps(); updateCompletion();
+    });
+  });
+}
+
+document.getElementById('btnAddExp').addEventListener('click', () => {
+  const role = document.getElementById('expRole').value.trim();
+  if (!role) return toast('Vui lòng nhập vị trí');
+  state.exps.unshift({
+    role,
+    org: document.getElementById('expOrg').value.trim() || 'Tự do',
+    period: document.getElementById('expPeriod').value.trim() || 'Chưa rõ'
+  });
+  document.getElementById('expRole').value = '';
+  document.getElementById('expOrg').value = '';
+  document.getElementById('expPeriod').value = '';
+  renderExps(); updateCompletion();
+  toast('Đã thêm kinh nghiệm');
+});
+
+/* ============ AVAILABILITY GRID ============ */
+function renderAvail() {
+  const grid = document.getElementById('availGrid');
+  let html = '<div class="cell-head time">Giờ / Thứ</div>';
+  DAYS.forEach(d => html += `<div class="cell-head">${d}</div>`);
+
+  TIMES.forEach(t => {
+    html += `<div class="time-label">${t.l}</div>`;
+    DAYS.forEach(d => {
+      const key = d + '|' + t.k;
+      html += `<button class="slot ${state.slots.has(key) ? 'on' : ''}" data-slot="${key}">${state.slots.has(key) ? 'Rảnh' : '—'}</button>`;
+    });
+  });
+  grid.innerHTML = html;
+
+  grid.querySelectorAll('[data-slot]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.slot;
+      state.slots.has(key) ? state.slots.delete(key) : state.slots.add(key);
+      btn.classList.toggle('on');
+      btn.textContent = state.slots.has(key) ? 'Rảnh' : '—';
+      updateCompletion();
+    });
+  });
+  document.getElementById('slotCount').textContent = state.slots.size;
+}
+
+/* ============ PROFILE COMPLETION ============ */
+function getChecks() {
+  const bio = document.getElementById('bio').value.trim();
+  const online = +document.getElementById('priceOnline').value || 0;
+  const offline = +document.getElementById('priceOffline').value || 0;
+  const video = document.getElementById('videoUrl').value.trim();
+
+  return [
+    { label: 'Ảnh đại diện',        ok: state.hasAvatar },
+    { label: 'Giới thiệu bản thân', ok: bio.length >= 50 },
+    { label: 'Chứng chỉ / bằng cấp', ok: state.certs.length > 0 },
+    { label: 'Kinh nghiệm giảng dạy', ok: state.exps.length > 0 },
+    { label: 'Học phí',              ok: online > 0 || offline > 0 },
+    { label: 'Lịch dạy trống (≥3)',  ok: state.slots.size >= 3 },
+    { label: 'Trình độ nhận dạy',    ok: state.levels.size > 0 },
+    { label: 'Video giới thiệu',     ok: video.length > 0 }
+  ];
+}
+
+function updateCompletion() {
+  const checks = getChecks();
+  const done = checks.filter(c => c.ok).length;
+  const pct = Math.round(done / checks.length * 100);
+
+  document.getElementById('progressNum').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('checklist').innerHTML = checks.map(c => `
+    <div class="check ${c.ok ? 'done' : ''}">
+      <span class="dot">✓</span> ${c.label}
+    </div>
+  `).join('');
+
+  const hint = document.getElementById('progressHint');
+  if (pct === 100) {
+    hint.innerHTML = '🎉 Tuyệt vời! Hồ sơ của bạn đã hoàn thiện 100%.';
+  } else {
+    hint.innerHTML = `Còn <b>${checks.length - done}</b> mục cần hoàn thiện để hồ sơ nổi bật hơn.`;
+  }
+  document.getElementById('slotCount').textContent = state.slots.size;
+}
+
+/* ============ BIO COUNTER ============ */
+const bioEl = document.getElementById('bio');
+function updateBioCount() {
+  document.getElementById('bioCount').textContent = bioEl.value.length;
+}
+bioEl.addEventListener('input', () => { updateBioCount(); updateCompletion(); });
+
+/* ============ AVATAR UPLOAD ============ */
+document.getElementById('btnAvatar').addEventListener('click', () => {
+  document.getElementById('avatarInput').click();
+});
+document.getElementById('avatarInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const box = document.getElementById('avatarBox');
+    box.innerHTML = `<img src="${ev.target.result}" alt="avatar">`;
+    state.hasAvatar = true;
+    updateCompletion();
+    toast('Đã cập nhật ảnh đại diện');
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ============ INPUT LISTENERS ============ */
+document.querySelectorAll('input, textarea, select').forEach(el => {
+  el.addEventListener('input', updateCompletion);
+  el.addEventListener('change', updateCompletion);
+});
+
+/* ============ SAVE ============ */
+document.getElementById('btnSave').addEventListener('click', () => {
+  const pct = document.getElementById('progressNum').textContent;
+  toast(`Đã lưu thay đổi · Hồ sơ hoàn thiện ${pct}`);
+});
+
+/* ============ PREVIEW MODAL ============ */
+const fmt = n => new Intl.NumberFormat('vi-VN').format(n);
+
+function openPreview() {
+  document.getElementById('pvName').textContent = document.getElementById('fullName').value || 'Gia sư';
+  document.getElementById('pvOnline').textContent =
+    fmt(+document.getElementById('priceOnline').value || 0) + 'đ/giờ';
+  document.getElementById('pvOffline').textContent =
+    fmt(+document.getElementById('priceOffline').value || 0) + 'đ/giờ';
+  document.getElementById('pvSlots').textContent = state.slots.size + ' khung giờ';
+  document.getElementById('pvBio').textContent = document.getElementById('bio').value.slice(0, 260) + '…';
+  document.getElementById('pvChips').innerHTML =
+    [...state.levels].map(l => `<span class="chip on" style="cursor:default">${l}</span>`).join('');
+
+  const av = document.getElementById('avatarBox').innerHTML;
+  document.getElementById('pvAvatar').innerHTML = av;
+
+  document.getElementById('modal').classList.add('show');
+}
+document.getElementById('btnPreview').addEventListener('click', openPreview);
+document.getElementById('modalClose').addEventListener('click', () =>
+  document.getElementById('modal').classList.remove('show'));
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') e.currentTarget.classList.remove('show');
+});
+
+/* ============ INIT ============ */
+renderCerts();
+renderExps();
+renderAvail();
+updateBioCount();
+updateCompletion();
+</script>
+</body>
+</html>

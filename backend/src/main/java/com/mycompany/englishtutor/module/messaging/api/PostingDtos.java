@@ -74,7 +74,6 @@ public final class PostingDtos {
             String tutorName,
             String avatarUrl,
             String university,
-            Integer experienceYears,
             String bio,
             String message,
             String status,

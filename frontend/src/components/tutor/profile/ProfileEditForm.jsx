@@ -1,26 +1,48 @@
-import { useState } from "react";
-import { Info, Save, Send, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Save, Send } from "lucide-react";
 import PageHeader from "../../ui/PageHeader";
-import Card from "../../ui/Card";
 import Button from "../../ui/Button";
-import ProfileStatusBanner from "./ProfileStatusBanner";
+import Tabs from "../../ui/Tabs";
+import ProfileStatusBanner, { ProfileStatusBadge } from "./ProfileStatusBanner";
+import ProfileCompletionCard from "./ProfileCompletionCard";
+import { PROFILE_TABS } from "./profileTabs";
+import OpenToTeachingToggle from "../OpenToTeachingToggle";
 import { PersonalSectionEdit } from "./sections/PersonalSection";
 import { EducationSectionEdit } from "./sections/EducationSection";
+import { ExperienceSectionEdit } from "./sections/ExperienceSection";
 import { IntroSectionEdit } from "./sections/IntroSection";
 import { ServiceAreasSectionEdit } from "./sections/ServiceAreasSection";
+import { TeachingModeSectionEdit } from "./sections/TeachingModeSection";
 import { SpecialtiesSectionEdit } from "./sections/SpecialtiesSection";
 import { PricesSectionEdit } from "./sections/PricesSection";
 import { AvailabilitySectionEdit } from "./sections/AvailabilitySection";
 import { CredentialsSectionEdit } from "./sections/CredentialsSection";
 import {
   PROFILE_STATUS,
+  getCompletionChecklist,
   getEditMode,
   mapApiToForm,
   validate,
 } from "../../../lib/tutorProfileModel";
 
+/** Tab chứa trường lỗi tương ứng — dùng để tự chuyển tab khi validate thất bại. */
+const FIELD_TAB_MAP = {
+  fullName: "personal",
+  dateOfBirth: "personal",
+  gender: "personal",
+  phone: "personal",
+  hometown: "personal",
+  address: "personal",
+  bio: "personal",
+  videoUrl: "personal",
+  university: "experience",
+  major: "experience",
+  educationStatus: "experience",
+};
+
 /**
  * ProfileEditForm — Chế độ chỉnh sửa / tạo mới hồ sơ gia sư.
+ * Bố cục dạng tab + thẻ % hoàn thiện hồ sơ (phong cách prototype quản lý hồ sơ gia sư).
  * - Tạo mới (profile = null): form rỗng, không hiện banner trạng thái.
  * - Full edit (INCOMPLETE / REJECTED): sửa tất cả trường, có nút "Gửi duyệt".
  * - Restricted edit (ACTIVE): trường khóa (fullName, dateOfBirth, gender,
@@ -28,16 +50,20 @@ import {
  *
  * @param {Object|null} profile - Dữ liệu hồ sơ từ backend; null = chưa có hồ sơ
  * @param {Object} [initialForm] - Form state khởi tạo (dùng cho chế độ tạo mới)
- * @param {function} onCancel - Trở về trang trước, bỏ thay đổi
  * @param {function} onSave - ({ form, avatarFile }) => Promise — lưu hồ sơ
  * @param {function} onSubmitForReview - ({ form, avatarFile }) => Promise — gửi duyệt
+ * @param {boolean} [openToTeaching] - Trạng thái "đang nhận học viên mới" (chỉ ACTIVE)
+ * @param {boolean} [togglingOpen] - Đang gọi API đổi trạng thái nhận học viên
+ * @param {function} [onToggleOpenToTeaching] - Bấm công tắc "đang nhận học viên mới"
  */
 export default function ProfileEditForm({
   profile,
   initialForm,
-  onCancel,
   onSave,
   onSubmitForReview,
+  openToTeaching,
+  togglingOpen,
+  onToggleOpenToTeaching,
 }) {
   const status = profile?.profileStatus || PROFILE_STATUS.INCOMPLETE;
   const editMode = getEditMode(status);
@@ -50,6 +76,12 @@ export default function ProfileEditForm({
   const [avatarFile, setAvatarFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("personal");
+
+  const checklist = useMemo(
+    () => getCompletionChecklist(form, avatarFile),
+    [form, avatarFile],
+  );
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -57,15 +89,19 @@ export default function ProfileEditForm({
     setErrors((prev) => (prev[field] ? { ...prev, [field]: null } : prev));
   };
 
-  /** Validate rồi cuộn tới trường lỗi đầu tiên. Trả true nếu hợp lệ. */
+  /** Validate, chuyển sang tab chứa lỗi rồi cuộn tới trường lỗi đầu tiên. Trả true nếu hợp lệ. */
   const runValidation = () => {
     const errs = validate(form, status);
     setErrors(errs);
     const firstError = Object.keys(errs).find((key) => errs[key]);
     if (firstError) {
-      const el = document.getElementById(`field-${firstError}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
-      el?.focus?.({ preventScroll: true });
+      const tab = FIELD_TAB_MAP[firstError];
+      if (tab) setActiveTab(tab);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`field-${firstError}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.focus?.({ preventScroll: true });
+      });
     }
     return !firstError;
   };
@@ -92,101 +128,105 @@ export default function ProfileEditForm({
     }
   };
 
+  // Giữ cả 5 panel trong DOM (chỉ ẩn bằng class "hidden") để scroll-to-error
+  // và trạng thái cuộn trang của từng panel không bị mất khi đổi tab.
+  const panel = (id, children) => (
+    <div className={activeTab === id ? "space-y-6" : "hidden"}>{children}</div>
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Hồ sơ gia sư"
-        title={isCreate ? "Tạo hồ sơ gia sư" : "Chỉnh sửa hồ sơ"}
-        description={
-          isCreate
-            ? "Điền đầy đủ thông tin bên dưới để hoàn thiện hồ sơ giảng dạy và bắt đầu nhận lớp."
-            : isFullEdit
-              ? "Chỉnh sửa đầy đủ thông tin, sau đó gửi duyệt để cập nhật hồ sơ."
-              : "Hồ sơ đã được duyệt — chỉ sửa được các trường cho phép, lưu trực tiếp không cần duyệt lại."
+        title="Hồ sơ gia sư"
+        description="Hồ sơ đầy đủ giúp bạn tăng đáng kể khả năng được học viên liên hệ."
+        actions={
+          <div className="flex items-center gap-2 self-center">
+            {!isCreate && <ProfileStatusBadge profileStatus={status} />}
+            {isFullEdit && (
+              <Button variant="secondary" onClick={handleSubmitForReview} disabled={saving}>
+                <Send size={16} />
+                {status === PROFILE_STATUS.REJECTED ? "Gửi duyệt lại" : "Gửi duyệt"}
+              </Button>
+            )}
+            <Button onClick={handleSave} disabled={saving}>
+              <Save size={16} /> Lưu hồ sơ
+            </Button>
+          </div>
         }
       />
 
       {!isCreate && (
-        <ProfileStatusBanner
-          profileStatus={status}
-          rejectionReason={profile?.rejectionReason}
-          reviewedAt={profile?.reviewedAt || profile?.updatedAt}
+        <ProfileStatusBanner profileStatus={status} rejectionReason={profile?.rejectionReason} />
+      )}
+
+      <ProfileCompletionCard checklist={checklist} />
+
+      <div>
+        <Tabs
+          tabs={PROFILE_TABS}
+          active={activeTab}
+          onChange={setActiveTab}
+          className="mb-5"
         />
-      )}
 
-      {/* Ghi chú chế độ restricted (ACTIVE) */}
-      {!isFullEdit && (
-        <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 dark:bg-blue-950/30 dark:border-blue-800/50 text-blue-900 dark:text-blue-300 flex items-start gap-3">
-          <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-          <p className="text-xs sm:text-sm leading-relaxed">
-            <strong className="font-bold">Lưu ý:</strong> Hồ sơ đã được duyệt nên các
-            trường quan trọng (họ tên, ngày sinh, giới tính, quê quán, trường học) đã
-            bị khóa. Các thay đổi còn lại được lưu trực tiếp, không cần duyệt lại.
-          </p>
-        </div>
-      )}
+        {panel(
+          "personal",
+          <>
+            <PersonalSectionEdit
+              form={form}
+              onChange={handleChange}
+              errors={errors}
+              profileStatus={status}
+              avatarFile={avatarFile}
+              onAvatarChange={setAvatarFile}
+            />
+            <IntroSectionEdit form={form} onChange={handleChange} errors={errors} />
+          </>,
+        )}
 
-      {/* 8 section — bố cục bất đối xứng như chế độ xem */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 space-y-6">
-          <PersonalSectionEdit
-            form={form}
-            onChange={handleChange}
-            errors={errors}
-            profileStatus={status}
-            avatarFile={avatarFile}
-            onAvatarChange={setAvatarFile}
-          />
-          <EducationSectionEdit
-            form={form}
-            onChange={handleChange}
-            errors={errors}
-            profileStatus={status}
-          />
-          <IntroSectionEdit form={form} onChange={handleChange} errors={errors} />
-        </div>
+        {panel(
+          "credentials",
+          <>
+            <SpecialtiesSectionEdit form={form} onChange={handleChange} />
+            <CredentialsSectionEdit form={form} onChange={handleChange} />
+          </>,
+        )}
 
-        <div className="lg:col-span-5 space-y-6">
-          <ServiceAreasSectionEdit form={form} onChange={handleChange} />
-          <SpecialtiesSectionEdit form={form} onChange={handleChange} />
-          <PricesSectionEdit form={form} onChange={handleChange} />
-          <AvailabilitySectionEdit form={form} onChange={handleChange} />
-          <CredentialsSectionEdit form={form} onChange={handleChange} />
-        </div>
-      </div>
+        {panel(
+          "experience",
+          <>
+            <ExperienceSectionEdit form={form} onChange={handleChange} />
+            <EducationSectionEdit
+              form={form}
+              onChange={handleChange}
+              errors={errors}
+              profileStatus={status}
+            />
+          </>,
+        )}
 
-      {/* Sticky action bar */}
-      <div className="sticky bottom-4 z-30">
-        <Card className="p-4 border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/60 dark:shadow-black/40">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {isFullEdit
-                ? "Bấm Lưu hồ sơ để giữ thay đổi, hoặc Gửi duyệt để yêu cầu lễ tân xét duyệt."
-                : "Thay đổi được lưu trực tiếp, không cần duyệt lại."}
-            </p>
-            <div className="flex items-center gap-2">
-              {/* Hồ sơ chưa hoàn thiện: không cho hủy, buộc phải lưu/gửi duyệt */}
-              {status !== PROFILE_STATUS.INCOMPLETE && (
-                <Button variant="outline" onClick={onCancel} disabled={saving}>
-                  <X size={16} /> Hủy
-                </Button>
-              )}
-              {isFullEdit && (
-                <Button
-                  variant="secondary"
-                  onClick={handleSubmitForReview}
-                  disabled={saving}
-                >
-                  <Send size={16} />
-                  {status === PROFILE_STATUS.REJECTED ? "Gửi duyệt lại" : "Gửi duyệt"}
-                </Button>
-              )}
-              <Button onClick={handleSave} disabled={saving}>
-                <Save size={16} /> Lưu hồ sơ
-              </Button>
-            </div>
-          </div>
-        </Card>
+        {panel(
+          "pricing",
+          <>
+            <PricesSectionEdit form={form} onChange={handleChange} />
+            <AvailabilitySectionEdit form={form} onChange={handleChange} />
+          </>,
+        )}
+
+        {panel(
+          "methods",
+          <>
+            <TeachingModeSectionEdit form={form} onChange={handleChange} />
+            <ServiceAreasSectionEdit form={form} onChange={handleChange} />
+            {status === PROFILE_STATUS.ACTIVE && onToggleOpenToTeaching && (
+              <OpenToTeachingToggle
+                open={openToTeaching !== false}
+                busy={togglingOpen}
+                onToggle={onToggleOpenToTeaching}
+              />
+            )}
+          </>,
+        )}
       </div>
     </div>
   );

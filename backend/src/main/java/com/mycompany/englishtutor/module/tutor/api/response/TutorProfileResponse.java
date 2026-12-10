@@ -32,7 +32,7 @@ public class TutorProfileResponse {
     String hometown;
     String university;
     String educationStatus;
-    Integer experienceYears;
+    String major;
     String bio;
     String videoUrl;
     String profileStatus;
@@ -53,6 +53,7 @@ public class TutorProfileResponse {
     List<PriceResponse> prices;
     List<AvailabilityResponse> availabilities;
     List<CredentialResponse> credentials;
+    List<ExperienceResponse> experiences;
 
     @Data
     @Builder
@@ -105,5 +106,16 @@ public class TutorProfileResponse {
         String type;
         String score;
         String fileUrl;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ExperienceResponse {
+        Long id;
+        String role;
+        String organization;
+        String period;
     }
 }

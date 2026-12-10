@@ -131,7 +131,7 @@ public class ParentPostingService {
         PostingItem posting = find(postingId, parent.parentId());
         List<ApplicantItem> items = jdbcTemplate.query(
                 """
-                SELECT ca.id, ca.tutor_id, u.full_name, u.avatar_url, t.university, t.experience_years, t.bio,
+                SELECT ca.id, ca.tutor_id, u.full_name, u.avatar_url, t.university, t.bio,
                        ca.message, ca.status, ca.applied_at,
                        (SELECT r.id FROM chat_rooms r WHERE r.class_application_id = ca.id) AS room_id
                 FROM class_applications ca
@@ -142,7 +142,6 @@ public class ParentPostingService {
                 """,
                 (rs, i) -> new ApplicantItem(rs.getLong("id"), rs.getLong("tutor_id"), rs.getString("full_name"),
                         rs.getString("avatar_url"), rs.getString("university"),
-                        rs.getObject("experience_years") == null ? null : rs.getInt("experience_years"),
                         rs.getString("bio"), rs.getString("message"), rs.getString("status"),
                         rs.getObject("room_id") == null ? null : rs.getLong("room_id"),
                         rs.getTimestamp("applied_at").toInstant().toString()),

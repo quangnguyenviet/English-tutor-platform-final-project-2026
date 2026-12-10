@@ -50,10 +50,8 @@ public class TutorProfileUpsertRequest {
     @NotBlank(message = "Vui lòng chọn trạng thái học vấn")
     String educationStatus;
 
-    @NotNull(message = "Vui lòng nhập số năm kinh nghiệm")
-    @jakarta.validation.constraints.Min(value = 0, message = "Số năm kinh nghiệm không được âm")
-    @jakarta.validation.constraints.Max(value = 60, message = "Số năm kinh nghiệm tối đa 60")
-    Integer experienceYears;
+    @Size(max = 200, message = "Chuyên ngành tối đa 200 ký tự")
+    String major;
 
     @NotBlank(message = "Vui lòng nhập phần giới thiệu")
     String bio;
@@ -74,6 +72,8 @@ public class TutorProfileUpsertRequest {
     List<AvailabilityDto> availabilities;
     @jakarta.validation.Valid
     List<CredentialDto> credentials;
+    @jakarta.validation.Valid
+    List<ExperienceDto> experiences;
 
     @Data
     @Builder
@@ -146,5 +146,21 @@ public class TutorProfileUpsertRequest {
 
         @NotBlank(message = "Vui lòng tải file minh chứng")
         String fileUrl;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ExperienceDto {
+        @NotBlank(message = "Vui lòng nhập vị trí")
+        @Size(max = 150, message = "Vị trí tối đa 150 ký tự")
+        String role;
+
+        @Size(max = 150, message = "Đơn vị tối đa 150 ký tự")
+        String organization;
+
+        @Size(max = 100, message = "Thời gian tối đa 100 ký tự")
+        String period;
     }
 }

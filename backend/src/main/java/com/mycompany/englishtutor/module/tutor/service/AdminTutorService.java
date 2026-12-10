@@ -312,7 +312,6 @@ public class AdminTutorService {
         // Cập nhật thông tin Tutor
         if (request.getUniversity() != null) tutor.setUniversity(request.getUniversity().trim());
         if (request.getEducationStatus() != null) tutor.setEducationStatus(request.getEducationStatus().trim());
-        if (request.getExperienceYears() != null) tutor.setExperienceYears(request.getExperienceYears());
         if (request.getHometown() != null) tutor.setHometown(request.getHometown().trim());
         if (request.getAddress() != null) tutor.setAddress(request.getAddress().trim());
         if (request.getBio() != null) tutor.setBio(request.getBio().trim());

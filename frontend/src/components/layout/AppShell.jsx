@@ -23,14 +23,15 @@ import Avatar from "../ui/Avatar";
 import TopBar from "./TopBar";
 import TutorClassSidebar from "./TutorClassSidebar";
 import StudentClassSidebar from "./StudentClassSidebar";
+import NotificationBell from "../notifications/NotificationBell";
 import { useNotifications } from "../notifications/useNotifications";
 
 /** Mục menu có menu con xổ ra/thu lại (item.collapsible). */
 function NavGroup({ item, onNavigate }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const inGroup = pathname.startsWith(item.to);
   const [open, setOpen] = useState(inGroup);
-  const expanded = open || inGroup;
+  const expanded = open;
 
   return (
     <div>
@@ -56,28 +57,30 @@ function NavGroup({ item, onNavigate }) {
       </button>
       {expanded && (
         <div className="ml-5 mt-1 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
-          {item.children.map((child) => (
-            <NavLink
-              key={child.to}
-              to={child.to}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                clsx(
+          {item.children.map((child) => {
+            const childUrl = new URL(child.to, window.location.origin);
+            const isActive = pathname === childUrl.pathname && search === childUrl.search;
+            return (
+              <NavLink
+                key={child.to}
+                to={child.to}
+                onClick={onNavigate}
+                className={clsx(
                   "flex items-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition",
                   isActive
                     ? "accent-bg-light accent-text-dark dark:accent-bg-dark dark:accent-text-dark"
                     : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                )
-              }
-            >
-              <span className="flex-1">{child.label}</span>
-              {child.badge > 0 && (
-                <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
-                  {child.badge}
-                </span>
-              )}
-            </NavLink>
-          ))}
+                )}
+              >
+                <span className="flex-1">{child.label}</span>
+                {child.badge > 0 && (
+                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+                    {child.badge}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
         </div>
       )}
     </div>
@@ -335,7 +338,7 @@ function AppShellInner() {
               aria-label={classSidebarCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
               className={clsx(
                 "rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300",
-                !classSidebarCompact && "ml-auto"
+                classSidebarCompact && "ml-auto"
               )}
             >
               {classSidebarCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
@@ -358,6 +361,8 @@ function AppShellInner() {
                   Adaptive Matching
                 </p>
               )}
+
+              {isTutor && <NotificationBell variant="menu" />}
 
               {/* Main nav */}
               {items.map((item) => {
@@ -404,9 +409,9 @@ function AppShellInner() {
                     {!item.collapsible && item.children && (
                       <div className="ml-9 mt-1 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-700">
                         {item.children.map((child) => {
-                          const childType = new URLSearchParams(child.to.split("?")[1] || "").get("type") || "";
-                          const activeType = new URLSearchParams(location.search).get("type") || "";
-                          const isActive = childType === activeType && location.pathname === "/admin/chat";
+                          const childUrl = new URL(child.to, window.location.origin);
+                          const isActive =
+                            location.pathname === childUrl.pathname && location.search === childUrl.search;
                           return (
                             <NavLink
                               key={child.to}
@@ -495,7 +500,7 @@ function AppShellInner() {
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenuToggle={() => setMobileOpen(true)} />
+        {!isTutor && <TopBar onMenuToggle={() => setMobileOpen(true)} />}
 
         <div className="flex min-h-0 flex-1">
           <main className={clsx(
@@ -504,8 +509,8 @@ function AppShellInner() {
             isMessagesPage && "[container-type:size]"
           )}>
             <div className={clsx(
-              "mx-auto w-full max-w-7xl",
-              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "px-3 py-3 sm:px-4 lg:px-5 lg:py-4"
+              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "mx-auto w-full max-w-7xl px-3 py-3 sm:px-4 lg:px-5 lg:py-4",
+              isMessagesPage && "mx-auto w-full max-w-none"
             )}>
               <Outlet />
             </div>

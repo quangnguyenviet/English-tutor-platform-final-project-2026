@@ -1,4 +1,4 @@
-import { GraduationCap, Briefcase, Building2 } from "lucide-react";
+import { GraduationCap, Building2 } from "lucide-react";
 import Card from "../../../ui/Card";
 import { SectionCard, Field, TextField, SelectField, LockedField } from "./EditFields";
 import { universitiesList } from "../../../../data/vietnamLocations";
@@ -11,22 +11,16 @@ const EDU_LABEL = {
 };
 
 /**
- * EducationSection — Trình độ học vấn & kinh nghiệm (chế độ xem).
+ * EducationSection — Học vấn (chế độ xem).
  * @param {Object} data
  */
-export default function EducationSection({
-  university,
-  educationStatus,
-  experienceYears,
-  address,
-}) {
-
+export default function EducationSection({ university, major, educationStatus }) {
   return (
     <Card className="col-span-1 lg:col-span-3">
       <div className="flex items-center gap-2 mb-4">
         <Building2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
         <h3 className="font-semibold text-slate-900 dark:text-white">
-          Thông tin học vấn
+          Học vấn
         </h3>
       </div>
 
@@ -38,22 +32,13 @@ export default function EducationSection({
         />
         <DetailRow
           icon={GraduationCap}
+          label="Chuyên ngành"
+          value={major || "–"}
+        />
+        <DetailRow
+          icon={GraduationCap}
           label="Trạng thái học vấn"
           value={EDU_LABEL[educationStatus] || educationStatus || "–"}
-        />
-        <DetailRow
-          icon={Briefcase}
-          label="Kinh nghiệm dạy"
-          value={
-            experienceYears != null
-              ? `${experienceYears} năm`
-              : "–"
-          }
-        />
-        <DetailRow
-          icon={Building2}
-          label="Địa chỉ"
-          value={address || "–"}
         />
       </div>
     </Card>
@@ -75,8 +60,8 @@ function DetailRow({ icon: Icon, label, value }) {
 }
 
 /**
- * EducationSectionEdit — Trình độ học vấn & kinh nghiệm (chế độ sửa).
- * Khi hồ sơ ACTIVE: university hiển thị khóa.
+ * EducationSectionEdit — Học vấn (chế độ sửa).
+ * Khi hồ sơ ACTIVE: university, major hiển thị khóa.
  */
 export function EducationSectionEdit({ form, onChange, errors = {}, profileStatus }) {
   const locked = (field) => isFieldLocked(field, profileStatus);
@@ -85,7 +70,7 @@ export function EducationSectionEdit({ form, onChange, errors = {}, profileStatu
     <SectionCard
       icon={Building2}
       iconClass="text-blue-600 dark:text-blue-400"
-      title="Thông tin học vấn"
+      title="Học vấn"
     >
       <div className="space-y-4">
         {locked("university") ? (
@@ -104,6 +89,20 @@ export function EducationSectionEdit({ form, onChange, errors = {}, profileStatu
               <option key={u} value={u}>{u}</option>
             ))}
           </SelectField>
+        )}
+
+        {locked("major") ? (
+          <LockedField label="Chuyên ngành" value={form.major} />
+        ) : (
+          <TextField
+            fieldId="major"
+            label="Chuyên ngành"
+            maxLength={200}
+            placeholder="VD: Ngôn ngữ Anh"
+            value={form.major}
+            onChange={(e) => onChange("major", e.target.value)}
+            error={errors.major}
+          />
         )}
 
         <Field
@@ -128,30 +127,6 @@ export function EducationSectionEdit({ form, onChange, errors = {}, profileStatu
             ))}
           </div>
         </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <TextField
-            fieldId="experienceYears"
-            type="number"
-            min="0"
-            max="50"
-            label="Số năm kinh nghiệm"
-            required
-            value={form.experienceYears}
-            onChange={(e) => onChange("experienceYears", e.target.value)}
-            error={errors.experienceYears}
-          />
-          <TextField
-            fieldId="address"
-            label="Địa chỉ"
-            required
-            maxLength={500}
-            value={form.address}
-            onChange={(e) => onChange("address", e.target.value)}
-            error={errors.address}
-            placeholder="VD: Cầu Giấy, Hà Nội"
-          />
-        </div>
       </div>
     </SectionCard>
   );

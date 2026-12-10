@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
   CheckCircle2,
@@ -10,24 +10,20 @@ import {
   ChevronUp,
   RotateCcw,
   Send,
-  ShieldAlert,
   Ban,
-  FileText,
   Briefcase,
   Clock,
-  MapPin,
-  DollarSign,
-  UserCheck,
   Loader2,
   PauseCircle,
+  ArrowUpRight,
+  MapPin,
+  CalendarDays,
 } from "lucide-react";
-import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import clsx from "clsx";
 import { useAuth } from "../../context/AuthContext";
-import OpenToTeachingToggle from "../../components/tutor/OpenToTeachingToggle";
 import { apiGetTutorProfile, apiSetOpenToTeaching } from "../../lib/tutorApi";
 import {
   apiGetOpenRequests,
@@ -62,12 +58,12 @@ function SkeletonCard() {
   return (
     <Card className="space-y-4 border-slate-200/80 p-5 dark:border-slate-800">
       <div className="flex items-center justify-between">
-        <div className="h-5 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-        <div className="h-4 w-16 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+        <div className="h-5 w-24 animate-pulse rounded bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800" />
+        <div className="h-4 w-16 animate-pulse rounded bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800" />
       </div>
-      <div className="h-6 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-      <div className="h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/70" />
-      <div className="h-10 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
+      <div className="h-6 w-3/4 animate-pulse rounded bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800" />
+      <div className="h-24 animate-pulse rounded-xl bg-gradient-to-r from-slate-100 via-white to-slate-100 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800" />
+      <div className="h-10 animate-pulse rounded-xl bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800" />
     </Card>
   );
 }
@@ -75,7 +71,8 @@ function SkeletonCard() {
 export default function AvailableClasses() {
   const { token } = useAuth();
 
-  const [activeTab, setActiveTab] = useState("feed");
+  const [searchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "applications" ? "my_applications" : "feed";
 
   const [feedItems, setFeedItems] = useState([]);
   const [feedPage, setFeedPage] = useState(0);
@@ -184,9 +181,7 @@ export default function AvailableClasses() {
   }, [loadApplications]);
 
   const isProfileActive = profileStatus === "ACTIVE";
-  const activeFiltersCount = [selectedMode, selectedGradeGroup, selectedSort !== "newest"].filter(
-    Boolean,
-  ).length;
+  const activeFiltersCount = [selectedMode, selectedGradeGroup].filter(Boolean).length;
 
   const handleResetFilters = () => {
     setKeyword("");
@@ -285,21 +280,17 @@ export default function AvailableClasses() {
     }
   };
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === "my_applications") loadApplications();
-  };
-
   const renderClassCard = (cls) => (
     <Card
       key={cls.id}
       className={clsx(
-        "flex flex-col justify-between space-y-4 border-slate-200/80 p-5 transition-all dark:border-slate-800",
+        "group relative flex flex-col justify-between space-y-4 overflow-hidden border-slate-200/80 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 dark:border-slate-800 dark:shadow-black/10 dark:hover:border-blue-800",
         cls.applied
           ? "border-blue-400 bg-slate-50/90 dark:border-blue-800 dark:bg-slate-900/60"
           : "hover:border-blue-400 dark:hover:border-blue-700",
       )}
     >
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-sky-400 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -325,27 +316,27 @@ export default function AvailableClasses() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs dark:border-slate-800/80 dark:bg-slate-900/60">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs dark:border-slate-800/80 dark:bg-slate-900/60">
           <div>
-            <span className="block text-[11px] text-slate-400">Khu vực:</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{cls.address}</span>
+            <span className="mb-1 flex items-center gap-1 text-[11px] text-slate-400"><MapPin size={12} /> Khu vực</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-200">{cls.address || "Đang cập nhật"}</span>
           </div>
           <div>
-            <span className="block text-[11px] text-slate-400">Học phí:</span>
+            <span className="mb-1 block text-[11px] text-slate-400">Học phí / buổi</span>
             <span className="font-bold text-blue-600 dark:text-blue-400">
               {formatFee(cls.feePerSession)}
             </span>
           </div>
           <div>
-            <span className="block text-[11px] text-slate-400">Khung giờ học:</span>
-            <span className="block truncate font-medium text-slate-800 dark:text-slate-200">
-              {cls.schedule}
+            <span className="mb-1 flex items-center gap-1 text-[11px] text-slate-400"><CalendarDays size={12} /> Khung giờ học</span>
+            <span className="block line-clamp-2 font-medium text-slate-800 dark:text-slate-200">
+              {cls.schedule || "Linh hoạt"}
             </span>
           </div>
           <div>
-            <span className="block text-[11px] text-slate-400">Yêu cầu gia sư:</span>
-            <span className="block truncate font-medium text-slate-800 dark:text-slate-200">
-              {cls.teacherRequirement}
+            <span className="mb-1 block text-[11px] text-slate-400">Yêu cầu gia sư</span>
+            <span className="block line-clamp-2 font-medium text-slate-800 dark:text-slate-200">
+              {cls.teacherRequirement || "Theo trao đổi"}
             </span>
           </div>
         </div>
@@ -375,22 +366,15 @@ export default function AvailableClasses() {
         )}
       </div>
 
-      <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <Link
-          to={`/tutor/available-classes/${cls.id}`}
-          className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white py-2.5 text-center text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          Xem chi tiết lớp
-        </Link>
-
+      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row dark:border-slate-800">
         {cls.blocked ? (
-          <span className="shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-400 dark:border-slate-800 dark:bg-slate-900/60">
+          <span className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-center text-xs font-bold text-slate-400 dark:border-slate-800 dark:bg-slate-900/60">
             Không thể ứng tuyển
           </span>
         ) : cls.applied ? (
           <button
             onClick={() => setCancelingClass(cls)}
-            className="shrink-0 cursor-pointer rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="flex-1 cursor-pointer rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-800 transition-all hover:bg-slate-200 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             Hủy ứng tuyển
           </button>
@@ -398,11 +382,18 @@ export default function AvailableClasses() {
           <button
             onClick={() => handleOpenApplyModal(cls)}
             disabled={!isProfileActive || !openToTeaching}
-            className="shrink-0 cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+            title={!isProfileActive ? "Hồ sơ gia sư chưa được duyệt" : !openToTeaching ? "Bạn đang tạm ngưng nhận lớp" : undefined}
+            className="flex-1 cursor-pointer rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
           >
             Ứng tuyển nhận lớp
           </button>
         )}
+        <Link
+          to={`/tutor/available-classes/${cls.id}`}
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-center text-xs font-bold text-slate-800 transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-800 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+        >
+          Xem chi tiết <ArrowUpRight size={14} />
+        </Link>
       </div>
     </Card>
   );
@@ -410,7 +401,7 @@ export default function AvailableClasses() {
   const renderApplicationCard = (application) => (
     <Card
       key={application.applicationId}
-      className="flex flex-col justify-between space-y-4 border-slate-200/80 p-5 transition-all dark:border-slate-800"
+      className="flex flex-col justify-between space-y-4 border-slate-200/80 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:hover:border-blue-800"
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -498,7 +489,7 @@ export default function AvailableClasses() {
   );
 
   return (
-    <div className="space-y-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6 pb-8">
       {toast && (
         <div
           className={clsx(
@@ -516,19 +507,21 @@ export default function AvailableClasses() {
       )}
 
       {cancelingClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="presentation">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="withdraw-application-title">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
                   <Ban size={20} />
                 </div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                <h4 id="withdraw-application-title" className="text-sm font-bold text-slate-900 dark:text-slate-50">
                   Xác nhận hủy đơn ứng tuyển
                 </h4>
               </div>
               <button
+                type="button"
                 onClick={() => setCancelingClass(null)}
+                aria-label="Đóng cửa sổ xác nhận hủy đơn"
                 className="cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X size={18} />
@@ -584,15 +577,15 @@ export default function AvailableClasses() {
       )}
 
       {applyingClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="presentation">
+          <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="apply-application-title">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
                   <Send size={18} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                  <h4 id="apply-application-title" className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     Gửi đơn ứng tuyển nhận lớp
                   </h4>
                   <p className="text-[11px] text-slate-400">
@@ -604,7 +597,9 @@ export default function AvailableClasses() {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setApplyingClass(null)}
+                aria-label="Đóng cửa sổ gửi đơn ứng tuyển"
                 className="cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X size={18} />
@@ -697,83 +692,24 @@ export default function AvailableClasses() {
         </div>
       )}
 
-      <PageHeader
-        title="Lớp cần gia sư"
-        description="Xem các lớp đang tuyển, lọc theo hình thức và cấp lớp rồi gửi đơn ứng tuyển tới trung tâm."
-      />
-
-      {profileStatus !== null && (
-        <OpenToTeachingToggle
-          open={openToTeaching}
-          busy={togglingOpen}
-          onToggle={handleToggleOpenToTeaching}
-        />
-      )}
-
-      {!isProfileActive && profileStatus !== null && (
-        <div className="rounded-xl border border-slate-300 bg-slate-50 p-4 text-slate-900 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <ShieldAlert size={20} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  Hồ sơ gia sư chưa được duyệt hoạt động
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                  Bạn vẫn xem được danh sách lớp, nhưng cần chờ trung tâm duyệt hồ sơ trước khi ứng
-                  tuyển.
-                </p>
-              </div>
-            </div>
-            <Link
-              to="/tutor/profile"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-blue-700"
-            >
-              <FileText size={14} /> Xem hồ sơ gia sư
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
-        <button
-          onClick={() => handleTabChange("feed")}
-          className={clsx(
-            "flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-xs font-bold transition-colors",
-            activeTab === "feed"
-              ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
-          )}
-        >
-          <Briefcase size={16} />
-          <span>Bảng tin lớp cần gia sư</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-            {feedTotalItems}
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange("my_applications")}
-          className={clsx(
-            "flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-xs font-bold transition-colors",
-            activeTab === "my_applications"
-              ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
-          )}
-        >
-          <Send size={16} />
-          <span>Đơn ứng tuyển của tôi</span>
-          {applications.length > 0 && (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-              {applications.length}
-            </span>
-          )}
-        </button>
+      <div className="flex items-center gap-2">
+        {activeTab === "feed" ? (
+          <Briefcase size={18} className="text-blue-600 dark:text-blue-400" />
+        ) : (
+          <Send size={18} className="text-blue-600 dark:text-blue-400" />
+        )}
+        <h1 className="text-base font-bold text-slate-900 dark:text-slate-50">
+          {activeTab === "feed" ? "Bảng tin lớp cần gia sư" : "Đơn ứng tuyển của tôi"}
+        </h1>
       </div>
 
       {activeTab === "feed" && (
-        <Card className="border-slate-200/80 p-4 transition-all dark:border-slate-800">
+        <Card className="border-slate-200/80 p-4 shadow-sm transition-all dark:border-slate-800">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+             <div className="shrink-0">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Tìm lớp phù hợp</p>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Lọc theo nhu cầu giảng dạy</p>
+            </div>
             <div className="relative flex-1">
               <Search
                 size={16}
@@ -783,12 +719,14 @@ export default function AvailableClasses() {
                 type="text"
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
-                placeholder="Tìm theo mã lớp (VD: LOP-ENG-0001), môn học, trường, khu vực..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-9 text-xs font-medium text-slate-800 shadow-xs outline-none transition-all placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+                 placeholder="Tìm theo mã lớp, môn học hoặc khu vực..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-xs font-medium text-slate-800 shadow-xs outline-none transition-all placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
               />
               {keyword && (
                 <button
                   onClick={() => setKeyword("")}
+                  type="button"
+                  aria-label="Xóa từ khóa tìm kiếm"
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   <X size={14} />
@@ -840,7 +778,7 @@ export default function AvailableClasses() {
                 <select
                   value={selectedMode}
                   onChange={(event) => setSelectedMode(event.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                   className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-cyan-400 dark:focus:ring-cyan-400/20"
                 >
                   <option value="">Tất cả hình thức</option>
                   <option value="ONLINE">Online</option>
@@ -855,7 +793,7 @@ export default function AvailableClasses() {
                 <select
                   value={selectedGradeGroup}
                   onChange={(event) => setSelectedGradeGroup(event.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                   className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-cyan-400 dark:focus:ring-cyan-400/20"
                 >
                   <option value="">Tất cả cấp lớp</option>
                   {GRADE_GROUPS.map((group) => (
@@ -873,7 +811,7 @@ export default function AvailableClasses() {
                 <select
                   value={selectedSort}
                   onChange={(event) => setSelectedSort(event.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                   className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-cyan-400 dark:focus:ring-cyan-400/20"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1006,7 +944,7 @@ export default function AvailableClasses() {
                 Bạn chưa gửi đơn ứng tuyển cho lớp học nào.
               </p>
               <p className="text-xs">
-                Chuyển sang tab "Bảng tin lớp cần gia sư" để chọn lớp và bấm ứng tuyển.
+                Vào "Bảng tin lớp cần gia sư" ở menu bên trái để chọn lớp và bấm ứng tuyển.
               </p>
             </Card>
           ) : (
@@ -1017,26 +955,6 @@ export default function AvailableClasses() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { icon: MapPin, label: "Khu vực chung", value: "Chỉ hiện quận/huyện, tỉnh thành" },
-          { icon: DollarSign, label: "Học phí mỗi buổi", value: "Do trung tâm công bố trên lớp" },
-          { icon: UserCheck, label: "Liên hệ phụ huynh", value: "Mở sau khi trung tâm ghép lớp" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <item.icon size={15} />
-            </span>
-            <div>
-              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{item.label}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

@@ -29,7 +29,6 @@ public class PublicTutorResponse {
     String avatarUrl;
     String university;
     String educationStatus;
-    Integer experienceYears;
     String bio;
     String hometown;
     String address;

@@ -57,7 +57,6 @@ import TutorClasses from "./pages/tutor/TutorClasses";
 import LibraryExercises from "./pages/tutor/LibraryExercises";
 import LibraryMaterials from "./pages/tutor/LibraryMaterials";
 import TutorProfile from "./pages/tutor/TutorProfile";
-import TutorProfileEditPage from "./pages/tutor/TutorProfileEditPage";
 import TutorSchedule from "./pages/tutor/TutorSchedule";
 import ParentPayments from "./pages/parent/ParentPayments";
 import ParentTuitionDetail from "./pages/parent/ParentTuitionDetail";
@@ -101,6 +100,7 @@ import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymen
 import ReceptionistTutorList from "./pages/receptionist/ReceptionistTutorList";
 import ReceptionistStudentList from "./pages/receptionist/ReceptionistStudentList";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
+import TutorNotifications from "./pages/tutor/TutorNotifications";
 import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
 
 import AccountantDashboard from "./pages/accountant/AccountantDashboard";
@@ -244,6 +244,7 @@ export default function App() {
             }
           >
             <Route index element={<TutorDashboard />} />
+            <Route path="notifications" element={<TutorNotifications />} />
             <Route path="messages" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/:roomId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="messages/class/:classId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
@@ -289,7 +290,7 @@ export default function App() {
             <Route path="library/exercises" element={<LibraryExercises />} />
             <Route path="library/materials" element={<LibraryMaterials />} />
             <Route path="profile" element={<TutorProfile />} />
-            <Route path="profile/edit" element={<TutorProfileEditPage />} />
+            <Route path="profile/edit" element={<Navigate to="/tutor/profile" replace />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 

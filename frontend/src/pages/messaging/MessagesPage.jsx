@@ -186,7 +186,8 @@ export default function MessagesPage({ viewer, basePath }) {
   const refreshTick = tick.roomId === null || tick.roomId === activeId ? tick.count : 0;
 
   return (
-    <div className={clsx("mx-auto flex w-full max-w-7xl 2xl:max-w-[1440px] flex-col gap-4 px-4 py-4 lg:px-8 2xl:px-12 lg:py-6", viewer === "TUTOR" && "h-full min-h-0 pb-20 lg:pb-6")}>
+    <div className={clsx("mx-auto flex w-full flex-col gap-4",
+      viewer === "TUTOR" ? "h-full min-h-0" : "max-w-7xl 2xl:max-w-[1440px] px-4 py-4 lg:px-8 2xl:px-12 lg:py-6")}>
       {/* Gia sư mở đoạn chat trên màn hình thấp thì ẩn tiêu đề trang để dành chỗ cho tin nhắn. */}
       <div className={clsx("shrink-0", viewer === "TUTOR" && hasActive && "[@media(max-height:820px)]:hidden")}>
         <PageHeader

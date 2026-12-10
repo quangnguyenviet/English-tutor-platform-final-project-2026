@@ -42,7 +42,7 @@ public final class ChatDtos {
             String phoneUnlockedAt,
             List<ChildItem> children) {}
 
-    public record TutorInfo(String university, Integer experienceYears, String bio) {}
+    public record TutorInfo(String university, String bio) {}
 
     /** Lớp cần gia sư mà gia sư đã ứng tuyển (phòng APPLICATION): không có SĐT và địa chỉ chi tiết. */
     public record ClassInfo(

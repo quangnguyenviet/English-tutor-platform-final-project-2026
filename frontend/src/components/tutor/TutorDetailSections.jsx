@@ -108,12 +108,6 @@ export function TutorDetailSections({ tutor, onPreviewImage }) {
             </span>
           </div>
           <div className="flex justify-between bg-white p-2.5 rounded-lg border border-blue-100 dark:bg-slate-900 dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">Kinh nghiệm giảng dạy:</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
-              {tutor.experienceYears ? `${tutor.experienceYears} năm kinh nghiệm` : "Mới bắt đầu"}
-            </span>
-          </div>
-          <div className="flex justify-between bg-white p-2.5 rounded-lg border border-blue-100 dark:bg-slate-900 dark:border-slate-800">
             <span className="text-slate-500 dark:text-slate-400">Thời điểm gửi duyệt:</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
               {tutor.submittedAt ? new Date(tutor.submittedAt).toLocaleString("vi-VN") : "Chưa có"}

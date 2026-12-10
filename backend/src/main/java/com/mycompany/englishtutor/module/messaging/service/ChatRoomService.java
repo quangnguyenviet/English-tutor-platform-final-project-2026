@@ -412,9 +412,8 @@ public class ChatRoomService {
 
     private TutorInfo tutorInfo(Long tutorId) {
         return jdbcTemplate.queryForObject(
-                "SELECT university, experience_years, bio FROM tutors WHERE id = ?",
-                (rs, i) -> new TutorInfo(rs.getString("university"),
-                        rs.getObject("experience_years") == null ? null : rs.getInt("experience_years"), rs.getString("bio")),
+                "SELECT university, bio FROM tutors WHERE id = ?",
+                (rs, i) -> new TutorInfo(rs.getString("university"), rs.getString("bio")),
                 tutorId);
     }
 

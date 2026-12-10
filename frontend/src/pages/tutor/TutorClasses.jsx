@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CalendarDays,
@@ -7,23 +7,14 @@ import {
   GraduationCap,
   MapPin,
   Video,
-  Wallet,
 } from "lucide-react";
-import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
-import clsx from "clsx";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetMyClasses, mapClassSummary, CLASS_STATUS_META } from "../../lib/classroomApi";
 
-const TABS = [
-  { id: "all", label: "Tất cả" },
-  { id: "TRIAL", label: "Đang dạy thử" },
-  { id: "ACTIVE", label: "Đang hoạt động" },
-  { id: "COMPLETED", label: "Đã kết thúc" },
-  { id: "CANCELLED", label: "Đã hủy" },
-];
+const VALID_STATUSES = ["TRIAL", "ACTIVE", "COMPLETED", "CANCELLED"];
 
 function formatFee(value) {
   return value ? `${Number(value).toLocaleString("vi-VN")} ₫/buổi` : "Thỏa thuận";
@@ -44,11 +35,13 @@ function SkeletonCard() {
 
 export default function TutorClasses() {
   const { token } = useAuth();
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get("status");
+  const activeTab = VALID_STATUSES.includes(statusParam) ? statusParam : "all";
 
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
 
   const loadClasses = useCallback(async () => {
     if (!token) return;
@@ -71,45 +64,8 @@ export default function TutorClasses() {
   const filtered =
     activeTab === "all" ? classes : classes.filter((cls) => cls.status === activeTab);
 
-  const countFor = (tab) =>
-    tab === "all" ? classes.length : classes.filter((cls) => cls.status === tab).length;
-
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Cổng gia sư"
-        title="Lớp học của tôi"
-        description="Theo dõi các lớp học bạn đang phụ trách và thiết lập lịch dạy thử cho lớp mới nhận."
-      />
-
-      {/* Tabs lọc theo trạng thái lớp */}
-      <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={clsx(
-              "flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
-              activeTab === tab.id
-                ? "bg-white text-blue-700 shadow-sm dark:bg-slate-900 dark:text-blue-300"
-                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
-            )}
-          >
-            {tab.label}
-            <span
-              className={clsx(
-                "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                activeTab === tab.id
-                  ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                  : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
-              )}
-            >
-              {countFor(tab.id)}
-            </span>
-          </button>
-        ))}
-      </div>
-
       {loading && classes.length === 0 ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <SkeletonCard />
@@ -226,26 +182,6 @@ export default function TutorClasses() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { icon: Wallet, label: "Học phí mỗi buổi", value: "Thỏa thuận khi trung tâm ghép lớp" },
-          { icon: CalendarDays, label: "Lịch dạy thử", value: "Thiết lập 1 buổi duy nhất cho lớp TRIAL" },
-          { icon: MapPin, label: "Hình thức học", value: "Online kèm phòng học hoặc tại nhà học sinh" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
-              <item.icon size={15} />
-            </span>
-            <div>
-              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{item.label}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
