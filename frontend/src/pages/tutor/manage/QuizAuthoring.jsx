@@ -113,11 +113,11 @@ function ProposalDiff({ proposal, onDecision, skills = [], totalQuestions = 0 })
   const oldQuestion = proposal.original;
   const nextQuestion = proposal.draft;
   const isNew = !oldQuestion;
-  const positionLabel = isNew && Number.isInteger(proposal.insertAt)
-    ? (proposal.insertAt === 0
-        ? " — chèn lên đầu bài"
-        : proposal.insertAt >= totalQuestions
-          ? " — chèn vào cuối bài"
+  const positionLabel = isNew
+    ? (!Number.isInteger(proposal.insertAt) || proposal.insertAt >= totalQuestions
+        ? " — chèn vào cuối bài"
+        : proposal.insertAt === 0
+          ? " — chèn lên đầu bài"
           : ` — chèn ngay trước câu ${proposal.insertAt + 1}`)
     : "";
 
@@ -568,25 +568,25 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   }
 
   // Vị trí các đề xuất AI đang chờ duyệt, theo thứ tự xuất hiện trong bài:
-  // "top" = đề xuất chưa gắn vị trí cụ thể (card đầu danh sách), số = chỉ
-  // số câu (targetIndex: sửa/xóa câu hiện có, hoặc insertAt: chèn câu mới).
+  // số câu (targetIndex: sửa/xóa câu hiện có, hoặc insertAt: chèn câu mới;
+  // insertAt == null nghĩa là chưa gắn vị trí cụ thể, mặc định thêm vào cuối
+  // bài nên được quy về `questions.length`).
   const proposalPositions = useMemo(() => {
     if (aiProposals.length === 0) return [];
-    const hasTop = aiProposals.some((p) => p.targetIndex == null && p.insertAt == null);
-    const nums = [...new Set(
-      aiProposals.map((p) => (p.targetIndex ?? p.insertAt)).filter((v) => v != null)
+    return [...new Set(
+      aiProposals.map((p) => {
+        if (p.targetIndex != null) return p.targetIndex;
+        return Number.isInteger(p.insertAt) ? p.insertAt : questions.length;
+      })
     )].sort((a, b) => a - b);
-    return hasTop ? ["top", ...nums] : nums;
-  }, [aiProposals]);
+  }, [aiProposals, questions.length]);
   const [proposalCursor, setProposalCursor] = useState(0);
   useEffect(() => {
     setProposalCursor(0);
   }, [proposalPositions.length]);
 
   function scrollToProposalPos(pos) {
-    if (pos === "top") {
-      document.getElementById("ai-proposals-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (pos >= questions.length) {
+    if (pos >= questions.length) {
       // Đề xuất chèn câu mới vào cuối bài: không có câu `q-${pos}` thật
       // (chỉ số 0..length-1) nên trỏ vào anchor riêng của khối này.
       document.getElementById("ai-proposals-end")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1114,23 +1114,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </div>
               </div>
 
-              {/* Preview-diff luôn nằm trong vùng nội dung quiz để gia sư
-                  đối chiếu đề xuất ngay tại câu hỏi trước khi áp dụng. */}
-              {aiProposals.length > 0 && (
-                <Card id="ai-proposals-top" className="scroll-mt-24 space-y-3 border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Câu hỏi mới do AI đề xuất</p>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Kiểm tra đầy đủ câu hỏi, đáp án, giải thích và level trước khi quyết định.</p>
-                    </div>
-                    <Badge tone="amber" size="xs">{aiProposals.length} chờ quyết định</Badge>
-                  </div>
-                  {aiProposals.filter((p) => p.targetIndex == null && p.insertAt == null).map((proposal) => (
-                    <ProposalDiff key={proposal.id} proposal={proposal} skills={skills} onDecision={(status) => updateProposal(proposal.id, status)} />
-                  ))}
-                </Card>
-              )}
-
               {questions.map((q, i) => (
                 <Card
                   key={i}
@@ -1283,10 +1266,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </Card>
               ))}
 
-              {aiProposals.some((p) => p.insertAt === questions.length && questions.length > 0) && (
+              {aiProposals.some((p) => p.targetIndex == null && (!Number.isInteger(p.insertAt) || p.insertAt >= questions.length)) && (
                 <div id="ai-proposals-end" className="scroll-mt-24 space-y-3">
                   {aiProposals
-                    .filter((p) => p.insertAt === questions.length && questions.length > 0)
+                    .filter((p) => p.targetIndex == null && (!Number.isInteger(p.insertAt) || p.insertAt >= questions.length))
                     .map((proposal) => (
                       <ProposalDiff
                         key={proposal.id}

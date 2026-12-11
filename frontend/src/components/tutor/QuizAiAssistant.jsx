@@ -47,6 +47,7 @@ export default function QuizAiAssistant({
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
+  const textareaRef = useRef(null);
 
   // Ref giữ bản `pendingQuestions` mới nhất — tránh re-render mỗi lần gia sư
   // gõ vào form, nhưng vẫn gửi được trạng thái form tại thời điểm bấm Gửi.
@@ -67,6 +68,15 @@ export default function QuizAiAssistant({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, thinking]);
+
+  // Ô nhập tự giãn theo nội dung (tối đa qua max-h ở class), về lại 1 dòng
+  // sau khi gửi (draft bị setDraft("") reset).
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
 
   async function send(text, opts) {
     const hidden = !!(opts && opts.hidden);
@@ -318,9 +328,10 @@ export default function QuizAiAssistant({
       </div>
 
       {/* Input */}
-      <div className="space-y-1.5 border-t border-slate-200 p-3 dark:border-slate-800">
-        <div className="flex items-end gap-2">
+      <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+        <div className="flex items-end gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1.5 transition-all focus-within:border-blue-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-800 dark:bg-slate-900/60 dark:focus-within:border-cyan-500 dark:focus-within:ring-cyan-500/20">
           <textarea
+            ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -330,13 +341,25 @@ export default function QuizAiAssistant({
               }
             }}
             placeholder="Ví dụ: Nâng câu 3 lên B2..."
-            rows={2}
+            rows={1}
             aria-label="Nhập yêu cầu cho trợ lý AI"
-            className="flex-1 resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-900 dark:focus:border-cyan-400 dark:focus:ring-cyan-500/20"
+            className="ai-chat-textarea max-h-28 w-full resize-none bg-transparent px-1.5 py-1.5 text-sm leading-5 text-slate-800 placeholder-slate-400 outline-none dark:text-slate-100 dark:placeholder-slate-500"
           />
-          <Button size="sm" onClick={handleSend} disabled={thinking || !draft.trim()} className="shrink-0">
-            <Send size={14} /> Gửi
-          </Button>
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={thinking || !draft.trim()}
+            title="Gửi yêu cầu"
+            className={clsx(
+              "flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-all duration-200",
+              thinking || !draft.trim()
+                ? "cursor-not-allowed bg-slate-200/80 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                : "cursor-pointer bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-95"
+            )}
+          >
+            <Send size={14} />
+            <span>Gửi</span>
+          </button>
         </div>
       </div>
     </div>
