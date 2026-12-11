@@ -111,6 +111,11 @@ export default function TutorPaymentDetail() {
   const meta = PAYOS_PAYMENT_STATUS_META[payment.status] || { label: payment.status || "—", tone: "slate" };
   const paymentEnabled = canPay(payment);
   const StatusIcon = statusIcon(payment.status);
+  const dueApplicable = Boolean(payment.dueDate) && payment.status !== PAYOS_PAYMENT_STATUS.PAID && payment.status !== PAYOS_PAYMENT_STATUS.CANCELLED;
+  const dueOverdue = dueApplicable && String(payment.dueDate).slice(0, 10) < new Date().toISOString().slice(0, 10);
+  const dueLabel = dueApplicable
+    ? `${formatDateTime(payment.dueDate).split(" ")[0]}${dueOverdue ? " (quá hạn)" : ""}`
+    : "—";
 
   const refreshPayment = () => apiGetPayment(id).then(setPayment).catch(() => {});
   const refreshAfterQr = () => { loadTransactions(txPage); refreshPayment(); };
@@ -163,7 +168,12 @@ export default function TutorPaymentDetail() {
         <StatCard icon={Percent} label="Tỷ lệ phí" value={percent} hint={`${slotsPerWeek} buổi/tuần`} tone="slate" />
         <StatCard icon={CalendarDays} label="Học phí mỗi buổi" value={payment.pricePerSession ? formatVnd(payment.pricePerSession) : "—"} tone="blue" />
         <StatCard icon={StatusIcon} label="Trạng thái" value={<PaymentStatusBadge status={payment.status} />} tone={meta.tone} />
-        <StatCard icon={ReceiptText} label="Ngày tạo" value={formatDateTime(payment.createdAt)} tone="slate" />
+        <StatCard
+          icon={CalendarDays}
+          label="Hạn nộp"
+          value={dueLabel}
+          tone={dueOverdue ? "rose" : "amber"}
+        />
       </div>
 
       <Card>
@@ -173,6 +183,7 @@ export default function TutorPaymentDetail() {
           <InfoItem icon={Phone} tone="emerald" label="Phụ huynh" value={payment.parentName || "—"} detail={payment.parentPhone} />
           <InfoItem icon={MapPin} tone="violet" label="Hình thức dạy" value={TEACHING_MODE_LABELS[payment.teachingMode] || payment.teachingMode || "—"} />
           <InfoItem icon={CalendarDays} tone="amber" label="Lịch học dự kiến" value={`${slotsPerWeek} buổi/tuần`} detail={payment.pricePerSession ? `${percent} · ${formatVnd(payment.amount)}` : undefined} />
+          <InfoItem icon={ReceiptText} tone="slate" label="Ngày tạo" value={formatDateTime(payment.createdAt)} />
         </div>
       </Card>
 
@@ -191,7 +202,7 @@ function PageFrame({ children }) { return <div className="mx-auto min-h-[100dvh]
 
 function BackLink() { return <Link to="/tutor/payments" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"><ArrowLeft size={16} /> Về danh sách phí nhận lớp</Link>; }
 
-function InfoItem({ icon: Icon, tone, label, value, detail }) { const colors = { blue: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400", emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400", violet: "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400", amber: "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400" }; return <div className="flex min-w-0 gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/40"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${colors[tone]}`}><Icon size={17} /></span><div className="min-w-0"><p className="text-xs text-slate-500 dark:text-slate-400">{label}</p><p className="mt-1 truncate text-sm font-medium text-slate-900 dark:text-white">{value}</p>{detail && <p className="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">{detail}</p>}</div></div>; }
+function InfoItem({ icon: Icon, tone, label, value, detail }) { const colors = { blue: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400", emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400", violet: "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400", amber: "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400", slate: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" }; return <div className="flex min-w-0 gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/40"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${colors[tone]}`}><Icon size={17} /></span><div className="min-w-0"><p className="text-xs text-slate-500 dark:text-slate-400">{label}</p><p className="mt-1 truncate text-sm font-medium text-slate-900 dark:text-white">{value}</p>{detail && <p className="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">{detail}</p>}</div></div>; }
 
 function TransactionRow({ item, meta }) { return <div className="flex gap-3 p-5"><span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${meta.tone === "emerald" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : meta.tone === "amber" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400" : meta.tone === "rose" ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}><ArrowUpRight size={17} /></span><div className="min-w-0 flex-1"><div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-mono text-xs text-slate-500 dark:text-slate-400">Mã giao dịch {item.providerOrderCode}</p><p className="mt-1 text-sm text-slate-900 dark:text-white">Tạo {formatDateTime(item.createdAt)}{item.notifiedAt ? ` · Nhận thông báo ${formatDateTime(item.notifiedAt)}` : ""}</p>{item.anomalyNote && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{item.anomalyNote}</p>}</div><div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1"><Badge tone={meta.tone} size="xs">{meta.label}</Badge><p className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{formatVnd(item.receivedAmount || item.requestedAmount)}</p></div></div></div></div>; }
 

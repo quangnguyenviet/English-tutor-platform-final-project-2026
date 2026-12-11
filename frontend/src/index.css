@@ -310,6 +310,16 @@ body {
   color: #ffffff;
 }
 
+/* Textarea nằm trong khung pill tự vẽ viền/ring riêng (QuizAiAssistant) —
+   bỏ border + box-shadow mặc định của input để tránh 2 viền lồng nhau. */
+[data-theme="dark"] .ai-chat-textarea,
+[data-theme="dark"] .ai-chat-textarea:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
 /* ===== Light inputs ===== */
 [data-theme="light"] input,
 [data-theme="light"] select,
@@ -329,6 +339,16 @@ body {
 [data-theme="light"] textarea:focus {
   border-color: #2563eb !important;
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
+  outline: none !important;
+}
+
+/* Textarea nằm trong khung pill tự vẽ viền/ring riêng (QuizAiAssistant) —
+   bỏ border + box-shadow mặc định của input để tránh 2 viền lồng nhau. */
+[data-theme="light"] .ai-chat-textarea,
+[data-theme="light"] .ai-chat-textarea:focus {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
   outline: none !important;
 }
 
