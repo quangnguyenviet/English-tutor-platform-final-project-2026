@@ -64,6 +64,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @Query(value = "SELECT COUNT(*) FROM payments WHERE reviewed_by = :userId", nativeQuery = true)
     long countReviewedPayments(@Param("userId") Long userId);
 
-    @Query(value = "SELECT COUNT(*) FROM refunds WHERE processed_by = :userId", nativeQuery = true)
+    @Query(value = "SELECT COUNT(*) FROM disbursements WHERE processed_by = :userId", nativeQuery = true)
     long countProcessedRefunds(@Param("userId") Long userId);
 }

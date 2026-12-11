@@ -23,6 +23,8 @@ public class TutorPayoutResponse {
     private LocalDate dueDate;
     private boolean due;
     private boolean refundPending;
+    /** Phụ huynh đã đóng học phí; chưa đóng thì chưa chuyển được. */
+    private boolean parentPaid;
     private String status;
     private String recipientName;
     private String bankName;

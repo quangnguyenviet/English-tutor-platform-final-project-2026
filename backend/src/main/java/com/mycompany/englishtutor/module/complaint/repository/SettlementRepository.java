@@ -23,36 +23,58 @@ public class SettlementRepository {
     /** Trạng thái khoản chi công gắn với khoản học phí phụ huynh, null khi chưa có. */
     public Optional<String> findPayoutStatus(Long parentPaymentId) {
         return jdbcTemplate.queryForList(
-                        "SELECT status FROM tutor_payouts WHERE payment_id = ?", String.class, parentPaymentId)
+                        "SELECT status FROM disbursements WHERE payment_id = ? AND type = 'TUTOR_PAYOUT'", String.class, parentPaymentId)
                 .stream().findFirst();
     }
 
     /**
-     * Đặt công gia sư theo khiếu nại: tạo mới hoặc ghi đè khoản chưa chi, đến hạn ngay.
-     * Công bằng 0 thì xóa khoản chưa chi.
+     * Đặt công gia sư theo khiếu nại khi phụ huynh đã đóng: sửa khoản chưa chi (hoặc tạo nếu chưa có), đến hạn ngay,
+     * gắn với đơn để Kế toán chi đúng số đã tính. Công bằng 0 thì xóa khoản chưa chi.
      */
-    public void setComplaintPayout(Long parentPaymentId, Long tutorId, BigDecimal amount, Long complaintId,
+    public void setComplaintPayout(Long parentPaymentId, BigDecimal amount, Long complaintId,
             ComplaintService.BankInfo bank) {
         if (amount.signum() <= 0) {
-            jdbcTemplate.update(
-                    "DELETE FROM tutor_payouts WHERE payment_id = ? AND status = 'PENDING'", parentPaymentId);
+            deletePendingPayout(parentPaymentId);
             return;
         }
         jdbcTemplate.update(
                 """
-                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date, complaint_id,
+                INSERT INTO disbursements (payment_id, complaint_id, type, amount, due_date,
                                            recipient_name, bank_name, bank_account_number)
-                VALUES (?, ?, ?, CURRENT_DATE, ?, ?, ?, ?)
-                ON CONFLICT (payment_id) DO UPDATE
+                VALUES (?, ?, 'TUTOR_PAYOUT', ?, CURRENT_DATE, ?, ?, ?)
+                ON CONFLICT (payment_id, type) WHERE status IN ('PENDING', 'PAID') DO UPDATE
                 SET amount = EXCLUDED.amount, due_date = EXCLUDED.due_date, complaint_id = EXCLUDED.complaint_id,
                     recipient_name = EXCLUDED.recipient_name, bank_name = EXCLUDED.bank_name,
-                    bank_account_number = EXCLUDED.bank_account_number
-                WHERE tutor_payouts.status = 'PENDING'
+                    bank_account_number = EXCLUDED.bank_account_number, updated_at = NOW()
+                WHERE disbursements.status = 'PENDING'
                 """,
-                parentPaymentId, tutorId, amount, complaintId,
+                parentPaymentId, complaintId, amount,
                 bank == null ? null : bank.recipientName().trim(),
                 bank == null ? null : bank.bankName().trim(),
                 bank == null ? null : bank.bankAccountNumber().trim());
+    }
+
+    /**
+     * Phụ huynh chưa đóng: chỉ đổi số công gia sư theo học phí đã tính lại, chưa gắn với đơn vì chưa có gì để chi.
+     * Công bằng 0 thì xóa khoản chưa chi.
+     */
+    public void setPendingPayoutAmount(Long parentPaymentId, BigDecimal amount) {
+        if (amount.signum() <= 0) {
+            deletePendingPayout(parentPaymentId);
+            return;
+        }
+        jdbcTemplate.update(
+                """
+                UPDATE disbursements SET amount = ?, updated_at = NOW()
+                WHERE payment_id = ? AND type = 'TUTOR_PAYOUT' AND status = 'PENDING'
+                """,
+                amount, parentPaymentId);
+    }
+
+    private void deletePendingPayout(Long parentPaymentId) {
+        jdbcTemplate.update(
+                "DELETE FROM disbursements WHERE payment_id = ? AND type = 'TUTOR_PAYOUT' AND status = 'PENDING'",
+                parentPaymentId);
     }
 
     /** Khóa tài khoản gia sư: không đăng nhập được và ẩn khỏi danh sách. */

@@ -70,6 +70,7 @@ class ComplaintServiceTest {
     @Mock StorageService storageService;
     @Mock AuditLogService auditLogService;
     @Mock ActorProvider actorProvider;
+    @Mock SessionCounter sessionCounter;
 
     PaymentProperties fileProperties = new PaymentProperties();
     ComplaintService service;
@@ -78,7 +79,7 @@ class ComplaintServiceTest {
     void setUp() {
         service = new ComplaintService(complaintRepository, attachmentRepository, refundRepository, queryRepository,
                 settlementRepository, classRequestService, paymentService, storageService, fileProperties,
-                auditLogService, actorProvider);
+                auditLogService, actorProvider, sessionCounter);
         lenient().when(actorProvider.current())
                 .thenReturn(new ActorProvider.Actor(RECEPTIONIST_ID, "Nguyễn Thu Hà", "RECEPTIONIST"));
         lenient().when(queryRepository.findComplaint(anyLong()))
@@ -105,6 +106,8 @@ class ComplaintServiceTest {
     void create_onActiveOnlineClass_savesPendingComplaint() {
         givenClass(online("ACTIVE", today().minusDays(5), true));
 
+        when(sessionCounter.count(eq(CLASS_ID), any(), any())).thenReturn(3);
+
         service.create(createRequest(RequestOutcome.CANCELLED));
 
         ArgumentCaptor<Complaint> saved = ArgumentCaptor.forClass(Complaint.class);
@@ -112,6 +115,7 @@ class ComplaintServiceTest {
         assertEquals(ComplaintStatus.PENDING, saved.getValue().getStatus());
         assertEquals(CLASS_ID, saved.getValue().getClassId());
         assertEquals(RequestOutcome.CANCELLED, saved.getValue().getDesiredOutcome());
+        assertEquals(3, saved.getValue().getSessionsTaught());
         verify(classRequestService, never()).cancelForComplaint(anyLong(), any(), any());
     }
 
@@ -147,16 +151,16 @@ class ComplaintServiceTest {
 
         verify(classRequestService).cancelForComplaint(eq(REQUEST_ID), any(), any());
         verify(settlementRepository).setComplaintPayout(
-                eq(PARENT_PAYMENT_ID), eq(TUTOR_ID), eq(new BigDecimal("260000")), eq(COMPLAINT_ID), eq(tutorBank()));
+                eq(PARENT_PAYMENT_ID), eq(new BigDecimal("260000")), eq(COMPLAINT_ID), eq(tutorBank()));
         ArgumentCaptor<Refund> refund = ArgumentCaptor.forClass(Refund.class);
         verify(refundRepository).saveAndFlush(refund.capture());
-        assertEquals(new BigDecimal("840000"), refund.getValue().getRequestedAmount());
+        assertEquals(new BigDecimal("1200000"), refund.getValue().getRequestedAmount());
         assertEquals(TransferType.PARENT_REFUND, refund.getValue().getTransferType());
         assertEquals(ComplaintStatus.PROCESSING, complaint.getStatus());
     }
 
     @Test
-    void resolve_onlineParentNotPaid_noMoneyClosesImmediatelyWithoutBank() {
+    void resolve_onlineParentNotPaid_recalculatesTuitionAndClosesImmediatelyWithoutBank() {
         Complaint complaint = givenPending(RequestOutcome.CANCELLED);
         givenClass(online("ACTIVE", today().minusDays(10), false));
 
@@ -164,7 +168,9 @@ class ComplaintServiceTest {
 
         verify(classRequestService).cancelForComplaint(eq(REQUEST_ID), any(), any());
         verify(refundRepository, never()).saveAndFlush(any());
-        verify(settlementRepository, never()).setComplaintPayout(any(), any(), any(), any(), any());
+        verify(settlementRepository).setUnpaidPaymentAmount(PARENT_PAYMENT_ID, new BigDecimal("400000"));
+        verify(settlementRepository).setPendingPayoutAmount(PARENT_PAYMENT_ID, new BigDecimal("260000"));
+        verify(settlementRepository, never()).setComplaintPayout(any(), any(), any(), any());
         assertEquals(ComplaintStatus.RESOLVED, complaint.getStatus());
     }
 

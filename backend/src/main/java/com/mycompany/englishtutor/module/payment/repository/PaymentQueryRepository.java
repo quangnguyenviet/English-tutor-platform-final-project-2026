@@ -101,20 +101,32 @@ public class PaymentQueryRepository {
     }
 
     /**
-     * Khoản chi cho gia sư khi lớp chính thức: số phụ huynh đã đóng trừ phí nhận lớp (làm tròn nghìn,
-     * cùng cách với {@code FeeCalculator}); đến hạn sau tháng đầu.
+     * Khoản công gia sư của lớp Online, tạo ngay khi lớp chính thức: học phí phụ huynh trừ phí nhận lớp (làm tròn
+     * nghìn, cùng cách với {@code FeeCalculator}), đến hạn sau tháng đầu. Kế toán chỉ chuyển được khi phụ huynh
+     * đã đóng; đơn khiếu nại hủy lớp sẽ sửa số này theo số buổi thực tế.
      */
     public void createTutorPayout(Long classId) {
         jdbcTemplate.update(
                 """
-                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date)
-                SELECT p.id, c.tutor_id, p.amount - ROUND(p.amount * p.fee_percentage / 100, -3),
+                INSERT INTO disbursements (payment_id, type, amount, due_date)
+                SELECT p.id, 'TUTOR_PAYOUT', p.amount - ROUND(p.amount * p.fee_percentage / 100, -3),
                        (c.active_from + INTERVAL '1 month')::date
                 FROM payments p JOIN classes c ON c.id = p.class_id
-                WHERE p.class_id = ? AND p.payer_type = 'PARENT' AND p.status = 'PAID'
-                ON CONFLICT (payment_id) DO NOTHING
+                WHERE p.class_id = ? AND p.payer_type = 'PARENT' AND p.status <> 'CANCELLED'
+                  AND p.amount IS NOT NULL AND p.fee_percentage IS NOT NULL
+                ON CONFLICT (payment_id, type) WHERE status IN ('PENDING', 'PAID') DO NOTHING
                 """,
                 classId);
+    }
+
+    /** Mở lại lớp đang bị khóa vì quá hạn đóng học phí của khoản thu này. */
+    public void unlockClassOfPayment(Long paymentId) {
+        jdbcTemplate.update(
+                """
+                UPDATE classes SET status = 'ACTIVE', updated_at = NOW()
+                WHERE status = 'LOCKED' AND id = (SELECT class_id FROM payments WHERE id = ?)
+                """,
+                paymentId);
     }
 
     public boolean isOnlineClass(Long classId) {

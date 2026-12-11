@@ -49,7 +49,8 @@ public class ComplaintController {
     @Operation(summary = "Danh sách đơn theo trạng thái và từ khóa",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<ComplaintResponse>>> search(
-            @RequestParam(required = false) ComplaintStatus status,
+            @Parameter(description = "Một hoặc nhiều trạng thái, cách nhau bằng dấu phẩy")
+                    @RequestParam(required = false) List<ComplaintStatus> status,
             @Parameter(description = "Mã KN, tên/SĐT người yêu cầu, học sinh, phụ huynh, gia sư, tên lớp")
                     @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,

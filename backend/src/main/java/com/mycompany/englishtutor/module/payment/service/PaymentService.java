@@ -208,7 +208,12 @@ public class PaymentService {
         payment.setPaidAt(OffsetDateTime.now());
         payment.setPaidTransactionId(transactionId);
         payment.setStatus(PaymentStatus.PAID);
-        return paymentRepository.saveAndFlush(payment);
+        Payment saved = paymentRepository.saveAndFlush(payment);
+        if (saved.getPayerType() == PayerType.PARENT) {
+            // Lớp bị khóa vì quá hạn đóng học phí thì mở lại khi phụ huynh đóng đủ.
+            paymentQueryRepository.unlockClassOfPayment(saved.getId());
+        }
+        return saved;
     }
 
     private PaymentResponse getDetail(Long id, Actor actor) {

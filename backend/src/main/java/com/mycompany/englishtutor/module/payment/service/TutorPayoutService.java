@@ -32,22 +32,24 @@ public class TutorPayoutService {
 
     private static final String SELECT = """
             SELECT o.id, c.id AS class_id, c.class_name, u.full_name AS tutor_name,
-                   p.amount AS collected, p.fee_percentage,
+                   p.amount AS collected, p.fee_percentage, (p.status = 'PAID') AS parent_paid,
                    CASE WHEN o.complaint_id IS NOT NULL THEN o.amount
-                        ELSE GREATEST(o.amount - COALESCE((SELECT SUM(r.approved_amount) FROM refunds r
-                                                 WHERE r.payment_id = p.id AND r.status = 'PAID'), 0), 0) END AS payable,
+                        ELSE GREATEST(o.amount - COALESCE((SELECT SUM(r.paid_amount) FROM disbursements r
+                                                 WHERE r.payment_id = p.id AND r.type <> 'TUTOR_PAYOUT'
+                                                   AND r.status = 'PAID'), 0), 0) END AS payable,
                    (o.complaint_id IS NULL
-                    AND EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'PENDING')) AS refund_pending,
+                    AND EXISTS (SELECT 1 FROM disbursements r WHERE r.payment_id = p.id
+                                AND r.type <> 'TUTOR_PAYOUT' AND r.status = 'PENDING')) AS refund_pending,
                    o.complaint_id, o.due_date, o.status, o.paid_amount,
                    COALESCE(o.recipient_name, t.bank_account_name) AS recipient_name,
                    COALESCE(o.bank_name, t.bank_name) AS bank_name,
                    COALESCE(o.bank_account_number, t.bank_account_number) AS bank_account_number,
-                   o.proof_url, o.paid_at
-            FROM tutor_payouts o
-            JOIN payments p ON p.id = o.payment_id
+                   o.proof_url, o.processed_at AS paid_at
+            FROM disbursements o
+            JOIN payments p ON p.id = o.payment_id AND o.type = 'TUTOR_PAYOUT'
             JOIN classes c ON c.id = p.class_id
-            JOIN users u ON u.id = o.tutor_id
-            LEFT JOIN tutors t ON t.id = o.tutor_id
+            JOIN users u ON u.id = c.tutor_id
+            LEFT JOIN tutors t ON t.id = c.tutor_id
             """;
 
     private final JdbcTemplate jdbcTemplate;
@@ -64,7 +66,7 @@ public class TutorPayoutService {
 
     @Transactional(readOnly = true)
     public List<TutorPayoutResponse> listForTutor(Long tutorId) {
-        return jdbcTemplate.query(SELECT + " WHERE o.tutor_id = ? ORDER BY o.id DESC", (rs, i) -> map(rs), tutorId);
+        return jdbcTemplate.query(SELECT + " WHERE c.tutor_id = ? ORDER BY o.id DESC", (rs, i) -> map(rs), tutorId);
     }
 
     /**
@@ -83,18 +85,23 @@ public class TutorPayoutService {
 
         // Khóa khoản chi rồi khoản thu, để hoàn tiền (khóa khoản thu) không chạy chen giữa.
         List<Map<String, Object>> locked = jdbcTemplate.queryForList(
-                "SELECT payment_id, tutor_id FROM tutor_payouts WHERE id = ? FOR UPDATE", id);
+                """
+                SELECT o.payment_id, c.tutor_id FROM disbursements o
+                JOIN payments p ON p.id = o.payment_id
+                JOIN classes c ON c.id = p.class_id
+                WHERE o.id = ? AND o.type = 'TUTOR_PAYOUT' FOR UPDATE OF o
+                """, id);
         if (locked.isEmpty()) throw new AppException(ErrorCode.PAYOUT_NOT_FOUND);
         jdbcTemplate.queryForList("SELECT id FROM payments WHERE id = ? FOR UPDATE", locked.get(0).get("payment_id"));
         TutorPayoutResponse payout = find(id);
-        if (!"PENDING".equals(payout.getStatus()) || !payout.isDue() || payout.isRefundPending())
+        if (!"PENDING".equals(payout.getStatus()) || !payout.isDue() || payout.isRefundPending() || !payout.isParentPaid())
             throw new AppException(ErrorCode.PAYOUT_NOT_READY);
 
         String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
         jdbcTemplate.update(
                 """
-                UPDATE tutor_payouts SET status = 'PAID', paid_amount = ?, recipient_name = ?, bank_name = ?,
-                    bank_account_number = ?, proof_url = ?, paid_by = ?, paid_at = NOW()
+                UPDATE disbursements SET status = 'PAID', paid_amount = ?, recipient_name = ?, bank_name = ?,
+                    bank_account_number = ?, proof_url = ?, processed_by = ?, processed_at = NOW(), updated_at = NOW()
                 WHERE id = ?
                 """,
                 payout.getPayableAmount(), recipientName.strip(), bankName.strip(), accountNumber.strip(),
@@ -136,6 +143,7 @@ public class TutorPayoutService {
                 .dueDate(dueDate)
                 .due(!dueDate.isAfter(LocalDate.now()))
                 .refundPending(rs.getBoolean("refund_pending"))
+                .parentPaid(rs.getBoolean("parent_paid"))
                 .status(status)
                 .recipientName(rs.getString("recipient_name"))
                 .bankName(rs.getString("bank_name"))

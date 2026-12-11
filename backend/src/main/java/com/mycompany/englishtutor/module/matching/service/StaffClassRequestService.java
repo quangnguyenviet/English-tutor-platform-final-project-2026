@@ -476,7 +476,7 @@ public class StaffClassRequestService {
         }
         String status = (String) rows.get(0).get("status");
         boolean trial = "TRIAL".equalsIgnoreCase(status);
-        if (!trial && !"ACTIVE".equalsIgnoreCase(status)) {
+        if (!trial && !"ACTIVE".equalsIgnoreCase(status) && !"LOCKED".equalsIgnoreCase(status)) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
         if (trial) {
@@ -598,13 +598,10 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
         }
 
-        // Lớp thu học phí phụ huynh: bắt buộc đã đóng tháng đầu mới được chính thức.
+        // Lớp thu học phí phụ huynh mở chính thức ngay; học phí có hạn đóng 7 ngày, quá hạn thì khóa lớp.
         List<String> tuition = jdbcTemplate.queryForList(
                 "SELECT status FROM payments WHERE class_id = ? AND payer_type = 'PARENT' ORDER BY id DESC LIMIT 1",
                 String.class, classId);
-        if (!tuition.isEmpty() && !"PAID".equals(tuition.get(0))) {
-            throw new AppException(ErrorCode.PARENT_TUITION_UNPAID);
-        }
 
         // Lưu giá trị bổ sung vào lớp, là nguồn duy nhất tính phí.
         jdbcTemplate.update(
@@ -703,7 +700,8 @@ public class StaffClassRequestService {
                 .filter(cl -> skipStatusGuard || "MATCHED".equalsIgnoreCase(status))
                 .filter(cl -> cl.isTrial()
                         || (skipStatusGuard && cl.isTrialFail())
-                        || (allowActive && "ACTIVE".equalsIgnoreCase(cl.status())))
+                        || (allowActive && ("ACTIVE".equalsIgnoreCase(cl.status())
+                                || "LOCKED".equalsIgnoreCase(cl.status()))))
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL));
         boolean fromActive = "ACTIVE".equalsIgnoreCase(trial.status());
 

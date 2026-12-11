@@ -10,7 +10,10 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-/** Yêu cầu hoàn tiền sinh từ khiếu nại {@code REFUND}; Kế toán chi tiền hoặc từ chối. */
+/**
+ * Khoản chi trung tâm chuyển ra ngoài (bảng {@code disbursements}): hoàn phụ huynh, hoàn phí nhận lớp
+ * cho gia sư hoặc công gia sư. Kế toán chi tiền hoặc trả lại.
+ */
 @Getter
 @Setter
 @Builder
@@ -18,13 +21,13 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
-@Table(name = "refunds")
+@Table(name = "disbursements")
 public class Refund {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    @Column(name = "complaint_id", nullable = false)
+    @Column(name = "complaint_id")
     Long complaintId;
 
     @Column(name = "payment_id", nullable = false)
@@ -32,22 +35,22 @@ public class Refund {
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
-    @Column(name = "transfer_type", nullable = false, length = 30)
+    @Column(name = "type", nullable = false, length = 30)
     TransferType transferType = TransferType.PARENT_REFUND;
 
-    @Column(name = "requested_amount", nullable = false, precision = 12, scale = 0)
+    @Column(name = "amount", nullable = false, precision = 12, scale = 0)
     BigDecimal requestedAmount;
 
-    @Column(name = "approved_amount", precision = 12, scale = 0)
+    @Column(name = "paid_amount", precision = 12, scale = 0)
     BigDecimal approvedAmount;
 
-    @Column(name = "recipient_name", nullable = false, length = 100)
+    @Column(name = "recipient_name", length = 100)
     String recipientName;
 
-    @Column(name = "bank_name", nullable = false, length = 100)
+    @Column(name = "bank_name", length = 100)
     String bankName;
 
-    @Column(name = "bank_account_number", nullable = false, length = 30)
+    @Column(name = "bank_account_number", length = 30)
     String bankAccountNumber;
 
     @Enumerated(EnumType.STRING)
@@ -60,7 +63,7 @@ public class Refund {
     @Column(name = "proof_url", length = 500)
     String proofUrl;
 
-    @Column(name = "requested_by", nullable = false)
+    @Column(name = "requested_by")
     Long requestedBy;
 
     @Column(name = "processed_by")

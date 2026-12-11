@@ -20,7 +20,7 @@ public final class ComplaintTargetEvaluator {
     private ComplaintTargetEvaluator() {}
 
     /**
-     * @param status         trạng thái lớp: TRIAL, ACTIVE, ...
+     * @param status         trạng thái lớp: TRIAL, ACTIVE, LOCKED (quá hạn đóng học phí), ...
      * @param online         lớp Online (phụ huynh trả học phí)
      * @param activeFrom     ngày học chính thức, null khi lớp còn dạy thử
      * @param hasClassRequest lớp có đơn "lớp cần gia sư" nên ghép lại được
@@ -50,7 +50,7 @@ public final class ComplaintTargetEvaluator {
             }
             return new Evaluation(false, List.of(ComplaintCaseType.TRIAL), outcomes);
         }
-        if (is(state.status(), "ACTIVE")) {
+        if (is(state.status(), "ACTIVE") || is(state.status(), "LOCKED")) {
             boolean expired = isWindowExpired(state.activeFrom(), receivedDate);
             return new Evaluation(expired, expired ? List.of() : firstMonthCases(role), expired ? List.of() : outcomes);
         }

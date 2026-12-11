@@ -83,7 +83,7 @@ public class MatchingLifecycleSupport {
         jdbcTemplate.update(
                 """
                 UPDATE classes SET status = 'CANCELLED', updated_at = NOW()
-                WHERE class_request_id = ? AND status IN ('TRIAL', 'ACTIVE')
+                WHERE class_request_id = ? AND status IN ('TRIAL', 'ACTIVE', 'LOCKED')
                 """,
                 classRequestId);
     }
@@ -184,12 +184,14 @@ public class MatchingLifecycleSupport {
         }
 
         public boolean isOpen() {
-            return "TRIAL".equalsIgnoreCase(status) || "ACTIVE".equalsIgnoreCase(status);
+            return "TRIAL".equalsIgnoreCase(status) || "ACTIVE".equalsIgnoreCase(status)
+                    || "LOCKED".equalsIgnoreCase(status);
         }
 
         /** Lớp đã ghép thành công và đã quá hạn hủy tính đến ngày {@code today}. */
         public boolean isCancelExpired(LocalDate today) {
-            boolean matched = "ACTIVE".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status);
+            boolean matched = "ACTIVE".equalsIgnoreCase(status) || "LOCKED".equalsIgnoreCase(status)
+                    || "COMPLETED".equalsIgnoreCase(status);
             LocalDate deadline = cancelDeadline(activeFrom);
             return matched && deadline != null && today.isAfter(deadline);
         }

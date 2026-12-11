@@ -24,6 +24,7 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 /** Học phí tháng đầu (lớp Online): lễ tân yêu cầu, phụ huynh đóng trên web hoặc qua link công khai. */
@@ -50,9 +51,10 @@ public class ParentTuitionController {
     public ApiResponse<TuitionResponse> request(
             @PathVariable Long classId,
             @RequestParam(required = false) Integer sessionsPerWeek,
-            @RequestParam(required = false) BigDecimal pricePerSession) {
+            @RequestParam(required = false) BigDecimal pricePerSession,
+            HttpServletRequest httpRequest) {
         reviewService.requireOperator(classId);
-        return ok(tuitionService.request(classId, sessionsPerWeek, pricePerSession));
+        return ok(tuitionService.request(classId, sessionsPerWeek, pricePerSession, httpRequest));
     }
 
     @PostMapping("/staff/classes/{classId}/tuition/payos-qr")
