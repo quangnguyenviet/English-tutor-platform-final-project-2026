@@ -292,6 +292,37 @@ public class StaffClassRequestService {
         return getClassRequest(id);
     }
 
+    /**
+     * Gỡ đăng tuyển để sửa lại thông tin: {@code OPEN} → {@code WORKING} (tiếp tục giữ xử lý) hoặc
+     * {@code NEW} (trả về Chờ xử lý). Gia sư đang ứng tuyển bị {@code REJECTED} và được thông báo,
+     * vì tin đăng không còn hiển thị cho đến khi đăng lại.
+     */
+    @Transactional
+    public ClassRequestDetailResponse unpublish(Long id, String targetStatus, HttpServletRequest httpRequest) {
+        String target = targetStatus == null ? "WORKING" : targetStatus.toUpperCase();
+        if (!"WORKING".equals(target) && !"NEW".equals(target)) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_INVALID_STATE);
+        }
+
+        Map<String, Object> row = lockRequest(id);
+        postingOwner.requireOwnsRequest(id);
+        if (!"OPEN".equalsIgnoreCase((String) row.get("status"))) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_PUBLISHED);
+        }
+
+        Long currentUserId = getCurrentUserId();
+        notifyApplicants(id, "Lớp cần gia sư đã gỡ đăng tuyển",
+                "Lớp bạn đang ứng tuyển đã được trung tâm gỡ khỏi danh sách đăng tuyển để cập nhật lại thông tin.");
+        lifecycle.rejectPendingApplications(id);
+
+        jdbcTemplate.update(
+                "UPDATE class_requests SET status = ?, updated_at = NOW() WHERE id = ?", target, id);
+
+        auditLogService.log(currentUserId, "UNPUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
+                Map.of("status", target), httpRequest);
+        return getClassRequest(id);
+    }
+
     /** Lớp đăng tuyển hoặc đang ghép lại: chọn một gia sư trong danh sách ứng tuyển. */
     @Transactional
     public ClassRequestDetailResponse selectTutor(Long id, SelectTutorRequest request, HttpServletRequest httpRequest) {

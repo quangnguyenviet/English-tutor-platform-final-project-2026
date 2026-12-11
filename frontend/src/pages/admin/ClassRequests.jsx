@@ -56,6 +56,7 @@ import {
   apiCreateClassRequest,
   apiUpdateClassRequest,
   apiPublishClassRequest,
+  apiUnpublishClassRequest,
   apiSelectTutor,
   apiCompleteClassRequest,
   apiRematchClassRequest,
@@ -917,6 +918,26 @@ export function ClassRequestManagement() {
     });
   };
 
+  const handleUnpublish = (req, targetStatus) => {
+    const toWorking = targetStatus === "WORKING";
+    setConfirmModal({
+      open: true,
+      title: "Gỡ đăng tuyển",
+      message: `Bạn gỡ đăng tuyển đơn ${req.requestCode} để sửa lại thông tin chứ? Gia sư đang ứng tuyển sẽ nhận được thông báo và không còn thấy tin đăng cho đến khi bạn đăng lại. Đơn sẽ chuyển về ${
+        toWorking ? "Đang xử lý" : "Chờ xử lý"
+      }.`,
+      confirmLabel: "Đồng ý",
+      confirmTone: "blue",
+      onConfirm: () => {
+        closeConfirmModal();
+        runAction(
+          () => apiUnpublishClassRequest(req.id, currentToken, targetStatus),
+          `Đã gỡ đăng tuyển, lớp chuyển về ${toWorking ? "Đang xử lý" : "Chờ xử lý"}.`
+        );
+      },
+    });
+  };
+
   const requestStatusMeta = (req) => statusMeta[req.status] || { label: req.status, tone: "slate", icon: Info };
 
   /** Các bước chuyển trạng thái hợp lệ trong menu; Đã đăng / Ghép thành công tự nhảy khi Đăng lớp / Chọn gia sư. */
@@ -924,6 +945,10 @@ export function ClassRequestManagement() {
     if (!req.canOperate) return [];
     const items = [];
     if (req.status === "NEW") items.push({ key: "start", label: "Bắt đầu xử lý", icon: Pencil, run: () => handleStart(req) });
+    if (req.status === "OPEN") {
+      items.push({ key: "unpublish-working", label: "Chuyển về Đang xử lý", icon: Undo2, run: () => handleUnpublish(req, "WORKING") });
+      items.push({ key: "unpublish-new", label: "Chuyển về Chờ xử lý", icon: Undo2, run: () => handleUnpublish(req, "NEW") });
+    }
     if (req.status === "TRIAL") {
       items.push({ key: "activate", label: "Xác nhận ghép thành công", icon: CheckCircle2, run: () => openActivateModal(req) });
       items.push({ key: "rematch", label: "Ghép lại", icon: RefreshCcw, run: () => handleOpenRematchModal(req) });

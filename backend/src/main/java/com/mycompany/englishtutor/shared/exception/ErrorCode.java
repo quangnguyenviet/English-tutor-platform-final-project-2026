@@ -172,6 +172,7 @@ public enum ErrorCode {
             1182, "Bạn đang giữ đủ số đơn tối đa, hãy xử lý xong bớt đơn trước khi nhận thêm", HttpStatus.CONFLICT),
     CLASS_REQUEST_INVALID_STATE(1183, "Đơn không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
     CLASS_REQUEST_NOT_WORKING(1184, "Chuyển đơn sang Đang xử lý trước khi sửa hoặc đăng lớp", HttpStatus.CONFLICT),
+    CLASS_REQUEST_NOT_PUBLISHED(1185, "Chỉ gỡ đăng tuyển khi lớp đang ở trạng thái Đã đăng", HttpStatus.CONFLICT),
     CLASS_REQUEST_PRICE_REQUIRED(
             1172, "Vui lòng bổ sung học phí mỗi buổi trước khi chuyển lớp sang dạy thử.", HttpStatus.CONFLICT),
     TRIAL_REPORT_REASON_REQUIRED(

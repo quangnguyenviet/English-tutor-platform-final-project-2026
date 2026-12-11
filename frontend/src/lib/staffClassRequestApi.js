@@ -115,6 +115,15 @@ export async function apiPublishClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/publish`, { method: "POST", token }, "Không thể đăng tuyển lớp");
 }
 
+/** Gỡ đăng tuyển để sửa lại thông tin (OPEN → WORKING hoặc NEW) — POST /api/v1/class-requests/{id}/unpublish */
+export async function apiUnpublishClassRequest(id, token, targetStatus = "WORKING") {
+  return request(
+    `/api/v1/class-requests/${id}/unpublish?status=${targetStatus}`,
+    { method: "POST", token },
+    "Không thể gỡ đăng tuyển lớp"
+  );
+}
+
 /** Xác nhận ghép thành công — POST /api/v1/class-requests/{id}/complete-match */
 export async function apiCompleteClassRequest(id, token, body) {
   return request(

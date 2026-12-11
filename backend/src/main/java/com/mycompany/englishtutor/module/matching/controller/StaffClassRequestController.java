@@ -149,6 +149,24 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    @PostMapping("/{id}/unpublish")
+    @Operation(
+            summary = "Gỡ đăng tuyển để sửa lại thông tin (OPEN → WORKING hoặc NEW)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> unpublish(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "WORKING") String status,
+            HttpServletRequest httpRequest) {
+        ClassRequestDetailResponse result = classRequestService.unpublish(id, status, httpRequest);
+        String message = "NEW".equalsIgnoreCase(status)
+                ? "Đã gỡ đăng tuyển, lớp chuyển về Chờ xử lý"
+                : "Đã gỡ đăng tuyển, lớp chuyển về Đang xử lý";
+        return ResponseEntity.ok(ApiResponse.<ClassRequestDetailResponse>builder()
+                .message(message)
+                .result(result)
+                .build());
+    }
+
     @PostMapping("/{id}/select-tutor")
     @Operation(summary = "Chọn gia sư từ danh sách ứng tuyển (UC-REC-03, UC-ADM-02)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> selectTutor(
