@@ -860,14 +860,25 @@ export function ClassRequestManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestId = Number(searchParams.get("requestId")) || null;
   useEffect(() => {
-    if (!requestId) return;
-    // Mở từ thông báo: đơn có thể không nằm trong bộ lọc hiện tại nên chỉ hiện ở cột giữa.
-    setView("all");
-    setStatusFilter("ALL");
+    if (!requestId || requestId === selectedIdRef.current) return;
+    // Mở từ thông báo hoặc tải lại trang: chỉ hiện đơn ở cột giữa, không đụng tới bộ lọc/tab đang xem.
     openSelected(requestId);
-    setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId]);
+
+  // Giữ đơn đang mở trên URL (?requestId=...) để tải lại trang vẫn mở đúng đơn đó.
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (selectedId) next.set("requestId", String(selectedId));
+        else next.delete("requestId");
+        return next;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   // Tab "Của tôi / Chưa gán / Tất cả" nay là submenu ở sidebar, điều hướng bằng ?view=...
   const viewParam = searchParams.get("view");
@@ -1069,22 +1080,23 @@ export function ClassRequestManagement() {
         key={req.id}
         type="button"
         onClick={() => openSelected(req.id)}
-        className={`flex w-full cursor-pointer gap-3 border-b border-l-[3px] border-b-slate-200 px-4 py-3 text-left transition-colors dark:border-b-slate-800 ${
+        className={`flex w-full cursor-pointer items-center gap-3 border-b border-l-[3px] border-b-slate-200 px-4 py-2.5 text-left transition-colors dark:border-b-slate-800 ${
           active
             ? "border-l-blue-600 bg-blue-50 dark:border-l-blue-400 dark:bg-blue-950/30"
             : "border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50"
         }`}
       >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           {initialsOf(req.parentName)}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-end gap-2 text-xs text-slate-400 dark:text-slate-500">
-            <span>{formatTs(req.createdAt)}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">{req.parentName}</span>
+            <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{formatTs(req.createdAt)}</span>
           </div>
-          <div className="mt-0.5 truncate font-semibold text-slate-900 dark:text-white">{req.parentName}</div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="mt-0.5 flex items-center justify-between gap-2">
             <Badge tone={meta.tone}>{meta.label}</Badge>
+            <span className="shrink-0 truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">{req.requestCode}</span>
           </div>
         </div>
       </button>
@@ -1392,12 +1404,6 @@ export function ClassRequestManagement() {
               <PlusCircle size={15} />
               <span>Tạo mới lớp</span>
             </Button>
-          </div>
-          <div className="flex items-center gap-1.5 border-b border-slate-200 px-4 pb-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <span>Đang xem:</span>
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-              {VIEW_TABS.find((t) => t.key === view)?.label || view}
-            </span>
           </div>
           <div className="space-y-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <div className="relative">
