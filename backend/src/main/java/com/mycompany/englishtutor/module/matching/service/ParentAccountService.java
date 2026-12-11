@@ -13,14 +13,16 @@ import org.springframework.stereotype.Service;
 import com.mycompany.englishtutor.module.user.domain.User;
 import com.mycompany.englishtutor.module.user.domain.UserRole;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
+import com.mycompany.englishtutor.shared.exception.AppException;
+import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Tài khoản phụ huynh do hệ thống tự tạo khi đăng lớp từ yêu cầu tư vấn. SĐT đã có hồ sơ thì dùng lại,
- * không tạo thêm hồ sơ hay tài khoản.
+ * Tài khoản phụ huynh do hệ thống tự tạo khi lễ tân tạo đơn hoặc đăng lớp từ yêu cầu tư vấn. SĐT đã có
+ * hồ sơ thì dùng lại, chỉ tạo thêm tài khoản khi hồ sơ chưa có.
  */
 @Service
 @RequiredArgsConstructor
@@ -67,28 +69,37 @@ public class ParentAccountService {
         return rates;
     }
 
-    /** Hồ sơ phụ huynh của SĐT; SĐT mới thì tạo hồ sơ kèm tài khoản đăng nhập mật khẩu mặc định. */
+    /** Hồ sơ phụ huynh của SĐT, bảo đảm có tài khoản đăng nhập (mật khẩu mặc định, phải đổi lần đầu). */
     public Long ensureParent(String fullName, String phone) {
         PhoneStatus existing = lookup(phone);
-        if (existing.parentId() != null) {
+        if ("HAS_ACCOUNT".equals(existing.status())) {
             return existing.parentId();
         }
-        String username = "ph_" + phone;
-        for (int suffix = 1; userRepository.existsByUsername(username); suffix++) {
-            username = "ph_" + phone + "_" + suffix;
+        if (existing.parentId() != null) {
+            User user = createUser(existing.parentName(), phone);
+            jdbcTemplate.update("UPDATE parents SET user_id = ? WHERE id = ?", user.getId(), existing.parentId());
+            return existing.parentId();
         }
-        // Không ghi users.phone: cột UNIQUE và số này có thể đã thuộc tài khoản gia sư/nhân sự.
-        User user = userRepository.save(User.builder()
-                .username(username)
+        User user = createUser(fullName, phone);
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO parents (user_id, full_name, phone) VALUES (?, ?, ?) RETURNING id",
+                Long.class, user.getId(), fullName, phone);
+    }
+
+    /** Tên đăng nhập là SĐT. Mỗi SĐT chỉ thuộc một tài khoản nên số đã được dùng thì từ chối. */
+    private User createUser(String fullName, String phone) {
+        if (userRepository.existsByPhone(phone) || userRepository.existsByUsername(phone)) {
+            throw new AppException(ErrorCode.PHONE_EXISTED);
+        }
+        return userRepository.save(User.builder()
+                .username(phone)
+                .phone(phone)
                 .fullName(fullName)
                 .passwordHash(passwordEncoder.encode(StudentAccountService.DEFAULT_STUDENT_PASSWORD))
                 .role(UserRole.PARENT.name())
                 .status("ACTIVE")
                 .mustChangePassword(true)
                 .build());
-        return jdbcTemplate.queryForObject(
-                "INSERT INTO parents (user_id, full_name, phone) VALUES (?, ?, ?) RETURNING id",
-                Long.class, user.getId(), fullName, phone);
     }
 
     /** Mật khẩu mặc định của tài khoản hệ thống tạo, khi phụ huynh chưa đổi; để lễ tân đọc lại. */
@@ -96,7 +107,7 @@ public class ParentAccountService {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT u.password_hash FROM parents p JOIN users u ON u.id = p.user_id
-                WHERE p.id = ? AND u.must_change_password AND u.username LIKE 'ph\\_%'
+                WHERE p.id = ? AND u.must_change_password AND (u.username = p.phone OR u.username LIKE 'ph\\_%')
                 """,
                 parentId);
         if (rows.isEmpty()) {

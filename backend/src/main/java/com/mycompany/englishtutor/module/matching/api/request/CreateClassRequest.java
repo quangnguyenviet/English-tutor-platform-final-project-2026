@@ -73,6 +73,10 @@ public class CreateClassRequest {
     @Schema(description = "Yêu cầu đối với gia sư", example = "Gia sư IELTS 7.5 trở lên, có kinh nghiệm dạy THPT")
     String tutorRequirement;
 
+    @Pattern(regexp = "^(SHORT_TERM|REGULAR)$", message = "Loại lớp không hợp lệ")
+    @Schema(description = "Loại lớp học (SHORT_TERM / REGULAR)", example = "REGULAR")
+    String durationType;
+
     @DecimalMin(value = "0", message = "Tỷ lệ phí nhận lớp không được âm")
     @DecimalMax(value = "50", message = "Tỷ lệ phí nhận lớp tối đa 50%")
     @Schema(description = "Tỷ lệ phí nhận lớp (%) — mặc định 35 (lớp từ 3 tháng trở lên), lớp dưới 3 tháng 25, khoảng 0–50", example = "35")

@@ -72,6 +72,7 @@ public class ParentProfileService {
                 """,
                 phone, request.fullName().trim(), request.province(), request.ward(), request.address(),
                 parent.parentId());
+        jdbcTemplate.update("UPDATE users SET phone = ? WHERE id = ?", phone, parent.userId());
         // Tên hiển thị trong phòng chat và trên header lấy từ users nên phải đổi cùng lúc.
         jdbcTemplate.update("UPDATE users SET full_name = ?, updated_at = NOW() WHERE id = ?",
                 request.fullName().trim(), parent.userId());
@@ -90,6 +91,15 @@ public class ParentProfileService {
                 "SELECT COUNT(*) FROM parents WHERE phone = ? AND id <> ?", Integer.class, phone, parentId);
         if (owners != null && owners > 0) {
             throw new AppException(ErrorCode.PARENT_PHONE_ALREADY_REGISTERED);
+        }
+        Integer accounts = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM users
+                WHERE (phone = ? OR username = ?) AND id IS DISTINCT FROM (SELECT user_id FROM parents WHERE id = ?)
+                """,
+                Integer.class, phone, phone, parentId);
+        if (accounts != null && accounts > 0) {
+            throw new AppException(ErrorCode.PHONE_EXISTED);
         }
         return phone;
     }

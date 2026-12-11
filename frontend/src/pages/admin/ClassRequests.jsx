@@ -147,13 +147,13 @@ const INITIAL_FORM = {
   parentEmail: "",
   parentAddress: "",
   studentName: "",
-  grade: "Lớp 10",
+  grade: "",
   learningGoal: "",
   classRequirement: "",
-  sessionsPerWeek: 2,
-  teachingMode: "ONLINE",
-  pricePerSession: 300000,
-  feePercentage: 35,
+  sessionsPerWeek: "",
+  teachingMode: "",
+  pricePerSession: "",
+  feePercentage: "",
   preferredSchedule: "",
   tutorRequirement: "",
   genderRequirement: "",
@@ -387,7 +387,7 @@ export function ClassRequestManagement() {
   }, [currentToken]);
 
   const handleOpenCreate = () => {
-    setFormData({ ...INITIAL_FORM, feePercentage: initialFee(null, feeRates, "") });
+    setFormData(INITIAL_FORM);
     setFormError("");
     setFormModal({ mode: "create" });
   };
@@ -450,6 +450,7 @@ export function ClassRequestManagement() {
       if (!PHONE_PATTERN.test(cleanPhone(formData.phone)))
         return "Vui lòng nhập đúng số điện thoại (10 chữ số nhà mạng Việt Nam).";
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học.";
+      if (!formData.durationType) return "Vui lòng chọn loại lớp học.";
     }
     return "";
   };
@@ -514,27 +515,31 @@ export function ClassRequestManagement() {
               {
                 ...buildPayload([
                   "parentName", "studentName", "grade", "learningGoal", "classRequirement",
-                  "teachingMode", "preferredSchedule", "genderRequirement", "tutorRequirement",
+                  "teachingMode", "preferredSchedule", "genderRequirement", "tutorRequirement", "durationType",
                 ]),
                 phone: cleanPhone(formData.phone),
                 sessionsPerWeek: Number(formData.sessionsPerWeek) || null,
                 pricePerSession: Number(formData.pricePerSession),
-                feePercentage: Number(formData.feePercentage) || defaultFee(feeRates, "") || 35,
+                feePercentage: Number(formData.feePercentage) || defaultFee(feeRates, formData.durationType) || 35,
               },
               currentToken
             );
+            // Phụ huynh còn dùng mật khẩu mặc định thì báo cho lễ tân để đọc lại cho phụ huynh.
+            const accountNote = created.parentInitialPassword
+              ? ` Tài khoản phụ huynh: đăng nhập bằng số điện thoại "${created.parentPhone}", mật khẩu mặc định "${created.parentInitialPassword}", lần đăng nhập đầu tiên phải đổi mật khẩu.`
+              : "";
             if (next === "publish") {
               try {
                 await apiPublishClassRequest(created.id, currentToken);
               } catch (publishErr) {
                 setFormModal(null);
                 refreshAll();
-                setSuccessPopup(`Đã lưu lớp ở mục "Đang xử lý" nhưng chưa đăng được: ${publishErr.message}`);
+                setSuccessPopup(`Đã lưu lớp ở mục "Đang xử lý" nhưng chưa đăng được: ${publishErr.message}${accountNote}`);
                 return;
               }
-              setSuccessPopup(`Đã tạo và đăng lớp cho học sinh ${formData.studentName} lên trang gia sư.`);
+              setSuccessPopup(`Đã tạo và đăng lớp cho học sinh ${formData.studentName} lên trang gia sư.${accountNote}`);
             } else {
-              setSuccessPopup(`Đã lưu lớp cho học sinh ${formData.studentName} ở mục "Đang xử lý".`);
+              setSuccessPopup(`Đã lưu lớp cho học sinh ${formData.studentName} ở mục "Đang xử lý".${accountNote}`);
             }
           } else if (mode === "rematch") {
             const payload = buildPayload(["classRequirement", "learningGoal", "tutorRequirement"]);
@@ -1219,10 +1224,10 @@ export function ClassRequestManagement() {
         {formModal.mode !== "rematch" &&
           selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })),
             undefined, formModal.mode === "create")}
-        {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
+        {formModal.mode !== "rematch" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
           const rate = defaultFee(feeRates, value);
           if (rate != null) setField("feePercentage", Number(rate));
-        })}
+        }, formModal.mode === "create")}
         {textField("pricePerSession", "Học phí / buổi (VNĐ)", { type: "number", min: 10000, step: 10000, required: true })}
         {formModal.mode !== "rematch" && textField("feePercentage", "Tỷ lệ phí nhận lớp (%)", { type: "number", min: 0, max: 50, step: 0.5 })}
         {formModal.mode !== "rematch" && (
