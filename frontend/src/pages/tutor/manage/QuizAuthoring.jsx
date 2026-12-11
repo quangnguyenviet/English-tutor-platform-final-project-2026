@@ -586,6 +586,10 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   function scrollToProposalPos(pos) {
     if (pos === "top") {
       document.getElementById("ai-proposals-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (pos >= questions.length) {
+      // Đề xuất chèn câu mới vào cuối bài: không có câu `q-${pos}` thật
+      // (chỉ số 0..length-1) nên trỏ vào anchor riêng của khối này.
+      document.getElementById("ai-proposals-end")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
       scrollToQuestion(pos);
     }
@@ -1261,17 +1265,21 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </Card>
               ))}
 
-              {aiProposals
-                .filter((p) => p.insertAt === questions.length && questions.length > 0)
-                .map((proposal) => (
-                  <ProposalDiff
-                    key={proposal.id}
-                    proposal={proposal}
-                    skills={skills}
-                    totalQuestions={questions.length}
-                    onDecision={(status) => updateProposal(proposal.id, status)}
-                  />
-                ))}
+              {aiProposals.some((p) => p.insertAt === questions.length && questions.length > 0) && (
+                <div id="ai-proposals-end" className="scroll-mt-24 space-y-3">
+                  {aiProposals
+                    .filter((p) => p.insertAt === questions.length && questions.length > 0)
+                    .map((proposal) => (
+                      <ProposalDiff
+                        key={proposal.id}
+                        proposal={proposal}
+                        skills={skills}
+                        totalQuestions={questions.length}
+                        onDecision={(status) => updateProposal(proposal.id, status)}
+                      />
+                    ))}
+                </div>
+              )}
 
               {questions.length === 0 && (
                 <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-400 dark:border-slate-700">
