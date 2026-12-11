@@ -53,7 +53,7 @@ class StaffClassRequestControllerTest {
     private ClassRequestSummaryResponse summaryItem() {
         return ClassRequestSummaryResponse.builder()
                 .id(1L)
-                .requestCode("REQ-20261024-0001")
+                .requestCode("LOP-ENG-0001")
                 .parentName("Nguyễn Văn A")
                 .parentPhone("0987654321")
                 .studentName("Nguyễn Văn Con")
@@ -68,7 +68,7 @@ class StaffClassRequestControllerTest {
     private ClassRequestDetailResponse detailItem() {
         return ClassRequestDetailResponse.builder()
                 .id(1L)
-                .requestCode("REQ-20261024-0001")
+                .requestCode("LOP-ENG-0001")
                 .parentName("Nguyễn Văn A")
                 .parentPhone("0987654321")
                 .studentName("Nguyễn Văn Con")
@@ -103,7 +103,7 @@ class StaffClassRequestControllerTest {
         mockMvc.perform(get("/api/v1/class-requests")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.items[0].requestCode").value("REQ-20261024-0001"))
+                .andExpect(jsonPath("$.result.items[0].requestCode").value("LOP-ENG-0001"))
                 .andExpect(jsonPath("$.result.items[0].parentName").value("Nguyễn Văn A"));
     }
 
@@ -141,7 +141,7 @@ class StaffClassRequestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.result.requestCode").value("REQ-20261024-0001"));
+                .andExpect(jsonPath("$.result.requestCode").value("LOP-ENG-0001"));
     }
 
 

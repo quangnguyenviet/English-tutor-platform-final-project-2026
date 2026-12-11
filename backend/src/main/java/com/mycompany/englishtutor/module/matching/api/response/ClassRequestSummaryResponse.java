@@ -34,7 +34,7 @@ public class ClassRequestSummaryResponse {
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
-    @Schema(description = "Mã yêu cầu (REQ-yyyyMMdd-id)", example = "REQ-20261106-17")
+    @Schema(description = "Mã yêu cầu (LOP-ENG-id, 4 số)", example = "LOP-ENG-0017")
     String requestCode;
 
     @Schema(description = "Trạng thái: NEW, OPEN, TRIAL, MATCHED, REMATCH, CANCELLED")

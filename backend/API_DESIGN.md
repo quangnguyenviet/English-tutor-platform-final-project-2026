@@ -126,7 +126,7 @@ Ngoài vai trò, còn phải kiểm tra **sở hữu**: gia sư chỉ xem đư�
 | Tiền | Số nguyên, đơn vị VNĐ (ví dụ `640000`) |
 | Upload file | Gửi bằng `multipart/form-data`, lưu qua `StorageService` (MinIO) đã có |
 | Giới hạn file | Ảnh và biên lai tối đa 5 MB. Tài liệu buổi học tối đa 20 MB (cấu hình ở `FileStorageProperties`) |
-| Mã yêu cầu cho phụ huynh | `REQ-{yyyyMMdd}-{id}`, ví dụ `REQ-20261021-57` |
+| Mã yêu cầu cho phụ huynh | `LOP-ENG-{id}` (4 số), ví dụ `LOP-ENG-0057` |
 | Audit log | Mọi thao tác ghi quan trọng (duyệt, xác nhận, hoàn tiền...) gọi `AuditLogService.log(action, entityType, entityId, details)` |
 
 ### 2.5. Các trạng thái và cách chuyển
@@ -303,7 +303,7 @@ Gán người phụ trách (`assigned_to`) tách rời, không đổi trạng th
 
 | Method | Path | Quyền | Mô tả | FR |
 | --- | --- | --- | --- | --- |
-| GET | `/api/v1/class-requests` | RECEPTIONIST, ADMIN | Danh sách. Query: `tab` (`all`/`new`/`open`/`trial`/`matched`/`rematch`/`cancelled`), `keyword` (phụ huynh, SĐT, học sinh, gia sư, yêu cầu lớp, mã `REQ-…`, mã `LOP-ENG-…`), `sort` (`newest`, `oldest`, `applications`), `page`, `size`. Mỗi dòng có `tutorId`, `lastTutorName`, `cancelDeadline`, `cancelDaysLeft`, `cancellable` | FR-25 |
+| GET | `/api/v1/class-requests` | RECEPTIONIST, ADMIN | Danh sách. Query: `tab` (`all`/`new`/`open`/`trial`/`matched`/`rematch`/`cancelled`), `keyword` (phụ huynh, SĐT, học sinh, gia sư, yêu cầu lớp, mã `LOP-ENG-…`), `sort` (`newest`, `oldest`, `applications`), `page`, `size`. Mỗi dòng có `tutorId`, `lastTutorName`, `cancelDeadline`, `cancelDaysLeft`, `cancellable` | FR-25 |
 | GET | `/api/v1/class-requests/counts` | RECEPTIONIST, ADMIN | Số lượng theo tab và `total` | FR-25 |
 | GET | `/api/v1/class-requests/{id}` | RECEPTIONIST, ADMIN | Chi tiết kèm phụ huynh, học sinh, gia sư, danh sách ứng tuyển. `initialPassword` chỉ có khi học sinh chưa đổi mật khẩu mặc định | FR-25, FR-26 |
 | POST | `/api/v1/class-requests/parent-check` | RECEPTIONIST, ADMIN | Body `{ phone, parentName }`. Kiểm tra trong lúc nhập form, trả `{ exists, nameMatches, parentName }` | FR-25 |
