@@ -449,7 +449,7 @@ export function ClassRequestManagement() {
     if (mode === "create") {
       if (!PHONE_PATTERN.test(cleanPhone(formData.phone)))
         return "Vui lòng nhập đúng số điện thoại (10 chữ số nhà mạng Việt Nam).";
-      if (!formData.classRequirement.trim()) return "Vui lòng nhập yêu cầu lớp học.";
+      if (!formData.teachingMode) return "Vui lòng chọn hình thức học.";
     }
     return "";
   };
@@ -467,7 +467,10 @@ export function ClassRequestManagement() {
 
   /** Bước tiếp theo sau khi lưu form bổ sung: đăng lớp lên trang gia sư. */
   const nextActionOf = (mode, saveOnly) => {
-    if (mode !== "edit" || saveOnly || !formModal?.next) return null;
+    if (saveOnly) return null;
+    // Tạo mới: "Lưu" giữ đơn ở Đang xử lý, "Tạo lớp" tạo xong đăng lên trang gia sư luôn.
+    if (mode === "create") return "publish";
+    if (mode !== "edit" || !formModal?.next) return null;
     return "publish";
   };
 
@@ -486,14 +489,14 @@ export function ClassRequestManagement() {
     setConfirmModal({
       open: true,
       title: isCreate
-        ? "Xác nhận tạo lớp"
+        ? next === "publish" ? "Tạo và đăng lớp lên trang gia sư?" : "Lưu đơn lớp ở mục Đang xử lý?"
         : next === "publish"
           ? "Lưu và đăng lớp"
           : next === "confirm"
             ? "Lưu và chuyển dạy thử"
             : "Xác nhận cập nhật lớp",
       message: isCreate
-        ? "Bạn xác nhận tạo lớp này chứ? Lớp sẽ ở trạng thái Chờ xử lý để Lễ tân tiếp tục trao đổi."
+        ? null
         : next === "publish"
           ? `Lưu thông tin và đăng lớp ${formModal.item.requestCode} lên trang gia sư chứ?`
           : next === "confirm"
@@ -506,11 +509,12 @@ export function ClassRequestManagement() {
         setIsSubmitting(true);
         try {
           if (isCreate) {
-            await apiCreateClassRequest(
+            // "Yêu cầu lớp học" để trống thì backend tự sinh từ mục đích học.
+            const created = await apiCreateClassRequest(
               {
                 ...buildPayload([
                   "parentName", "studentName", "grade", "learningGoal", "classRequirement",
-                  "teachingMode", "preferredSchedule", "tutorRequirement",
+                  "teachingMode", "preferredSchedule", "genderRequirement", "tutorRequirement",
                 ]),
                 phone: cleanPhone(formData.phone),
                 sessionsPerWeek: Number(formData.sessionsPerWeek) || null,
@@ -519,7 +523,19 @@ export function ClassRequestManagement() {
               },
               currentToken
             );
-            setSuccessPopup(`Đã tạo lớp cho học sinh ${formData.studentName}. Lớp đang ở mục "Chờ xử lý".`);
+            if (next === "publish") {
+              try {
+                await apiPublishClassRequest(created.id, currentToken);
+              } catch (publishErr) {
+                setFormModal(null);
+                refreshAll();
+                setSuccessPopup(`Đã lưu lớp ở mục "Đang xử lý" nhưng chưa đăng được: ${publishErr.message}`);
+                return;
+              }
+              setSuccessPopup(`Đã tạo và đăng lớp cho học sinh ${formData.studentName} lên trang gia sư.`);
+            } else {
+              setSuccessPopup(`Đã lưu lớp cho học sinh ${formData.studentName} ở mục "Đang xử lý".`);
+            }
           } else if (mode === "rematch") {
             const payload = buildPayload(["classRequirement", "learningGoal", "tutorRequirement"]);
             if (formData.pricePerSession) payload.pricePerSession = Number(formData.pricePerSession);
@@ -782,12 +798,12 @@ export function ClassRequestManagement() {
     </label>
   );
   // Giá trị cũ không nằm trong danh sách vẫn được giữ làm một lựa chọn.
-  const selectField = (key, label, options, onPick) => {
+  const selectField = (key, label, options, onPick, required = false) => {
     const current = String(formData[key] ?? "");
     const all = !current || options.some((o) => o.value === current) ? options : [...options, { value: current, label: current }];
     return (
       <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-        <span>{label}</span>
+        <span>{label}{required && requiredMark}</span>
         <select value={current} disabled={formReadOnly} onChange={(e) => { setField(key, e.target.value); onPick?.(e.target.value); }} className={inputClass}>
           <option value="">Chưa chọn</option>
           {all.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -1195,13 +1211,14 @@ export function ClassRequestManagement() {
       <FormSection title="Yêu cầu gia sư">
         {formModal.mode !== "rematch" &&
           selectField("sessionsPerWeek", "Số buổi / tuần", [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} buổi` })))}
-        {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
+        {formModal.mode !== "rematch" && selectField("genderRequirement", "Yêu cầu giới tính gia sư", GENDER_OPTIONS)}
         {selectField("tutorRequirement", "Yêu cầu gia sư", TUTOR_OPTIONS)}
       </FormSection>
 
       <FormSection title="Lớp học">
         {formModal.mode !== "rematch" &&
-          selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })))}
+          selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })),
+            undefined, formModal.mode === "create")}
         {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
           const rate = defaultFee(feeRates, value);
           if (rate != null) setField("feePercentage", Number(rate));
@@ -1247,8 +1264,9 @@ export function ClassRequestManagement() {
           </>
         )}
         <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
-          <span>Mô tả {formModal.mode === "create" && <span className="text-rose-500">*</span>}</span>
-          <textarea rows={3} value={formData.classRequirement}
+          {/* Nhóm chỉ có ô này thì tiêu đề nhóm đã là "Mô tả", không lặp nhãn. */}
+          {formModal.mode === "edit" && <span>Mô tả</span>}
+          <textarea rows={3} value={formData.classRequirement} aria-label="Mô tả"
             disabled={formReadOnly} onChange={(e) => setField("classRequirement", e.target.value)} className={inputClass} />
         </label>
       </FormSection>
@@ -1660,13 +1678,13 @@ export function ClassRequestManagement() {
                         : "Bổ sung thông tin lớp"
                     : "Sửa thông tin lớp đang ghép lại"}
               </h2>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                {formModal.mode === "rematch"
-                  ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
-                  : formModal.mode === "edit"
-                    ? `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`
-                    : "Thông tin phụ huynh và học sinh không công khai với gia sư."}
-              </p>
+              {formModal.mode !== "create" && (
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                  {formModal.mode === "rematch"
+                    ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
+                    : `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`}
+                </p>
+              )}
             </div>
 
             {renderRequestForm()}

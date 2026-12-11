@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 
 /** Khung modal dùng chung cho các thao tác phí nhận lớp (cuộn được trên mobile). */
-export default function ModalShell({ open, title, subtitle, onClose, children, footer, busy = false }) {
+export default function ModalShell({ open, title, subtitle, onClose, children, footer, busy = false, wide = false, widthClass }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
@@ -18,7 +18,7 @@ export default function ModalShell({ open, title, subtitle, onClose, children, f
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-[#0B1220] sm:rounded-2xl"
+        className={`flex max-h-[92dvh] w-full ${widthClass || (wide ? "max-w-3xl" : "max-w-lg")} flex-col rounded-t-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-[#0B1220] sm:rounded-2xl`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800">
           <div className="min-w-0">

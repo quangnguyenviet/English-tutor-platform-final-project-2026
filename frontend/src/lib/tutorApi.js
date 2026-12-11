@@ -564,3 +564,22 @@ export async function apiUpdateTutorProfile(tutorId, updateData, token) {
   return data.result ?? data;
 }
 
+
+/**
+ * Các lớp đang dạy thử / dạy chính thức của gia sư — GET /api/v1/tutors/{id}/classes
+ *
+ * @param {number|string} tutorId - ID gia sư
+ * @param {string} token - JWT token
+ * @returns {Promise<Array<{classId, className, studentId, studentName, status, startDate}>>}
+ */
+export async function apiGetTutorClasses(tutorId, token) {
+  const res = await fetch(`${BASE}/api/v1/tutors/${tutorId}/classes`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json", ...bearerHeader(token) },
+  });
+  const data = await readJson(res);
+  if (!res.ok) {
+    throw new Error(extractErrorMessage(data, `Không thể tải danh sách lớp (${res.status})`));
+  }
+  return data.result ?? data;
+}

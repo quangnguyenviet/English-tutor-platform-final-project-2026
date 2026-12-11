@@ -45,6 +45,7 @@ public class PaymentTransactionService {
     private final PaymentTransactionRepository transactionRepository;
     private final PaymentTransactionEventRepository eventRepository;
     private final PaymentService paymentService;
+    private final ParentTuitionService parentTuitionService;
     private final PayosGateway payosGateway;
     private final PayosProperties properties;
     private final ObjectMapper objectMapper;
@@ -202,8 +203,10 @@ public class PaymentTransactionService {
             }
             paymentService.markPaid(payment.getId(), locked.getId(), notification.amount());
             if (payment.getPayerType() == PayerType.PARENT) {
+                // Phụ huynh đóng đủ thì lớp dạy thử chuyển sang chính thức.
+                parentTuitionService.openClassAfterPaid(payment.getId());
                 paymentQueryRepository.notifyRole("RECEPTIONIST", "Phụ huynh đã đóng học phí",
-                        "Học phí tháng đầu đã được thanh toán. Lớp có thể hoàn tất sau dạy thử.", payment.getId());
+                        "Học phí tháng đầu đã được thanh toán, lớp đã chuyển sang chính thức.", payment.getId());
             }
             locked.setPaidAt(OffsetDateTime.now(ZoneOffset.UTC));
         }

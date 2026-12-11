@@ -85,11 +85,9 @@ public final class ComplaintTargetEvaluator {
         return end != null && receivedDate.isAfter(end);
     }
 
+    /** Trong tháng đầu phụ huynh hoặc gia sư hủy tùy ý, chỉ có một cách tính: trả tiền các buổi đã dạy. */
     private static List<ComplaintCaseType> firstMonthCases(ComplainantRole role) {
-        if (role == ComplainantRole.TUTOR) {
-            return List.of(ComplaintCaseType.TUTOR_PARENT_FAULT, ComplaintCaseType.TUTOR_FORCE_MAJEURE);
-        }
-        return List.of(ComplaintCaseType.PARENT_REQUEST, ComplaintCaseType.TUTOR_ABANDONED);
+        return List.of(ComplaintCaseType.FIRST_MONTH_CANCEL);
     }
 
     private static boolean is(String value, String expected) {

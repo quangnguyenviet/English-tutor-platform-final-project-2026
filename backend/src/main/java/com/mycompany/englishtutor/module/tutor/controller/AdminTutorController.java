@@ -11,6 +11,7 @@ import com.mycompany.englishtutor.module.tutor.api.request.TutorAdminUpdateReque
 import com.mycompany.englishtutor.module.tutor.api.request.TutorProfileRejectRequest;
 import com.mycompany.englishtutor.module.tutor.api.request.TutorStatusUpdateRequest;
 import com.mycompany.englishtutor.module.tutor.api.response.StorageSubscriptionItem;
+import com.mycompany.englishtutor.module.tutor.api.response.TutorClassItem;
 import com.mycompany.englishtutor.module.tutor.api.response.TutorPendingSummaryResponse;
 import com.mycompany.englishtutor.module.tutor.api.response.TutorProfileResponse;
 import com.mycompany.englishtutor.module.tutor.service.AdminTutorService;
@@ -198,6 +199,18 @@ public class AdminTutorController {
 
         return ResponseEntity.ok(ApiResponse.<List<StorageSubscriptionItem>>builder()
                 .result(adminTutorService.getStorageSubscriptions(tutorId))
+                .build());
+    }
+
+    @GetMapping("/{tutorId:\\d+}/classes")
+    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @Operation(
+            summary = "Các lớp đang dạy thử / dạy chính thức của gia sư",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<TutorClassItem>>> getActiveClasses(
+            @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId) {
+        return ResponseEntity.ok(ApiResponse.<List<TutorClassItem>>builder()
+                .result(adminTutorService.getActiveClasses(tutorId))
                 .build());
     }
 }

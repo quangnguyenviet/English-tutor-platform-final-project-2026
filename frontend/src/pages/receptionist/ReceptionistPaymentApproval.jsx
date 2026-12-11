@@ -1,173 +1,150 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Search } from "lucide-react";
-import PageHeader from "../../components/ui/PageHeader";
-import Card from "../../components/ui/Card";
+import { AlertTriangle } from "lucide-react";
 import Button from "../../components/ui/Button";
-import { useToast } from "../../hooks/useToast";
-import PaymentRow from "../../components/payment/PaymentRow";
-import PaymentTabs from "../../components/payment/PaymentTabs";
-import ModalShell from "../../components/payment/ModalShell";
-import FeeRateModal from "../../components/payment/FeeRateModal";
-import ProofUploader from "../../components/payment/ProofUploader";
-import { PaymentListSkeleton } from "../../components/payment/PaymentSkeleton";
-import { usePaymentList, useStatusCounts } from "../../components/payment/usePaymentData";
-import { apiCollectProof, apiSearchPayments } from "../../lib/paymentApi";
+import Pagination from "../../components/ui/Pagination";
+import { usePaymentList } from "../../components/payment/usePaymentData";
+import { apiSearchPayments } from "../../lib/paymentApi";
+import { formatVnd } from "../../lib/paymentModel";
+import { EmptyState, PagerRow, SearchBox, StatusBadge, TableSkeleton } from "./people/shared";
+import { selectClass, useDebounced } from "./people/utils";
+import FeeDrawer from "./fees/FeeDrawer";
 import {
-  METHOD_LABEL,
-  PAYMENT_METHOD,
-  canEditFeeRate,
-  canSubmitProof,
-  formatVnd,
-} from "../../lib/paymentModel";
+  PAGE_SIZE,
+  PAYER_OPTIONS,
+  STATUS_OPTIONS,
+  feeStatusMeta,
+  formatDay,
+  payerName,
+  payerPhone,
+  payerRole,
+} from "./fees/feeUtils";
+import PlainAvatar from "./fees/PlainAvatar";
 
+const activeSelect = "border-slate-900 dark:border-slate-300";
+
+/** Trang "Phí nhận lớp" của lễ tân: lọc theo người thanh toán, trạng thái; mở ngăn chi tiết để thao tác. */
 export default function ReceptionistPaymentApproval() {
-  const toast = useToast();
-  const [tab, setTab] = useState("ALL");
-  const [keyword, setKeyword] = useState("");
-  const [debounced, setDebounced] = useState("");
-  const [version, setVersion] = useState(0);
-  const [collecting, setCollecting] = useState(null);
-  const [editingRate, setEditingRate] = useState(null);
-  const [method, setMethod] = useState(PAYMENT_METHOD.CASH);
-  const [busy, setBusy] = useState(false);
+  const [payer, setPayer] = useState("");
+  const [status, setStatus] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(null);
+  const keyword = useDebounced(query);
 
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(keyword), 400);
-    return () => clearTimeout(t);
-  }, [keyword]);
+  useEffect(() => setPage(1), [payer, status, keyword]);
 
-  const list = usePaymentList(
-    () => apiSearchPayments({ status: tab === "ALL" ? undefined : tab, keyword: debounced }),
-    [tab, debounced, version]
-  );
-  const counts = useStatusCounts((status) => apiSearchPayments({ status, size: 1 }), version);
-
-  async function handleCollect(file, onProgress) {
-    await apiCollectProof(collecting.id, file, method, onProgress);
-    toast.success("Đã thu hộ và gửi biên lai cho Kế toán đối chiếu.");
-    setCollecting(null);
-    setVersion((v) => v + 1);
-  }
-
-  function openCollect(payment) {
-    setMethod(PAYMENT_METHOD.CASH);
-    setCollecting(payment);
-  }
+  const list = usePaymentList(() => {
+    const statusQuery = STATUS_OPTIONS.find((o) => o.value === status)?.query || {};
+    return apiSearchPayments({ ...statusQuery, payerType: payer || undefined, keyword, page: page - 1, size: PAGE_SIZE });
+  }, [payer, status, keyword, page]);
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader
-        eyebrow="Vận hành"
-        title="Phí nhận lớp"
-        description="Tìm khoản phí theo mã lớp, tên gia sư hoặc SĐT phụ huynh; thu hộ tại quầy và chỉnh tỷ lệ phí khi cần."
-      />
+    <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Phí nhận lớp</h1>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <PaymentTabs includeAll active={tab} onChange={setTab} counts={counts || undefined} />
-        <div className="relative w-full lg:w-80">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Mã lớp, tên gia sư, SĐT phụ huynh"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-          />
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
+          <select aria-label="Lọc theo người thanh toán" value={payer} onChange={(e) => setPayer(e.target.value)}
+            className={`${selectClass} ${payer ? activeSelect : ""}`}>
+            {PAYER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <select aria-label="Lọc theo trạng thái" value={status} onChange={(e) => setStatus(e.target.value)}
+            className={`${selectClass} ${status ? activeSelect : ""}`}>
+            {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <SearchBox value={query} onChange={setQuery} placeholder="Tìm mã lớp, tên gia sư, SĐT phụ huynh..." />
         </div>
-      </div>
 
-      <Card padded={false}>
-        {list.loading ? (
-          <PaymentListSkeleton />
+        {list.loading && !list.items.length ? (
+          <TableSkeleton rows={6} />
         ) : list.error ? (
-          <div className="flex flex-col items-center gap-3 p-8 text-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <AlertTriangle size={20} className="text-rose-500" />
             <p className="text-sm text-slate-600 dark:text-slate-300">{list.error}</p>
-            <Button variant="outline" size="sm" onClick={list.reload} className="cursor-pointer">
-              Thử lại
-            </Button>
+            <Button variant="outline" size="sm" onClick={list.reload} className="cursor-pointer">Thử lại</Button>
           </div>
-        ) : list.items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            Không tìm thấy khoản phí nào phù hợp.
-          </p>
+        ) : !list.items.length ? (
+          <EmptyState text="Không có khoản phí phù hợp" />
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
-            {list.items.map((payment) => (
-              <PaymentRow
-                key={payment.id}
-                payment={payment}
-                actions={
-                  <>
-                    {canEditFeeRate(payment) && (
-                      <Button variant="outline" size="sm" onClick={() => setEditingRate(payment)} className="cursor-pointer">
-                        Chỉnh tỷ lệ
-                      </Button>
-                    )}
-                    {canSubmitProof(payment) && (
-                      <Button size="sm" onClick={() => openCollect(payment)} className="cursor-pointer">
-                        Thu hộ
-                      </Button>
-                    )}
-                  </>
-                }
-              />
-            ))}
-          </div>
+          <FeeTable items={list.items} loading={list.loading} openId={open?.id} onOpen={setOpen} />
         )}
-      </Card>
 
-      {editingRate && (
-        <FeeRateModal
-          payment={editingRate}
-          onClose={() => setEditingRate(null)}
-          onSaved={() => {
-            setEditingRate(null);
-            setVersion((v) => v + 1);
-          }}
-        />
-      )}
+        <PagerRow page={page} size={PAGE_SIZE} total={list.totalItems}>
+          <Pagination page={page} totalPages={list.totalPages} onChange={setPage} />
+        </PagerRow>
+      </section>
 
-      <ModalShell
-        open={Boolean(collecting)}
-        busy={busy}
-        title="Thu hộ tại quầy"
-        subtitle={
-          collecting
-            ? `${collecting.className || `Lớp #${collecting.classId}`} · Gia sư ${collecting.tutorName || "—"} · ${formatVnd(collecting.amount)}`
-            : ""
-        }
-        onClose={() => setCollecting(null)}
-      >
-        <fieldset disabled={busy} className="space-y-2">
-          <legend className="text-sm font-medium text-slate-900 dark:text-white">Hình thức thu</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {Object.values(PAYMENT_METHOD).map((m) => (
-              <label
-                key={m}
-                className={`cursor-pointer rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors ${
-                  method === m
-                    ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-400"
-                    : "border-slate-200 text-slate-600 hover:border-blue-300 dark:border-slate-800 dark:text-slate-300 dark:hover:border-blue-800"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="collect-method"
-                  value={m}
-                  checked={method === m}
-                  onChange={() => setMethod(m)}
-                  className="sr-only"
-                />
-                {METHOD_LABEL[m]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Tải ảnh phiếu thu hoặc biên lai chuyển khoản. Bạn sẽ không thể tự xác nhận khoản phí mình đã thu hộ.
-        </p>
-        <ProofUploader submitLabel="Xác nhận thu hộ" onSubmit={handleCollect} onBusyChange={setBusy} />
-      </ModalShell>
+      <FeeDrawer payment={open} onClose={() => setOpen(null)} onChanged={list.reload} />
     </div>
+  );
+}
+
+function FeeTable({ items, loading, openId, onOpen }) {
+  return (
+    <>
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
+              <th className="px-4 py-2.5">Lớp</th>
+              <th className="px-4 py-2.5">Người thanh toán</th>
+              <th className="px-4 py-2.5 text-right">Số tiền</th>
+              <th className="px-4 py-2.5">Hạn nộp</th>
+              <th className="px-4 py-2.5">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody className={loading ? "opacity-60" : ""}>
+            {items.map((p) => (
+              <tr key={p.id} onClick={() => onOpen(p)}
+                className={`cursor-pointer border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40 ${
+                  openId === p.id ? "bg-blue-50/60 dark:bg-blue-950/20" : ""
+                }`}>
+                <td className="max-w-[280px] px-4 py-3">
+                  <p className="truncate font-semibold text-slate-900 dark:text-white">{p.className || `Lớp #${p.classId}`}</p>
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-mono">#{p.classId}</span>{p.studentName && ` · HV ${p.studentName}`}
+                  </p>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <PlainAvatar name={payerName(p)} />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-900 dark:text-white">{payerName(p)}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {payerRole(p)}{payerPhone(p) && <> · <span className="font-mono">{payerPhone(p)}</span></>}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <p className="font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(p.amount)}</p>
+                  {p.feePercentage != null && <p className="text-xs text-slate-500 dark:text-slate-400">Tỷ lệ {Number(p.feePercentage)}%</p>}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 font-mono text-slate-700 dark:text-slate-300">{formatDay(p.dueDate)}</td>
+                <td className="px-4 py-3"><StatusBadge meta={feeStatusMeta(p)} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="divide-y divide-slate-200 lg:hidden dark:divide-slate-800">
+        {items.map((p) => (
+          <div key={p.id} onClick={() => onOpen(p)} className="grid cursor-pointer grid-cols-[minmax(0,1fr)] gap-2 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900 dark:text-white">{p.className || `Lớp #${p.classId}`}</p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{payerName(p)} · {payerRole(p)}</p>
+              </div>
+              <StatusBadge meta={feeStatusMeta(p)} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(p.amount)}</span>
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">Hạn {formatDay(p.dueDate)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

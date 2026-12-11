@@ -32,6 +32,7 @@ public class PaymentTransactionAdminService {
     private final PaymentTransactionEventRepository eventRepository;
     private final PaymentRepository paymentRepository;
     private final PaymentService paymentService;
+    private final ParentTuitionService parentTuitionService;
     private final AuditLogService auditLogService;
 
     public record Actor(Long id, String role) {
@@ -68,6 +69,8 @@ public class PaymentTransactionAdminService {
                 || transaction.getReceivedAmount().compareTo(payment.getAmount()) < 0)
             throw new AppException(ErrorCode.WEBHOOK_AMOUNT_MISMATCH);
         paymentService.markPaid(payment.getId(), transaction.getId(), transaction.getReceivedAmount());
+        if (payment.getPayerType() == com.mycompany.englishtutor.module.payment.domain.enums.PayerType.PARENT)
+            parentTuitionService.openClassAfterPaid(payment.getId());
         PaymentTransactionStatus previousStatus = transaction.getStatus();
         transaction.setLinkedBy(actor.id());
         transaction.setLinkedAt(java.time.OffsetDateTime.now());

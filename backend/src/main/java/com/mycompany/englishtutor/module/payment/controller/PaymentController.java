@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentTransactionResponse;
 import com.mycompany.englishtutor.module.payment.api.response.PayosQrResponse;
+import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentStatus;
 import com.mycompany.englishtutor.module.payment.service.PaymentTransactionService;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
@@ -69,9 +70,19 @@ public class PaymentController {
             @RequestParam(required = false) PaymentStatus status,
             @RequestParam(required = false) YearMonth month,
             @RequestParam(required = false) Long tutorId,
+            @RequestParam(required = false) PayerType payerType,
+            @RequestParam(defaultValue = "false") boolean overdue,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ok(paymentService.search(keyword, status, month, tutorId, page, size));
+        return ok(paymentService.search(keyword, status, month, tutorId, payerType, overdue, page, size));
+    }
+
+    @PostMapping("/payments/{id}/remind")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Nhắc người thanh toán đóng phí", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> remind(@PathVariable Long id) {
+        paymentService.remind(id);
+        return ok(null);
     }
 
     @GetMapping("/payments/{id}")

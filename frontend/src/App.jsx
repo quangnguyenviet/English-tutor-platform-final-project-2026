@@ -94,11 +94,9 @@ import GuestFAQPage from "./pages/guest/GuestFAQPage";
 import GuestHowItWorksPage from "./pages/guest/GuestHowItWorksPage";
 import GuestContactPage from "./pages/guest/GuestContactPage";
 
-import ReceptionistDashboard from "./pages/receptionist/ReceptionistDashboard";
 import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
 import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
-import ReceptionistTutorList from "./pages/receptionist/ReceptionistTutorList";
-import ReceptionistStudentList from "./pages/receptionist/ReceptionistStudentList";
+import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
 import TutorNotifications from "./pages/tutor/TutorNotifications";
 import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
@@ -225,7 +223,7 @@ export default function App() {
             <Route path="payouts" element={<TutorPayouts />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="notifications" element={<AdminNotifications />} />
@@ -354,16 +352,17 @@ export default function App() {
               </RequireRole>
             }
           >
-            <Route index element={<ReceptionistDashboard />} />
+            <Route index element={<Navigate to="class-requests" replace />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
             <Route path="class-requests" element={<ReceptionistClassRequests />} />
             <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
-            <Route path="tutors" element={<ReceptionistTutorList />} />
-            <Route path="students" element={<ReceptionistStudentList />} />
+            <Route path="people" element={<ReceptionistPeople />} />
+            <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
+            <Route path="students" element={<Navigate to="/receptionist/people?tab=student" replace />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="class-management" element={<Navigate to="failed" replace />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
             <Route path="complaints" element={<ReceptionistComplaints />} />

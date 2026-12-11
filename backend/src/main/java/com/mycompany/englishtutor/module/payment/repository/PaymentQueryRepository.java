@@ -101,18 +101,20 @@ public class PaymentQueryRepository {
     }
 
     /**
-     * Khoản chi cho gia sư khi lớp chính thức: số phụ huynh đã đóng trừ phí nhận lớp (làm tròn nghìn,
-     * cùng cách với {@code FeeCalculator}); đến hạn sau tháng đầu.
+     * Khoản công gia sư của lớp Online, tạo ngay khi lớp chính thức: học phí phụ huynh trừ phí nhận lớp (làm tròn
+     * nghìn, cùng cách với {@code FeeCalculator}), đến hạn sau tháng đầu. Phụ huynh đã đóng trước khi lớp mở;
+     * đơn khiếu nại hủy lớp sẽ sửa số này theo số buổi thực tế.
      */
     public void createTutorPayout(Long classId) {
         jdbcTemplate.update(
                 """
-                INSERT INTO tutor_payouts (payment_id, tutor_id, amount, due_date)
-                SELECT p.id, c.tutor_id, p.amount - ROUND(p.amount * p.fee_percentage / 100, -3),
+                INSERT INTO disbursements (payment_id, type, amount, due_date)
+                SELECT p.id, 'TUTOR_PAYOUT', p.amount - ROUND(p.amount * p.fee_percentage / 100, -3),
                        (c.active_from + INTERVAL '1 month')::date
                 FROM payments p JOIN classes c ON c.id = p.class_id
                 WHERE p.class_id = ? AND p.payer_type = 'PARENT' AND p.status = 'PAID'
-                ON CONFLICT (payment_id) DO NOTHING
+                  AND p.amount IS NOT NULL AND p.fee_percentage IS NOT NULL
+                ON CONFLICT (payment_id, type) WHERE status IN ('PENDING', 'PAID') DO NOTHING
                 """,
                 classId);
     }
@@ -131,16 +133,38 @@ public class PaymentQueryRepository {
                 .findFirst();
     }
 
-    public PageResponse<PaymentResponse> search(
-            String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
-            int page, int size) {
-        return search(keyword, status == null ? null : List.of(status), month, tutorId, payerType, page, size);
+    /** Tài khoản đăng nhập của phụ huynh trong lớp của khoản phí; rỗng khi phụ huynh chưa có tài khoản. */
+    public Optional<Long> findParentUserId(Long paymentId) {
+        return jdbcTemplate
+                .query(
+                        """
+                        SELECT pa.user_id FROM payments p
+                        JOIN classes c ON c.id = p.class_id
+                        JOIN students s ON s.id = c.student_id
+                        JOIN parents pa ON pa.id = s.parent_id
+                        WHERE p.id = ? AND pa.user_id IS NOT NULL
+                        """,
+                        (rs, i) -> rs.getLong(1),
+                        paymentId)
+                .stream()
+                .findFirst();
     }
 
-    /** Lọc theo nhiều trạng thái cùng lúc (IN), dùng khi tab hiển thị gộp nhiều trạng thái nội bộ. */
+    public PageResponse<PaymentResponse> search(
+            String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
+            boolean overdue, int page, int size) {
+        return search(keyword, status == null ? null : List.of(status), month, tutorId, payerType, overdue, page, size);
+    }
+
+    /**
+     * Lọc theo nhiều trạng thái cùng lúc (IN), dùng khi tab hiển thị gộp nhiều trạng thái nội bộ.
+     * {@code overdue} chỉ lấy khoản chưa thanh toán đã qua hạn nộp (theo ngày giờ Việt Nam).
+     * Kết quả xếp khoản quá hạn trước, rồi khoản chưa thanh toán theo hạn nộp gần nhất, rồi mới nhất.
+     */
     public PageResponse<PaymentResponse> search(
             String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
-            int page, int size) {
+            boolean overdue, int page, int size) {
+        LocalDate today = LocalDate.now(VN_ZONE);
         List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
         // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
@@ -176,16 +200,28 @@ public class PaymentQueryRepository {
             conditions.add("c.tutor_id = ?");
             params.add(tutorId);
         }
+        if (overdue) {
+            conditions.add("p.status = 'UNPAID' AND p.due_date < ?");
+            params.add(today);
+        }
 
         String where = " WHERE " + String.join(" AND ", conditions);
+        String orderBy =
+                """
+                 ORDER BY CASE WHEN p.status = 'UNPAID' AND p.due_date < ? THEN 0
+                               WHEN p.status = 'UNPAID' THEN 1 ELSE 2 END,
+                          CASE WHEN p.status = 'UNPAID' THEN p.due_date END ASC NULLS LAST,
+                          p.created_at DESC, p.id DESC
+                """;
 
         Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) " + FROM_JOINS + where, Long.class, params.toArray());
 
         List<Object> pageParams = new ArrayList<>(params);
+        pageParams.add(today);
         pageParams.add(size);
         pageParams.add((long) page * size);
         List<PaymentResponse> items = jdbcTemplate.query(
-                SELECT_COLUMNS + FROM_JOINS + where + " ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
+                SELECT_COLUMNS + FROM_JOINS + where + orderBy + " LIMIT ? OFFSET ?",
                 (rs, i) -> mapRow(rs),
                 pageParams.toArray());
 

@@ -85,15 +85,21 @@ function upload(path, { fields = {}, files = [] }, onProgress) {
 
 // ------------------------------------------------------------- Khiếu nại
 
-/** Danh sách khiếu nại: status, keyword, page, size. */
+/** Danh sách khiếu nại: status (một mã hoặc mảng mã), keyword, page, size. */
 export const apiGetComplaints = ({ status, keyword, page = 0, size = 20 } = {}) =>
-  request("/complaints", { query: { status, keyword: keyword?.trim(), page, size } });
+  request("/complaints", {
+    query: { status: Array.isArray(status) ? status.join(",") : status, keyword: keyword?.trim(), page, size },
+  });
 
 /** Số đơn theo trạng thái: { PENDING, PROCESSING, NEEDS_INFO, RESOLVED, REJECTED, CANCELLED, TOTAL }. */
 export const apiGetComplaintCounts = () => request("/complaints/counts");
 
 /** Lớp đang dạy thử hoặc còn trong tháng đầu để chọn khi tạo đơn. */
 export const apiGetEligibleClasses = (keyword) => request("/complaints/eligible-classes", { query: { keyword: keyword?.trim() } });
+
+/** Ước tính tình huống hợp lệ, số buổi thực tế và tiền theo lớp, vai trò người gọi (PARENT | TUTOR), tình huống và số buổi. */
+export const apiEstimateComplaint = (classId, role, { caseType, sessions } = {}) =>
+  request("/complaints/estimate", { query: { classId, role, caseType, sessions } });
 
 /** Chi tiết: { complaint, target, attachments, refunds, payouts }. */
 export const apiGetComplaint = (id) => request(`/complaints/${id}`);

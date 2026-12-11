@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
 import com.mycompany.englishtutor.module.payment.api.response.TuitionResponse;
 import com.mycompany.englishtutor.module.payment.domain.Payment;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -48,13 +49,17 @@ public class ParentTuitionService {
 
     private final PaymentRepository paymentRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final StaffClassRequestService classRequestService;
 
     /** Học phí tháng đầu = học phí mỗi buổi × số buổi mỗi tuần × 4 tuần. */
     static BigDecimal firstMonthAmount(BigDecimal pricePerSession, int sessionsPerWeek) {
         return pricePerSession.multiply(BigDecimal.valueOf(sessionsPerWeek)).multiply(WEEKS_PER_MONTH);
     }
 
-    /** Lễ tân xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Gọi lại không đổi số tiền đã có giao dịch. */
+    /**
+     * Lễ tân xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh
+     * đóng đủ ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
+     */
     @Transactional
     public TuitionResponse request(Long classId, Integer sessionsPerWeek, BigDecimal pricePerSession) {
         Map<String, Object> cl = jdbcTemplate.queryForList(
@@ -95,6 +100,17 @@ public class ParentTuitionService {
         notifyParent(payment.getId(), "Đóng học phí tháng đầu",
                 "Buổi dạy thử đã đạt. Vui lòng đóng học phí tháng đầu để lớp bắt đầu chính thức.");
         return findByPaymentId(payment.getId());
+    }
+
+    /** Phụ huynh vừa đóng đủ học phí tháng đầu: lớp đang dạy thử chuyển sang chính thức. */
+    @Transactional
+    public void openClassAfterPaid(Long paymentId) {
+        List<Long> classIds = jdbcTemplate.queryForList(
+                """
+                SELECT c.id FROM payments p JOIN classes c ON c.id = p.class_id
+                WHERE p.id = ? AND p.payer_type = 'PARENT' AND c.status = 'TRIAL'
+                """, Long.class, paymentId);
+        for (Long classId : classIds) classRequestService.tutorActivateTrial(classId, null);
     }
 
     /** Rỗng khi lớp không thu học phí phụ huynh (lớp Tại nhà hoặc lớp ghép trước khi có tính năng). */

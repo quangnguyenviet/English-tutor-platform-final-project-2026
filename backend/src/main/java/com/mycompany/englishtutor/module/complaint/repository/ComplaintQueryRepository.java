@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,26 +65,27 @@ public class ComplaintQueryRepository {
             JOIN users ru ON ru.id = c.received_by
             LEFT JOIN users rsu ON rsu.id = c.resolved_by
             LEFT JOIN LATERAL (
-                SELECT r.status, r.reject_reason FROM refunds r
-                WHERE r.complaint_id = c.id ORDER BY r.id DESC LIMIT 1
+                SELECT r.status, r.reject_reason FROM disbursements r
+                WHERE r.complaint_id = c.id AND r.type <> 'TUTOR_PAYOUT' ORDER BY r.id DESC LIMIT 1
             ) lr ON TRUE
             """;
 
     private static final String REFUND_SELECT = """
-            SELECT r.id, r.status, r.transfer_type, r.complaint_id, c.complaint_content, c.complainant_name,
+            SELECT r.id, r.status, r.type AS transfer_type, r.complaint_id, c.complaint_content, c.complainant_name,
                    c.complainant_phone, c.class_id, cl.class_name, cr.id AS class_request_id,
                    cr.created_at AS cr_created_at,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
                    r.payment_id, COALESCE(p.amount, 0) AS received_amount,
-                   COALESCE((SELECT SUM(r2.approved_amount) FROM refunds r2
-                             WHERE r2.payment_id = r.payment_id AND r2.status = 'PAID' AND r2.id <> r.id), 0)
+                   COALESCE((SELECT SUM(r2.paid_amount) FROM disbursements r2
+                             WHERE r2.payment_id = r.payment_id AND r2.status = 'PAID' AND r2.id <> r.id
+                               AND r2.type <> 'TUTOR_PAYOUT'), 0)
                        AS refunded_amount,
-                   r.requested_amount, r.approved_amount, r.recipient_name, r.bank_name, r.bank_account_number,
+                   r.amount AS requested_amount, r.paid_amount AS approved_amount, r.recipient_name, r.bank_name, r.bank_account_number,
                    r.reject_reason, r.proof_url,
                    r.requested_by, qu.full_name AS requested_by_name,
                    r.processed_by, pu.full_name AS processed_by_name, r.processed_at, r.created_at
-            FROM refunds r
-            JOIN complaints c ON c.id = r.complaint_id
+            FROM disbursements r
+            JOIN complaints c ON c.id = r.complaint_id AND r.type <> 'TUTOR_PAYOUT'
             LEFT JOIN class_requests cr ON cr.id = c.class_request_id
             LEFT JOIN classes cl ON cl.id = c.class_id
             LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
@@ -96,12 +98,14 @@ public class ComplaintQueryRepository {
 
     // ------------------------------------------------------------- COMPLAINT
 
-    public PageResponse<ComplaintResponse> search(ComplaintStatus status, String keyword, int page, int size) {
+    public PageResponse<ComplaintResponse> search(List<ComplaintStatus> statuses, String keyword, int page, int size) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
-        if (status != null) {
-            where.append(" AND c.status = ?");
-            params.add(status.name());
+        if (statuses != null && !statuses.isEmpty()) {
+            where.append(" AND c.status IN (")
+                    .append(String.join(", ", Collections.nCopies(statuses.size(), "?")))
+                    .append(")");
+            statuses.forEach(s -> params.add(s.name()));
         }
         if (keyword != null && !keyword.isBlank()) {
             String pattern = "%" + keyword.trim().toLowerCase() + "%";
@@ -161,8 +165,10 @@ public class ComplaintQueryRepository {
         return jdbcTemplate.query(
                         """
                         SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, c.class_request_id,
-                               c.tutor_id, c.student_id, c.sessions_per_week, c.price_per_session,
-                               c.fee_percentage,
+                               c.tutor_id, c.student_id,
+                               COALESCE(c.sessions_per_week, cr.sessions_per_week) AS sessions_per_week,
+                               COALESCE(c.price_per_session, cr.price_per_session) AS price_per_session,
+                               COALESCE(c.fee_percentage, pp.fee_percentage, cr.fee_percentage) AS fee_percentage,
                                su.full_name AS student_name, tu.full_name AS tutor_name,
                                pa.full_name AS parent_name, pa.phone AS parent_phone,
                                pp.id AS parent_payment_id, pp.status AS parent_payment_status,
@@ -170,12 +176,13 @@ public class ComplaintQueryRepository {
                                tp.id AS tutor_payment_id, tp.status AS tutor_payment_status,
                                tp.amount AS tutor_payment_amount, tp.fee_percentage AS tutor_fee_percentage
                         FROM classes c
+                        LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                         JOIN users su ON su.id = c.student_id
                         LEFT JOIN students st ON st.id = c.student_id
                         LEFT JOIN parents pa ON pa.id = st.parent_id
                         LEFT JOIN users tu ON tu.id = c.tutor_id
                         LEFT JOIN LATERAL (
-                            SELECT p.id, p.status, p.amount FROM payments p
+                            SELECT p.id, p.status, p.amount, p.fee_percentage FROM payments p
                             WHERE p.class_id = c.id AND p.payer_type = 'PARENT' AND p.status <> 'CANCELLED'
                             ORDER BY p.id DESC LIMIT 1) pp ON TRUE
                         LEFT JOIN LATERAL (
@@ -315,7 +322,7 @@ public class ComplaintQueryRepository {
     /** Khoản chuyển tiền gần nhất của đơn. */
     public Optional<Long> findLatestRefundId(Long complaintId) {
         return jdbcTemplate.queryForList(
-                        "SELECT id FROM refunds WHERE complaint_id = ? ORDER BY id DESC LIMIT 1", Long.class, complaintId)
+                        "SELECT id FROM disbursements WHERE complaint_id = ? AND type <> 'TUTOR_PAYOUT' ORDER BY id DESC LIMIT 1", Long.class, complaintId)
                 .stream().findFirst();
     }
 
@@ -323,8 +330,8 @@ public class ComplaintQueryRepository {
     public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
         return jdbcTemplate.query(
                 """
-                SELECT id, amount, status, due_date, paid_at, recipient_name, bank_name, bank_account_number, proof_url
-                FROM tutor_payouts WHERE complaint_id = ? ORDER BY id
+                SELECT id, amount, status, due_date, processed_at AS paid_at, recipient_name, bank_name, bank_account_number, proof_url
+                FROM disbursements WHERE complaint_id = ? AND type = 'TUTOR_PAYOUT' ORDER BY id
                 """,
                 (rs, i) -> TutorPayoutLineResponse.builder()
                         .id(rs.getLong("id"))
@@ -344,8 +351,8 @@ public class ComplaintQueryRepository {
     public BigDecimal sumPaidRefunds(Long paymentId, Long excludeRefundId) {
         BigDecimal sum = jdbcTemplate.queryForObject(
                 """
-                SELECT COALESCE(SUM(approved_amount), 0) FROM refunds
-                WHERE payment_id = ? AND status = 'PAID' AND id <> ?
+                SELECT COALESCE(SUM(paid_amount), 0) FROM disbursements
+                WHERE payment_id = ? AND type <> 'TUTOR_PAYOUT' AND status = 'PAID' AND id <> ?
                 """,
                 BigDecimal.class, paymentId, excludeRefundId == null ? -1L : excludeRefundId);
         return sum == null ? BigDecimal.ZERO : sum;
@@ -356,7 +363,7 @@ public class ComplaintQueryRepository {
     public PageResponse<RefundResponse> searchRefunds(RefundStatus tab, int page, int size) {
         RefundStatus status = tab == null ? RefundStatus.PENDING : tab;
         Long total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM refunds WHERE status = ?", Long.class, status.name());
+                "SELECT COUNT(*) FROM disbursements WHERE type <> 'TUTOR_PAYOUT' AND status = ?", Long.class, status.name());
         String order = status == RefundStatus.PENDING
                 ? " ORDER BY r.created_at ASC, r.id ASC"
                 : " ORDER BY r.processed_at DESC NULLS LAST, r.id DESC";
@@ -373,7 +380,7 @@ public class ComplaintQueryRepository {
             counts.put(status.name(), 0L);
         }
         jdbcTemplate.query(
-                "SELECT status, COUNT(*) AS total FROM refunds GROUP BY status",
+                "SELECT status, COUNT(*) AS total FROM disbursements WHERE type <> 'TUTOR_PAYOUT' GROUP BY status",
                 rs -> {
                     counts.put(rs.getString("status"), rs.getLong("total"));
                 });

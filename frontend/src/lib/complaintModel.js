@@ -2,7 +2,7 @@
  * Mô hình dữ liệu & tiện ích thuần cho đơn yêu cầu hủy lớp / ghép lại và khoản chuyển của Kế toán
  * (không phụ thuộc React). Quy tắc bám theo Quy định website I.7, II.7 và API_DESIGN mục 3.9.
  */
-import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES } from "./paymentModel.js";
+import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES, formatVnd } from "./paymentModel.js";
 
 export { formatVnd, formatDateTime, parseMoneyInput } from "./paymentModel.js";
 
@@ -17,6 +17,7 @@ export const COMPLAINT_STATUS = {
 
 export const COMPLAINT_CASE = {
   TRIAL: "TRIAL",
+  FIRST_MONTH_CANCEL: "FIRST_MONTH_CANCEL",
   PARENT_REQUEST: "PARENT_REQUEST",
   TUTOR_PARENT_FAULT: "TUTOR_PARENT_FAULT",
   TUTOR_FORCE_MAJEURE: "TUTOR_FORCE_MAJEURE",
@@ -35,6 +36,33 @@ export const REFUND_STATUS = {
 };
 
 export const MAX_EVIDENCE_FILES = 5;
+
+/** Bộ lọc trạng thái của trang xử lý đơn: `statuses` gửi lên API, đếm bằng tổng counts. */
+export const COMPLAINT_FILTERS = [
+  { key: "TODO", label: "Cần xử lý", statuses: ["PENDING", "NEEDS_INFO"] },
+  { key: "PROCESSING", label: "Chờ kế toán", statuses: ["PROCESSING"] },
+  { key: "DONE", label: "Đã xong", statuses: ["RESOLVED", "REJECTED", "CANCELLED"] },
+  { key: "ALL", label: "Tất cả", statuses: [] },
+];
+
+/** Số đơn của một bộ lọc từ kết quả /complaints/counts. */
+export function filterCount(filter, counts) {
+  if (!counts) return null;
+  const keys = filter.statuses.length ? filter.statuses : Object.keys(counts);
+  return keys.reduce((sum, k) => sum + (Number(counts[k]) || 0), 0);
+}
+
+/** "Hôm nay 08:20", "Hôm qua 16:05" hoặc "3 ngày trước". */
+export function formatReceived(value, now = new Date()) {
+  if (!value) return "—";
+  const d = new Date(value);
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 864e5);
+  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  if (days <= 0) return `Hôm nay ${time}`;
+  if (days === 1) return `Hôm qua ${time}`;
+  return `${days} ngày trước`;
+}
 
 /** Các tab của trang xử lý đơn. */
 export const COMPLAINT_TABS = [
@@ -56,9 +84,9 @@ export const REFUND_TABS = [
 export const COMPLAINT_STATUS_META = {
   PENDING: { label: "Chờ xử lý", tone: "amber" },
   PROCESSING: { label: "Chờ kế toán", tone: "blue" },
-  NEEDS_INFO: { label: "Cần bổ sung", tone: "violet" },
+  NEEDS_INFO: { label: "Cần bổ sung", tone: "amber" },
   RESOLVED: { label: "Đã xử lý", tone: "emerald" },
-  REJECTED: { label: "Đã từ chối", tone: "rose" },
+  REJECTED: { label: "Đã từ chối", tone: "slate" },
   CANCELLED: { label: "Đã rút", tone: "slate" },
 };
 
@@ -70,6 +98,7 @@ export const REFUND_STATUS_META = {
 
 export const CASE_META = {
   TRIAL: { label: "Dạy thử", tone: "sky", hint: "Học thử không phát sinh tiền." },
+  FIRST_MONTH_CANCEL: { label: "Hủy lớp trong tháng đầu", tone: "amber", hint: "Chỉ trả tiền các buổi đã dạy, phần còn lại được hoàn." },
   PARENT_REQUEST: { label: "Phụ huynh yêu cầu", tone: "amber", hint: "Phụ huynh chủ động dừng lớp hoặc đổi gia sư." },
   TUTOR_PARENT_FAULT: { label: "Gia sư dừng do phụ huynh", tone: "amber", hint: "Phụ huynh vi phạm cam kết (hủy buổi, trễ giờ...)." },
   TUTOR_FORCE_MAJEURE: { label: "Gia sư dừng do bất khả kháng", tone: "violet", hint: "Gia sư có lý do chính đáng, không do lỗi hai bên." },
@@ -165,11 +194,9 @@ export function windowLabel(target) {
   return null;
 }
 
-/** Số buổi đã dạy gợi ý: số buổi đã ghi trong nhật ký, không vượt tổng buổi tháng đầu. */
-export function defaultSessions(target) {
-  const logged = Number(target?.loggedSessions ?? 0);
-  const total = Number(target?.firstMonthSessions ?? logged);
-  return Math.max(0, Math.min(logged, total));
+/** Số buổi đã dạy gợi ý: hệ thống đếm theo lịch học khi tạo đơn, Lễ tân sửa lại sau khi xác nhận. */
+export function defaultSessions(complaint) {
+  return Math.max(0, Number(complaint?.sessionsTaught ?? 0) || 0);
 }
 
 /** Tình huống chọn sẵn khi chỉ có một lựa chọn. */
@@ -188,7 +215,7 @@ export function validateBank({ recipientName, bankName, bankAccountNumber }) {
 
 /** Lỗi phía client trước khi gửi Giải quyết. */
 export function validateResolve({
-  target, caseType, sessionsTaught, outcome, resolution, files, preview, bank, tutorBank,
+  target, caseType, sessionsTaught, outcome, files, preview, bank, tutorBank,
 }) {
   if (!target?.allowedCases?.length) {
     return target?.windowExpired
@@ -198,18 +225,16 @@ export function validateResolve({
   if (!caseType) return "Vui lòng chọn tình huống.";
   if (!target.allowedCases.includes(caseType)) return "Tình huống không hợp lệ với lớp này.";
   const taught = Number(sessionsTaught);
-  const total = Number(target.firstMonthSessions ?? 0);
   if (caseType !== COMPLAINT_CASE.TRIAL) {
     if (sessionsTaught === "" || sessionsTaught === null || sessionsTaught === undefined || Number.isNaN(taught)) {
       return "Vui lòng nhập số buổi đã dạy.";
     }
-    if (!Number.isInteger(taught) || taught < 0 || taught > total) {
-      return `Số buổi đã dạy phải từ 0 đến ${total}.`;
+    if (!Number.isInteger(taught) || taught < 0) {
+      return "Số buổi đã dạy phải là số nguyên từ 0 trở lên.";
     }
   }
   if (!outcome) return "Vui lòng chọn Hủy lớp hoặc Ghép lại.";
   if (!target.allowedOutcomes?.includes(outcome)) return "Lựa chọn không hợp lệ với lớp này.";
-  if (!resolution?.trim()) return "Vui lòng nhập kết quả xử lý.";
   if (files && files.length > MAX_EVIDENCE_FILES) return `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp minh chứng.`;
   if (preview?.needsParentAccount && validateBank(bank || {})) {
     return "Vui lòng nhập đủ tài khoản nhận của phụ huynh (tên chủ tài khoản, ngân hàng, số tài khoản).";
@@ -232,7 +257,7 @@ export function resolveConfirmMessage(outcome, preview, fmt) {
     if (Number(preview.tutorPayout) > 0) parts.push(`Chi cho gia sư ${fmt(preview.tutorPayout)}.`);
     const feeDue = Number(preview.tutorFeeDue) || 0;
     const feeRefund = Number(preview.tutorFeeRefund) || 0;
-    const ratio = `${preview.sessionsTaught}/${preview.firstMonthSessions} buổi`;
+    const ratio = `${preview.sessionsTaught} buổi`;
     if (feeRefund > 0) {
       parts.push(
         `Gia sư đã nộp phí nhận lớp ${fmt(feeDue + feeRefund)}, theo thực tế dạy (${ratio}) chỉ phải nộp ${fmt(feeDue)}, nên trung tâm hoàn lại ${fmt(feeRefund)}.`,
@@ -256,4 +281,38 @@ export function validateEvidenceFile(file) {
 export function isRefundRequester(refund, currentUserId) {
   if (currentUserId === null || currentUserId === undefined) return false;
   return Number(refund?.requestedById) === Number(currentUserId);
+}
+
+/** Các dòng ước tính hiện khi tạo đơn: phụ huynh thấy tiền học phí, gia sư thấy phí nhận lớp hoặc công. */
+export function estimateRows(estimate, role) {
+  if (!estimate) return [];
+  const rows = [];
+  if (estimate.feePercentage != null) rows.push(["Tỷ lệ phí nhận lớp", `${Number(estimate.feePercentage)}%`]);
+  const has = estimate.paymentAmount !== null && estimate.paymentAmount !== undefined;
+  if (role === "PARENT") {
+    if (!estimate.online) {
+      rows.push(["Học phí", "Phụ huynh trả trực tiếp cho gia sư, trung tâm không hoàn tiền"]);
+    } else if (!has) {
+      rows.push(["Phụ huynh đã đóng", "Chưa có khoản học phí"]);
+    } else if (!estimate.paymentPaid) {
+      rows.push(["Phụ huynh đã đóng", "Chưa đóng"]);
+      rows.push(["Học phí phải đóng", formatVnd(estimate.amountDue ?? 0), true]);
+    } else {
+      rows.push(["Phụ huynh đã đóng", formatVnd(estimate.paymentAmount), true]);
+      rows.push(["Hoàn lại cho phụ huynh", formatVnd(estimate.parentRefund), true]);
+    }
+    return rows;
+  }
+  if (estimate.online) {
+    rows.push(["Công gia sư nhận", formatVnd(estimate.tutorPayout), true]);
+  } else if (!has) {
+    rows.push(["Phí nhận lớp", "Chưa có khoản phí"]);
+  } else if (estimate.paymentPaid) {
+    rows.push(["Gia sư đã đóng", formatVnd(estimate.paymentAmount), true]);
+    rows.push(["Hoàn lại cho gia sư", formatVnd(estimate.tutorFeeRefund), true]);
+  } else {
+    rows.push(["Gia sư đã đóng", "Chưa đóng"]);
+    rows.push(["Phí phải đóng", formatVnd(estimate.amountDue ?? 0), true]);
+  }
+  return rows;
 }

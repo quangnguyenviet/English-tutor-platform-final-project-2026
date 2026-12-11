@@ -18,8 +18,7 @@ public class ComplaintSettlementCloser {
                 """
                 UPDATE complaints SET status = 'RESOLVED', resolved_by = ?, resolved_at = NOW(), updated_at = NOW()
                 WHERE id = ? AND status = 'PROCESSING'
-                  AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.complaint_id = complaints.id AND r.status = 'PENDING')
-                  AND NOT EXISTS (SELECT 1 FROM tutor_payouts o WHERE o.complaint_id = complaints.id AND o.status = 'PENDING')
+                  AND NOT EXISTS (SELECT 1 FROM disbursements d WHERE d.complaint_id = complaints.id AND d.status = 'PENDING')
                 """,
                 actorId, complaintId) > 0;
     }

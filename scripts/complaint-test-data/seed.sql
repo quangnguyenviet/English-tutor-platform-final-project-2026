@@ -8,12 +8,10 @@
 BEGIN;
 
 -- Dọn bản cũ (nếu có)
-DELETE FROM public.refunds WHERE complaint_id IN (SELECT id FROM public.complaints WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
-DELETE FROM public.tutor_payouts WHERE payment_id IN (SELECT id FROM public.payments WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
-DELETE FROM public.tutor_payouts WHERE complaint_id IN (SELECT id FROM public.complaints WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
+DELETE FROM public.disbursements WHERE complaint_id IN (SELECT id FROM public.complaints WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
 DELETE FROM public.complaint_attachments WHERE complaint_id IN (SELECT id FROM public.complaints WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
 DELETE FROM public.complaints WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%');
-DELETE FROM public.refunds WHERE payment_id IN (SELECT id FROM public.payments WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
+DELETE FROM public.disbursements WHERE payment_id IN (SELECT id FROM public.payments WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%'));
 DELETE FROM public.payment_transactions WHERE provider_order_code LIKE 'TESTKN-%';
 DELETE FROM public.payments WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%');
 DELETE FROM public.teaching_logs WHERE class_id IN (SELECT id FROM public.classes WHERE class_name LIKE '[TEST KN]%');
@@ -74,8 +72,7 @@ BEGIN
             ('[TEST KN] 10 - Đơn sẵn: Online chờ Kế toán chuyển (phụ huynh + gia sư)', 'ONLINE', 'ACTIVE', 8, 200000, 2, 'REGULAR', 35, 3, 'PARENT_PAID', 'gs.lan', 'letan.hoa'),
             ('[TEST KN] 11 - Đơn sẵn: Offline chờ Kế toán hoàn phí gia sư', 'AT_HOME', 'ACTIVE', 9, 150000, 2, 'REGULAR', 35, 2, 'TUTOR_PAID', 'gs.minh', 'letan.nam'),
             ('[TEST KN] 12 - Đơn sẵn: đang chờ Lễ tân xử lý',      'ONLINE',  'ACTIVE', 6,  200000, 2, 'REGULAR',    35, 2, 'PARENT_PAID', 'gs.huong', 'receptionist'),
-            ('[TEST KN] 13 - Đơn sẵn: cần bổ sung thông tin',      'AT_HOME', 'ACTIVE', 7,  150000, 2, 'REGULAR',    35, 2, 'TUTOR_PAID', 'tutor', 'letan.hoa'),
-            ('[TEST KN] 14 - Online phụ huynh CHƯA đóng học phí',  'ONLINE',  'ACTIVE', 8,  200000, 2, 'REGULAR',    35, 2, 'PARENT_UNPAID', 'gs.minh', 'receptionist')
+            ('[TEST KN] 13 - Đơn sẵn: cần bổ sung thông tin',      'AT_HOME', 'ACTIVE', 7,  150000, 2, 'REGULAR',    35, 2, 'TUTOR_PAID', 'tutor', 'letan.hoa')
         ) AS t(name, mode, status, days_active, price, per_week, ctype, fee, logs, pay, tutor_u, staff_u)
     LOOP
         SELECT id INTO v_tutor FROM public.users WHERE username = rec.tutor_u;
@@ -117,14 +114,10 @@ BEGIN
             RETURNING id INTO v_pay;
             UPDATE public.payment_transactions SET payment_id = v_pay WHERE id = v_tx;
             -- Khoản chi công gia sư thường (chờ đến hạn), đã trừ phí
-            INSERT INTO public.tutor_payouts (payment_id, tutor_id, amount, due_date, status)
-            VALUES (v_pay, v_tutor,
+            INSERT INTO public.disbursements (payment_id, type, amount, due_date, status)
+            VALUES (v_pay, 'TUTOR_PAYOUT',
                     ROUND(rec.price * rec.per_week * 4 * (100 - rec.fee) / 100 / 1000) * 1000,
                     CURRENT_DATE + 30, 'PENDING');
-        ELSIF rec.pay = 'PARENT_UNPAID' THEN
-            -- Online nhưng phụ huynh chưa đóng: có khoản thu chờ đóng, chưa có giao dịch, chưa có khoản chi công
-            INSERT INTO public.payments (class_id, payer_type, fee_percentage, amount, status, due_date)
-            VALUES (v_cls, 'PARENT', rec.fee, rec.price * rec.per_week * 4, 'UNPAID', CURRENT_DATE + 3);
         ELSIF rec.pay = 'TUTOR_PAID' THEN
             INSERT INTO public.payment_transactions
                 (provider, provider_order_code, requested_amount, received_amount, status, paid_at)
@@ -173,13 +166,13 @@ BEGIN
         'RESOLVED', 'Hoàn tiền cho phụ huynh, chi công 3 buổi cho gia sư', v_staff, v_staff, NOW(), 'PARENT_REQUEST', 'CANCELLED', 3)
     RETURNING id INTO v_cmp;
     SELECT id INTO v_pay FROM public.payments WHERE class_id = v_cls AND payer_type = 'PARENT';
-    INSERT INTO public.refunds (complaint_id, payment_id, requested_amount, recipient_name, bank_name, bank_account_number,
-        status, requested_by, transfer_type)
+    INSERT INTO public.disbursements (complaint_id, payment_id, amount, recipient_name, bank_name, bank_account_number,
+        status, requested_by, type)
     VALUES (v_cmp, v_pay, 1200000, 'NGUYEN VAN PHU HUYNH', 'Vietcombank (VCB)', '0011223344', 'PENDING', v_staff, 'PARENT_REFUND');
-    UPDATE public.tutor_payouts SET amount = 300000, complaint_id = v_cmp, due_date = CURRENT_DATE,
+    UPDATE public.disbursements SET amount = 300000, complaint_id = v_cmp, due_date = CURRENT_DATE,
         recipient_name = t.bank_account_name, bank_name = t.bank_name, bank_account_number = t.bank_account_number
     FROM public.tutors t
-    WHERE tutor_payouts.payment_id = v_pay AND t.id = v_tutor;
+    WHERE disbursements.payment_id = v_pay AND disbursements.type = 'TUTOR_PAYOUT' AND t.id = v_tutor;
 
     -- Lớp 11: Offline, đã giải quyết, chờ Kế toán hoàn phí nhận lớp cho gia sư
     SELECT c.id, c.tutor_id, cr.assigned_staff_id INTO v_cls, v_tutor, v_staff FROM public.classes c JOIN public.class_requests cr ON cr.id = c.class_request_id WHERE c.class_name LIKE '[TEST KN] 11 -%';
@@ -189,8 +182,8 @@ BEGIN
         'RESOLVED', 'Hoàn phí nhận lớp cho gia sư', v_staff, v_staff, NOW(), 'PARENT_REQUEST', 'CANCELLED', 2)
     RETURNING id INTO v_cmp;
     SELECT id INTO v_pay FROM public.payments WHERE class_id = v_cls AND payer_type = 'TUTOR';
-    INSERT INTO public.refunds (complaint_id, payment_id, requested_amount, recipient_name, bank_name, bank_account_number,
-        status, requested_by, transfer_type)
+    INSERT INTO public.disbursements (complaint_id, payment_id, amount, recipient_name, bank_name, bank_account_number,
+        status, requested_by, type)
     SELECT v_cmp, v_pay, 210000, t.bank_account_name, t.bank_name, t.bank_account_number, 'PENDING', v_staff, 'TUTOR_FEE_REFUND'
     FROM public.tutors t WHERE t.id = v_tutor;
 

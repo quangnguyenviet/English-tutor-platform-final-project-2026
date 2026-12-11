@@ -14,29 +14,42 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
-/** Danh sách lớp cho admin/lễ tân: lớp đang dạy thử và lớp học chính thức. */
+/** Danh sách lớp cho admin/lễ tân: lớp đang dạy thử, lớp học chính thức và lớp đã hủy. */
 @Service
 @RequiredArgsConstructor
 public class StaffClassService {
 
-    private static final Set<String> LISTABLE_STATUSES = Set.of("TRIAL", "ACTIVE");
+    /** Trạng thái con hợp lệ của từng nhóm (nhóm ACTIVE không có). */
+    private static final Map<String, Set<String>> SUB_STATES = Map.of(
+            StaffClassRepository.GROUP_TRIAL, Set.of("NOT_REPORTED", "LATE", "AWAITING", "TUITION"),
+            StaffClassRepository.GROUP_ACTIVE, Set.of(),
+            StaffClassRepository.GROUP_CANCELLED, Set.of("TRIAL", "ACTIVE"));
 
     private final StaffClassRepository staffClassRepository;
 
     @Transactional(readOnly = true)
-    public PageResponse<StaffClassListItemResponse> list(String status, String keyword, Integer page, Integer size) {
-        String normalized = status == null ? "" : status.trim().toUpperCase();
-        if (!LISTABLE_STATUSES.contains(normalized)) {
+    public PageResponse<StaffClassListItemResponse> list(
+            String status, String state, String keyword, Integer page, Integer size) {
+        String group = normalize(status);
+        if (group == null || !SUB_STATES.containsKey(group)) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        String subState = normalize(state);
+        if (subState != null && !SUB_STATES.get(group).contains(subState)) {
             throw new AppException(ErrorCode.INVALID_KEY);
         }
         int p = page == null || page < 0 ? 0 : page;
         int s = size == null || size < 1 || size > 100 ? 20 : size;
-        return PageResponse.of(staffClassRepository.findByStatus(normalized, keyword, p, s), p, s,
-                staffClassRepository.countByStatus(normalized, keyword));
+        return PageResponse.of(staffClassRepository.find(group, subState, keyword, p, s), p, s,
+                staffClassRepository.count(group, subState, keyword));
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> counts() {
-        return staffClassRepository.countAllStatuses();
+        return staffClassRepository.counts();
+    }
+
+    private static String normalize(String value) {
+        return value == null || value.isBlank() ? null : value.trim().toUpperCase();
     }
 }

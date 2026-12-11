@@ -48,11 +48,17 @@ export default function ClassPicker({ value, onChange, error }) {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
 
+  const searching = keyword.trim().length > 0;
+
   useEffect(() => {
-    if (value) return undefined;
+    if (value || !keyword.trim()) {
+      setItems([]);
+      setLoading(false);
+      return undefined;
+    }
     let alive = true;
+    setLoading(true);
     const t = setTimeout(async () => {
-      setLoading(true);
       setLoadError("");
       try {
         const list = await apiGetEligibleClasses(keyword);
@@ -105,38 +111,38 @@ export default function ClassPicker({ value, onChange, error }) {
         <input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Tên lớp, học sinh, gia sư, phụ huynh hoặc SĐT"
+          placeholder="Nhập tên lớp, học sinh, phụ huynh hoặc SĐT để tìm"
           className={clsx(inputClass, "pl-9")}
         />
         {loading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-slate-400" />}
       </div>
-      <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
-        {loadError ? (
-          <p className="p-3 text-sm text-rose-600 dark:text-rose-400">{loadError}</p>
-        ) : items.length === 0 && !loading ? (
-          <p className="p-3 text-sm text-slate-500 dark:text-slate-400">
-            Không có lớp nào đang dạy thử hoặc còn trong tháng đầu phù hợp.
-          </p>
-        ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-            {items.map((item) => {
-              const eligibility = classEligibility(item);
-              return (
-                <li key={item.classId}>
-                  <button
-                    type="button"
-                    disabled={!eligibility.ok}
-                    onClick={() => onChange(item)}
-                    className="w-full cursor-pointer p-3 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-800/60"
-                  >
-                    <ClassSummary item={item} note={eligibility.ok ? null : eligibility.reason} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      {searching && (
+        <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          {loadError ? (
+            <p className="p-3 text-sm text-rose-600 dark:text-rose-400">{loadError}</p>
+          ) : items.length === 0 && !loading ? (
+            <p className="p-3 text-sm text-slate-500 dark:text-slate-400">Không tìm thấy lớp phù hợp.</p>
+          ) : (
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+              {items.map((item) => {
+                const eligibility = classEligibility(item);
+                return (
+                  <li key={item.classId}>
+                    <button
+                      type="button"
+                      disabled={!eligibility.ok}
+                      onClick={() => onChange(item)}
+                      className="w-full cursor-pointer p-3 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-800/60"
+                    >
+                      <ClassSummary item={item} note={eligibility.ok ? null : eligibility.reason} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
       {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   );

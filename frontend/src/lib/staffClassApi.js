@@ -19,9 +19,13 @@ async function request(path, token, fallbackMessage) {
   return data.result ?? data;
 }
 
-/** GET /api/v1/staff/classes?status=TRIAL|ACTIVE */
-export function apiGetStaffClasses({ status, q, page = 0, size = 20, token }) {
+/**
+ * GET /api/v1/staff/classes?status=TRIAL|ACTIVE|CANCELLED&state=...
+ * state: với TRIAL là NOT_REPORTED | LATE | AWAITING | TUITION; với CANCELLED là giai đoạn TRIAL | ACTIVE.
+ */
+export function apiGetStaffClasses({ status, state, q, page = 0, size = 20, token }) {
   const query = new URLSearchParams({ status, page: String(page), size: String(size) });
+  if (state) query.append("state", state);
   if (q) query.append("q", q);
   return request(`/api/v1/staff/classes?${query.toString()}`, token, "Không thể tải danh sách lớp học");
 }
