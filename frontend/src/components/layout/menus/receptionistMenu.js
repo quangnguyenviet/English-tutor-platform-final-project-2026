@@ -6,15 +6,17 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
-import { classManagementChildren } from "./subMenus";
+import { classManagementChildren, classRequestChildren } from "./subMenus";
 
-export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, openTrialTaskCount }) {
+export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, openTrialTaskCount, classRequestCounts }) {
   return [
     {
       to: "/receptionist/class-requests",
       label: "Quản lý lớp cần gia sư",
       icon: Megaphone,
       badge: pendingMatchCount,
+      collapsible: true,
+      children: classRequestChildren("/receptionist/class-requests", classRequestCounts),
     },
     { to: "/receptionist/payments", label: "Phí nhận lớp", icon: Banknote },
     { to: "/receptionist/chat", label: "Hội thoại", icon: MessageCircle },

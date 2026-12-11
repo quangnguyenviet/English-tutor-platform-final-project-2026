@@ -869,6 +869,13 @@ export function ClassRequestManagement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId]);
 
+  // Tab "Của tôi / Chưa gán / Tất cả" nay là submenu ở sidebar, điều hướng bằng ?view=...
+  const viewParam = searchParams.get("view");
+  useEffect(() => {
+    if (viewParam && VIEW_TABS.some((t) => t.key === viewParam)) setView(viewParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewParam]);
+
   const runAction = async (task, okMessage) => {
     setIsSubmitting(true);
     try {
@@ -1326,7 +1333,7 @@ export function ClassRequestManagement() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full flex-col">
       {toastMessage && (
         <div
           className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm text-white shadow-xl animate-fade-in ${
@@ -1376,36 +1383,21 @@ export function ClassRequestManagement() {
         onCancel={closeConfirmModal}
       />
 
-      <div className="flex justify-end">
-        <Button onClick={handleOpenCreate} className="cursor-pointer active:scale-[0.98]">
-          <PlusCircle size={16} />
-          <span>Tạo mới lớp</span>
-        </Button>
-      </div>
-
-      <div className={`grid min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:h-[calc(100dvh-11rem)] ${showSide ? "lg:grid-cols-[340px_minmax(0,1fr)_300px]" : "lg:grid-cols-[340px_minmax(0,1fr)]"}`}>
+      <div className={`grid min-h-0 flex-1 overflow-hidden bg-white dark:bg-slate-900 ${showSide ? "lg:grid-cols-[340px_minmax(0,1fr)_300px]" : "lg:grid-cols-[340px_minmax(0,1fr)]"}`}>
         {/* ── Cột trái: danh sách ── */}
         <section className={`${selectedId ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-slate-200 dark:border-slate-800 lg:border-r`}>
-          <div className="px-4 pt-3">
-            <div className="flex gap-5 border-b border-slate-200 dark:border-slate-800">
-              {VIEW_TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setView(t.key)}
-                  className={`-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 py-2 text-sm font-medium transition-colors ${
-                    view === t.key
-                      ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-                      : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                  }`}
-                >
-                  {t.label}
-                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-slate-800">
-                    {summary.counts?.[`${t.key}:ALL`] ?? 0}
-                  </span>
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
+            <h1 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">Lớp cần gia sư</h1>
+            <Button size="sm" onClick={handleOpenCreate} className="shrink-0 cursor-pointer active:scale-[0.98]">
+              <PlusCircle size={15} />
+              <span>Tạo mới lớp</span>
+            </Button>
+          </div>
+          <div className="flex items-center gap-1.5 border-b border-slate-200 px-4 pb-2.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <span>Đang xem:</span>
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+              {VIEW_TABS.find((t) => t.key === view)?.label || view}
+            </span>
           </div>
           <div className="space-y-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <div className="relative">
