@@ -105,8 +105,13 @@ public class RocketChatClient {
         return new Auth(data.path("userId").asText(), data.path("authToken").asText());
     }
 
-    /** Tạo phòng private gồm phụ huynh, gia sư và tài khoản admin (người gửi tin hệ thống, đọc transcript). */
-    public String createPrivateRoom(String roomName, List<String> usernames) {
+    /**
+     * Tạo phòng private gồm phụ huynh, gia sư và tài khoản admin (người gửi tin hệ thống, đọc transcript).
+     * Tên phòng được thêm hậu tố ngẫu nhiên: Rocket.Chat không cho trùng tên, trong khi id trong Postgres
+     * có thể bị cấp lại (ví dụ reset DB mà vẫn giữ dữ liệu Rocket.Chat).
+     */
+    public String createPrivateRoom(String namePrefix, List<String> usernames) {
+        String roomName = namePrefix + "-" + UUID.randomUUID().toString().substring(0, 8);
         JsonNode node = callAdmin("POST", "/api/v1/groups.create",
                 Map.of("name", roomName, "members", usernames, "readOnly", false), false, false);
         return node.path("group").path("_id").asText();
