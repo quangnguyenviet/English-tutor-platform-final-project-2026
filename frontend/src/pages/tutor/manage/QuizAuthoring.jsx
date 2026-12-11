@@ -197,15 +197,15 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const [assigning, setAssigning] = useState(false);
   const [deadline, setDeadline] = useState(""); // giá trị ô datetime-local, giờ máy của gia sư
   const [tutorNote, setTutorNote] = useState("");
-  // Nút "Nhảy tới câu": popover danh sách chip — đặt ở footer cột phải
-  // (desktop) và trong thanh hành động dưới (mobile) → luôn thấy khi cuộn.
+  // Nút "Nhảy tới câu": popover danh sách chip, nằm trong dock nổi.
   const [navOpen, setNavOpen] = useState(false);
   const [navPos, setNavPos] = useState(null);
   const navFabRef = useRef(null);
-  const navBarRef = useRef(null);
   const navPopRef = useRef(null);
   const navFabBtnRef = useRef(null);
-  const navBarBtnRef = useRef(null);
+  // Thanh duyệt đề xuất AI (floating): gấp gọn thành 1 pill tóm tắt, bấm
+  // "Xem" mới mở rộng ra đủ nút — để không chồng cao với dock thao tác.
+  const [proposalBarExpanded, setProposalBarExpanded] = useState(false);
 
   // Trợ lý AI: hồ sơ kỹ năng (SKP) và các đề xuất preview-diff.
   const [skillProfile, setSkillProfile] = useState([]);
@@ -703,11 +703,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       return;
     }
     const place = () => {
-      // Cả hai bản nút (desktop footer cột phải / mobile thanh đáy) đều
-      // được mount, nhưng một bản bị ẩn theo breakpoint → chọn bản đang
-      // hiện (rect có kích thước khác 0).
-      const candidates = [navFabBtnRef.current, navBarBtnRef.current].filter(Boolean);
-      const btn = candidates.find((el) => el.getBoundingClientRect().width > 0);
+      const btn = navFabBtnRef.current;
       if (!btn) return;
       const r = btn.getBoundingClientRect();
       const width = 256; // w-64 của popover
@@ -747,21 +743,25 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     const onDown = (e) => {
       if (navPopRef.current?.contains(e.target)) return;
       if (navFabRef.current?.contains(e.target)) return;
-      if (navBarRef.current?.contains(e.target)) return;
       setNavOpen(false);
     };
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
   }, [navOpen]);
 
+  // Thanh duyệt đề xuất AI: về trạng thái gấp gọn khi hết đề xuất, để lần
+  // đề xuất kế tiếp luôn bắt đầu từ pill tóm tắt (không giữ trạng thái mở).
+  useEffect(() => {
+    if (aiProposals.length === 0) setProposalBarExpanded(false);
+  }, [aiProposals.length]);
+
   // Nhiều hơn 1 câu mới có ý nghĩa điều hướng → tự đóng khi về ≤ 1.
   useEffect(() => {
     if (questions.length <= 1) setNavOpen(false);
   }, [questions.length]);
 
-  /** Nút "Nhảy tới câu" (icon-only, kèm badge đếm câu lỗi) — mở popover
-      lưới chip. Bản desktop ở footer cột phải (chật → chỉ để icon, không
-      cạnh tranh chỗ với Lưu/Giao); bản mobile nằm trong thanh hành động đáy. */
+  /** Nút "Xem danh sách câu hỏi" (icon-only, kèm badge đếm câu lỗi) — mở
+      popover lưới chip. Nằm trong dock nổi nên bo tròn hết (pill-in-pill). */
   function renderNavWidget(innerRef, btnRef, { withLabel = false } = {}) {
     const count = questions.length;
     if (count <= 1) return null;
@@ -777,7 +777,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
           title={`Nhảy tới câu hỏi (${count} câu${errCount ? `, ${errCount} câu lỗi` : ""})`}
           aria-label={`Nhảy tới câu hỏi (${count} câu${errCount ? `, ${errCount} câu lỗi` : ""})`}
           className={clsx(
-            "relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border transition active:scale-[0.98]",
+            "relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border transition active:scale-[0.98]",
             withLabel
               ? "h-9 px-2.5 text-xs font-medium"
               : "h-9 w-9",
@@ -867,7 +867,8 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     );
   }
 
-  function renderActions() {
+  function renderActions(compact = false) {
+    const btnWidth = compact ? "" : "w-full sm:w-auto";
     return (
       <>
         {undoStack.length > 0 && (
@@ -877,13 +878,19 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
             onClick={handleUndo}
             title="Hoàn tác thay đổi vừa áp dụng"
             aria-label="Hoàn tác thay đổi vừa áp dụng"
-            className="w-full sm:w-auto"
+            className={clsx(btnWidth, compact && "rounded-full")}
           >
             <Undo2 size={14} />
           </Button>
         )}
         {isEditing && (
-          <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSave}
+            disabled={saving || assigning}
+            className={clsx(btnWidth, compact && "rounded-full")}
+          >
             {saving ? "Đang lưu..." : (
               <>
                 <Save size={14} /> Lưu thay đổi
@@ -892,7 +899,13 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
           </Button>
         )}
         {!isEditing && isDraft && (
-          <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || assigning} className="w-full sm:w-auto">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSave}
+            disabled={saving || assigning}
+            className={clsx(btnWidth, compact && "rounded-full")}
+          >
             {saving ? "Đang lưu..." : (
               <>
                 <Save size={14} /> Lưu nháp
@@ -905,11 +918,26 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
           onClick={openAssign}
           disabled={!isDraft || assigning || saving}
           title={!isDraft ? "Chỉ bản nháp mới có thể giao bài" : "Giao quiz cho học sinh"}
-          className="w-full sm:w-auto"
+          className={clsx(btnWidth, compact && "rounded-full")}
         >
           <Send size={14} /> Giao bài
         </Button>
       </>
+    );
+  }
+
+  /** Dock nổi kiểu pill (Figma/Notion-style): gộp "xem danh sách câu hỏi",
+      hoàn tác, lưu và giao bài vào 1 thanh bo tròn, kính mờ, lơ lửng ngay
+      dưới danh sách câu hỏi — không chiếm thêm chiều cao cố định của trang. */
+  function renderDock() {
+    return (
+      <div className="mx-auto flex max-w-full items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 p-1.5 shadow-lg shadow-slate-900/10 backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/90 dark:shadow-black/40">
+        {renderNavWidget(navFabRef, navFabBtnRef)}
+        {questions.length > 1 && (
+          <div className="h-6 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />
+        )}
+        {renderActions(true)}
+      </div>
     );
   }
 
@@ -1278,75 +1306,101 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
               )}
             </div>
 
-            {/* Thanh duyệt nhanh đề xuất AI (floating pill trong cột trái):
-                không che footer Lưu nháp / Giao bài ở cột phải trên desktop. */}
-            {aiProposals.length > 0 && (
-              <div className="sticky bottom-20 z-30 pt-2 lg:bottom-3">
-                <div className="mx-auto flex max-w-2xl flex-col gap-2.5 rounded-2xl border border-blue-200/90 bg-white/95 px-4 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md dark:border-blue-800/70 dark:bg-slate-900/95 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Badge tone="amber" size="xs" className="shrink-0">
-                      {aiProposals.length} chờ duyệt
-                    </Badge>
-                    <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
-                      Đề xuất AI đang chờ quyết định
-                    </p>
-                    {proposalPositions.length > 1 && (
-                      <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-blue-200 bg-white px-1 dark:border-blue-800 dark:bg-slate-900">
+            {/* Dock nổi (floating glass dock): "xem danh sách câu hỏi",
+                hoàn tác, lưu và giao bài gộp vào 1 pill bo tròn, kính mờ,
+                lơ lửng ngay dưới danh sách câu hỏi — không chiếm thêm
+                chiều cao cố định của trang. Khi có đề xuất AI chờ duyệt,
+                1 pill tóm tắt xếp ngay trên; bấm vào mới mở rộng ra đủ
+                nút, để không chồng cao với dock thao tác chính. */}
+            <div className="sticky bottom-3 z-30 mt-2 flex flex-col items-center gap-2 pt-2">
+              {aiProposals.length > 0 && (
+                proposalBarExpanded ? (
+                  <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5 rounded-2xl border border-blue-200/90 bg-white/95 px-4 py-2.5 shadow-lg shadow-slate-900/10 backdrop-blur-md dark:border-blue-800/70 dark:bg-slate-900/95 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Badge tone="amber" size="xs" className="shrink-0">
+                        {aiProposals.length} chờ duyệt
+                      </Badge>
+                      <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
+                        Đề xuất AI đang chờ quyết định
+                      </p>
+                      {proposalPositions.length > 1 && (
+                        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-blue-200 bg-white px-1 dark:border-blue-800 dark:bg-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => jumpToProposal(-1)}
+                            title="Đề xuất trước"
+                            aria-label="Đề xuất trước"
+                            className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+                          >
+                            <ChevronUp size={14} />
+                          </button>
+                          <span className="min-w-[2.5rem] text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {proposalCursor + 1}/{proposalPositions.length}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => jumpToProposal(1)}
+                            title="Đề xuất kế tiếp"
+                            aria-label="Đề xuất kế tiếp"
+                            className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+                          >
+                            <ChevronDown size={14} />
+                          </button>
+                        </div>
+                      )}
+                      {proposalPositions.length === 1 && (
                         <button
                           type="button"
-                          onClick={() => jumpToProposal(-1)}
-                          title="Đề xuất trước"
-                          aria-label="Đề xuất trước"
-                          className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+                          onClick={() => jumpToProposal(0)}
+                          className="shrink-0 rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950"
                         >
-                          <ChevronUp size={14} />
+                          Xem đề xuất
                         </button>
-                        <span className="min-w-[2.5rem] text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          {proposalCursor + 1}/{proposalPositions.length}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => jumpToProposal(1)}
-                          title="Đề xuất kế tiếp"
-                          aria-label="Đề xuất kế tiếp"
-                          className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
-                        >
-                          <ChevronDown size={14} />
-                        </button>
-                      </div>
-                    )}
-                    {proposalPositions.length === 1 && (
+                      )}
                       <button
                         type="button"
-                        onClick={() => jumpToProposal(0)}
-                        className="shrink-0 rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950"
+                        onClick={() => setProposalBarExpanded(false)}
+                        title="Thu gọn"
+                        aria-label="Thu gọn thanh duyệt đề xuất"
+                        className="ml-auto shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                       >
-                        Xem đề xuất
+                        <ChevronDown size={14} />
                       </button>
-                    )}
+                    </div>
+                    <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => decideAllProposals("REJECTED")}
+                        className="justify-center border-rose-200 text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/70 dark:text-rose-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
+                      >
+                        <X size={14} />
+                        Từ chối tất cả
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => decideAllProposals("ACCEPTED")}
+                        className="justify-center bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      >
+                        <Check size={14} />
+                        Đồng ý tất cả ({aiProposals.length})
+                      </Button>
+                    </div>
                   </div>
-                  <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => decideAllProposals("REJECTED")}
-                      className="justify-center border-rose-200 text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/70 dark:text-rose-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
-                    >
-                      <X size={14} />
-                      Từ chối tất cả
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => decideAllProposals("ACCEPTED")}
-                      className="justify-center bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                    >
-                      <Check size={14} />
-                      Đồng ý tất cả ({aiProposals.length})
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setProposalBarExpanded(true)}
+                    className="mx-auto flex items-center gap-2 rounded-full border border-blue-200/90 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-lg shadow-slate-900/10 backdrop-blur-md transition active:scale-[0.98] dark:border-blue-800/70 dark:bg-slate-900/95 dark:text-slate-200 dark:shadow-black/40"
+                  >
+                    <Badge tone="amber" size="xs">{aiProposals.length} chờ duyệt</Badge>
+                    Đề xuất AI
+                    <ChevronUp size={13} className="text-slate-400" />
+                  </button>
+                )
+              )}
+              {renderDock()}
+            </div>
           </div>
 
           {/* Cột phải (2/5): "bảng điều khiển" cao bằng cột trái.
@@ -1451,57 +1505,11 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 </div>
               </div>
 
-              {/* Footer hành động (desktop): lưu nháp + giao bài — cột phải
-                  đứng yên (split-pane) nên nút luôn ở khung nhìn, không cần
-                  sticky. Mobile: dùng thanh sticky đáy ngoài trang.
-                  Bên trái footer là nút "Nhảy tới câu" (popover lưới chip) —
-                  luôn trong khung nhìn, không phải lướt lên đầu form. */}
-              <div className="hidden shrink-0 items-center justify-between gap-2 border-t border-slate-200 px-3 py-2.5 dark:border-slate-800 lg:flex">
-                {renderNavWidget(navFabRef, navFabBtnRef)}
-                {renderActions()}
-              </div>
             </div>
           </div>
           )}
         </div>
       )}
-
-      {/* Thanh hành động: lưu nháp + giao bài.
-          - Split-pane (desktop): khối flex cố định ở đáy, không cần sticky.
-          - Mobile: sticky đáy trong luồng cuộn của trang. */}
-      <div
-        className={clsx(
-          "z-40 -mx-4 flex flex-col gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 sm:-mx-6 sm:px-6 lg:-mx-6 lg:px-6",
-          pageHeight ? "shrink-0" : "sticky bottom-0 mt-2",
-          // Desktop: nút hành động đã nằm trong footer khung tab phải
-          // (cột phải đứng yên) → ẩn thanh đáy, chỉ hiện trên mobile.
-          "lg:hidden"
-        )}
-      >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 text-xs text-slate-500 dark:text-slate-400">
-            <p>
-              {questions.length} câu hỏi
-              {hasAiContent ? " · có câu do AI gộp" : ""}
-            </p>
-            {formError ? (
-              <p className="mt-0.5 truncate font-medium text-rose-600 dark:text-rose-400">{formError}</p>
-            ) : (
-              !isDraft && (
-                <p className="mt-0.5 text-slate-400 dark:text-slate-500">
-                  Quiz đã giao — không thể thêm, xóa câu hoặc giao lại.
-                </p>
-              )
-            )}
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:hidden">
-            <div className="flex items-center gap-2">
-              {renderNavWidget(navBarRef, navBarBtnRef, { withLabel: true })}
-            </div>
-            {renderActions()}
-          </div>
-        </div>
-      </div>
 
       {/* Popover "Nhảy tới câu" — render 1 lần ở cấp trang (portal). */}
       {renderNavPopover()}
