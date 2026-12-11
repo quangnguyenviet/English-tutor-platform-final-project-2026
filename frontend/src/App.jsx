@@ -94,7 +94,6 @@ import GuestFAQPage from "./pages/guest/GuestFAQPage";
 import GuestHowItWorksPage from "./pages/guest/GuestHowItWorksPage";
 import GuestContactPage from "./pages/guest/GuestContactPage";
 
-import ReceptionistDashboard from "./pages/receptionist/ReceptionistDashboard";
 import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
 import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
 import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
@@ -353,7 +352,7 @@ export default function App() {
               </RequireRole>
             }
           >
-            <Route index element={<ReceptionistDashboard />} />
+            <Route index element={<Navigate to="class-requests" replace />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
             <Route path="class-requests" element={<ReceptionistClassRequests />} />
             <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />

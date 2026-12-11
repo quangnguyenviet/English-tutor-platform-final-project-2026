@@ -1,7 +1,6 @@
 import {
   Banknote,
   FileWarning,
-  LayoutDashboard,
   Megaphone,
   MessageCircle,
   UserCog,
@@ -11,7 +10,6 @@ import { classManagementChildren } from "./subMenus";
 
 export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, openTrialTaskCount }) {
   return [
-    { to: "/receptionist", label: "Tổng quan", icon: LayoutDashboard, end: true },
     {
       to: "/receptionist/class-requests",
       label: "Quản lý lớp cần gia sư",

@@ -22,7 +22,6 @@ const routeMeta = {
     "/admin/settings": { label: "Cài đặt" },
   },
   receptionist: {
-    "/receptionist": { label: "Tổng quan" },
     "/receptionist/class-requests": { label: "Quản lý lớp cần gia sư" },
     "/receptionist/class-management": { label: "Quản lý lớp học" },
     "/receptionist/class-management/trial": { label: "Dạy thử" },
