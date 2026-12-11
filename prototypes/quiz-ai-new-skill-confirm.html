@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>EnglishPath — AI tạo kỹ năng mới khi soạn quiz</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <style>
+    :root { --canvas:#f7f9fc; --surface:#fff; --surface-soft:#f8fafc; --ink:#0f172a; --muted:#64748b; --line:#dce3ee; --blue:#2563eb; }
+    html.dark { --canvas:#0b1220; --surface:#111b2e; --surface-soft:#0f1a2c; --ink:#f8fafc; --muted:#94a3b8; --line:rgba(148,163,184,.18); }
+    body { background:var(--canvas); color:var(--ink); font-family:Inter,system-ui,sans-serif; }
+    .surface { background:var(--surface); border-color:var(--line); }
+    .soft { background:var(--surface-soft); }
+    .muted { color:var(--muted); }
+    .input { width:100%; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:.65rem; padding:.55rem .75rem; font-size:.8rem; outline:none; }
+    .input:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(96,165,250,.15); }
+    .scroll-slim::-webkit-scrollbar { width:6px; height:6px; }
+    .scroll-slim::-webkit-scrollbar-thumb { background:rgba(100,116,139,.35); border-radius:999px; }
+    .toast { animation:toast-in .25s ease-out both; }
+    @keyframes toast-in { from { opacity:0; transform:translate(-50%,8px); } to { opacity:1; transform:translate(-50%,0); } }
+    .option { transition:border-color .15s, box-shadow .15s; }
+    .option.picked { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+    .card-enter { animation:card-in .22s ease-out both; }
+    @keyframes card-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.001ms!important; transition-duration:.001ms!important; } }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 border-b backdrop-blur" style="background:color-mix(in srgb,var(--surface) 90%,transparent);border-color:var(--line)">
+    <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-8">
+      <div class="flex items-center gap-2"><div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">EP</div><span class="text-sm font-bold">EnglishPath</span><span class="hidden text-[10px] uppercase tracking-widest muted sm:inline">Gia sư</span></div>
+      <div class="mx-1 hidden h-6 w-px sm:block" style="background:var(--line)"></div>
+      <div class="min-w-0 flex-1"><p class="truncate text-xs font-semibold">Lớp 9A · Trần Gia Hân</p><p class="truncate text-[11px] muted">Soạn quiz với trợ lý AI</p></div>
+      <button id="themeBtn" class="rounded-lg border px-2.5 py-1.5 text-xs font-semibold" style="border-color:var(--line)">Chế độ tối</button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-5 lg:px-8 lg:py-6">
+    <div class="mb-4"><div class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600"><span>Soạn quiz</span><span class="h-1 w-1 rounded-full bg-blue-500"></span><span class="muted">Trợ lý AI</span></div><h1 class="text-2xl font-bold tracking-tight">Kỹ năng mới cần được anh/chị duyệt trước khi lưu</h1><p class="mt-1 text-sm muted">Mô phỏng: AI không tự tạo kỹ năng ngầm — luôn hỏi gia sư bằng ngôn ngữ thường, không có ID kỹ thuật.</p></div>
+
+    <div class="grid gap-5 lg:grid-cols-5">
+      <section class="surface flex min-h-[560px] flex-col overflow-hidden rounded-2xl border lg:col-span-3">
+        <div class="scroll-slim flex-1 space-y-3 overflow-y-auto p-4">
+          <div class="ml-auto max-w-[85%] rounded-xl bg-blue-600 p-3 text-xs leading-5 text-white">Soạn cho tôi 10 câu quiz kiểm tra khả năng vận dụng thì tương lai đơn, lồng ngữ cảnh du lịch vì em đang yếu từ vựng chủ đề này.</div>
+
+          <div class="max-w-[92%] rounded-xl bg-slate-100 p-3 text-xs leading-5 dark:bg-white/5"><p class="mb-1 font-bold">Trợ lý AI</p><p>Đã soạn xong 10 câu, mức A2–B1, lồng ngữ cảnh du lịch/giao thông để ôn thêm từ vựng. Trước khi lưu, tôi cần anh/chị xác nhận một việc bên dưới.</p></div>
+
+          <div id="confirmCard" class="card-enter max-w-[92%] rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+            <p class="mb-1 text-xs font-bold text-blue-800 dark:text-blue-200">Lớp 9A chưa theo dõi kỹ năng này</p>
+            <p class="mb-3 text-[11px] leading-5 muted">10 câu vừa soạn thuộc về một kỹ năng mà lớp 9A chưa có trong danh sách theo dõi. Anh/chị chọn một trong hai cách dưới đây:</p>
+
+            <div class="space-y-2">
+              <label id="optNew" class="option picked flex cursor-pointer items-start gap-2 rounded-xl border bg-white p-3 text-xs dark:bg-slate-900" style="border-color:var(--line)">
+                <input type="radio" name="skillChoice" value="new" checked class="mt-0.5 accent-blue-600" />
+                <span class="flex-1">
+                  <span class="block font-semibold">Thêm kỹ năng mới vào lớp</span>
+                  <span class="mt-2 block"><span class="mb-1 block text-[10px] font-semibold uppercase muted">Tên kỹ năng</span><input id="skillName" class="input" value="Thì tương lai đơn" /></span>
+                  <span class="mt-2 block"><span class="mb-1 block text-[10px] font-semibold uppercase muted">Mô tả ngắn (học sinh/phụ huynh sẽ nhìn thấy)</span><textarea id="skillDesc" class="input resize-none" rows="2">Khả năng dùng "will" để nói về dự đoán, kế hoạch và quyết định tức thời.</textarea></span>
+                </span>
+              </label>
+
+              <label id="optExisting" class="option flex cursor-pointer items-start gap-2 rounded-xl border bg-white p-3 text-xs dark:bg-slate-900" style="border-color:var(--line)">
+                <input type="radio" name="skillChoice" value="existing" class="mt-0.5 accent-blue-600" />
+                <span class="flex-1">
+                  <span class="block font-semibold">Gắn vào kỹ năng đã có sẵn</span>
+                  <span class="mt-1 block text-[11px] muted">AI thấy kỹ năng gần giống nhất trong lớp:</span>
+                  <span class="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-white/5">
+                    <span class="font-medium">Thì tương lai gần (be going to)</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">Giống 58%</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div class="mt-3 flex justify-end gap-2">
+              <button id="rejectBtn" class="rounded-lg border px-3 py-1.5 text-[11px] font-semibold muted" style="border-color:var(--line)">Để sau</button>
+              <button id="confirmBtn" class="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700">Xác nhận</button>
+            </div>
+          </div>
+
+          <div id="resultMsg" class="hidden max-w-[92%] rounded-xl bg-slate-100 p-3 text-xs leading-5 dark:bg-white/5"></div>
+        </div>
+        <div class="shrink-0 border-t p-3" style="border-color:var(--line)"><div class="flex items-end gap-2"><textarea rows="1" class="input min-h-0 resize-none" placeholder="Nhắn thêm cho trợ lý AI..."></textarea><button class="flex h-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-bold text-white opacity-50">Gửi</button></div></div>
+      </section>
+
+      <aside class="surface rounded-2xl border p-4 lg:col-span-2">
+        <p class="mb-3 text-sm font-bold">Bản nháp quiz <span id="qCount" class="muted">(10 câu)</span></p>
+        <p id="skillBadgeWrap" class="mb-3 hidden rounded-lg border border-dashed p-2.5 text-[11px]" style="border-color:var(--line)"><span class="muted">Kỹ năng gắn cho bài: </span><span id="skillBadgeText" class="font-semibold text-blue-600"></span></p>
+        <div class="space-y-2 text-xs">
+          <div class="rounded-lg soft p-2.5">1. Where <b>will</b> you go next summer?</div>
+          <div class="rounded-lg soft p-2.5">2. The train _____ (leave) at 9 a.m. sharp.</div>
+          <div class="rounded-lg soft p-2.5">3. I think she <b>will enjoy</b> the trip to Da Lat.</div>
+          <p class="pt-1 text-center text-[11px] muted">... còn 7 câu khác</p>
+        </div>
+        <button id="saveBtn" disabled class="mt-4 w-full rounded-lg bg-blue-600 px-3 py-2.5 text-xs font-bold text-white opacity-50">Lưu bài vào lớp</button>
+        <p class="mt-2 text-center text-[10px] muted">Cần xác nhận kỹ năng ở khung chat trước khi lưu</p>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900"></div>
+
+  <script>
+    const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => { root.classList.toggle('dark'); themeBtn.textContent = root.classList.contains('dark') ? 'Chế độ sáng' : 'Chế độ tối'; });
+
+    const toast = document.getElementById('toast'); let timer;
+    function notify(text) { toast.textContent = text; toast.classList.remove('hidden'); toast.classList.add('toast'); clearTimeout(timer); timer = setTimeout(() => toast.classList.add('hidden'), 3000); }
+
+    const optNew = document.getElementById('optNew'), optExisting = document.getElementById('optExisting');
+    function syncOptions() {
+      const choice = document.querySelector('input[name="skillChoice"]:checked').value;
+      optNew.classList.toggle('picked', choice === 'new');
+      optExisting.classList.toggle('picked', choice === 'existing');
+    }
+    document.querySelectorAll('input[name="skillChoice"]').forEach(r => r.addEventListener('change', syncOptions));
+
+    const confirmCard = document.getElementById('confirmCard'), resultMsg = document.getElementById('resultMsg');
+    const skillBadgeWrap = document.getElementById('skillBadgeWrap'), skillBadgeText = document.getElementById('skillBadgeText');
+    const saveBtn = document.getElementById('saveBtn');
+
+    document.getElementById('confirmBtn').addEventListener('click', () => {
+      const choice = document.querySelector('input[name="skillChoice"]:checked').value;
+      const name = choice === 'new' ? document.getElementById('skillName').value.trim() : 'Thì tương lai gần (be going to)';
+      confirmCard.classList.add('hidden');
+      resultMsg.classList.remove('hidden');
+      resultMsg.innerHTML = choice === 'new'
+        ? `<p class="mb-1 font-bold">Trợ lý AI</p><p>Đã thêm kỹ năng <b>“${name}”</b> vào danh sách theo dõi của lớp 9A và gắn cho cả 10 câu. Anh/chị xem bản nháp bên phải rồi lưu bài khi sẵn sàng.</p>`
+        : `<p class="mb-1 font-bold">Trợ lý AI</p><p>Đã gắn 10 câu vào kỹ năng <b>“${name}”</b> đang có sẵn của lớp. Anh/chị xem bản nháp bên phải rồi lưu bài khi sẵn sàng.</p>`;
+      skillBadgeWrap.classList.remove('hidden');
+      skillBadgeText.textContent = name;
+      saveBtn.disabled = false;
+      saveBtn.classList.remove('opacity-50');
+      document.querySelector('aside p.mt-2').textContent = 'Sẵn sàng lưu';
+      notify(choice === 'new' ? 'Đã tạo kỹ năng mới cho lớp' : 'Đã gắn vào kỹ năng có sẵn');
+    });
+
+    document.getElementById('rejectBtn').addEventListener('click', () => {
+      confirmCard.classList.add('hidden');
+      resultMsg.classList.remove('hidden');
+      resultMsg.innerHTML = `<p class="mb-1 font-bold">Trợ lý AI</p><p>Được, tôi giữ bản nháp 10 câu lại và chưa gắn vào kỹ năng nào. Anh/chị có thể quay lại xác nhận bất cứ lúc nào trước khi lưu.</p>`;
+      notify('Đã tạm hoãn — quiz chưa được lưu vào lớp');
+    });
+
+    saveBtn.addEventListener('click', () => notify('Đã lưu bài vào lớp 9A'));
+  </script>
+</body>
+</html>

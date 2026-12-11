@@ -54,6 +54,25 @@ export function isBlankDraft(d) {
   return !d || !String(d.questionText || "").trim();
 }
 
+/** Câu trên form (shape BLANK_QUESTION) không có nội dung gì. */
+function isBlankFormQuestion(q) {
+  return !String(q?.questionText || "").trim() && (q?.options || []).every((o) => !String(o || "").trim());
+}
+
+/**
+ * Vị trí câu cuối mảng NẾU nó là ô trống, dùng để lấp khi thêm câu mới không
+ * có vị trí chỉ định — CHỈ xét ô trống Ở CUỐI (ví dụ ô trống mặc định khi mới
+ * mở form), KHÔNG xét ô trống nằm giữa bài, để vị trí câu mới luôn nhất quán
+ * là CUỐI bài, không "nhảy" vào một vị trí bất ngờ giữa danh sách.
+ *
+ * @param {Array<Object>} list
+ * @returns {number} -1 nếu không có ô trống ở cuối
+ */
+function trailingBlankIndex(list) {
+  const lastIdx = list.length - 1;
+  return lastIdx >= 0 && isBlankFormQuestion(list[lastIdx]) ? lastIdx : -1;
+}
+
 /**
  * Vị trí (0-based trong mảng câu hỏi) của các câu KHÔNG rỗng — đúng thứ tự
  * đánh số 1..N mà AI nhìn thấy trong `pendingQuestions`.
@@ -196,8 +215,9 @@ export function resolveDeleteTargets(deleteIndexes, positions) {
  *  - `index` lệch (trỏ tới câu không tồn tại) → BỎ QUA hẳn, không thêm câu
  *    mới, kèm cảnh báo (gia sư không yêu cầu thêm câu, AI chỉ hiểu lầm).
  *  - Nhiều câu cùng nhắm một vị trí → câu SAU thắng, câu trước bị bỏ qua kèm cảnh báo.
- *  - Câu mới (index null) ưu tiên lấp ô trống trước (form mới mở luôn có 1
- *    câu rỗng ở đầu), trừ khi có `insertAfter` chỉ định vị trí cụ thể.
+ *  - Câu mới (index null) ưu tiên lấp ô trống Ở CUỐI bài trước (ví dụ ô trống
+ *    mặc định khi form mới mở), trừ khi có `insertAfter` chỉ định vị trí cụ
+ *    thể; không có ô trống ở cuối thì thêm vào cuối.
  *
  * @param {Array<Object>} questions - câu hỏi hiện tại trên form
  * @param {Array<Object>} drafts - câu AI đề xuất
@@ -283,12 +303,10 @@ export function applyDrafts(questions, drafts) {
     appended += 1;
   }
 
-  // Các câu mới không có vị trí chỉ định: lấp ô trống trước, không có thì
-  // thêm vào cuối.
+  // Các câu mới không có vị trí chỉ định: lấp ô trống Ở CUỐI bài trước (nếu
+  // có), không có thì thêm vào cuối — xem {@link trailingBlankIndex}.
   for (const draft of appends) {
-    const blankPos = next.findIndex(
-      (q) => !String(q.questionText || "").trim() && q.options.every((o) => !String(o || "").trim())
-    );
+    const blankPos = trailingBlankIndex(next);
     const item = draftToFormQuestion(draft);
     if (blankPos >= 0) {
       next[blankPos] = item;
@@ -478,12 +496,12 @@ export function applyProposals(questions, proposals) {
     appended += 1;
   }
 
-  // Câu mới không có vị trí chỉ định: lấp ô trống trước, không có thì thêm vào cuối.
+  // Câu mới không có vị trí chỉ định: chỉ lấp ô trống Ở CUỐI bài (nếu có),
+  // không có thì thêm vào cuối — xem {@link trailingBlankIndex}. KHÔNG lấp ô
+  // trống nằm giữa bài, để vị trí câu mới luôn nhất quán là CUỐI bài, không
+  // "nhảy" vào một vị trí bất ngờ giữa danh sách.
   for (const item of toAppend) {
-    const blankIndex = next.findIndex(
-      (q) => !String(q?.questionText || "").trim()
-        && (q?.options || []).every((option) => !String(option || "").trim())
-    );
+    const blankIndex = trailingBlankIndex(next);
     if (blankIndex >= 0) {
       next[blankIndex] = item;
       touched.push(blankIndex);

@@ -30,11 +30,9 @@ public class AiChatQuizResponse {
     List<AiDraftQuestionResponse> draftQuestions;
 
     @Schema(description = "NONE, PROPOSE_NEW hoặc CONFIRM_NEW")
-    @com.fasterxml.jackson.annotation.JsonProperty("skill_action")
     String skillAction;
 
     @Schema(description = "Đề xuất skill tạm thời, chưa ghi database")
-    @com.fasterxml.jackson.annotation.JsonProperty("proposed_skill")
     ProposedSkillResponse proposedSkill;
 
     @Schema(description = "Số thứ tự (1-based, theo bản nháp đã gửi AI) các câu gia sư yêu cầu XÓA khỏi bài")

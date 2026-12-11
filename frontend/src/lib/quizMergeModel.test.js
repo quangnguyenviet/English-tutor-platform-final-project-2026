@@ -260,11 +260,23 @@ test("applyDrafts: index vượt số câu AI nhìn thấy → bỏ qua, KHÔNG 
   assert.match(r.warnings[0], /chỉ có 2 câu/);
 });
 
-test("applyDrafts: câu mới lấp ô trống ở đầu thay vì nối thêm", () => {
+test("applyDrafts: ô trống KHÔNG ở cuối bài → câu mới nối vào CUỐI, không lấp giữa/đầu", () => {
+  // Ô trống nằm GIỮA/ĐẦU bài (không phải ô trống cuối bài) — vị trí câu mới
+  // phải luôn nhất quán là cuối bài, không "nhảy" vào ô trống này (trước đây
+  // từng lấp vào ô trống ở đầu, khiến vị trí câu mới không dự đoán được).
   const r = applyDrafts([blank(), q("Q1")], [d("Mới")]);
-  assert.equal(r.questions.length, 2);
-  assert.equal(r.questions[0].questionText, "Mới");
+  assert.equal(r.questions.length, 3);
+  assert.equal(r.questions[0].questionText, "");
   assert.equal(r.questions[1].questionText, "Q1");
+  assert.equal(r.questions[2].questionText, "Mới");
+  assert.equal(r.appended, 1);
+});
+
+test("applyDrafts: ô trống Ở CUỐI bài (mặc định khi mới mở form) → câu mới lấp vào đó", () => {
+  const r = applyDrafts([q("Q1"), blank()], [d("Mới")]);
+  assert.equal(r.questions.length, 2);
+  assert.equal(r.questions[0].questionText, "Q1");
+  assert.equal(r.questions[1].questionText, "Mới");
   assert.equal(r.appended, 1);
 });
 

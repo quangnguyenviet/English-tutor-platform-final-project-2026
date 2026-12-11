@@ -425,31 +425,25 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     toast.success(status === "ACCEPTED" ? "Đã đồng ý tất cả đề xuất AI." : "Đã từ chối tất cả đề xuất AI.");
   }
 
-  const [pendingSkillProposal, setPendingSkillProposal] = useState(null);
-
   async function handleSkillProposal(proposal) {
-    if (!proposal?.name) return;
-    if (!proposal.confirmed) {
-      setPendingSkillProposal(proposal);
-      return;
-    }
-    const current = pendingSkillProposal || proposal;
+    if (!proposal?.name?.trim()) return false;
     try {
       const created = await apiCreateClassSkill(token, classId, {
-        name: current.name,
-        description: current.description || "",
+        name: proposal.name.trim(),
+        description: proposal.description || "",
       });
       setSkills((prev) => [...prev.filter((skill) => skill.classSkillId !== created.classSkillId), created]);
-      const indexes = Array.isArray(current.questionIndexes) ? current.questionIndexes : [];
+      const indexes = Array.isArray(proposal.questionIndexes) ? proposal.questionIndexes : [];
       setQuestions((prev) => prev.map((question, index) => (
         (indexes.length === 0 || indexes.includes(index + 1)) && !question.classSkillId
           ? { ...question, classSkillId: created.classSkillId }
           : question
       )));
-      setPendingSkillProposal(null);
-      toast.success(`Đã tạo skill “${created.name}” và gắn vào câu hỏi.`);
+      toast.success(`Đã thêm kỹ năng "${created.name}" vào lớp và gắn vào bài.`);
+      return true;
     } catch (err) {
-      toast.error(err?.message || "Không thể tạo skill. Vui lòng thử lại.");
+      toast.error(err?.message || "Không thể tạo kỹ năng. Vui lòng thử lại.");
+      return false;
     }
   }
 
