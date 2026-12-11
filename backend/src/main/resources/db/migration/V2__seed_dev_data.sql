@@ -31,6 +31,7 @@ INSERT INTO public.users VALUES (2, 'receptionist', '$2a$10$X1gIwy20S../Q.pBpFVT
 INSERT INTO public.users VALUES (3, 'accountant', '$2a$10$X1gIwy20S../Q.pBpFVTMO5HLhnfX13AtCwouq5CpRo5sQ/sHuwZK', 'Le Hoang Ke Toan', 'accountant@englishpath.local', '0900000003', '1994-08-12', 'MALE', NULL, 'ACCOUNTANT', 'ACTIVE', false, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
 INSERT INTO public.users VALUES (4, 'tutor', '$2a$10$X1gIwy20S../Q.pBpFVTMO5HLhnfX13AtCwouq5CpRo5sQ/sHuwZK', 'Pham Ngoc Gia Su', 'tutor@englishpath.local', '0900000004', '1999-03-08', 'FEMALE', NULL, 'TUTOR', 'ACTIVE', false, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
 INSERT INTO public.users VALUES (5, 'student', '$2a$10$X1gIwy20S../Q.pBpFVTMO5HLhnfX13AtCwouq5CpRo5sQ/sHuwZK', 'Do Anh Hoc Sinh', 'student@englishpath.local', '0900000005', '2010-09-10', 'MALE', NULL, 'STUDENT', 'ACTIVE', false, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
+INSERT INTO public.users VALUES (6, 'tutor2', '$2a$10$X1gIwy20S../Q.pBpFVTMO5HLhnfX13AtCwouq5CpRo5sQ/sHuwZK', 'Vu Thi Gia Su Hai', 'tutor2@englishpath.local', '0900000006', '1996-11-22', 'FEMALE', NULL, 'TUTOR', 'ACTIVE', false, '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00');
 
 
 ALTER TABLE public.users ENABLE TRIGGER ALL;
@@ -102,6 +103,7 @@ ALTER TABLE public.storage_tiers ENABLE TRIGGER ALL;
 ALTER TABLE public.tutors DISABLE TRIGGER ALL;
 
 INSERT INTO public.tutors VALUES (4, 'Cau Giay, Ha Noi', 'Dai hoc Ngoai ngu - DHQGHN', 'GRADUATED', 4, 'Gia su tieng Anh giao tiep va luyen thi IELTS.', 'https://www.youtube.com/watch?v=sample', 'ACTIVE', NULL, 2, '2026-09-20 02:00:00+00', '2026-11-29 02:24:36.250505+00', 'Nam Dinh', '2026-09-19 13:00:00+00', true, 1, NULL);
+INSERT INTO public.tutors VALUES (6, 'Dong Da, Ha Noi', 'Dai hoc Su pham Ha Noi', 'LECTURER', 6, 'Giang vien tieng Anh, chuyen luyen giao tiep va TOEIC cho nguoi di lam.', 'https://www.youtube.com/watch?v=sample2', 'ACTIVE', NULL, 2, '2026-10-05 02:00:00+00', '2026-11-29 02:24:36.250505+00', 'Thanh Hoa', '2026-10-04 13:00:00+00', true, 1, NULL);
 
 
 ALTER TABLE public.tutors ENABLE TRIGGER ALL;
@@ -502,6 +504,9 @@ ALTER TABLE public.tutor_availabilities DISABLE TRIGGER ALL;
 INSERT INTO public.tutor_availabilities VALUES (1, 4, 2, 'EVENING');
 INSERT INTO public.tutor_availabilities VALUES (2, 4, 5, 'EVENING');
 INSERT INTO public.tutor_availabilities VALUES (3, 4, 7, 'MORNING');
+INSERT INTO public.tutor_availabilities VALUES (4, 6, 1, 'AFTERNOON');
+INSERT INTO public.tutor_availabilities VALUES (5, 6, 3, 'AFTERNOON');
+INSERT INTO public.tutor_availabilities VALUES (6, 6, 6, 'MORNING');
 
 
 ALTER TABLE public.tutor_availabilities ENABLE TRIGGER ALL;
@@ -513,6 +518,7 @@ ALTER TABLE public.tutor_availabilities ENABLE TRIGGER ALL;
 ALTER TABLE public.tutor_credentials DISABLE TRIGGER ALL;
 
 INSERT INTO public.tutor_credentials VALUES (1, 4, 'CERTIFICATE', 'IELTS', '8.0', 'Chung chi IELTS Academic', '2025-06-15', 'http://localhost:9000/englishpath/sample/ielts-certificate.pdf', true, 2, '2026-09-20 02:00:00+00', '2026-11-29 02:24:36.250505+00');
+INSERT INTO public.tutor_credentials VALUES (2, 6, 'CERTIFICATE', 'TOEIC', '990', 'Chung chi TOEIC Listening & Reading', '2024-11-20', 'http://localhost:9000/englishpath/sample/toeic-certificate.pdf', true, 2, '2026-10-05 02:00:00+00', '2026-11-29 02:24:36.250505+00');
 
 
 ALTER TABLE public.tutor_credentials ENABLE TRIGGER ALL;
@@ -525,6 +531,8 @@ ALTER TABLE public.tutor_prices DISABLE TRIGGER ALL;
 
 INSERT INTO public.tutor_prices VALUES (1, 4, 'ONLINE', 300000, 'IELTS');
 INSERT INTO public.tutor_prices VALUES (2, 4, 'AT_HOME', 400000, 'IELTS');
+INSERT INTO public.tutor_prices VALUES (3, 6, 'ONLINE', 250000, 'TOEIC');
+INSERT INTO public.tutor_prices VALUES (4, 6, 'AT_HOME', 350000, 'TOEIC');
 
 
 ALTER TABLE public.tutor_prices ENABLE TRIGGER ALL;
@@ -537,6 +545,8 @@ ALTER TABLE public.tutor_service_areas DISABLE TRIGGER ALL;
 
 INSERT INTO public.tutor_service_areas VALUES (1, 4, 'Ha Noi', 'Cau Giay');
 INSERT INTO public.tutor_service_areas VALUES (2, 4, 'Ha Noi', 'Thanh Xuan');
+INSERT INTO public.tutor_service_areas VALUES (3, 6, 'Ha Noi', 'Dong Da');
+INSERT INTO public.tutor_service_areas VALUES (4, 6, 'Ha Noi', 'Ba Dinh');
 
 
 ALTER TABLE public.tutor_service_areas ENABLE TRIGGER ALL;
@@ -549,6 +559,8 @@ ALTER TABLE public.tutor_specialties DISABLE TRIGGER ALL;
 
 INSERT INTO public.tutor_specialties VALUES (1, 4, 'IELTS Speaking', 'THPT', 1, true, 2, '2026-09-20 02:00:00+00');
 INSERT INTO public.tutor_specialties VALUES (2, 4, 'Tieng Anh Giao tiep', 'Nguoi di lam', 1, true, 2, '2026-09-20 02:00:00+00');
+INSERT INTO public.tutor_specialties VALUES (3, 6, 'TOEIC', 'Nguoi di lam', 2, true, 2, '2026-10-05 02:00:00+00');
+INSERT INTO public.tutor_specialties VALUES (4, 6, 'Tieng Anh Giao tiep', 'Nguoi di lam', NULL, false, NULL, NULL);
 
 
 ALTER TABLE public.tutor_specialties ENABLE TRIGGER ALL;
@@ -805,35 +817,35 @@ SELECT pg_catalog.setval('public.trial_reports_id_seq', 1, false);
 -- Name: tutor_availabilities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tutor_availabilities_id_seq', 3, true);
+SELECT pg_catalog.setval('public.tutor_availabilities_id_seq', 6, true);
 
 
 --
 -- Name: tutor_credentials_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tutor_credentials_id_seq', 1, true);
+SELECT pg_catalog.setval('public.tutor_credentials_id_seq', 2, true);
 
 
 --
 -- Name: tutor_prices_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tutor_prices_id_seq', 2, true);
+SELECT pg_catalog.setval('public.tutor_prices_id_seq', 4, true);
 
 
 --
 -- Name: tutor_service_areas_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tutor_service_areas_id_seq', 2, true);
+SELECT pg_catalog.setval('public.tutor_service_areas_id_seq', 4, true);
 
 
 --
 -- Name: tutor_specialties_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.tutor_specialties_id_seq', 2, true);
+SELECT pg_catalog.setval('public.tutor_specialties_id_seq', 4, true);
 
 
 --
@@ -847,7 +859,7 @@ SELECT pg_catalog.setval('public.tutor_storage_subscriptions_id_seq', 1, false);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 5, true);
+SELECT pg_catalog.setval('public.users_id_seq', 6, true);
 
 
 --
