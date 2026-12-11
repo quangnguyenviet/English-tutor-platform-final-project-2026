@@ -1019,11 +1019,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                 ) : (
                   <Badge tone="amber">Nháp</Badge>
                 )}
-                {hasAiContent && (
-                  <Badge tone="violet">
-                    <Wand2 size={11} /> AI gộp
-                  </Badge>
-                )}
               </div>
               {detail?.title && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1138,11 +1133,6 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                         {i + 1}
                       </span>
                       <ListChecks size={15} className="text-slate-400" />
-                      {q.aiFromAi && (
-                        <Badge tone="violet" size="xs">
-                          <Wand2 size={10} /> AI
-                        </Badge>
-                      )}
                     </div>
                     <button
                       type="button"
