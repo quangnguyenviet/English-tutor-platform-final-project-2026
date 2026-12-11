@@ -7,6 +7,8 @@ import {
   BarChart3,
   Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
   FileJson,
   ListChecks,
   Plus,
@@ -565,6 +567,38 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
     document.getElementById(`q-${index}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  // Vị trí các đề xuất AI đang chờ duyệt, theo thứ tự xuất hiện trong bài:
+  // "top" = đề xuất chưa gắn vị trí cụ thể (card đầu danh sách), số = chỉ
+  // số câu (targetIndex: sửa/xóa câu hiện có, hoặc insertAt: chèn câu mới).
+  const proposalPositions = useMemo(() => {
+    if (aiProposals.length === 0) return [];
+    const hasTop = aiProposals.some((p) => p.targetIndex == null && p.insertAt == null);
+    const nums = [...new Set(
+      aiProposals.map((p) => (p.targetIndex ?? p.insertAt)).filter((v) => v != null)
+    )].sort((a, b) => a - b);
+    return hasTop ? ["top", ...nums] : nums;
+  }, [aiProposals]);
+  const [proposalCursor, setProposalCursor] = useState(0);
+  useEffect(() => {
+    setProposalCursor(0);
+  }, [proposalPositions.length]);
+
+  function scrollToProposalPos(pos) {
+    if (pos === "top") {
+      document.getElementById("ai-proposals-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      scrollToQuestion(pos);
+    }
+  }
+
+  /** Nhảy tới đề xuất AI kế tiếp/trước đó (vòng lặp qua toàn bộ vị trí). */
+  function jumpToProposal(dir) {
+    if (proposalPositions.length === 0) return;
+    const next = (proposalCursor + dir + proposalPositions.length) % proposalPositions.length;
+    setProposalCursor(next);
+    scrollToProposalPos(proposalPositions[next]);
+  }
+
   /** Hiện lỗi nhập liệu và đưa người dùng tới đúng chỗ còn thiếu. */
   function showValidation(validation) {
     setFormError(validation.message);
@@ -1056,7 +1090,7 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
               {/* Preview-diff luôn nằm trong vùng nội dung quiz để gia sư
                   đối chiếu đề xuất ngay tại câu hỏi trước khi áp dụng. */}
               {aiProposals.length > 0 && (
-                <Card className="space-y-3 border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+                <Card id="ai-proposals-top" className="scroll-mt-24 space-y-3 border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Câu hỏi mới do AI đề xuất</p>
@@ -1258,6 +1292,40 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                     <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">
                       Đề xuất AI đang chờ quyết định
                     </p>
+                    {proposalPositions.length > 1 && (
+                      <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-blue-200 bg-white px-1 dark:border-blue-800 dark:bg-slate-900">
+                        <button
+                          type="button"
+                          onClick={() => jumpToProposal(-1)}
+                          title="Đề xuất trước"
+                          aria-label="Đề xuất trước"
+                          className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                        <span className="min-w-[2.5rem] text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {proposalCursor + 1}/{proposalPositions.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => jumpToProposal(1)}
+                          title="Đề xuất kế tiếp"
+                          aria-label="Đề xuất kế tiếp"
+                          className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                      </div>
+                    )}
+                    {proposalPositions.length === 1 && (
+                      <button
+                        type="button"
+                        onClick={() => jumpToProposal(0)}
+                        className="shrink-0 rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950"
+                      >
+                        Xem đề xuất
+                      </button>
+                    )}
                   </div>
                   <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
                     <Button
