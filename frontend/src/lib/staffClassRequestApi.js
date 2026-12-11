@@ -142,11 +142,11 @@ export async function apiRematchClassRequest(id, reason, token) {
   );
 }
 
-/** Chọn gia sư — POST /api/v1/class-requests/{id}/select-tutor */
-export async function apiSelectTutor(id, applicationId, token) {
+/** Chọn gia sư + chốt thông tin lớp (tên học sinh, học phí, lịch học...) — POST /api/v1/class-requests/{id}/select-tutor */
+export async function apiSelectTutor(id, applicationId, classInfo, token) {
   return request(
     `/api/v1/class-requests/${id}/select-tutor`,
-    { method: "POST", body: { applicationId }, token },
+    { method: "POST", body: { applicationId, ...classInfo }, token },
     "Không thể chọn gia sư"
   );
 }

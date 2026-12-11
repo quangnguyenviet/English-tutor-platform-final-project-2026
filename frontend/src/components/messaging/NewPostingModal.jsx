@@ -25,7 +25,6 @@ const EMPTY_FORM = {
 /** Lỗi của bước hiện tại; chuỗi rỗng là được đi tiếp. */
 function stepError(step, form) {
   if (step === 0) {
-    if (form.studentName.trim().length < 2) return "Vui lòng nhập họ tên của con.";
     if (!form.studentGrade) return "Vui lòng chọn khối lớp.";
     if (!form.purpose.trim()) return "Vui lòng nhập mục đích học.";
   }
@@ -101,7 +100,7 @@ export default function NewPostingModal({ onClose, onCreated }) {
     try {
       await apiCreatePosting({
         studentId: form.studentId ? Number(form.studentId) : null,
-        studentName: form.studentName.trim(),
+        studentName: form.studentName.trim() || null,
         studentGrade: form.studentGrade,
         purpose: form.purpose.trim(),
         sessionsPerWeek: Number(form.sessionsPerWeek),
@@ -174,7 +173,7 @@ export default function NewPostingModal({ onClose, onCreated }) {
                 </label>
               )}
               {!selectedChild && (
-                <label className={labelClass}>Họ tên của con
+                <label className={labelClass}>Họ tên của con (tùy chọn)
                   <input className={inputClass} maxLength={100} value={form.studentName} onChange={(e) => set("studentName")(e.target.value)} />
                 </label>
               )}
