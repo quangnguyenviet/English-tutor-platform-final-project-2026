@@ -1,91 +1,106 @@
 import { useCallback, useEffect, useState } from "react";
-import clsx from "clsx";
-import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Clock, Plus, RotateCcw, Search, Wallet } from "lucide-react";
-import PageHeader from "../ui/PageHeader";
-import Card from "../ui/Card";
-import Badge from "../ui/Badge";
+import { AlertTriangle, Plus } from "lucide-react";
 import Button from "../ui/Button";
-import StatCard from "../ui/StatCard";
-import { PaymentListSkeleton, StatRowSkeleton } from "../payment/PaymentSkeleton";
+import Pagination from "../ui/Pagination";
 import { apiGetComplaintCounts, apiGetComplaints } from "../../lib/complaintApi";
 import {
+  COMPLAINT_FILTERS,
   COMPLAINT_STATUS,
   COMPLAINT_STATUS_META,
-  CASE_META,
-  COMPLAINT_TABS,
-  OUTCOME_META,
   ROLE_LABEL,
-  formatDateTime,
+  filterCount,
+  formatReceived,
   metaOf,
 } from "../../lib/complaintModel";
-import ComplaintDetailModal from "./ComplaintDetailModal";
+import { EmptyState, PagerRow, SearchBox, StatusBadge, TableSkeleton } from "../../pages/receptionist/people/shared";
+import { selectClass, useDebounced } from "../../pages/receptionist/people/utils";
+import ComplaintDrawer from "./ComplaintDrawer";
 import ComplaintFormModal from "./ComplaintFormModal";
 
 const PAGE_SIZE = 10;
 
-function useDebounced(value, delay = 400) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return debounced;
+/** Dòng chữ đỏ nhỏ dưới trạng thái khi đơn cần chú ý. */
+function Flag({ complaint }) {
+  if (complaint.status !== COMPLAINT_STATUS.NEEDS_INFO || !complaint.latestRefundRejectReason) return null;
+  return <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">Kế toán trả lại</p>;
 }
 
-function ComplaintRow({ complaint, onOpen }) {
-  const status = metaOf(COMPLAINT_STATUS_META, complaint.status);
+function ComplaintTable({ items, loading, openId, onOpen }) {
+  const status = (c) => <StatusBadge meta={metaOf(COMPLAINT_STATUS_META, c.status)} />;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full cursor-pointer flex-col gap-3 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center"
-    >
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{complaint.complaintCode}</span>
-          {complaint.desiredOutcome && (
-            <Badge tone={metaOf(OUTCOME_META, complaint.desiredOutcome).tone} size="xs">
-              {metaOf(OUTCOME_META, complaint.desiredOutcome).label}
-            </Badge>
-          )}
-          {complaint.caseType && (
-            <Badge tone={metaOf(CASE_META, complaint.caseType).tone} size="xs">
-              {metaOf(CASE_META, complaint.caseType).label}
-            </Badge>
-          )}
-          {complaint.status === COMPLAINT_STATUS.NEEDS_INFO && complaint.latestRefundRejectReason && (
-            <Badge tone="rose" size="xs">Kế toán trả lại</Badge>
-          )}
-        </div>
-        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-          {complaint.complainantName}
-          <span className="font-normal text-slate-500 dark:text-slate-400">
-            {" "}· {ROLE_LABEL[complaint.complainantRole] || complaint.complainantRole}
-          </span>
-        </p>
-        <p className="line-clamp-1 text-sm text-slate-600 dark:text-slate-300">{complaint.complaintContent}</p>
-        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-          {complaint.className || complaint.requestCode}
-          {complaint.studentName ? ` · HS ${complaint.studentName}` : ""}
-          {complaint.tutorName ? ` · GS ${complaint.tutorName}` : ""}
-          {" · "}
-          {formatDateTime(complaint.createdAt)} · {complaint.receivedByName}
-        </p>
+    <>
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
+              <th className="px-4 py-2.5">Đơn</th>
+              <th className="px-4 py-2.5">Người yêu cầu</th>
+              <th className="px-4 py-2.5">Lớp</th>
+              <th className="px-4 py-2.5">Tiếp nhận</th>
+              <th className="px-4 py-2.5">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody className={loading ? "opacity-60" : ""}>
+            {items.map((c) => (
+              <tr
+                key={c.id}
+                onClick={() => onOpen(c.id)}
+                className={`cursor-pointer border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40 ${
+                  openId === c.id ? "bg-blue-50/60 dark:bg-blue-950/20" : ""
+                }`}
+              >
+                <td className="whitespace-nowrap px-4 py-3 font-mono font-medium text-slate-900 dark:text-white">{c.complaintCode}</td>
+                <td className="max-w-[240px] px-4 py-3">
+                  <p className="truncate font-medium text-slate-900 dark:text-white">{c.complainantName}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{ROLE_LABEL[c.complainantRole] || c.complainantRole}</p>
+                </td>
+                <td className="max-w-[280px] px-4 py-3">
+                  <p className="truncate font-medium text-slate-900 dark:text-white">{c.className || c.requestCode || "—"}</p>
+                  {c.studentName && <p className="truncate text-xs text-slate-500 dark:text-slate-400">HV {c.studentName}</p>}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-500 dark:text-slate-400">{formatReceived(c.createdAt)}</td>
+                <td className="px-4 py-3">
+                  {status(c)}
+                  <Flag complaint={c} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <Badge tone={status.tone} className="self-start sm:self-center">{status.label}</Badge>
-    </button>
+
+      <div className="divide-y divide-slate-200 lg:hidden dark:divide-slate-800">
+        {items.map((c) => (
+          <div key={c.id} onClick={() => onOpen(c.id)} className="grid cursor-pointer grid-cols-[minmax(0,1fr)] gap-2 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900 dark:text-white">{c.complainantName}</p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{c.className || c.requestCode}</p>
+              </div>
+              {status(c)}
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                <span className="font-mono">{c.complaintCode}</span> · {formatReceived(c.createdAt)}
+              </span>
+              <Flag complaint={c} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
 /**
- * Trang xử lý đơn yêu cầu hủy lớp / ghép lại dùng chung cho Lễ tân và Admin.
+ * Trang xử lý đơn hủy lớp dùng chung cho Lễ tân và Admin.
  * Tải lại khi quay lại tab trình duyệt để thấy trạng thái Kế toán vừa cập nhật.
  */
-export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage = true }) {
-  const [tab, setTab] = useState(COMPLAINT_STATUS.PENDING);
-  const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounced(keyword);
-  const [page, setPage] = useState(0);
+export default function ComplaintWorkspace({ canManage = true }) {
+  const [filter, setFilter] = useState(COMPLAINT_FILTERS[0].key);
+  const [query, setQuery] = useState("");
+  const keyword = useDebounced(query);
+  const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [counts, setCounts] = useState(null);
   const [error, setError] = useState("");
@@ -96,22 +111,21 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
-  useEffect(() => {
-    setPage(0);
-  }, [tab, debouncedKeyword]);
+  useEffect(() => setPage(1), [filter, keyword]);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setError("");
-    apiGetComplaints({ status: tab, keyword: debouncedKeyword, page, size: PAGE_SIZE })
+    const statuses = COMPLAINT_FILTERS.find((f) => f.key === filter).statuses;
+    apiGetComplaints({ status: statuses, keyword, page: page - 1, size: PAGE_SIZE })
       .then((result) => alive && setData(result))
       .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [tab, debouncedKeyword, page, version]);
+  }, [filter, keyword, page, version]);
 
   useEffect(() => {
     let alive = true;
@@ -132,136 +146,68 @@ export default function ComplaintWorkspace({ eyebrow = "Vận hành", canManage 
   }, [reload]);
 
   const items = data?.items || [];
-  const totalPages = data?.totalPages || 0;
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader
-        eyebrow={eyebrow}
-        title="Hủy lớp / ghép lại gia sư"
-        description="Tiếp nhận yêu cầu trong tháng đầu, chọn tình huống để hệ thống tính tiền, rồi chuyển cho Kế toán chuyển khoản."
-        actions={
-          canManage && (
-            <Button onClick={() => setCreating(true)} className="cursor-pointer">
-              <Plus size={16} />
-              Tạo đơn
-            </Button>
-          )
-        }
-      />
-
-      {counts ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard icon={Clock} label="Chờ xử lý" value={counts.PENDING ?? 0} tone="amber" />
-          <StatCard icon={Wallet} label="Chờ kế toán" value={counts.PROCESSING ?? 0} tone="blue" />
-          <StatCard icon={RotateCcw} label="Cần bổ sung" value={counts.NEEDS_INFO ?? 0} tone="violet" />
-          <StatCard icon={CheckCircle} label="Đã xử lý" value={counts.RESOLVED ?? 0} tone="emerald" />
-        </div>
-      ) : (
-        <StatRowSkeleton />
-      )}
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="tablist">
-          {COMPLAINT_TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
-              className={clsx(
-                "flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition active:scale-[0.98]",
-                tab === t.key
-                  ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              )}
-            >
-              {t.label}
-              {counts && (
-                <span
-                  className={clsx(
-                    "rounded-full px-1.5 font-mono text-xs",
-                    tab === t.key ? "bg-white/20" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                  )}
-                >
-                  {counts[t.key] ?? 0}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative w-full sm:w-72">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Người yêu cầu, học sinh, phụ huynh, gia sư, tên lớp"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-            />
-          </div>
-        </div>
+    <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Xử lý khiếu nại</h1>
+        {canManage && (
+          <Button onClick={() => setCreating(true)} className="cursor-pointer">
+            <Plus size={16} />
+            Tạo đơn
+          </Button>
+        )}
       </div>
 
-      <Card padded={false}>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
+          <select aria-label="Lọc theo trạng thái" value={filter} onChange={(e) => setFilter(e.target.value)} className={selectClass}>
+            {COMPLAINT_FILTERS.map((f) => {
+              const n = filterCount(f, counts);
+              return (
+                <option key={f.key} value={f.key}>
+                  {f.label}{n !== null ? ` (${n})` : ""}
+                </option>
+              );
+            })}
+          </select>
+          <SearchBox value={query} onChange={setQuery} placeholder="Tìm mã đơn, tên, số điện thoại, lớp..." />
+        </div>
+
         {loading && !data ? (
-          <PaymentListSkeleton />
+          <TableSkeleton rows={6} />
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 p-8 text-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <AlertTriangle size={20} className="text-rose-500" />
             <p className="text-sm text-slate-600 dark:text-slate-300">{error}</p>
-            <Button variant="outline" size="sm" onClick={reload} className="cursor-pointer">
-              Thử lại
-            </Button>
+            <Button variant="outline" size="sm" onClick={reload} className="cursor-pointer">Thử lại</Button>
           </div>
-        ) : items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Chưa có đơn nào trong mục này.</p>
+        ) : !items.length ? (
+          filter === "TODO" && !keyword
+            ? <EmptyState text="Không còn đơn nào cần xử lý" hint="" />
+            : <EmptyState text="Không có đơn phù hợp" />
         ) : (
-          <div className={clsx("divide-y divide-slate-200 dark:divide-slate-800", loading && "opacity-60")}>
-            {items.map((complaint) => (
-              <ComplaintRow key={complaint.id} complaint={complaint} onOpen={() => setOpenId(complaint.id)} />
-            ))}
-          </div>
+          <ComplaintTable items={items} loading={loading} openId={openId} onOpen={setOpenId} />
         )}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">
-              Trang <span className="font-mono">{page + 1}</span>/<span className="font-mono">{totalPages}</span>
-            </span>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="cursor-pointer">
-                <ChevronLeft size={16} />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page + 1 >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="cursor-pointer"
-              >
-                <ChevronRight size={16} />
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
 
-      {openId && (
-        <ComplaintDetailModal
-          complaintId={openId}
-          canManage={canManage}
-          onClose={() => setOpenId(null)}
-          onChanged={reload}
-        />
-      )}
+        <PagerRow page={page} size={PAGE_SIZE} total={data?.totalItems || 0}>
+          <Pagination page={page} totalPages={data?.totalPages || 0} onChange={setPage} />
+        </PagerRow>
+      </section>
+
+      <ComplaintDrawer
+        complaintId={openId}
+        canManage={canManage}
+        onClose={() => setOpenId(null)}
+        onChanged={reload}
+      />
       {creating && (
         <ComplaintFormModal
           open
           onClose={() => setCreating(false)}
           onSaved={(result) => {
             setCreating(false);
-            setTab(COMPLAINT_STATUS.PENDING);
+            setFilter("TODO");
             reload();
             if (result?.complaint?.id) setOpenId(result.complaint.id);
           }}

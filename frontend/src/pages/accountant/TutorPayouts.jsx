@@ -138,6 +138,7 @@ export default function TutorPayouts() {
                         </Button>
                       )
                     ) : p.refundPending ? <Badge tone="rose">Chờ chuyển khoản hoàn</Badge>
+                      : !p.parentPaid ? <Badge tone="amber">Chờ phụ huynh đóng học phí</Badge>
                       : !p.due ? <Badge tone="amber">Chưa đến hạn</Badge>
                       : <Button size="sm" onClick={() => setPaying(p)} className="cursor-pointer">Chuyển tiền</Button>}
                   </div>

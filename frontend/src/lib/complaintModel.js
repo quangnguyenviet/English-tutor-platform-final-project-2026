@@ -36,6 +36,33 @@ export const REFUND_STATUS = {
 
 export const MAX_EVIDENCE_FILES = 5;
 
+/** Bộ lọc trạng thái của trang xử lý đơn: `statuses` gửi lên API, đếm bằng tổng counts. */
+export const COMPLAINT_FILTERS = [
+  { key: "TODO", label: "Cần xử lý", statuses: ["PENDING", "NEEDS_INFO"] },
+  { key: "PROCESSING", label: "Chờ kế toán", statuses: ["PROCESSING"] },
+  { key: "DONE", label: "Đã xong", statuses: ["RESOLVED", "REJECTED", "CANCELLED"] },
+  { key: "ALL", label: "Tất cả", statuses: [] },
+];
+
+/** Số đơn của một bộ lọc từ kết quả /complaints/counts. */
+export function filterCount(filter, counts) {
+  if (!counts) return null;
+  const keys = filter.statuses.length ? filter.statuses : Object.keys(counts);
+  return keys.reduce((sum, k) => sum + (Number(counts[k]) || 0), 0);
+}
+
+/** "Hôm nay 08:20", "Hôm qua 16:05" hoặc "3 ngày trước". */
+export function formatReceived(value, now = new Date()) {
+  if (!value) return "—";
+  const d = new Date(value);
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 864e5);
+  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  if (days <= 0) return `Hôm nay ${time}`;
+  if (days === 1) return `Hôm qua ${time}`;
+  return `${days} ngày trước`;
+}
+
 /** Các tab của trang xử lý đơn. */
 export const COMPLAINT_TABS = [
   { key: COMPLAINT_STATUS.PENDING, label: "Chờ xử lý" },
@@ -56,9 +83,9 @@ export const REFUND_TABS = [
 export const COMPLAINT_STATUS_META = {
   PENDING: { label: "Chờ xử lý", tone: "amber" },
   PROCESSING: { label: "Chờ kế toán", tone: "blue" },
-  NEEDS_INFO: { label: "Cần bổ sung", tone: "violet" },
+  NEEDS_INFO: { label: "Cần bổ sung", tone: "amber" },
   RESOLVED: { label: "Đã xử lý", tone: "emerald" },
-  REJECTED: { label: "Đã từ chối", tone: "rose" },
+  REJECTED: { label: "Đã từ chối", tone: "slate" },
   CANCELLED: { label: "Đã rút", tone: "slate" },
 };
 
@@ -165,11 +192,9 @@ export function windowLabel(target) {
   return null;
 }
 
-/** Số buổi đã dạy gợi ý: số buổi đã ghi trong nhật ký, không vượt tổng buổi tháng đầu. */
-export function defaultSessions(target) {
-  const logged = Number(target?.loggedSessions ?? 0);
-  const total = Number(target?.firstMonthSessions ?? logged);
-  return Math.max(0, Math.min(logged, total));
+/** Số buổi đã dạy gợi ý: hệ thống đếm theo lịch học khi tạo đơn, Lễ tân sửa lại sau khi xác nhận. */
+export function defaultSessions(complaint) {
+  return Math.max(0, Number(complaint?.sessionsTaught ?? 0) || 0);
 }
 
 /** Tình huống chọn sẵn khi chỉ có một lựa chọn. */
@@ -198,13 +223,12 @@ export function validateResolve({
   if (!caseType) return "Vui lòng chọn tình huống.";
   if (!target.allowedCases.includes(caseType)) return "Tình huống không hợp lệ với lớp này.";
   const taught = Number(sessionsTaught);
-  const total = Number(target.firstMonthSessions ?? 0);
   if (caseType !== COMPLAINT_CASE.TRIAL) {
     if (sessionsTaught === "" || sessionsTaught === null || sessionsTaught === undefined || Number.isNaN(taught)) {
       return "Vui lòng nhập số buổi đã dạy.";
     }
-    if (!Number.isInteger(taught) || taught < 0 || taught > total) {
-      return `Số buổi đã dạy phải từ 0 đến ${total}.`;
+    if (!Number.isInteger(taught) || taught < 0) {
+      return "Số buổi đã dạy phải là số nguyên từ 0 trở lên.";
     }
   }
   if (!outcome) return "Vui lòng chọn Hủy lớp hoặc Ghép lại.";
@@ -232,7 +256,7 @@ export function resolveConfirmMessage(outcome, preview, fmt) {
     if (Number(preview.tutorPayout) > 0) parts.push(`Chi cho gia sư ${fmt(preview.tutorPayout)}.`);
     const feeDue = Number(preview.tutorFeeDue) || 0;
     const feeRefund = Number(preview.tutorFeeRefund) || 0;
-    const ratio = `${preview.sessionsTaught}/${preview.firstMonthSessions} buổi`;
+    const ratio = `${preview.sessionsTaught} buổi`;
     if (feeRefund > 0) {
       parts.push(
         `Gia sư đã nộp phí nhận lớp ${fmt(feeDue + feeRefund)}, theo thực tế dạy (${ratio}) chỉ phải nộp ${fmt(feeDue)}, nên trung tâm hoàn lại ${fmt(feeRefund)}.`,

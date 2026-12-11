@@ -85,9 +85,11 @@ function upload(path, { fields = {}, files = [] }, onProgress) {
 
 // ------------------------------------------------------------- Khiếu nại
 
-/** Danh sách khiếu nại: status, keyword, page, size. */
+/** Danh sách khiếu nại: status (một mã hoặc mảng mã), keyword, page, size. */
 export const apiGetComplaints = ({ status, keyword, page = 0, size = 20 } = {}) =>
-  request("/complaints", { query: { status, keyword: keyword?.trim(), page, size } });
+  request("/complaints", {
+    query: { status: Array.isArray(status) ? status.join(",") : status, keyword: keyword?.trim(), page, size },
+  });
 
 /** Số đơn theo trạng thái: { PENDING, PROCESSING, NEEDS_INFO, RESOLVED, REJECTED, CANCELLED, TOTAL }. */
 export const apiGetComplaintCounts = () => request("/complaints/counts");

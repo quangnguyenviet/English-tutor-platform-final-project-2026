@@ -6,7 +6,7 @@ import ConfirmModal from "../ui/ConfirmModal";
 import ModalShell from "../payment/ModalShell";
 import { useToast } from "../../hooks/useToast";
 import { apiCreateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
-import { OUTCOME_META, REQUEST_OUTCOME, ROLE_LABEL, classEligibility } from "../../lib/complaintModel";
+import { REQUEST_OUTCOME, ROLE_LABEL, classEligibility } from "../../lib/complaintModel";
 import ClassPicker from "./ClassPicker";
 import { Field, Notice, inputClass } from "./fields";
 
@@ -17,13 +17,13 @@ function initialForm(complaint) {
     complainantName: complaint?.complainantName || "",
     complainantPhone: complaint?.complainantPhone || "",
     complainantRole: complaint?.complainantRole || "PARENT",
-    desiredOutcome: complaint?.desiredOutcome || REQUEST_OUTCOME.CANCELLED,
+    desiredOutcome: REQUEST_OUTCOME.CANCELLED,
     complaintContent: complaint?.complaintContent || "",
   };
 }
 
 /**
- * Tạo hoặc sửa đơn yêu cầu hủy lớp / ghép lại. Khi sửa, lớp bị khiếu nại giữ nguyên.
+ * Tạo hoặc sửa đơn hủy lớp. Khi sửa, lớp bị khiếu nại giữ nguyên.
  */
 export default function ComplaintFormModal({ open, complaint, onClose, onSaved }) {
   const toast = useToast();
@@ -36,6 +36,25 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
   const [confirm, setConfirm] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  // Chọn lớp hoặc đổi vai trò thì điền sẵn họ tên, SĐT của người yêu cầu từ lớp.
+  function fillFrom(item, role) {
+    if (!item) return;
+    setForm((f) => ({
+      ...f,
+      complainantRole: role,
+      complainantName: (role === "PARENT" ? item.parentName : item.tutorName) || "",
+      complainantPhone: role === "PARENT" ? (item.parentPhone || "").replace(/\s/g, "") : "",
+    }));
+  }
+  function pickClass(item) {
+    setCls(item);
+    fillFrom(item, form.complainantRole);
+  }
+  function pickRole(role) {
+    if (cls) fillFrom(cls, role);
+    else setForm((f) => ({ ...f, complainantRole: role }));
+  }
 
   function validate() {
     const next = {};
@@ -85,12 +104,12 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       <ModalShell
         open={open}
         busy={busy}
-        title={editing ? `Sửa đơn KN-${complaint.id}` : "Tạo đơn yêu cầu"}
-        subtitle={editing ? "Lớp bị khiếu nại không đổi được sau khi tạo." : "Đơn được tạo ở trạng thái Chờ xử lý, lớp chưa đổi trạng thái."}
-        onClose={() => setConfirm("cancel")}
+        widthClass="max-w-2xl"
+        title={editing ? `Sửa đơn KN-${complaint.id}` : "Tạo đơn hủy lớp"}
+        onClose={onClose}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setConfirm("cancel")} disabled={busy} className="cursor-pointer">
+            <Button variant="secondary" onClick={onClose} disabled={busy} className="cursor-pointer">
               Hủy
             </Button>
             <Button onClick={submit} disabled={busy} className="cursor-pointer">
@@ -100,28 +119,19 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
           </>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Họ tên người khiếu nại" required error={errors.complainantName}>
-            <input value={form.complainantName} onChange={set("complainantName")} className={inputClass} maxLength={100} />
+        {!editing && (
+          <Field label="Lớp" required>
+            <ClassPicker value={cls} onChange={pickClass} error={errors.cls} />
           </Field>
-          <Field label="Số điện thoại" required error={errors.complainantPhone}>
-            <input
-              value={form.complainantPhone}
-              onChange={set("complainantPhone")}
-              inputMode="tel"
-              className={clsx(inputClass, "font-mono")}
-              maxLength={15}
-            />
-          </Field>
-        </div>
+        )}
 
-        <Field label="Vai trò" required>
+        <Field label="Người yêu cầu" required>
           <div className="flex gap-2">
             {["PARENT", "TUTOR"].map((role) => (
               <button
                 key={role}
                 type="button"
-                onClick={() => setForm((f) => ({ ...f, complainantRole: role }))}
+                onClick={() => pickRole(role)}
                 className={clsx(
                   "flex-1 cursor-pointer rounded-xl border px-3 py-2 text-sm font-medium transition active:scale-[0.98]",
                   form.complainantRole === role
@@ -135,35 +145,20 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
           </div>
         </Field>
 
-        {!editing && (
-          <Field label="Lớp cần xử lý" required hint="Chỉ lớp đang dạy thử hoặc còn trong tháng đầu học chính thức.">
-            <ClassPicker value={cls} onChange={setCls} error={errors.cls} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Họ tên" required error={errors.complainantName}>
+            <input value={form.complainantName} onChange={set("complainantName")} className={inputClass} maxLength={100} />
           </Field>
-        )}
-
-        <Field label="Người yêu cầu muốn" required>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { key: REQUEST_OUTCOME.CANCELLED, hint: "Dừng hẳn lớp này" },
-              { key: REQUEST_OUTCOME.REMATCH, hint: "Đổi sang gia sư khác" },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, desiredOutcome: item.key }))}
-                className={clsx(
-                  "cursor-pointer rounded-xl border px-3 py-2 text-left transition active:scale-[0.98]",
-                  form.desiredOutcome === item.key
-                    ? "border-blue-500 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/40"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
-                )}
-              >
-                <span className="block text-sm font-medium text-slate-900 dark:text-white">{OUTCOME_META[item.key].label}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">{item.hint}</span>
-              </button>
-            ))}
-          </div>
-        </Field>
+          <Field label="Số điện thoại" required error={errors.complainantPhone}>
+            <input
+              value={form.complainantPhone}
+              onChange={set("complainantPhone")}
+              inputMode="tel"
+              className={clsx(inputClass, "font-mono")}
+              maxLength={15}
+            />
+          </Field>
+        </div>
 
         <Field label="Lý do" required error={errors.complaintContent}>
           <textarea
@@ -171,24 +166,12 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
             onChange={set("complaintContent")}
             rows={4}
             className={inputClass}
-            placeholder="Ghi rõ nội dung phản ánh của người khiếu nại"
           />
         </Field>
 
         {serverError && <Notice>{serverError}</Notice>}
       </ModalShell>
 
-      <ConfirmModal
-        open={confirm === "cancel"}
-        title={editing ? "Hủy chỉnh sửa" : "Hủy tạo đơn"}
-        message={editing ? "Các thay đổi chưa lưu sẽ bị bỏ. Bạn có chắc không?" : "Bạn xác nhận hủy đi đơn khiếu nại này chứ?"}
-        confirmTone="rose"
-        onConfirm={() => {
-          setConfirm(null);
-          onClose();
-        }}
-        onCancel={() => setConfirm(null)}
-      />
       <ConfirmModal
         open={confirm === "save"}
         title="Lưu thay đổi"

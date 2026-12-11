@@ -37,9 +37,11 @@ test("nhãn hạn khiếu nại", () => {
   assert.equal(windowLabel({ windowEnd: null }), null);
 });
 
-test("số buổi gợi ý không vượt tổng buổi tháng đầu", () => {
-  assert.equal(defaultSessions(target), 3);
-  assert.equal(defaultSessions({ loggedSessions: 12, firstMonthSessions: 8 }), 8);
+test("số buổi gợi ý lấy từ số buổi hệ thống đếm khi tạo đơn", () => {
+  assert.equal(defaultSessions({ sessionsTaught: 3 }), 3);
+  assert.equal(defaultSessions({ sessionsTaught: 12 }), 12);
+  assert.equal(defaultSessions({}), 0);
+  assert.equal(defaultSessions(null), 0);
 });
 
 test("chọn sẵn tình huống khi chỉ có một", () => {
@@ -62,9 +64,10 @@ test("có tiền hoàn thì bắt buộc nhập tài khoản nhận", () => {
   assert.equal(validateResolve({ ...base, preview: both, bank, tutorBank: bank }), null);
 });
 
-test("số buổi đã dạy phải trong khoảng cho phép", () => {
-  assert.match(validateResolve({ ...base, sessionsTaught: 9 }), /từ 0 đến 8/);
-  assert.match(validateResolve({ ...base, sessionsTaught: -1 }), /từ 0 đến 8/);
+test("số buổi đã dạy là số nguyên không âm", () => {
+  assert.equal(validateResolve({ ...base, sessionsTaught: 9 }), null);
+  assert.match(validateResolve({ ...base, sessionsTaught: -1 }), /từ 0 trở lên/);
+  assert.match(validateResolve({ ...base, sessionsTaught: 1.5 }), /từ 0 trở lên/);
   assert.match(validateResolve({ ...base, sessionsTaught: "" }), /số buổi/);
 });
 
