@@ -15,7 +15,6 @@ export const TRIAL_STATE = {
 /** Badge trạng thái của một lớp, theo nhóm của nó. */
 export function statusMeta(c) {
   if (c.status === "ACTIVE") return { label: "Đang học", tone: "emerald" };
-  if (c.status === "LOCKED") return { label: "Bị khóa, chờ đóng học phí", tone: "rose" };
   if (c.status === "CANCELLED") return { label: "Đã hủy", tone: "slate" };
   return TRIAL_STATE[c.trialState] || TRIAL_STATE.NOT_REPORTED;
 }

@@ -20,7 +20,7 @@ public final class ComplaintTargetEvaluator {
     private ComplaintTargetEvaluator() {}
 
     /**
-     * @param status         trạng thái lớp: TRIAL, ACTIVE, LOCKED (quá hạn đóng học phí), ...
+     * @param status         trạng thái lớp: TRIAL, ACTIVE, ...
      * @param online         lớp Online (phụ huynh trả học phí)
      * @param activeFrom     ngày học chính thức, null khi lớp còn dạy thử
      * @param hasClassRequest lớp có đơn "lớp cần gia sư" nên ghép lại được
@@ -50,7 +50,7 @@ public final class ComplaintTargetEvaluator {
             }
             return new Evaluation(false, List.of(ComplaintCaseType.TRIAL), outcomes);
         }
-        if (is(state.status(), "ACTIVE") || is(state.status(), "LOCKED")) {
+        if (is(state.status(), "ACTIVE")) {
             boolean expired = isWindowExpired(state.activeFrom(), receivedDate);
             return new Evaluation(expired, expired ? List.of() : firstMonthCases(role), expired ? List.of() : outcomes);
         }
@@ -85,11 +85,9 @@ public final class ComplaintTargetEvaluator {
         return end != null && receivedDate.isAfter(end);
     }
 
+    /** Trong tháng đầu phụ huynh hoặc gia sư hủy tùy ý, chỉ có một cách tính: trả tiền các buổi đã dạy. */
     private static List<ComplaintCaseType> firstMonthCases(ComplainantRole role) {
-        if (role == ComplainantRole.TUTOR) {
-            return List.of(ComplaintCaseType.TUTOR_PARENT_FAULT, ComplaintCaseType.TUTOR_FORCE_MAJEURE);
-        }
-        return List.of(ComplaintCaseType.PARENT_REQUEST, ComplaintCaseType.TUTOR_ABANDONED);
+        return List.of(ComplaintCaseType.FIRST_MONTH_CANCEL);
     }
 
     private static boolean is(String value, String expected) {

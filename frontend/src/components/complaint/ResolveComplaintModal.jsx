@@ -31,6 +31,12 @@ function PreviewBox({ preview, loading, error }) {
   ];
   return (
     <div className={clsx("divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800", loading && "opacity-60")}>
+      {preview.feePercentage != null && (
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+          <span className="text-slate-600 dark:text-slate-300">Tỷ lệ phí nhận lớp</span>
+          <span className="font-mono font-semibold text-slate-900 dark:text-white">{Number(preview.feePercentage)}%</span>
+        </div>
+      )}
       {lines.map((line) => {
         const has = Number(line.value) > 0;
         return (
@@ -51,7 +57,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const toast = useToast();
   const { complaint, target } = detail;
   const cases = target?.allowedCases || [];
-  const [caseType, setCaseType] = useState(() => defaultCase(target));
+  const [caseType, setCaseType] = useState(() => (cases.includes(complaint.caseType) ? complaint.caseType : defaultCase(target)));
   const [sessions, setSessions] = useState(() => String(defaultSessions(complaint)));
   // Trang chỉ xử lý hủy lớp.
   const outcome = REQUEST_OUTCOME.CANCELLED;
@@ -175,6 +181,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
           </Notice>
         ) : (
           <>
+            {cases.length > 1 && (
             <Field label="Tình huống" required>
               <div className="grid gap-2">
                 {cases.map((key) => (
@@ -194,6 +201,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
                 ))}
               </div>
             </Field>
+            )}
 
             {!isTrial && (
               <Field label="Số buổi đã dạy" required hint={`Hệ thống đếm ${defaultSessions(complaint)} buổi theo lịch học. Sửa lại sau khi xác nhận với gia sư và phụ huynh.`}>
@@ -234,7 +242,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
           </>
         )}
 
-        <Field label="Ghi chú" required>
+        <Field label="Ghi chú">
           <textarea
             value={resolution}
             onChange={(e) => setResolution(e.target.value)}

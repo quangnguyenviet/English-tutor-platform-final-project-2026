@@ -2,7 +2,7 @@
  * Mô hình dữ liệu & tiện ích thuần cho đơn yêu cầu hủy lớp / ghép lại và khoản chuyển của Kế toán
  * (không phụ thuộc React). Quy tắc bám theo Quy định website I.7, II.7 và API_DESIGN mục 3.9.
  */
-import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES } from "./paymentModel.js";
+import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES, formatVnd } from "./paymentModel.js";
 
 export { formatVnd, formatDateTime, parseMoneyInput } from "./paymentModel.js";
 
@@ -17,6 +17,7 @@ export const COMPLAINT_STATUS = {
 
 export const COMPLAINT_CASE = {
   TRIAL: "TRIAL",
+  FIRST_MONTH_CANCEL: "FIRST_MONTH_CANCEL",
   PARENT_REQUEST: "PARENT_REQUEST",
   TUTOR_PARENT_FAULT: "TUTOR_PARENT_FAULT",
   TUTOR_FORCE_MAJEURE: "TUTOR_FORCE_MAJEURE",
@@ -97,6 +98,7 @@ export const REFUND_STATUS_META = {
 
 export const CASE_META = {
   TRIAL: { label: "Dạy thử", tone: "sky", hint: "Học thử không phát sinh tiền." },
+  FIRST_MONTH_CANCEL: { label: "Hủy lớp trong tháng đầu", tone: "amber", hint: "Chỉ trả tiền các buổi đã dạy, phần còn lại được hoàn." },
   PARENT_REQUEST: { label: "Phụ huynh yêu cầu", tone: "amber", hint: "Phụ huynh chủ động dừng lớp hoặc đổi gia sư." },
   TUTOR_PARENT_FAULT: { label: "Gia sư dừng do phụ huynh", tone: "amber", hint: "Phụ huynh vi phạm cam kết (hủy buổi, trễ giờ...)." },
   TUTOR_FORCE_MAJEURE: { label: "Gia sư dừng do bất khả kháng", tone: "violet", hint: "Gia sư có lý do chính đáng, không do lỗi hai bên." },
@@ -213,7 +215,7 @@ export function validateBank({ recipientName, bankName, bankAccountNumber }) {
 
 /** Lỗi phía client trước khi gửi Giải quyết. */
 export function validateResolve({
-  target, caseType, sessionsTaught, outcome, resolution, files, preview, bank, tutorBank,
+  target, caseType, sessionsTaught, outcome, files, preview, bank, tutorBank,
 }) {
   if (!target?.allowedCases?.length) {
     return target?.windowExpired
@@ -233,7 +235,6 @@ export function validateResolve({
   }
   if (!outcome) return "Vui lòng chọn Hủy lớp hoặc Ghép lại.";
   if (!target.allowedOutcomes?.includes(outcome)) return "Lựa chọn không hợp lệ với lớp này.";
-  if (!resolution?.trim()) return "Vui lòng nhập kết quả xử lý.";
   if (files && files.length > MAX_EVIDENCE_FILES) return `Chỉ được đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp minh chứng.`;
   if (preview?.needsParentAccount && validateBank(bank || {})) {
     return "Vui lòng nhập đủ tài khoản nhận của phụ huynh (tên chủ tài khoản, ngân hàng, số tài khoản).";
@@ -280,4 +281,38 @@ export function validateEvidenceFile(file) {
 export function isRefundRequester(refund, currentUserId) {
   if (currentUserId === null || currentUserId === undefined) return false;
   return Number(refund?.requestedById) === Number(currentUserId);
+}
+
+/** Các dòng ước tính hiện khi tạo đơn: phụ huynh thấy tiền học phí, gia sư thấy phí nhận lớp hoặc công. */
+export function estimateRows(estimate, role) {
+  if (!estimate) return [];
+  const rows = [];
+  if (estimate.feePercentage != null) rows.push(["Tỷ lệ phí nhận lớp", `${Number(estimate.feePercentage)}%`]);
+  const has = estimate.paymentAmount !== null && estimate.paymentAmount !== undefined;
+  if (role === "PARENT") {
+    if (!estimate.online) {
+      rows.push(["Học phí", "Phụ huynh trả trực tiếp cho gia sư, trung tâm không hoàn tiền"]);
+    } else if (!has) {
+      rows.push(["Phụ huynh đã đóng", "Chưa có khoản học phí"]);
+    } else if (!estimate.paymentPaid) {
+      rows.push(["Phụ huynh đã đóng", "Chưa đóng"]);
+      rows.push(["Học phí phải đóng", formatVnd(estimate.amountDue ?? 0), true]);
+    } else {
+      rows.push(["Phụ huynh đã đóng", formatVnd(estimate.paymentAmount), true]);
+      rows.push(["Hoàn lại cho phụ huynh", formatVnd(estimate.parentRefund), true]);
+    }
+    return rows;
+  }
+  if (estimate.online) {
+    rows.push(["Công gia sư nhận", formatVnd(estimate.tutorPayout), true]);
+  } else if (!has) {
+    rows.push(["Phí nhận lớp", "Chưa có khoản phí"]);
+  } else if (estimate.paymentPaid) {
+    rows.push(["Gia sư đã đóng", formatVnd(estimate.paymentAmount), true]);
+    rows.push(["Hoàn lại cho gia sư", formatVnd(estimate.tutorFeeRefund), true]);
+  } else {
+    rows.push(["Gia sư đã đóng", "Chưa đóng"]);
+    rows.push(["Phí phải đóng", formatVnd(estimate.amountDue ?? 0), true]);
+  }
+  return rows;
 }

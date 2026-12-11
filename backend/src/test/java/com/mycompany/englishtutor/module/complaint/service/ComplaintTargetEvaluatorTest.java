@@ -37,28 +37,26 @@ class ComplaintTargetEvaluatorTest {
         Evaluation e = ComplaintTargetEvaluator.evaluate(
                 new ClassState("TRIAL", true, null, true, true), ComplainantRole.PARENT, ACTIVE_FROM);
 
-        assertEquals(List.of(ComplaintCaseType.PARENT_REQUEST, ComplaintCaseType.TUTOR_ABANDONED), e.allowedCases());
+        assertEquals(List.of(ComplaintCaseType.FIRST_MONTH_CANCEL), e.allowedCases());
     }
 
     @Test
-    void activeWithinMonth_parentCases() {
+    void activeWithinMonth_parentCancelsFreely() {
         Evaluation e = ComplaintTargetEvaluator.evaluate(
                 new ClassState("ACTIVE", true, ACTIVE_FROM, true, true), ComplainantRole.PARENT,
                 ACTIVE_FROM.plusMonths(1));
 
         assertFalse(e.windowExpired());
-        assertEquals(List.of(ComplaintCaseType.PARENT_REQUEST, ComplaintCaseType.TUTOR_ABANDONED), e.allowedCases());
+        assertEquals(List.of(ComplaintCaseType.FIRST_MONTH_CANCEL), e.allowedCases());
     }
 
     @Test
-    void activeWithinMonth_tutorCases() {
+    void activeWithinMonth_tutorCancelsFreely() {
         Evaluation e = ComplaintTargetEvaluator.evaluate(
                 new ClassState("ACTIVE", false, ACTIVE_FROM, true, false), ComplainantRole.TUTOR,
                 ACTIVE_FROM.plusDays(10));
 
-        assertEquals(
-                List.of(ComplaintCaseType.TUTOR_PARENT_FAULT, ComplaintCaseType.TUTOR_FORCE_MAJEURE),
-                e.allowedCases());
+        assertEquals(List.of(ComplaintCaseType.FIRST_MONTH_CANCEL), e.allowedCases());
     }
 
     @Test
@@ -103,7 +101,7 @@ class ComplaintTargetEvaluatorTest {
                 ACTIVE_FROM.plusDays(5));
 
         AppException ex = assertThrows(AppException.class,
-                () -> ComplaintTargetEvaluator.require(e, ComplaintCaseType.TUTOR_FORCE_MAJEURE, RequestOutcome.CANCELLED));
+                () -> ComplaintTargetEvaluator.require(e, ComplaintCaseType.TUTOR_ABANDONED, RequestOutcome.CANCELLED));
         assertEquals(ErrorCode.COMPLAINT_CASE_INVALID, ex.getErrorCode());
     }
 }

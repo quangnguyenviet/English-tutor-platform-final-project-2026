@@ -24,6 +24,7 @@ import com.mycompany.englishtutor.module.complaint.api.request.ComplaintUpdateRe
 import com.mycompany.englishtutor.module.complaint.api.request.TransferInfoRequest;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintAttachmentResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.ComplaintEstimateResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintTargetResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
@@ -149,6 +150,50 @@ public class ComplaintService {
                 .build();
     }
 
+    /**
+     * Ước tính số buổi và tiền theo lớp, vai trò người gọi và tình huống, dùng ngay khi tạo đơn để Lễ tân đọc cho
+     * người gọi. {@code caseType} và {@code sessions} bỏ trống thì lấy tình huống đầu tiên được phép và số buổi hệ
+     * thống đếm theo lịch học.
+     */
+    @Transactional(readOnly = true)
+    public ComplaintEstimateResponse estimate(
+            Long classId, ComplainantRole role, ComplaintCaseType caseType, Integer sessions) {
+        ClassContext cls = queryRepository.loadClassContext(classId, false)
+                .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        Evaluation evaluation = ComplaintTargetEvaluator.evaluate(stateOf(cls), role, today());
+        List<ComplaintCaseType> allowed = evaluation.allowedCases();
+        int counted = ComplaintCaseType.TRIAL.equals(allowed.isEmpty() ? null : allowed.get(0)) ? 0
+                : sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE));
+        ComplaintEstimateResponse.ComplaintEstimateResponseBuilder out = ComplaintEstimateResponse.builder()
+                .allowedCases(allowed.stream().map(Enum::name).toList())
+                .sessionsTaught(sessions != null ? sessions : counted)
+                .online(cls.online())
+                .feePercentage(feeOf(cls));
+        boolean hasPayment = cls.online() ? cls.parentPaymentId() != null : cls.tutorPaymentId() != null;
+        out.paymentAmount(!hasPayment ? null : cls.online() ? cls.parentPaymentAmount() : cls.tutorPaymentAmount())
+                .paymentPaid(cls.online() ? cls.parentPaid() : cls.tutorFeePaid());
+        if (allowed.isEmpty()) {
+            return out.parentRefund(BigDecimal.ZERO).tutorPayout(BigDecimal.ZERO).tutorFeeRefund(BigDecimal.ZERO).build();
+        }
+        ComplaintCaseType used = caseType != null && allowed.contains(caseType) ? caseType : allowed.get(0);
+        int taught = used == ComplaintCaseType.TRIAL ? 0 : sessions != null ? Math.max(0, sessions) : counted;
+        Result money;
+        try {
+            money = calculate(cls, used, taught);
+        } catch (AppException e) {
+            // Thiếu học phí hoặc tỷ lệ phí của lớp: vẫn cho chọn tình huống, báo rõ lý do không tính được tiền.
+            return out.caseType(used.name()).sessionsTaught(taught).warning(e.getMessage())
+                    .parentRefund(BigDecimal.ZERO).tutorPayout(BigDecimal.ZERO).tutorFeeRefund(BigDecimal.ZERO).build();
+        }
+        return out.caseType(used.name())
+                .sessionsTaught(taught)
+                .parentRefund(money.parentRefund())
+                .tutorPayout(money.tutorPayout())
+                .tutorFeeRefund(money.tutorFeeRefund())
+                .amountDue(money.paymentDue())
+                .build();
+    }
+
     // ----------------------------------------------------------------- WRITE
 
     /** Tạo đơn ở {@code PENDING}. Chỉ lưu đơn, lớp chưa đổi trạng thái. */
@@ -164,13 +209,20 @@ public class ComplaintService {
                 ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), today()),
                 request.getDesiredOutcome());
 
-        // Số buổi thực tế hệ thống đếm theo lịch học; Lễ tân sửa lại khi xác nhận với gia sư và phụ huynh.
-        int suggestedSessions = ("ACTIVE".equalsIgnoreCase(cls.status()) || "LOCKED".equalsIgnoreCase(cls.status()))
-                ? sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE))
-                : 0;
+        // Số buổi: Lễ tân đã chốt khi tạo đơn, hoặc hệ thống đếm theo lịch học; còn xác nhận lại với bên kia trước khi chuyển Kế toán.
+        int suggestedSessions = request.getSessionsTaught() != null ? request.getSessionsTaught()
+                : "ACTIVE".equalsIgnoreCase(cls.status())
+                        ? sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE))
+                        : 0;
+        if (request.getCaseType() != null && !ComplaintTargetEvaluator
+                .evaluate(stateOf(cls), request.getComplainantRole(), today()).allowedCases()
+                .contains(request.getCaseType())) {
+            throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
+        }
         Complaint complaint = complaintRepository.saveAndFlush(Complaint.builder()
                 .classId(cls.id())
                 .sessionsTaught(suggestedSessions)
+                .caseType(request.getCaseType())
                 .classRequestId(cls.classRequestId())
                 .complainantName(request.getComplainantName().trim())
                 .complainantPhone(request.getComplainantPhone().trim())
@@ -266,9 +318,6 @@ public class ComplaintService {
     @Transactional
     public ComplaintDetailResponse resolve(Long id, ResolveCommand command) {
         ActorProvider.Actor actor = actorProvider.current();
-        if (command.resolution() == null || command.resolution().isBlank()) {
-            throw new AppException(ErrorCode.COMPLAINT_RESOLUTION_REQUIRED);
-        }
         if (command.caseType() == null) {
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
         }
@@ -307,9 +356,9 @@ public class ComplaintService {
             throw new AppException(ErrorCode.COMPLAINT_PAYOUT_ALREADY_PAID);
         }
 
-        String note = command.resolution().trim();
+        String note = command.resolution() == null ? "" : command.resolution().trim();
         closeClass(complaint, cls, command.outcome(), "Giải quyết khiếu nại "
-                + ComplaintQueryRepository.complaintCode(id) + ": " + note);
+                + ComplaintQueryRepository.complaintCode(id) + (note.isEmpty() ? "" : ": " + note));
 
         Refund refund = applyMoney(complaint, cls, money, command.bank(), command.tutorBank(), actor);
         // Công gia sư chỉ được ghi khi phụ huynh đã đóng học phí (xem applyMoney); không thì không có gì để Kế toán chuyển.
@@ -320,7 +369,7 @@ public class ComplaintService {
         complaint.setCaseType(command.caseType());
         complaint.setSessionsTaught(command.sessionsTaught());
         complaint.setRequestOutcome(command.outcome());
-        complaint.setResolution(note);
+        complaint.setResolution(note.isEmpty() ? null : note);
         if (awaitsAccountant) {
             complaint.setStatus(ComplaintStatus.PROCESSING);
         } else {
@@ -509,17 +558,25 @@ public class ComplaintService {
                 .build());
     }
 
+    private static BigDecimal feeOf(ClassContext cls) {
+        return cls.feePercentage() != null ? cls.feePercentage() : cls.tutorFeePercentage();
+    }
+
     private Result calculate(ClassContext cls, ComplaintCaseType caseType, int sessionsTaught) {
         if (caseType == ComplaintCaseType.TRIAL) {
             return SettlementCalculator.calculate(new Input(
                     cls.online(), caseType, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, false));
         }
-        BigDecimal fee = cls.feePercentage() != null ? cls.feePercentage() : cls.tutorFeePercentage();
+        boolean hasPayment = cls.online() ? cls.parentPaymentId() != null : cls.tutorPaymentId() != null;
+        if (!hasPayment) {
+            // Lớp chưa có khoản thu nào: không có tiền để hoàn hay chi.
+            return new Result(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO);
+        }
+        BigDecimal fee = feeOf(cls);
         if (cls.pricePerSession() == null || fee == null) {
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID,
                     "Lớp chưa có đủ học phí mỗi buổi hoặc tỷ lệ phí để tính tiền.");
         }
-        boolean hasPayment = cls.online() ? cls.parentPaymentId() != null : cls.tutorPaymentId() != null;
         BigDecimal amount = !hasPayment ? null
                 : cls.online() ? cls.parentPaymentAmount() : cls.tutorPaymentAmount();
         boolean paid = cls.online() ? cls.parentPaid() : cls.tutorFeePaid();
@@ -534,13 +591,13 @@ public class ComplaintService {
         return SettlementPreviewResponse.builder()
                 .caseType(caseType.name())
                 .sessionsTaught(sessionsTaught)
+                .feePercentage(feeOf(cls))
                 .firstMonthSessions(cls.sessionsPerWeek() == null ? 0
                         : SettlementCalculator.firstMonthSessions(cls.sessionsPerWeek()))
                 .parentRefund(r.parentRefund())
                 .tutorPayout(r.tutorPayout())
                 .tutorFeeDue(!cls.online() && r.paymentDue() != null ? r.paymentDue() : BigDecimal.ZERO)
                 .tutorFeeRefund(r.tutorFeeRefund())
-                .lockTutor(r.lockTutor())
                 .needsParentAccount(parent)
                 .needsTutorAccount(needsTutorBank(cls, r))
                 .build();

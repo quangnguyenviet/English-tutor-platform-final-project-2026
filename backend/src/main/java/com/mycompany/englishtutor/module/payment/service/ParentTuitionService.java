@@ -4,9 +4,7 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +24,6 @@ import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 /** Học phí tháng đầu phụ huynh đóng cho trung tâm (chỉ lớp Online). */
@@ -35,9 +32,6 @@ import lombok.RequiredArgsConstructor;
 public class ParentTuitionService {
     private static final BigDecimal WEEKS_PER_MONTH = BigDecimal.valueOf(4);
     private static final SecureRandom RANDOM = new SecureRandom();
-    /** Số ngày phụ huynh có để đóng học phí tháng đầu; quá hạn thì lớp bị khóa. */
-    static final int TUITION_DUE_DAYS = 7;
-    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static final String SELECT = """
             SELECT p.id, p.class_id, p.amount, p.status, p.paid_at, p.public_token,
@@ -63,12 +57,11 @@ public class ParentTuitionService {
     }
 
     /**
-     * Lễ tân xác nhận dạy thử đạt: chốt số tiền, đặt hạn đóng, mở lớp chính thức ngay, tạo link và báo phụ huynh.
-     * Gọi lại không đổi số tiền đã có giao dịch.
+     * Lễ tân xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh
+     * đóng đủ ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
      */
     @Transactional
-    public TuitionResponse request(Long classId, Integer sessionsPerWeek, BigDecimal pricePerSession,
-            HttpServletRequest httpRequest) {
+    public TuitionResponse request(Long classId, Integer sessionsPerWeek, BigDecimal pricePerSession) {
         Map<String, Object> cl = jdbcTemplate.queryForList(
                         """
                         SELECT c.status, c.price_per_session,
@@ -102,15 +95,22 @@ public class ParentTuitionService {
                 sessions, price, classId);
         payment.setAmount(firstMonthAmount(price, sessions));
         payment.setStatus(PaymentStatus.UNPAID);
-        payment.setDueDate(LocalDate.now(VN_ZONE).plusDays(TUITION_DUE_DAYS));
         if (payment.getPublicToken() == null) payment.setPublicToken(newToken());
         paymentRepository.saveAndFlush(payment);
-        // Lớp chính thức ngay; công gia sư được tạo cùng lúc và chỉ chuyển được khi phụ huynh đã đóng.
-        classRequestService.tutorActivateTrial(classId, httpRequest);
         notifyParent(payment.getId(), "Đóng học phí tháng đầu",
-                "Buổi dạy thử đã đạt và lớp đã bắt đầu chính thức. Vui lòng đóng học phí tháng đầu trong "
-                        + TUITION_DUE_DAYS + " ngày, quá hạn lớp sẽ bị khóa.");
+                "Buổi dạy thử đã đạt. Vui lòng đóng học phí tháng đầu để lớp bắt đầu chính thức.");
         return findByPaymentId(payment.getId());
+    }
+
+    /** Phụ huynh vừa đóng đủ học phí tháng đầu: lớp đang dạy thử chuyển sang chính thức. */
+    @Transactional
+    public void openClassAfterPaid(Long paymentId) {
+        List<Long> classIds = jdbcTemplate.queryForList(
+                """
+                SELECT c.id FROM payments p JOIN classes c ON c.id = p.class_id
+                WHERE p.id = ? AND p.payer_type = 'PARENT' AND c.status = 'TRIAL'
+                """, Long.class, paymentId);
+        for (Long classId : classIds) classRequestService.tutorActivateTrial(classId, null);
     }
 
     /** Rỗng khi lớp không thu học phí phụ huynh (lớp Tại nhà hoặc lớp ghép trước khi có tính năng). */

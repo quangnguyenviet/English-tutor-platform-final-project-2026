@@ -43,6 +43,7 @@ class PaymentTransactionServiceTest {
     @Mock PaymentTransactionRepository transactionRepository;
     @Mock PaymentTransactionEventRepository eventRepository;
     @Mock PaymentService paymentService;
+    @Mock ParentTuitionService parentTuitionService;
     @Mock PayosGateway gateway;
     @Mock AuditLogService auditLogService;
 
@@ -60,7 +61,7 @@ class PaymentTransactionServiceTest {
         properties.setReturnUrl("http://return");
         properties.setCancelUrl("http://cancel");
         service = new PaymentTransactionService(paymentRepository, queryRepository, transactionRepository,
-                eventRepository, paymentService, gateway, properties, new ObjectMapper(), auditLogService);
+                eventRepository, paymentService, parentTuitionService, gateway, properties, new ObjectMapper(), auditLogService);
         payment = Payment.builder().id(1L).classId(2L).payerType(PayerType.TUTOR)
                 .amount(BigDecimal.valueOf(100)).status(PaymentStatus.UNPAID).build();
         lenient().when(paymentRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(payment));

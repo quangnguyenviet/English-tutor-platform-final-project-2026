@@ -15,6 +15,9 @@ import com.mycompany.englishtutor.module.complaint.api.request.ComplaintRejectRe
 import com.mycompany.englishtutor.module.complaint.api.request.ComplaintUpdateRequest;
 import com.mycompany.englishtutor.module.complaint.api.request.TransferInfoRequest;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintDetailResponse;
+import com.mycompany.englishtutor.module.complaint.api.response.ComplaintEstimateResponse;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
+import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintCaseType;
 import com.mycompany.englishtutor.module.complaint.api.response.ComplaintResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.EligibleClassResponse;
 import com.mycompany.englishtutor.module.complaint.api.response.SettlementPreviewResponse;
@@ -73,6 +76,17 @@ public class ComplaintController {
     public ResponseEntity<ApiResponse<List<EligibleClassResponse>>> eligibleClasses(
             @RequestParam(required = false) String keyword) {
         return ok(complaintService.eligibleClasses(keyword));
+    }
+
+    @GetMapping("/estimate")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @Operation(summary = "Ước tính số buổi thực tế và tiền theo lớp và vai trò người khiếu nại, dùng khi tạo đơn",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ComplaintEstimateResponse>> estimate(
+            @RequestParam Long classId, @RequestParam ComplainantRole role,
+            @RequestParam(required = false) ComplaintCaseType caseType,
+            @RequestParam(required = false) Integer sessions) {
+        return ok(complaintService.estimate(classId, role, caseType, sessions));
     }
 
     @GetMapping("/{id}")

@@ -19,6 +19,8 @@ public class SettlementPreviewResponse {
     String caseType;
     int sessionsTaught;
     int firstMonthSessions;
+    /** Tỷ lệ phí nhận lớp áp dụng cho lớp (%); null khi lớp chưa có. */
+    BigDecimal feePercentage;
     /** Kế toán chuyển trả phụ huynh (lớp Online). */
     BigDecimal parentRefund;
     /** Kế toán chi công cho gia sư (lớp Online). */
@@ -27,8 +29,6 @@ public class SettlementPreviewResponse {
     BigDecimal tutorFeeDue;
     /** Kế toán hoàn phần gia sư đã nộp dư (lớp Offline). */
     BigDecimal tutorFeeRefund;
-    /** Gia sư bỏ dạy, nên khóa tài khoản. */
-    boolean lockTutor;
     /** Phụ huynh nhận hoàn tiền nên cần nhập tài khoản của phụ huynh. */
     boolean needsParentAccount;
     /** Gia sư nhận công (Online) hoặc hoàn phí nhận lớp (Offline) nên cần nhập tài khoản của gia sư. */

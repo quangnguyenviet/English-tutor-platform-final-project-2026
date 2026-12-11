@@ -7,6 +7,7 @@ import {
   classEligibility,
   defaultCase,
   defaultSessions,
+  estimateRows,
   isRefundRequester,
   resolveConfirmMessage,
   validateBank,
@@ -15,7 +16,7 @@ import {
 } from "./complaintModel.js";
 
 const target = {
-  allowedCases: ["PARENT_REQUEST", "TUTOR_ABANDONED"],
+  allowedCases: ["FIRST_MONTH_CANCEL"],
   allowedOutcomes: ["CANCELLED", "REMATCH"],
   firstMonthSessions: 8,
   loggedSessions: 3,
@@ -23,7 +24,7 @@ const target = {
   windowExpired: false,
 };
 const bank = { recipientName: "Lê Hoàng Nam", bankName: "Vietcombank", bankAccountNumber: "0123456789" };
-const base = { target, caseType: "PARENT_REQUEST", sessionsTaught: 2, outcome: "CANCELLED", resolution: "Đã xác nhận", files: [] };
+const base = { target, caseType: "FIRST_MONTH_CANCEL", sessionsTaught: 2, outcome: "CANCELLED", resolution: "Đã xác nhận", files: [] };
 
 test("lớp đang có đơn mở không chọn được", () => {
   assert.equal(classEligibility({ hasOpenComplaint: true }).ok, false);
@@ -46,7 +47,8 @@ test("số buổi gợi ý lấy từ số buổi hệ thống đếm khi tạo 
 
 test("chọn sẵn tình huống khi chỉ có một", () => {
   assert.equal(defaultCase({ allowedCases: ["TRIAL"] }), "TRIAL");
-  assert.equal(defaultCase(target), "");
+  assert.equal(defaultCase(target), "FIRST_MONTH_CANCEL");
+  assert.equal(defaultCase({ allowedCases: ["TRIAL", "FIRST_MONTH_CANCEL"] }), "");
 });
 
 test("giải quyết hợp lệ không cần tài khoản khi không có tiền hoàn", () => {
@@ -78,7 +80,7 @@ test("dạy thử không cần số buổi", () => {
 
 test("thiếu tình huống, ghi chú hoặc lớp quá hạn đều báo lỗi", () => {
   assert.match(validateResolve({ ...base, caseType: "" }), /tình huống/);
-  assert.match(validateResolve({ ...base, resolution: " " }), /kết quả xử lý/);
+  assert.equal(validateResolve({ ...base, resolution: " " }), null);
   assert.match(validateResolve({ ...base, target: { allowedCases: [], windowExpired: true } }), /một tháng đầu/);
 });
 
@@ -119,4 +121,21 @@ test("người tạo khoản chuyển không được tự xử lý", () => {
   assert.equal(isRefundRequester({ requestedById: 7 }, 7), true);
   assert.equal(isRefundRequester({ requestedById: 7 }, 9), false);
   assert.equal(isRefundRequester({ requestedById: 7 }, null), false);
+});
+
+test("ước tính hiển thị theo vai trò và việc đã đóng tiền", () => {
+  const paidOnline = { sessionsTaught: 2, online: true, paymentAmount: 1600000, paymentPaid: true, parentRefund: 1200000, tutorPayout: 260000 };
+  const parent = Object.fromEntries(estimateRows(paidOnline, "PARENT").map(([k, v]) => [k, v]));
+  assert.match(parent["Phụ huynh đã đóng"], /1\.600\.000/);
+  assert.match(parent["Hoàn lại cho phụ huynh"], /1\.200\.000/);
+
+  const tutorPaid = { sessionsTaught: 2, online: false, paymentAmount: 560000, paymentPaid: true, tutorFeeRefund: 420000 };
+  const paid = Object.fromEntries(estimateRows(tutorPaid, "TUTOR"));
+  assert.match(paid["Hoàn lại cho gia sư"], /420\.000/);
+
+  const tutorUnpaid = { sessionsTaught: 2, online: false, paymentAmount: 560000, paymentPaid: false, amountDue: 140000 };
+  const unpaid = Object.fromEntries(estimateRows(tutorUnpaid, "TUTOR"));
+  assert.equal(unpaid["Gia sư đã đóng"], "Chưa đóng");
+  assert.match(unpaid["Phí phải đóng"], /140\.000/);
+  assert.deepEqual(estimateRows(null, "PARENT"), []);
 });

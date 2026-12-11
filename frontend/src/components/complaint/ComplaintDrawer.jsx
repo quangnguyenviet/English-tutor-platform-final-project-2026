@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Lock } from "lucide-react";
+import { Copy, Download, Loader2, Lock } from "lucide-react";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
 import ConfirmModal from "../ui/ConfirmModal";
@@ -22,6 +22,7 @@ import { InfoList, SectionTitle, StatusBadge } from "../../pages/receptionist/pe
 import { LockTutorConfirm, RejectComplaintModal, TransferInfoModal } from "./ComplaintActionModals";
 import ResolveComplaintModal from "./ResolveComplaintModal";
 import { Notice } from "./fields";
+import ProofPreview from "../payment/ProofPreview";
 
 const box = "whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300";
 
@@ -75,6 +76,38 @@ function moneyRows(refunds, payouts) {
   ].filter(Boolean);
 }
 
+/** Tải biên lai về máy; trình duyệt chặn tải chéo nguồn thì mở ở tab mới để lưu tay. */
+async function downloadProof(url, name) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("download failed");
+    const blob = await response.blob();
+    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `${name}.${ext}`;
+    link.click();
+    URL.revokeObjectURL(href);
+  } catch {
+    window.open(url, "_blank", "noopener");
+  }
+}
+
+/** Biên lai Kế toán đã nộp cho từng khoản chuyển của đơn, để Lễ tân xem và gửi lại cho người yêu cầu. */
+function proofItems(refunds, payouts) {
+  return [
+    ...refunds.map((r) => ({
+      key: `refund-${r.id}`,
+      label: r.transferType === "TUTOR_FEE_REFUND" ? "Hoàn phí nhận lớp cho gia sư" : "Hoàn tiền cho phụ huynh",
+      amount: r.approvedAmount ?? r.requestedAmount,
+      status: r.status,
+      url: r.proofUrl,
+    })),
+    ...payouts.map((p) => ({ key: `payout-${p.id}`, label: "Chi công cho gia sư", amount: p.amount, status: p.status, url: p.proofUrl })),
+  ].filter((item) => item.status === "PAID" && item.url);
+}
+
 /** Ngăn chi tiết một đơn hủy lớp và các thao tác theo trạng thái. `complaintId` null = đóng. */
 export default function ComplaintDrawer({ complaintId, canManage = true, onClose, onChanged }) {
   const toast = useToast();
@@ -82,6 +115,15 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
   const [error, setError] = useState("");
   const [sub, setSub] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  async function copyLink(url) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Đã sao chép link biên lai. Link có hiệu lực 15 phút.");
+    } catch {
+      toast.error("Không sao chép được, vui lòng tải ảnh về.");
+    }
+  }
 
   const load = useCallback(async () => {
     if (!complaintId) return;
@@ -142,7 +184,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
           {canResolve(complaint) && (
             <Button onClick={() => setSub("resolve")} disabled={busy || notResponsible} className="cursor-pointer">
               {busy && <Loader2 size={16} className="animate-spin" />}
-              Giải quyết
+              Xác nhận xử lý
             </Button>
           )}
         </>
@@ -214,6 +256,27 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
               <div>
                 <SectionTitle>Kết quả xử lý</SectionTitle>
                 <InfoList rows={resultRows} />
+              </div>
+            )}
+            {proofItems(refunds, payouts).length > 0 && (
+              <div className="space-y-3">
+                <SectionTitle>Biên lai chuyển khoản</SectionTitle>
+                {proofItems(refunds, payouts).map((item) => (
+                  <div key={item.key} className="space-y-1.5">
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {item.label} · <span className="font-mono">{formatVnd(item.amount)}</span>
+                    </p>
+                    <ProofPreview url={item.url} alt={`Biên lai ${item.label.toLowerCase()}`} />
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => downloadProof(item.url, `bien-lai-${item.key}`)}>
+                        <Download size={14} /> Tải về
+                      </Button>
+                      <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => copyLink(item.url)}>
+                        <Copy size={14} /> Sao chép link
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
             {target && (

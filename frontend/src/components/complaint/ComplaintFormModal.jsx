@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Loader2 } from "lucide-react";
 import Button from "../ui/Button";
 import ConfirmModal from "../ui/ConfirmModal";
 import ModalShell from "../payment/ModalShell";
 import { useToast } from "../../hooks/useToast";
-import { apiCreateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
-import { REQUEST_OUTCOME, ROLE_LABEL, classEligibility } from "../../lib/complaintModel";
+import { apiCreateComplaint, apiEstimateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
+import { CASE_META, REQUEST_OUTCOME, ROLE_LABEL, classEligibility, estimateRows } from "../../lib/complaintModel";
+import { InfoList } from "../../pages/receptionist/people/shared";
 import ClassPicker from "./ClassPicker";
 import { Field, Notice, inputClass } from "./fields";
 
@@ -34,6 +35,49 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [estimate, setEstimate] = useState(null);
+  const [estimateError, setEstimateError] = useState("");
+  const [estimating, setEstimating] = useState(false);
+  const [caseType, setCaseType] = useState("");
+  const [sessions, setSessions] = useState("");
+  const [sessionsEdited, setSessionsEdited] = useState(false);
+
+  // Tạo đơn là bước xử lý: chọn lớp, vai trò, tình huống hoặc sửa số buổi thì tính lại ngay số buổi thực tế và các
+  // khoản tiền để Lễ tân đọc cho người gọi. Đơn lưu ở Chờ xử lý, Lễ tân còn xác nhận với bên kia trước khi chuyển Kế toán.
+  const classId = cls?.classId;
+  const role = form.complainantRole;
+  useEffect(() => {
+    if (editing || !classId) {
+      setEstimate(null);
+      setEstimateError("");
+      return undefined;
+    }
+    let alive = true;
+    setEstimating(true);
+    const timer = setTimeout(() => {
+      apiEstimateComplaint(classId, role, {
+        caseType: caseType || undefined,
+        sessions: sessionsEdited && sessions !== "" ? Number(sessions) : undefined,
+      })
+        .then((result) => {
+          if (!alive) return;
+          setEstimate(result);
+          setEstimateError("");
+          setCaseType(result.caseType || "");
+          if (!sessionsEdited) setSessions(String(result.sessionsTaught));
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setEstimate(null);
+          setEstimateError(err.message || "Không tính được số buổi và tiền của lớp này.");
+        })
+        .finally(() => alive && setEstimating(false));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [editing, classId, role, caseType, sessions, sessionsEdited]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -47,11 +91,19 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       complainantPhone: role === "PARENT" ? (item.parentPhone || "").replace(/\s/g, "") : "",
     }));
   }
+  function resetEstimate() {
+    setEstimate(null);
+    setCaseType("");
+    setSessions("");
+    setSessionsEdited(false);
+  }
   function pickClass(item) {
+    resetEstimate();
     setCls(item);
     fillFrom(item, form.complainantRole);
   }
   function pickRole(role) {
+    resetEstimate();
     if (cls) fillFrom(cls, role);
     else setForm((f) => ({ ...f, complainantRole: role }));
   }
@@ -64,6 +116,8 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     if (!editing) {
       const eligibility = classEligibility(cls);
       if (!eligibility.ok) next.cls = eligibility.reason;
+      else if (!caseType) next.caseType = "Lớp này không còn hủy được hoặc chưa chọn tình huống.";
+      else if (caseType !== "TRIAL" && !/^\d+$/.test(String(sessions))) next.sessions = "Số buổi đã học phải là số nguyên không âm.";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -83,7 +137,12 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       };
       const result = editing
         ? await apiUpdateComplaint(complaint.id, payload)
-        : await apiCreateComplaint({ ...payload, classId: cls.classId });
+        : await apiCreateComplaint({
+            ...payload,
+            classId: cls.classId,
+            caseType,
+            sessionsTaught: caseType === "TRIAL" ? 0 : Number(sessions),
+          });
       toast.success(editing ? "Đã lưu thay đổi đơn khiếu nại." : "Đã tạo đơn khiếu nại thành công.");
       onSaved?.(result);
     } catch (err) {
@@ -159,6 +218,70 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
             />
           </Field>
         </div>
+
+        {!editing && cls && (
+          <>
+            <Field label="Tình huống" required error={errors.caseType}>
+              {estimating && !estimate ? (
+                <div className="h-10 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" aria-busy="true" />
+              ) : estimateError ? (
+                <Notice>{estimateError}</Notice>
+              ) : !estimate?.allowedCases?.length ? (
+                <Notice>Lớp này không còn trong tháng đầu hoặc không ở trạng thái có thể hủy.</Notice>
+              ) : estimate.allowedCases.length === 1 ? (
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  {CASE_META[estimate.allowedCases[0]]?.label}. {CASE_META[estimate.allowedCases[0]]?.hint}
+                </p>
+              ) : (
+                <div className="grid gap-2">
+                  {estimate.allowedCases.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setCaseType(key)}
+                      className={clsx(
+                        "cursor-pointer rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition active:scale-[0.98]",
+                        caseType === key
+                          ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                          : "border-slate-200 text-slate-900 hover:bg-slate-50 dark:border-slate-800 dark:text-white dark:hover:bg-slate-800"
+                      )}
+                    >
+                      {CASE_META[key]?.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Field>
+
+            {caseType && caseType !== "TRIAL" && (
+              <Field
+                label="Số buổi đã học"
+                required
+                error={errors.sessions}
+                hint="Hệ thống đếm theo lịch học. Sửa lại nếu gia sư và phụ huynh xác nhận số khác."
+              >
+                <input
+                  value={sessions}
+                  onChange={(e) => {
+                    setSessionsEdited(true);
+                    setSessions(e.target.value.replace(/\D/g, ""));
+                  }}
+                  inputMode="numeric"
+                  className={clsx(inputClass, "w-28 font-mono")}
+                />
+              </Field>
+            )}
+
+            {estimate?.warning && <Notice>{estimate.warning}</Notice>}
+
+            {estimate && !estimate.warning && estimateRows(estimate, role).length > 0 && (
+              <div className={clsx(estimating && "opacity-60")}>
+                <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-300">Tiền ước tính</p>
+                <InfoList rows={estimateRows(estimate, role)} />
+              </div>
+            )}
+          </>
+        )}
 
         <Field label="Lý do" required error={errors.complaintContent}>
           <textarea

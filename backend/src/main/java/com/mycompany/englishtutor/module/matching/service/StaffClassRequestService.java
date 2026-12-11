@@ -146,6 +146,8 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER);
         }
         Long parentId = parent.id();
+        // Phụ huynh chưa có tài khoản thì tạo luôn để đăng nhập bằng SĐT.
+        parentAccountService.ensureParent(parent.fullName(), PhoneNumbers.normalize(request.getPhone()));
         Long currentUserId = getCurrentUserId();
         // Lễ tân tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
         Long ownerId = postingOwner.isAdminActor() ? null : currentUserId;
@@ -156,8 +158,8 @@ public class StaffClassRequestService {
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
                     student_name, student_grade, student_school, student_learning_goal,
-                    status, created_by, assigned_staff_id, assigned_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?) RETURNING id
+                    status, created_by, assigned_staff_id, assigned_at, duration_type
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -175,7 +177,8 @@ public class StaffClassRequestService {
                 trimToNull(request.getLearningGoal()),
                 currentUserId,
                 ownerId,
-                ownerId == null ? null : java.sql.Timestamp.from(java.time.Instant.now()));
+                ownerId == null ? null : java.sql.Timestamp.from(java.time.Instant.now()),
+                request.getDurationType());
 
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
@@ -476,7 +479,7 @@ public class StaffClassRequestService {
         }
         String status = (String) rows.get(0).get("status");
         boolean trial = "TRIAL".equalsIgnoreCase(status);
-        if (!trial && !"ACTIVE".equalsIgnoreCase(status) && !"LOCKED".equalsIgnoreCase(status)) {
+        if (!trial && !"ACTIVE".equalsIgnoreCase(status)) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
         if (trial) {
@@ -598,10 +601,13 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
         }
 
-        // Lớp thu học phí phụ huynh mở chính thức ngay; học phí có hạn đóng 7 ngày, quá hạn thì khóa lớp.
+        // Lớp thu học phí phụ huynh: bắt buộc đã đóng tháng đầu mới được chính thức.
         List<String> tuition = jdbcTemplate.queryForList(
                 "SELECT status FROM payments WHERE class_id = ? AND payer_type = 'PARENT' ORDER BY id DESC LIMIT 1",
                 String.class, classId);
+        if (!tuition.isEmpty() && !"PAID".equals(tuition.get(0))) {
+            throw new AppException(ErrorCode.PARENT_TUITION_UNPAID);
+        }
 
         // Lưu giá trị bổ sung vào lớp, là nguồn duy nhất tính phí.
         jdbcTemplate.update(
@@ -700,8 +706,7 @@ public class StaffClassRequestService {
                 .filter(cl -> skipStatusGuard || "MATCHED".equalsIgnoreCase(status))
                 .filter(cl -> cl.isTrial()
                         || (skipStatusGuard && cl.isTrialFail())
-                        || (allowActive && ("ACTIVE".equalsIgnoreCase(cl.status())
-                                || "LOCKED".equalsIgnoreCase(cl.status()))))
+                        || (allowActive && "ACTIVE".equalsIgnoreCase(cl.status())))
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL));
         boolean fromActive = "ACTIVE".equalsIgnoreCase(trial.status());
 
@@ -979,6 +984,24 @@ public class StaffClassRequestService {
         if (taken != null && taken > 0) {
             throw new AppException(ErrorCode.PARENT_PHONE_ALREADY_REGISTERED);
         }
+        Integer usedByOtherAccount = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM users
+                WHERE (phone = ? OR username = ?) AND id IS DISTINCT FROM (SELECT user_id FROM parents WHERE id = ?)
+                """,
+                Integer.class, phone, phone, parentId);
+        if (usedByOtherAccount != null && usedByOtherAccount > 0) {
+            throw new AppException(ErrorCode.PHONE_EXISTED);
+        }
+        // Chạy trước khi đổi parents.phone để còn so được tên đăng nhập với số cũ.
+        jdbcTemplate.update(
+                """
+                UPDATE users u SET phone = ?,
+                    username = CASE WHEN u.username = p.phone OR u.username LIKE 'ph\\_%' THEN ? ELSE u.username END,
+                    updated_at = NOW()
+                FROM parents p WHERE p.id = ? AND u.id = p.user_id
+                """,
+                phone, phone, parentId);
         jdbcTemplate.update("UPDATE parents SET phone = ?, updated_at = NOW() WHERE id = ?", phone, parentId);
     }
 

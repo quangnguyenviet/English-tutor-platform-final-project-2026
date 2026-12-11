@@ -93,7 +93,7 @@ public class StaffClassRepository {
     /** Điều kiện của từng nhóm, áp lên bảng {@code classes c}. */
     private static final Map<String, String> SCOPES = Map.of(
             GROUP_TRIAL, "(c.status = 'TRIAL' OR (c.status = 'TRIAL_FAIL' AND tk.id IS NOT NULL))",
-            GROUP_ACTIVE, "c.status IN ('ACTIVE', 'LOCKED')",
+            GROUP_ACTIVE, "c.status = 'ACTIVE'",
             // Ghép lại gia sư khác cũng đóng lớp cũ (đơn chuyển REMATCH / mở lại) — đó không phải hủy lớp.
             GROUP_CANCELLED, """
                     c.status = 'CANCELLED' AND (c.class_request_id IS NULL OR cr.status = 'CANCELLED'

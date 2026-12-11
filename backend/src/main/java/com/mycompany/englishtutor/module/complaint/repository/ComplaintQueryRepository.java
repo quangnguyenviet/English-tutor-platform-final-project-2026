@@ -165,8 +165,10 @@ public class ComplaintQueryRepository {
         return jdbcTemplate.query(
                         """
                         SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, c.class_request_id,
-                               c.tutor_id, c.student_id, c.sessions_per_week, c.price_per_session,
-                               c.fee_percentage,
+                               c.tutor_id, c.student_id,
+                               COALESCE(c.sessions_per_week, cr.sessions_per_week) AS sessions_per_week,
+                               COALESCE(c.price_per_session, cr.price_per_session) AS price_per_session,
+                               COALESCE(c.fee_percentage, pp.fee_percentage, cr.fee_percentage) AS fee_percentage,
                                su.full_name AS student_name, tu.full_name AS tutor_name,
                                pa.full_name AS parent_name, pa.phone AS parent_phone,
                                pp.id AS parent_payment_id, pp.status AS parent_payment_status,
@@ -174,12 +176,13 @@ public class ComplaintQueryRepository {
                                tp.id AS tutor_payment_id, tp.status AS tutor_payment_status,
                                tp.amount AS tutor_payment_amount, tp.fee_percentage AS tutor_fee_percentage
                         FROM classes c
+                        LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                         JOIN users su ON su.id = c.student_id
                         LEFT JOIN students st ON st.id = c.student_id
                         LEFT JOIN parents pa ON pa.id = st.parent_id
                         LEFT JOIN users tu ON tu.id = c.tutor_id
                         LEFT JOIN LATERAL (
-                            SELECT p.id, p.status, p.amount FROM payments p
+                            SELECT p.id, p.status, p.amount, p.fee_percentage FROM payments p
                             WHERE p.class_id = c.id AND p.payer_type = 'PARENT' AND p.status <> 'CANCELLED'
                             ORDER BY p.id DESC LIMIT 1) pp ON TRUE
                         LEFT JOIN LATERAL (
@@ -295,7 +298,7 @@ public class ComplaintQueryRepository {
                 LEFT JOIN parents pa ON pa.id = st.parent_id
                 LEFT JOIN users tu ON tu.id = c.tutor_id
                 WHERE (c.status = 'TRIAL'
-                       OR (c.status IN ('ACTIVE', 'LOCKED') AND (c.active_from IS NULL OR c.active_from + INTERVAL '1 month' >= ?)))
+                       OR (c.status = 'ACTIVE' AND (c.active_from IS NULL OR c.active_from + INTERVAL '1 month' >= ?)))
                 """ + filter + " ORDER BY c.id DESC LIMIT 50",
                 (rs, i) -> {
                     LocalDate activeFrom = rs.getObject("active_from", LocalDate.class);
@@ -327,7 +330,7 @@ public class ComplaintQueryRepository {
     public List<TutorPayoutLineResponse> findPayoutsOfComplaint(Long complaintId) {
         return jdbcTemplate.query(
                 """
-                SELECT id, amount, status, due_date, paid_at, recipient_name, bank_name, bank_account_number, proof_url
+                SELECT id, amount, status, due_date, processed_at AS paid_at, recipient_name, bank_name, bank_account_number, proof_url
                 FROM disbursements WHERE complaint_id = ? AND type = 'TUTOR_PAYOUT' ORDER BY id
                 """,
                 (rs, i) -> TutorPayoutLineResponse.builder()
