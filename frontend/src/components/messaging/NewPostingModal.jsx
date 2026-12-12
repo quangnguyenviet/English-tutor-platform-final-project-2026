@@ -6,6 +6,13 @@ import ParentAccessModal from "./ParentAccessModal";
 import { useAuth } from "../../context/AuthContext";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import { apiCreatePosting } from "../../lib/messagingApi";
+import {
+  GRADE_OPTIONS,
+  TEACHING_MODE_OPTIONS,
+  TUTOR_OPTIONS as TUTOR_REQUIREMENT_OPTIONS,
+  GENDER_OPTIONS as GENDER_REQUIREMENT_OPTIONS,
+  SESSION_DURATION_OPTIONS,
+} from "../../lib/postingOptions";
 
 const inputClass =
   "w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 " +
@@ -19,13 +26,6 @@ const tagBtnClass =
 const tagBtnOn = "border-blue-600 bg-blue-600 text-white";
 const tagBtnOff = "border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
 
-const GRADE_OPTIONS = [
-  { value: "Tiểu học (Lớp 1 - 5)", label: "Tiểu học (Lớp 1 - 5)" },
-  { value: "THCS (Lớp 6 - 9)", label: "THCS (Lớp 6 - 9)" },
-  { value: "THPT (Lớp 10 - 12)", label: "THPT (Lớp 10 - 12)" },
-  { value: "Sinh viên / Người đi làm", label: "Sinh viên / Người đi làm" },
-];
-
 const PURPOSE_TAGS = [
   "Củng cố kiến thức trên trường",
   "Luyện thi chứng chỉ (IELTS, TOEIC, VSTEP...)",
@@ -38,30 +38,6 @@ const SPECIAL_REQUIREMENT_TAGS = [
   "Có chứng chỉ IELTS 7.5+",
   "Nhiệt tình, kiên nhẫn",
   "Có kinh nghiệm dạy mất gốc",
-];
-
-const TEACHING_MODE_OPTIONS = [
-  { value: "AT_HOME", label: "Học trực tiếp tại nhà" },
-  { value: "ONLINE", label: "Học trực tuyến (Online)" },
-];
-
-const TUTOR_REQUIREMENT_OPTIONS = [
-  { value: "ANY", label: "Không yêu cầu (Sinh viên / Giáo viên)" },
-  { value: "STUDENT", label: "Sinh viên chuyên ngữ / IELTS cao" },
-  { value: "TEACHER", label: "Giáo viên Tiếng Anh" },
-];
-
-const GENDER_REQUIREMENT_OPTIONS = [
-  { value: "ANY", label: "Không yêu cầu" },
-  { value: "FEMALE", label: "Gia sư Nữ" },
-  { value: "MALE", label: "Gia sư Nam" },
-];
-
-const SESSION_DURATION_OPTIONS = [
-  { value: "60", label: "60 phút (1 tiếng)" },
-  { value: "90", label: "90 phút (1.5 tiếng)" },
-  { value: "120", label: "120 phút (2 tiếng)" },
-  { value: "other", label: "Thỏa thuận thêm" },
 ];
 
 const EMPTY_FORM = {

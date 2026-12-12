@@ -62,6 +62,7 @@ public class StaffClassRequestQueryRepository {
                    cr.price_per_session,
                    cr.fee_percentage,
                    cr.sessions_per_week,
+                   cr.session_duration_minutes,
                    cr.preferred_schedule,
                    cr.tutor_requirement,
                    cr.status AS request_status,
@@ -479,6 +480,7 @@ public class StaffClassRequestQueryRepository {
                     .pricePerSession(rs.getBigDecimal("price_per_session"))
                     .feePercentage(rs.getBigDecimal("fee_percentage"))
                     .sessionsPerWeek(nullableInt(rs, "sessions_per_week"))
+                    .sessionDurationMinutes(nullableInt(rs, "session_duration_minutes"))
                     .classSessionsPerWeek(nullableInt(rs, "class_sessions_per_week"))
                     .classPricePerSession(rs.getBigDecimal("class_price_per_session"))
                     .preferredSchedule(rs.getString("preferred_schedule"))

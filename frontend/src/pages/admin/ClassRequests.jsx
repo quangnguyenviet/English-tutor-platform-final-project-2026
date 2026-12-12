@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import {
   ClipboardList,
+  Check,
   Search,
   Clock,
   CheckCircle2,
@@ -22,10 +23,17 @@ import {
   Lock,
   ChevronDown,
   ArrowLeft,
-  PanelRightClose,
   PanelRightOpen,
   Save,
   Undo2,
+  Copy,
+  PhoneCall,
+  Banknote,
+  CalendarClock,
+  MonitorSmartphone,
+  BookOpen,
+  SlidersHorizontal,
+  MapPin,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
@@ -35,7 +43,8 @@ import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
 import ScheduleFields from "../../components/messaging/ScheduleFields";
 import { firstSession, isSlotValid, startDateError } from "../../components/messaging/proposalSchedule";
 import {
-  DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
+  DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SESSION_DURATION_OPTIONS, SHIFTS, TEACHING_MODE_OPTIONS,
+  TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
 } from "../../lib/postingOptions";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
@@ -153,6 +162,7 @@ const INITIAL_FORM = {
   learningGoal: "",
   classRequirement: "",
   sessionsPerWeek: 2,
+  sessionDurationMinutes: "",
   teachingMode: "ONLINE",
   pricePerSession: 300000,
   feePercentage: 35,
@@ -205,6 +215,31 @@ const inputClass =
 const PHONE_PATTERN = /^(0|\+84|84)(3|5|7|8|9)\d{8}$/;
 const cleanPhone = (phone) => phone.replace(/[\s.\-()]/g, "");
 
+// ── Giao diện modal "Tạo mới lớp": dựng theo đúng bố cục form đăng tin của phụ huynh (NewPostingModal) ──
+const postingInputClass =
+  "w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 " +
+  "focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all disabled:opacity-60 " +
+  "dark:border-slate-700 dark:bg-slate-900 dark:text-white";
+const postingSelectClass = postingInputClass + " pr-9 text-slate-700 dark:text-white";
+const postingLabelClass = "block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-200";
+const postingSectionTitleClass = "flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600";
+
+function PostingRequired() {
+  return <span className="text-rose-500"> *</span>;
+}
+
+function PostingSelect({ label, required, value, onChange, options, placeholder }) {
+  return (
+    <div>
+      <label className={postingLabelClass}>{label}{required && <PostingRequired />}</label>
+      <select className={postingSelectClass} value={value} onChange={(e) => onChange(e.target.value)}>
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
 /** Lịch học cụ thể (thứ + giờ từng buổi) + ngày bắt đầu, dồn vào chuỗi preferredSchedule để lưu. */
 function buildScheduleText(slots, startDate) {
   if (!slots.length) return "";
@@ -229,12 +264,109 @@ function StudentRecordHint({ detail, name }) {
   );
 }
 
-function FormSection({ title, children }) {
+function FormSection({ title, step, icon: Icon, cols = 2, aside, children }) {
   return (
-    <fieldset className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4">
-      <legend className="px-1 text-[11px] font-bold uppercase tracking-wider text-foreground">{title}</legend>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>
+    <fieldset className="space-y-4 rounded-2xl border border-slate-200/90 bg-card p-5 shadow-sm dark:border-slate-800">
+      <legend className="flex w-full items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
+          {Icon && (
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Icon size={14} />
+            </span>
+          )}
+          <span>{step ? `${step}. ${title}` : title}</span>
+        </span>
+        {aside}
+      </legend>
+      <div className={`grid grid-cols-1 gap-4 ${cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>{children}</div>
     </fieldset>
+  );
+}
+
+/** Thẻ tóm tắt học phí / phí nhận lớp / tần suất / hình thức; khi `editable` thì chỉnh trực tiếp trên thẻ. */
+function QuickSummaryStrip({ fee, feePercentage, sessionsPerWeek, sessionDurationMinutes, teachingMode, editable, onChange }) {
+  const sessions = Number(sessionsPerWeek) || 0;
+  const percent = Number(feePercentage) || 0;
+  const price = Number(fee) || 0;
+  const durationLabel = sessionDurationMinutes ? `${sessionDurationMinutes}p` : "—";
+  const modeLabel = teachingMode === "ONLINE" ? "Online" : teachingMode === "AT_HOME" ? "Tại nhà" : "—";
+  const cardInputClass =
+    "mt-1 w-full border-0 border-b border-slate-200 bg-transparent p-0 text-sm font-bold text-slate-900 " +
+    "focus:outline-none focus:border-blue-500 dark:border-slate-700 dark:text-white";
+  const cards = [
+    {
+      label: "Học phí / buổi", icon: Banknote, tone: "text-emerald-600 dark:text-emerald-400",
+      value: price ? fmtVND(price) : "—",
+      input: <input type="number" min={10000} step={10000} value={fee} onChange={(e) => onChange.fee(e.target.value)} className={cardInputClass} />,
+    },
+    {
+      label: "Phần trăm phí nhận lớp", icon: Percent, tone: "text-blue-600 dark:text-blue-400",
+      value: feePercentage !== "" && feePercentage != null ? `${percent}%` : "—",
+      input: <input type="number" min={0} max={50} step={0.5} value={feePercentage} onChange={(e) => onChange.feePercentage(e.target.value)} className={cardInputClass} />,
+    },
+    {
+      label: "Tần suất học", icon: CalendarClock, tone: "text-amber-600 dark:text-amber-400",
+      value: sessions ? `${sessions} buổi · ${durationLabel}` : "—",
+      input: (
+        <div className="mt-1 flex gap-1.5">
+          <select value={String(sessionsPerWeek || "")} onChange={(e) => onChange.sessionsPerWeek(e.target.value)}
+            className={cardInputClass + " w-auto cursor-pointer"}>
+            <option value="">Số buổi</option>
+            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} buổi</option>)}
+          </select>
+          <select value={sessionDurationMinutes || ""} onChange={(e) => onChange.sessionDurationMinutes(e.target.value)}
+            className={cardInputClass + " w-auto cursor-pointer"}>
+            <option value="">Thời lượng</option>
+            {SESSION_DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+      ),
+    },
+    {
+      label: "Hình thức", icon: MonitorSmartphone, tone: "text-indigo-600 dark:text-indigo-400",
+      value: modeLabel,
+      input: (
+        <select value={teachingMode || ""} onChange={(e) => onChange.teachingMode(e.target.value)} className={cardInputClass + " cursor-pointer"}>
+          <option value="">Chưa chọn</option>
+          {TEACHING_MODE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ),
+    },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {cards.map((c) => (
+        <div key={c.label} className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            <c.icon size={13} className={c.tone} />
+            <span className="truncate">{c.label}</span>
+          </div>
+          {editable ? c.input : <div className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-white">{c.value}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Nút sao chép nhanh số điện thoại / email vào clipboard. */
+function CopyButton({ value, message, onCopy }) {
+  return (
+    <button
+      type="button"
+      title="Sao chép"
+      onClick={async (e) => {
+        e.preventDefault();
+        try {
+          await navigator.clipboard.writeText(value || "");
+          onCopy?.(message);
+        } catch {
+          // Trình duyệt không hỗ trợ clipboard thì bỏ qua, không chặn luồng chính.
+        }
+      }}
+      className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/40"
+    >
+      <Copy size={14} />
+    </button>
   );
 }
 
@@ -264,15 +396,12 @@ export function ClassRequestManagement() {
   const [selected, setSelected] = useState(null);
   const [isSelectedLoading, setIsSelectedLoading] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  // Bật/tắt chỉnh sửa chi tiết đơn (chỉ áp dụng khi xem inline ở cột giữa, để tránh sửa nhầm khi chỉ xem).
+  const [isEditMode, setIsEditMode] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => new Set());
-  // Mặc định ẩn cột phải để đọc đơn rộng; bấm nút để hiện, trình duyệt nhớ lựa chọn.
-  const [showSide, setShowSide] = useState(() => {
-    try { return localStorage.getItem("classRequestsShowSide") === "1"; } catch { return false; }
-  });
-  const toggleSide = () => setShowSide((v) => {
-    try { localStorage.setItem("classRequestsShowSide", v ? "0" : "1"); } catch { /* bỏ qua */ }
-    return !v;
-  });
+  // Cột phải là drawer trượt (đóng mặc định) trên màn hình < 2xl; từ 2xl trở lên luôn ghim cố định.
+  const [showSide, setShowSide] = useState(false);
+  const toggleSide = () => setShowSide((v) => !v);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -431,6 +560,7 @@ export function ClassRequestManagement() {
       learningGoal: item.learningGoal || "",
       classRequirement: item.classRequirement || "",
       sessionsPerWeek: item.sessionsPerWeek || "",
+      sessionDurationMinutes: item.sessionDurationMinutes ? String(item.sessionDurationMinutes) : "",
       teachingMode: item.teachingMode || "",
       pricePerSession: item.pricePerSession || "",
       // Chỉ đơn đang xử lý mới lấy mức mặc định; lớp đã đăng giữ nguyên phí đã chốt.
@@ -462,7 +592,13 @@ export function ClassRequestManagement() {
     if (mode === "create") {
       if (!PHONE_PATTERN.test(cleanPhone(formData.phone)))
         return "Vui lòng nhập đúng số điện thoại (10 chữ số nhà mạng Việt Nam).";
-      if (!formData.classRequirement.trim()) return "Vui lòng nhập yêu cầu lớp học.";
+      if (!formData.grade) return "Vui lòng chọn khối lớp / đối tượng học.";
+      if (!formData.learningGoal.trim()) return "Vui lòng nhập mục tiêu học tập.";
+      if (!formData.sessionsPerWeek) return "Vui lòng chọn số buổi mỗi tuần.";
+      if (!formData.teachingMode) return "Vui lòng chọn hình thức học.";
+      if (!formData.province) return "Vui lòng chọn tỉnh / thành phố.";
+      if (!formData.ward.trim()) return "Vui lòng nhập phường / xã.";
+      if (formData.teachingMode === "AT_HOME" && !formData.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
     }
     return "";
   };
@@ -523,7 +659,8 @@ export function ClassRequestManagement() {
               {
                 ...buildPayload([
                   "parentName", "grade", "learningGoal", "classRequirement",
-                  "teachingMode", "preferredSchedule", "tutorRequirement",
+                  "teachingMode", "preferredSchedule", "tutorRequirement", "genderRequirement",
+                  "province", "ward", "address",
                 ]),
                 phone: cleanPhone(formData.phone),
                 sessionsPerWeek: Number(formData.sessionsPerWeek) || null,
@@ -534,8 +671,13 @@ export function ClassRequestManagement() {
             );
             setSuccessPopup(`Đã tạo lớp cho phụ huynh ${formData.parentName}. Lớp đang ở mục "Chờ xử lý".`);
           } else if (mode === "rematch") {
-            const payload = buildPayload(["classRequirement", "learningGoal", "tutorRequirement"]);
+            const payload = buildPayload(["classRequirement", "learningGoal", "tutorRequirement", "teachingMode"]);
             if (formData.pricePerSession) payload.pricePerSession = Number(formData.pricePerSession);
+            if (formData.sessionsPerWeek) payload.sessionsPerWeek = Number(formData.sessionsPerWeek);
+            if (["60", "90", "120"].includes(formData.sessionDurationMinutes)) {
+              payload.sessionDurationMinutes = formData.sessionDurationMinutes;
+            }
+            if (formData.feePercentage !== "") payload.feePercentage = Number(formData.feePercentage);
             await apiUpdateClassRequest(formModal.item.id, payload, currentToken);
             showToast("Đã cập nhật thông tin lớp, gia sư đang ứng tuyển sẽ nhận được thông báo.");
           } else {
@@ -553,6 +695,9 @@ export function ClassRequestManagement() {
             }
             if (formData.pricePerSession) payload.pricePerSession = Number(formData.pricePerSession);
             if (formData.sessionsPerWeek) payload.sessionsPerWeek = Number(formData.sessionsPerWeek);
+            if (["60", "90", "120"].includes(formData.sessionDurationMinutes)) {
+              payload.sessionDurationMinutes = formData.sessionDurationMinutes;
+            }
             if (formData.feePercentage !== "") payload.feePercentage = Number(formData.feePercentage);
             await apiUpdateClassRequest(formModal.item.id, payload, currentToken);
             if (next === "publish") {
@@ -569,6 +714,7 @@ export function ClassRequestManagement() {
             }
           }
           setFormModal(null);
+          setIsEditMode(false);
           refreshAll();
         } catch (err2) {
           setFormError(err2.message || "Thao tác thất bại.");
@@ -849,8 +995,10 @@ export function ClassRequestManagement() {
   // ── Xem chi tiết ──────────────────────────────────────────────────────────
   const setField = (key, value) => setFormData((current) => ({ ...current, [key]: value }));
   const requiredMark = <span className="text-rose-500"> *</span>;
-  // Đơn của người khác, hoặc chưa ở Đang xử lý: chỉ xem.
-  const formReadOnly = !!formModal?.readOnly;
+  // Xem inline chi tiết đơn (không phải tạo mới/ghép lại): chỉ sửa được khi đã bấm "Chỉnh sửa".
+  const isInlineDetailEdit = formModal?.mode === "edit" && formModal?.inline && !formModal?.readOnly;
+  // Đơn của người khác, hoặc chưa ở Đang xử lý: chỉ xem. Xem inline thì còn phải bật "Chỉnh sửa" mới nhập được.
+  const formReadOnly = !!formModal?.readOnly || (isInlineDetailEdit && !isEditMode);
 
   const textField = (key, label, { required, ...props } = {}) => (
     <label className="block space-y-1.5 text-xs font-semibold text-foreground">
@@ -859,12 +1007,12 @@ export function ClassRequestManagement() {
     </label>
   );
   // Giá trị cũ không nằm trong danh sách vẫn được giữ làm một lựa chọn.
-  const selectField = (key, label, options, onPick) => {
+  const selectField = (key, label, options, onPick, required) => {
     const current = String(formData[key] ?? "");
     const all = !current || options.some((o) => o.value === current) ? options : [...options, { value: current, label: current }];
     return (
       <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-        <span>{label}</span>
+        <span>{label}{required && requiredMark}</span>
         <select value={current} disabled={formReadOnly} onChange={(e) => { setField(key, e.target.value); onPick?.(e.target.value); }} className={inputClass}>
           <option value="">Chưa chọn</option>
           {all.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -936,6 +1084,11 @@ export function ClassRequestManagement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  // Chuyển qua xem đơn khác thì tắt chế độ chỉnh sửa, tránh lẫn sang đơn mới.
+  useEffect(() => {
+    setIsEditMode(false);
+  }, [selectedId]);
+
   // Tab "Của tôi / Chưa gán / Tất cả" nay là submenu ở sidebar, điều hướng bằng ?view=...
   const viewParam = searchParams.get("view");
   useEffect(() => {
@@ -1000,6 +1153,9 @@ export function ClassRequestManagement() {
     if (!req.canOperate) return [];
     const items = [];
     if (req.status === "NEW") items.push({ key: "start", label: "Bắt đầu xử lý", icon: Pencil, run: () => handleStart(req) });
+    if (req.status === "WORKING" && formModal?.mode === "edit" && formModal.next === "publish") {
+      items.push({ key: "publish", label: "Duyệt & Đăng tin lớp", icon: Megaphone, run: () => handleFormSubmit(undefined, false) });
+    }
     if (req.status === "OPEN") {
       items.push({ key: "unpublish-working", label: "Chuyển về Đang xử lý", icon: Undo2, run: () => handleUnpublish(req, "WORKING") });
       items.push({ key: "unpublish-new", label: "Chuyển về Chờ xử lý", icon: Undo2, run: () => handleUnpublish(req, "NEW") });
@@ -1233,18 +1389,52 @@ export function ClassRequestManagement() {
   const renderRequestForm = () => (
     <form onSubmit={handleFormSubmit} className="space-y-5">
       {formModal.mode !== "rematch" && (
-        <FormSection title="Phụ huynh">
+        <FormSection
+          title="Thông tin liên hệ Phụ huynh"
+          step={1}
+          icon={UserCheck}
+          cols={3}
+          aside={
+            isInlineDetailEdit && isEditMode ? (
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400">
+                Đang ở chế độ chỉnh sửa
+              </span>
+            ) : null
+          }
+        >
           {textField("parentName", "Họ tên phụ huynh", { required: true, maxLength: 100 })}
-          {textField("phone", "Số điện thoại", { type: "tel", required: true })}
+          <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+            <span>Số điện thoại<span className="text-rose-500"> *</span></span>
+            <div className="relative flex items-center">
+              <input type="tel" disabled={formReadOnly} value={formData.phone} onChange={(e) => setField("phone", e.target.value)}
+                className={inputClass + " pr-16"} />
+              <div className="absolute right-1.5 flex items-center gap-0.5">
+                <CopyButton value={formData.phone} message="Đã sao chép số điện thoại!" onCopy={showToast} />
+                {formData.phone && (
+                  <a href={`tel:${cleanPhone(formData.phone)}`} title="Gọi điện ngay"
+                    className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
+                    <PhoneCall size={14} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </label>
           {formModal.mode === "edit" && formModal.item.parentId && formData.phone !== formModal.item.parentPhone && (
             <p className="text-[11px] text-amber-700 dark:text-amber-400 sm:col-span-2">
               Số này cũng là số đăng nhập của phụ huynh. Lưu xong, phụ huynh đăng nhập bằng số mới.
             </p>
           )}
           {formModal.mode === "edit" && !(formModal.item.source === "CONSULT" && !formModal.item.parentId) && (
-            <>
-              {textField("parentEmail", "Email phụ huynh", { type: "email" })}
-            </>
+            <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+              <span>Email phụ huynh</span>
+              <div className="relative flex items-center">
+                <input type="email" disabled={formReadOnly} value={formData.parentEmail} onChange={(e) => setField("parentEmail", e.target.value)}
+                  className={inputClass + " pr-9"} />
+                <div className="absolute right-1.5">
+                  <CopyButton value={formData.parentEmail} message="Đã sao chép Email!" onCopy={showToast} />
+                </div>
+              </div>
+            </label>
           )}
           {formModal.mode === "edit" && formModal.item.source === "CONSULT" && (
             <div className="sm:col-span-2"><ParentAccountNotice detail={formModal.item} /></div>
@@ -1277,50 +1467,51 @@ export function ClassRequestManagement() {
         </div>
       )}
 
-      <FormSection title="Thông tin con">
+      <FormSection title="Nội dung học tập" step={2} icon={BookOpen} cols={3}>
         {formModal.mode !== "rematch" &&
-          selectField("grade", "Khối lớp", GRADE_OPTIONS.map((g) => ({ value: g, label: g })))}
+          selectField("grade", "Khối lớp / Đối tượng học", GRADE_OPTIONS)}
         <div className="space-y-1.5 sm:col-span-2">
-          {textField("learningGoal", "Mục đích học", { maxLength: 255 })}
+          {textField("learningGoal", "Mục tiêu học tập", { maxLength: 255 })}
           {!formReadOnly && <PurposeHints value={formData.learningGoal} onSelect={(v) => setField("learningGoal", v)} />}
         </div>
       </FormSection>
 
-      <FormSection title="Yêu cầu gia sư">
-        {formModal.mode !== "rematch" &&
-          selectField("sessionsPerWeek", "Số buổi / tuần", [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} buổi` })))}
-        {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
+      <FormSection title="Yêu cầu gia sư & Lịch học" step={3} icon={SlidersHorizontal} cols={3}>
         {selectField("tutorRequirement", "Yêu cầu gia sư", TUTOR_OPTIONS)}
-      </FormSection>
-
-      <FormSection title="Lớp học">
-        {formModal.mode !== "rematch" &&
-          selectField("teachingMode", "Hình thức học", Object.entries(CLASS_MODE_LABEL).map(([value, label]) => ({ value, label })))}
+        {formModal.mode === "edit" && selectField("genderRequirement", "Giới tính gia sư", GENDER_OPTIONS)}
         {formModal.mode === "edit" && selectField("durationType", "Loại lớp học", DURATION_OPTIONS, (value) => {
           const rate = defaultFee(feeRates, value);
           if (rate != null) setField("feePercentage", Number(rate));
         })}
-        {textField("pricePerSession", "Học phí / buổi (VNĐ)", { type: "number", min: 10000, step: 10000, required: true })}
-        {formModal.mode !== "rematch" && textField("feePercentage", "Tỷ lệ phí nhận lớp (%)", { type: "number", min: 0, max: 50, step: 0.5 })}
         {formModal.mode !== "rematch" && (
-          <div className="space-y-2 sm:col-span-2">
-            {textField("preferredSchedule", "Thời gian có thể học", { maxLength: 255 })}
-            <div className="flex flex-wrap items-center gap-2">
-              {DAYS.map((day) => {
-                const { days, shift } = parseAvailableTime(formData.preferredSchedule);
-                const on = days.includes(day);
-                const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
-                return (
-                  <button key={day} type="button" aria-pressed={on} disabled={formReadOnly}
-                    onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
-                    className={"cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors active:scale-[0.98] " + (on
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-border text-muted-foreground hover:border-blue-300")}>
-                    {day}
-                  </button>
-                );
-              })}
-              <select aria-label="Buổi trong ngày" disabled={formReadOnly} className={`${inputClass} sm:!w-auto`}
+          <div className="space-y-2 pt-1 sm:col-span-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-foreground">Khung thời gian có thể học</label>
+              <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+                {(() => {
+                  const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                  return `${days.length ? days.join(", ") : "Chưa chọn thứ"}${shift ? " · " + shift : ""}`;
+                })()}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DAYS.map((day) => {
+                  const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                  const on = days.includes(day);
+                  const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
+                  return (
+                    <button key={day} type="button" aria-pressed={on} disabled={formReadOnly}
+                      onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
+                      className={"cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] " + (on
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-slate-200 bg-white text-slate-500 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400")}>
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+              <select aria-label="Buổi trong ngày" disabled={formReadOnly} className="!w-auto min-w-[140px] rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground outline-none disabled:opacity-60"
                 value={parseAvailableTime(formData.preferredSchedule).shift}
                 onChange={(e) => setField("preferredSchedule",
                   availableTimeText(parseAvailableTime(formData.preferredSchedule).days, e.target.value) || "")}>
@@ -1332,7 +1523,7 @@ export function ClassRequestManagement() {
         )}
       </FormSection>
 
-      <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"}>
+      <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"} step={4} icon={MapPin}>
         {formModal.mode === "edit" && formData.teachingMode === "AT_HOME" && (
           <>
             {selectField("province", "Tỉnh / Thành phố", provincesAndDistricts.map((x) => ({ value: x.province, label: x.province })))}
@@ -1341,7 +1532,10 @@ export function ClassRequestManagement() {
           </>
         )}
         <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
-          <span>Mô tả {formModal.mode === "create" && <span className="text-rose-500">*</span>}</span>
+          <span>
+            {formModal.mode !== "create" && formModal.item?.source === "POSTING" ? "Yêu cầu đặc biệt về gia sư" : "Mô tả"}
+            {formModal.mode === "create" && <span className="text-rose-500">*</span>}
+          </span>
           <textarea rows={3} value={formData.classRequirement}
             disabled={formReadOnly} onChange={(e) => setField("classRequirement", e.target.value)} className={inputClass} />
         </label>
@@ -1353,7 +1547,7 @@ export function ClassRequestManagement() {
         </p>
       )}
 
-      {!formReadOnly && (
+      {!formReadOnly && !isInlineDetailEdit && (
         <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border">
           {formModal.mode === "edit" && (
             <Button type="button" variant="outline" disabled={isSubmitting}
@@ -1393,6 +1587,204 @@ export function ClassRequestManagement() {
           </Button>
         </div>
       )}
+    </form>
+  );
+
+  /** Form "Tạo mới lớp": theo đúng bố cục của form đăng tin phụ huynh (NewPostingModal), có thêm phần thông tin phụ huynh. */
+  const renderCreateForm = () => (
+    <form onSubmit={handleFormSubmit} className="space-y-6">
+      <div className="space-y-4">
+        <div className={postingSectionTitleClass}><UserCheck size={16} /><span>Thông tin phụ huynh</span></div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className={postingLabelClass}>Họ tên phụ huynh<PostingRequired /></label>
+            <input className={postingInputClass} maxLength={100} value={formData.parentName}
+              onChange={(e) => setField("parentName", e.target.value)} />
+          </div>
+          <div>
+            <label className={postingLabelClass}>Số điện thoại<PostingRequired /></label>
+            <div className="relative flex items-center">
+              <input type="tel" className={postingInputClass + " pr-16"} value={formData.phone}
+                onChange={(e) => setField("phone", e.target.value)} />
+              <div className="absolute right-1.5 flex items-center gap-0.5">
+                <CopyButton value={formData.phone} message="Đã sao chép số điện thoại!" onCopy={showToast} />
+                {formData.phone && (
+                  <a href={`tel:${cleanPhone(formData.phone)}`} title="Gọi điện ngay"
+                    className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
+                    <PhoneCall size={14} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        {phoneOwner && (
+          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertCircle size={14} className="mt-0.5 shrink-0" />
+              <span>
+                Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
+                huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
+              </span>
+            </div>
+            <Button type="button" size="sm" variant="outline"
+              onClick={() => { setFormData({ ...formData, parentName: phoneOwner }); setPhoneOwner(null); }}
+              className="cursor-pointer active:scale-[0.98]">
+              <UserCheck size={15} />
+              <span>Dùng phụ huynh {phoneOwner}</span>
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <hr className="border-slate-100 dark:border-slate-800" />
+
+      <div className="space-y-4">
+        <div className={postingSectionTitleClass}><BookOpen size={16} /><span>1. Nội dung học tập</span></div>
+        <PostingSelect label="Khối lớp / Đối tượng học" required value={formData.grade}
+          onChange={(v) => setField("grade", v)} placeholder="Chọn khối lớp hoặc đối tượng" options={GRADE_OPTIONS} />
+        <div>
+          <label className={postingLabelClass}>Mục tiêu học tập<PostingRequired /></label>
+          <input className={postingInputClass} maxLength={255} value={formData.learningGoal}
+            onChange={(e) => setField("learningGoal", e.target.value)}
+            placeholder="VD: Lấy lại gốc ngữ pháp, luyện nói... hoặc chọn nhanh bên dưới" />
+          <PurposeHints value={formData.learningGoal} onSelect={(v) => setField("learningGoal", v)} />
+        </div>
+      </div>
+
+      <hr className="border-slate-100 dark:border-slate-800" />
+
+      <div className="space-y-4">
+        <div className={postingSectionTitleClass}><SlidersHorizontal size={16} /><span>2. Hình thức &amp; Yêu cầu gia sư</span></div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <PostingSelect label="Số buổi mỗi tuần" required value={String(formData.sessionsPerWeek || "")}
+            onChange={(v) => setField("sessionsPerWeek", v)}
+            options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} buổi / tuần` })).concat({ value: "5", label: "5+ buổi / tuần" })} />
+          <PostingSelect label="Thời lượng 1 buổi" value={formData.sessionDurationMinutes}
+            onChange={(v) => setField("sessionDurationMinutes", v)} placeholder="Chọn thời lượng" options={SESSION_DURATION_OPTIONS} />
+          <div>
+            <label className={postingLabelClass}>Học phí / buổi<PostingRequired /></label>
+            <div className="relative">
+              <input type="number" min={10000} step={10000} className={postingInputClass + " pr-14"}
+                value={formData.pricePerSession} onChange={(e) => setField("pricePerSession", e.target.value)} />
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">VNĐ</span>
+            </div>
+          </div>
+          <PostingSelect label="Hình thức học" required value={formData.teachingMode}
+            onChange={(v) => setField("teachingMode", v)} placeholder="Chọn hình thức" options={TEACHING_MODE_OPTIONS} />
+          <PostingSelect label="Yêu cầu gia sư" value={formData.tutorRequirement}
+            onChange={(v) => setField("tutorRequirement", v)} options={TUTOR_OPTIONS} />
+          <div>
+            <label className={postingLabelClass}>Tỷ lệ phí nhận lớp (%)</label>
+            <input type="number" min={0} max={50} step={0.5} className={postingInputClass}
+              value={formData.feePercentage} onChange={(e) => setField("feePercentage", e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={postingLabelClass}>Yêu cầu giới tính gia sư</label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {GENDER_OPTIONS.map((opt) => {
+                const on = (formData.genderRequirement || "ANY") === opt.value;
+                return (
+                  <label key={opt.value} className="cursor-pointer">
+                    <input type="radio" name="createGenderRequirement" value={opt.value} checked={on}
+                      onChange={() => setField("genderRequirement", opt.value)} className="peer sr-only" />
+                    <div className={"flex h-10 items-center justify-center rounded-xl border text-sm font-medium transition-all " + (on
+                      ? "border-blue-500 bg-blue-50 text-blue-600 dark:border-blue-500 dark:bg-blue-950/40 dark:text-blue-400"
+                      : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")}>
+                      {opt.label}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className={postingLabelClass + " mb-0"}>Khung thời gian có thể học</label>
+            <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+              {(() => {
+                const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                return `${days.length ? days.join(", ") : "Chưa chọn thứ"}${shift ? " · " + shift : ""}`;
+              })()}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {DAYS.map((day) => {
+                const { days, shift } = parseAvailableTime(formData.preferredSchedule);
+                const on = days.includes(day);
+                const next = DAYS.filter((d) => (d === day ? !on : days.includes(d)));
+                return (
+                  <button key={day} type="button" aria-pressed={on}
+                    onClick={() => setField("preferredSchedule", availableTimeText(next, shift) || "")}
+                    className={"cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] " + (on
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400")}>
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+            <select aria-label="Buổi trong ngày" className="!w-auto min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              value={parseAvailableTime(formData.preferredSchedule).shift}
+              onChange={(e) => setField("preferredSchedule",
+                availableTimeText(parseAvailableTime(formData.preferredSchedule).days, e.target.value) || "")}>
+              <option value="">Buổi trong ngày</option>
+              {SHIFTS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <hr className="border-slate-100 dark:border-slate-800" />
+
+      <div className="space-y-4">
+        <div className={postingSectionTitleClass}><MapPin size={16} /><span>3. Địa điểm học</span></div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <PostingSelect label="Tỉnh / Thành phố" required value={formData.province} placeholder="Chọn tỉnh / thành phố"
+            onChange={(v) => setFormData((c) => ({ ...c, province: v, ward: "" }))}
+            options={provincesAndDistricts.map((p) => ({ value: p.province, label: p.province }))} />
+          <div>
+            <label className={postingLabelClass}>Phường / Xã<PostingRequired /></label>
+            <input className={postingInputClass} maxLength={100} placeholder="Nhập phường/xã..." value={formData.ward}
+              onChange={(e) => setField("ward", e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label className={postingLabelClass}>
+            Địa chỉ chi tiết (Số nhà, tên đường){formData.teachingMode === "AT_HOME" && <PostingRequired />}
+          </label>
+          <input className={postingInputClass} maxLength={255} placeholder="Ví dụ: Số 12, ngõ 45 đường Nguyễn Trãi..." value={formData.address}
+            onChange={(e) => setField("address", e.target.value)} />
+        </div>
+      </div>
+
+      <hr className="border-slate-100 dark:border-slate-800" />
+
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className={postingSectionTitleClass}><Info size={16} /><span>4. Yêu cầu đặc biệt về gia sư</span></div>
+          <span className="text-xs text-slate-400">Không bắt buộc</span>
+        </div>
+        <textarea rows={3} maxLength={1000} value={formData.classRequirement}
+          onChange={(e) => setField("classRequirement", e.target.value)}
+          placeholder="Mô tả yêu cầu lớp học, tính cách, chứng chỉ hoặc kinh nghiệm mong muốn của gia sư..."
+          className={postingInputClass + " h-auto resize-none py-3"} />
+      </div>
+
+      {formError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{formError}</p>}
+
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border">
+        <Button type="button" variant="outline" onClick={closeCreateModal} disabled={isSubmitting} className="cursor-pointer">
+          Hủy bỏ
+        </Button>
+        <Button type="submit" disabled={isSubmitting || !!phoneOwner} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+          {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
+          <span>Tạo lớp</span>
+        </Button>
+      </div>
     </form>
   );
 
@@ -1447,7 +1839,7 @@ export function ClassRequestManagement() {
         onCancel={closeConfirmModal}
       />
 
-      <div className={`grid min-h-0 flex-1 overflow-hidden bg-white dark:bg-slate-900 ${showSide ? "lg:grid-cols-[340px_minmax(0,1fr)_300px]" : "lg:grid-cols-[340px_minmax(0,1fr)]"}`}>
+      <div className="relative grid min-h-0 flex-1 overflow-hidden bg-white dark:bg-slate-900 lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)_320px]">
         {/* ── Cột trái: danh sách ── */}
         <section className={`${selectedId ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-slate-200 dark:border-slate-800 lg:border-r`}>
           <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
@@ -1557,7 +1949,7 @@ export function ClassRequestManagement() {
         </section>
 
         {/* ── Cột giữa: chi tiết và form ── */}
-        <section className={`${selectedId ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-col border-slate-200 dark:border-slate-800 ${showSide ? "lg:border-r" : ""}`}>
+        <section className={`${selectedId ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-col border-slate-200 dark:border-slate-800 2xl:border-r`}>
           {!selectedId || (!selected && !isSelectedLoading) ? (
             <div className="m-auto px-6 py-16 text-center">
               <ClipboardList className="mx-auto h-10 w-10 stroke-1 text-slate-400" />
@@ -1599,6 +1991,28 @@ export function ClassRequestManagement() {
                     <span>Nhận xử lý</span>
                   </Button>
                 )}
+                {isInlineDetailEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isEditMode) {
+                        setIsEditMode(false);
+                        openSelected(selected.id);
+                      } else {
+                        setIsEditMode(true);
+                      }
+                    }}
+                    disabled={isSubmitting}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isEditMode
+                        ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                    }`}
+                  >
+                    {isEditMode ? <X size={14} /> : <Pencil size={14} className="text-slate-500" />}
+                    <span>{isEditMode ? "Thoát sửa" : "Chỉnh sửa"}</span>
+                  </button>
+                )}
                 {selected.assignedStaffId && !selected.canOperate && (
                   <Badge tone="slate">
                     <Lock size={12} className="mr-1 inline" />
@@ -1607,28 +2021,43 @@ export function ClassRequestManagement() {
                 )}
                 {statusMenuItems(selected).length > 0 && (
                   <div className="relative">
-                    <Button size="sm" variant="outline" onClick={() => setStatusMenuOpen((o) => !o)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
-                      <span>Chuyển trạng thái</span>
+                    <button
+                      type="button"
+                      onClick={() => setStatusMenuOpen((o) => !o)}
+                      disabled={isSubmitting}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-xs shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span>Trạng thái</span>
                       <ChevronDown size={15} />
-                    </Button>
+                    </button>
                     {statusMenuOpen && (
                       <>
                         <div className="fixed inset-0 z-10" onClick={() => setStatusMenuOpen(false)} />
-                        <div className="absolute right-0 top-10 z-20 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900">
-                          <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bước tiếp theo</p>
+                        <div className="absolute right-0 top-10 z-20 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                          <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cập nhật tiến độ đơn</p>
                           {statusMenuItems(selected).map((item) => {
-                            const ItemIcon = item.icon;
+                            const dotTone = item.danger
+                              ? "bg-rose-500"
+                              : item.key === "activate"
+                                ? "bg-emerald-500"
+                                : item.key === "rematch"
+                                  ? "bg-violet-500"
+                                  : item.key === "start"
+                                    ? "bg-amber-500"
+                                    : item.key === "publish"
+                                      ? "bg-indigo-500"
+                                      : "bg-blue-500";
                             return (
                               <button
                                 key={item.key}
                                 type="button"
                                 disabled={item.disabled}
                                 onClick={() => { setStatusMenuOpen(false); item.run(); }}
-                                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-slate-800 ${
-                                  item.danger ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-slate-200"
+                                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-slate-800 ${
+                                  item.danger ? "text-rose-700 dark:text-rose-400" : "text-slate-700 dark:text-slate-200"
                                 }`}
                               >
-                                <ItemIcon size={15} />
+                                <span className={`h-2 w-2 shrink-0 rounded-full ${dotTone}`} />
                                 <span>{item.label}</span>
                               </button>
                             );
@@ -1641,41 +2070,80 @@ export function ClassRequestManagement() {
                 <button
                   type="button"
                   onClick={toggleSide}
-                  aria-label={showSide ? "Ẩn cột thông tin" : "Hiện cột thông tin"}
-                  title={showSide ? "Ẩn cột thông tin" : "Hiện cột thông tin"}
-                  className="hidden cursor-pointer rounded-lg p-2 text-slate-500 hover:bg-slate-100 active:scale-[0.98] dark:text-slate-400 dark:hover:bg-slate-800 lg:inline-flex"
+                  title="Mở bảng Phụ trách, Ghi chú & Ứng tuyển"
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 2xl:hidden"
                 >
-                  {showSide ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+                  <PanelRightOpen size={16} className="text-blue-600 dark:text-blue-400" />
+                  <span>Xử lý & Ghi chú</span>
+                  {(() => {
+                    const pendingApps = (selected.applications || []).filter((a) => a.status !== "TERMINATED").length;
+                    return pendingApps > 0 ? (
+                      <span className="rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                        {pendingApps}
+                      </span>
+                    ) : null;
+                  })()}
                 </button>
               </header>
 
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50 p-5 dark:bg-slate-950/40">
                 {selected.status !== "CANCELLED" && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {FLOW.map((k, i) => {
-                      const cur = flowIndex(selected.status);
-                      return (
-                        <span key={k} className="flex items-center gap-1.5">
-                          {i > 0 && <span className="text-slate-300 dark:text-slate-600">›</span>}
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs ${
-                              i === cur
-                                ? "bg-blue-600 font-semibold text-white"
-                                : i < cur
-                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-                                  : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
-                            }`}
-                          >
-                            {statusMeta[k].label}
-                          </span>
-                        </span>
-                      );
-                    })}
+                  <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between gap-1 overflow-x-auto">
+                      {FLOW.map((k, i) => {
+                        const cur = flowIndex(selected.status);
+                        return (
+                          <Fragment key={k}>
+                            {i < cur ? (
+                              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+                                  <Check size={12} />
+                                </span>
+                                <span>{statusMeta[k].label}</span>
+                              </div>
+                            ) : i === cur ? (
+                              <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                                <span>
+                                  {i + 1}. {statusMeta[k].label}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-400 dark:text-slate-500">
+                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px] dark:bg-slate-800">
+                                  {i + 1}
+                                </span>
+                                <span>{statusMeta[k].label}</span>
+                              </div>
+                            )}
+                            {i < FLOW.length - 1 && (
+                              <div className={`h-px min-w-[16px] flex-1 ${i < cur ? "bg-emerald-300 dark:bg-emerald-800" : "bg-slate-200 dark:bg-slate-700"}`} />
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </div>
                   </div>
+                )}
+                {formModal?.inline && formModal.item?.id === selected.id && (
+                  <QuickSummaryStrip
+                    fee={formData.pricePerSession}
+                    feePercentage={formData.feePercentage}
+                    sessionsPerWeek={formData.sessionsPerWeek}
+                    sessionDurationMinutes={formData.sessionDurationMinutes}
+                    teachingMode={formData.teachingMode}
+                    editable={!formReadOnly}
+                    onChange={{
+                      fee: (v) => setField("pricePerSession", v),
+                      feePercentage: (v) => setField("feePercentage", v),
+                      sessionsPerWeek: (v) => setField("sessionsPerWeek", v),
+                      sessionDurationMinutes: (v) => setField("sessionDurationMinutes", v),
+                      teachingMode: (v) => setField("teachingMode", v),
+                    }}
+                  />
                 )}
                 {renderExtras(selected)}
                 {formModal?.inline && formModal.item?.id === selected.id ? (
-                  <div className="relative rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="relative">
                     {renderRequestForm()}
                     {formModal.readOnly && formModal.item.status === "NEW" && formModal.item.canOperate && (
                       // Form đang khóa vì đơn còn Chờ xử lý: bấm vào đâu cũng nhắc lễ tân đổi trạng thái trước.
@@ -1696,16 +2164,81 @@ export function ClassRequestManagement() {
                 ) : (
                   <div className="h-40 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
                 )}
-                <div className="rounded-2xl border border-slate-200 bg-white lg:hidden dark:border-slate-800 dark:bg-slate-900">
-                  {renderSidePanel(selected)}
-                </div>
               </div>
+
+              {/* Thanh hành động chỉnh sửa: chỉ hiện khi đang bật "Chỉnh sửa", ghim dưới cùng ngoài vùng cuộn */}
+              {isInlineDetailEdit && isEditMode && (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 shadow-lg dark:border-slate-800 dark:bg-slate-900">
+                  <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <Info size={16} className="text-blue-500" />
+                    Bạn đang chỉnh sửa thông tin lớp{" "}
+                    <strong className="text-slate-800 dark:text-slate-200">{selected.requestCode}</strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" disabled={isSubmitting}
+                      onClick={() => handleOpenCancel(formModal.item)}
+                      className="cursor-pointer text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40 active:scale-[0.98]">
+                      <XCircle size={15} />
+                      <span>Hủy đơn</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isSubmitting}
+                      onClick={() => { setIsEditMode(false); openSelected(selected.id); }}
+                      className="cursor-pointer active:scale-[0.98]"
+                    >
+                      Hủy bỏ
+                    </Button>
+                    {nextActionOf(formModal.mode, false) && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={(e) => handleFormSubmit(e, true)}
+                        disabled={isSubmitting}
+                        className="cursor-pointer active:scale-[0.98]"
+                      >
+                        <Save size={15} />
+                        <span>Lưu</span>
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      disabled={isSubmitting || !!phoneOwner}
+                      onClick={(e) => handleFormSubmit(e, false)}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : nextActionOf(formModal.mode, false) === "publish" ? <Megaphone size={15} /> : <Save size={15} />}
+                      <span>{nextActionOf(formModal.mode, false) === "publish" ? "Đăng lớp" : "Lưu thay đổi"}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </section>
 
-        {/* ── Cột phải: phân công, ứng tuyển, lịch sử ── */}
-        {showSide && <aside className="hidden min-h-0 overflow-y-auto lg:block">{selected && renderSidePanel(selected)}</aside>}
+        {/* ── Cột phải: phân công, ghi chú, ứng tuyển, lịch sử — drawer trượt < 2xl, ghim cố định từ 2xl ── */}
+        <div
+          onClick={toggleSide}
+          className={`fixed inset-0 z-[55] bg-slate-900/30 backdrop-blur-[1px] 2xl:hidden ${showSide ? "" : "hidden"}`}
+        />
+        <aside
+          className={`fixed inset-y-0 right-0 z-[56] w-[380px] max-w-[92vw] overflow-y-auto border-l border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-out dark:border-slate-800 dark:bg-slate-900 2xl:static 2xl:w-auto 2xl:translate-x-0 2xl:shadow-none ${
+            showSide ? "translate-x-0" : "translate-x-full"
+          }`}
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 2xl:hidden">
+            <div className="flex items-center gap-2">
+              <ClipboardList size={16} className="text-blue-600 dark:text-blue-400" />
+              <span className="text-sm font-bold text-slate-900 dark:text-white">Thông tin xử lý đơn</span>
+            </div>
+            <button type="button" onClick={toggleSide} className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300">
+              <X size={16} />
+            </button>
+          </div>
+          {selected && renderSidePanel(selected)}
+        </aside>
       </div>
 
 
@@ -1734,15 +2267,15 @@ export function ClassRequestManagement() {
                     : "Sửa thông tin lớp đang ghép lại"}
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                {formModal.mode === "rematch"
-                  ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
-                  : formModal.mode === "edit"
-                    ? `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`
-                    : "Thông tin phụ huynh và học sinh không công khai với gia sư."}
+                {formModal.mode === "create"
+                  ? "Giống hệt form đăng tin của phụ huynh, có thêm thông tin liên hệ phụ huynh. Thông tin này không công khai với gia sư."
+                  : formModal.mode === "rematch"
+                    ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
+                    : `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`}
               </p>
             </div>
 
-            {renderRequestForm()}
+            {formModal.mode === "create" ? renderCreateForm() : renderRequestForm()}
           </div>
         </div>
       )}

@@ -83,6 +83,9 @@ public class ClassRequestDetailResponse {
     @Schema(description = "Số buổi mỗi tuần (do phụ huynh gợi ý khi gửi đơn; số buổi dùng tính phí nằm trên lớp)")
     Integer sessionsPerWeek;
 
+    @Schema(description = "Thời lượng 1 buổi (phút); null là thỏa thuận thêm", example = "90")
+    Integer sessionDurationMinutes;
+
     @Schema(description = "Lịch học mong muốn")
     String preferredSchedule;
 
