@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
@@ -31,6 +32,8 @@ import { ProofPicker } from "./RefundProcessModal";
  */
 export default function AbnormalDetailModal({ id, canVerify = false, canEdit = false, onClose, onChanged }) {
   const toast = useToast();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [item, setItem] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [file, setFile] = useState(null);
@@ -97,6 +100,8 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
       );
       onChanged?.();
       onClose?.();
+      // Xác nhận xong thì chuyển sang trang Hoàn tiền của đúng cổng (/accountant hoặc /admin).
+      if (action === "confirm") navigate(`/${pathname.split("/")[1]}/refunds`);
     } catch (err) {
       setError(err.message);
     } finally {

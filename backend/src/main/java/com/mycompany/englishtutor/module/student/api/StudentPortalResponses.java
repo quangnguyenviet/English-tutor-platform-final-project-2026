@@ -272,7 +272,7 @@ public final class StudentPortalResponses {
             String correctAnswer,
             String explanation,
             OffsetDateTime nextReview,
-            Integer intervalDays) {}
+            Integer intervalSeconds) {}
 
     /** Một thẻ đã đến hạn trong phiên ôn tập; đáp án chỉ có sau khi trả lời. */
     public record DueReviewItem(

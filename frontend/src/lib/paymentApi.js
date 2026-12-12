@@ -114,10 +114,18 @@ export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
  * Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh.
  * payerType = TUTOR | PARENT; overdue = true chỉ lấy khoản chưa thanh toán đã qua hạn.
  */
-export const apiSearchPayments = ({ keyword, status, month, tutorId, payerType, overdue, page = 0, size = 20 } = {}) =>
+export const apiSearchPayments = ({ keyword, status, month, tutorId, payerType, overdue, paidFrom, paidTo, byPayer, page = 0, size = 20 } = {}) =>
   request("/payments", {
-    query: { keyword: keyword?.trim(), status, month, tutorId, payerType, overdue: overdue || undefined, page, size },
+    query: { keyword: keyword?.trim(), status, month, tutorId, payerType, overdue: overdue || undefined, paidFrom, paidTo, byPayer, page, size },
   });
+
+/** Kế toán / Admin: các lần tiền về của những khoản phí (tối đa 100 id mỗi lần gọi). */
+export const apiGetPaymentTransfers = (paymentIds) =>
+  request("/payments/transfers", { query: { paymentIds: paymentIds.join(",") } });
+
+/** Kế toán / Admin: tổng tiền các khoản theo trạng thái, lọc theo ngày thu. */
+export const apiGetPaymentTotal = ({ keyword, status, paidFrom, paidTo } = {}) =>
+  request("/payments/total", { query: { keyword: keyword?.trim(), status, paidFrom, paidTo } });
 
 /** Lễ tân / Admin: gửi thông báo nhắc người thanh toán đóng khoản phí còn nợ. */
 export const apiRemindPayment = (id) => request(`/payments/${id}/remind`, { method: "POST" });

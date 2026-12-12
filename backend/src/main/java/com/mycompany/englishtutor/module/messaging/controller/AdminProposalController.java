@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse;
 import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService;
+import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService.GroupBy;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,17 +23,18 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/v1/admin/proposals")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin - Thống kê đề xuất", description = "Số liệu đề xuất lớp học cho Quản trị viên")
+@Tag(name = "Admin - Thống kê hợp đồng", description = "Số liệu hợp đồng cho Quản trị viên")
 public class AdminProposalController {
 
     private final ProposalStatsService statsService;
 
     @GetMapping("/stats")
-    @Operation(summary = "Thống kê đề xuất lớp học theo khoảng ngày gửi",
+    @Operation(summary = "Thống kê hợp đồng theo khoảng ngày gửi",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ApiResponse<ProposalStatsResponse> stats(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ApiResponse.<ProposalStatsResponse>builder().result(statsService.stats(from, to)).build();
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "MONTH") GroupBy groupBy) {
+        return ApiResponse.<ProposalStatsResponse>builder().result(statsService.stats(from, to, groupBy)).build();
     }
 }

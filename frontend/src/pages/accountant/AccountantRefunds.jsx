@@ -1,23 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { AlertTriangle, ChevronLeft, ChevronRight, Clock, CheckCircle, XCircle } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
-import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
-import StatCard from "../../components/ui/StatCard";
-import { PaymentListSkeleton, StatRowSkeleton } from "../../components/payment/PaymentSkeleton";
+import { PaymentListSkeleton } from "../../components/payment/PaymentSkeleton";
+import MoneyRow from "../../components/payment/MoneyRow";
+import PaymentTabs from "../../components/payment/PaymentTabs";
 import RefundProcessModal from "../../components/complaint/RefundProcessModal";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetRefundCounts, apiGetRefunds } from "../../lib/complaintApi";
 import {
   REFUND_STATUS,
-  REFUND_STATUS_META,
   REFUND_TABS,
   TRANSFER_TYPE_LABEL,
   formatDateTime,
   formatVnd,
-  metaOf,
 } from "../../lib/complaintModel";
 
 const PAGE_SIZE = 10;
@@ -63,45 +61,7 @@ export default function AccountantRefunds() {
         title="Hoàn tiền"
       />
 
-      {counts ? (
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard icon={Clock} label="Chờ xử lý" value={counts.PENDING ?? 0} tone="amber" />
-          <StatCard icon={CheckCircle} label="Đã chuyển" value={counts.PAID ?? 0} tone="emerald" />
-          <StatCard icon={XCircle} label="Đã trả lại" value={counts.REJECTED ?? 0} tone="rose" />
-        </div>
-      ) : (
-        <StatRowSkeleton />
-      )}
-
-      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="tablist">
-        {REFUND_TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={clsx(
-              "flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition active:scale-[0.98]",
-              tab === t.key
-                ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            )}
-          >
-            {t.label}
-            {counts && (
-              <span
-                className={clsx(
-                  "rounded-full px-1.5 font-mono text-xs",
-                  tab === t.key ? "bg-white/20" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                )}
-              >
-                {counts[t.key] ?? 0}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <PaymentTabs active={tab} onChange={setTab} counts={counts || undefined} tabs={REFUND_TABS} />
 
       <Card padded={false}>
         {loading && !data ? (
@@ -118,37 +78,16 @@ export default function AccountantRefunds() {
           <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có khoản chuyển nào trong mục này.</p>
         ) : (
           <div className={clsx("divide-y divide-slate-200 dark:divide-slate-800", loading && "opacity-60")}>
-            {items.map((r) => {
-              const status = metaOf(REFUND_STATUS_META, r.status);
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setOpenId(r.id)}
-                  className="flex w-full cursor-pointer flex-col gap-3 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{r.complaintCode}</span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{TRANSFER_TYPE_LABEL[r.transferType]}</span>
-                    </div>
-                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                      {r.complainantName}
-                      {r.studentName && <span className="font-normal text-slate-500 dark:text-slate-400"> · HS {r.studentName}</span>}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Lễ tân {r.requestedByName} · {formatDateTime(r.createdAt)}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                    <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                      {formatVnd(r.status === REFUND_STATUS.PAID ? r.approvedAmount : r.requestedAmount)}
-                    </span>
-                    <Badge tone={status.tone} size="xs">{status.label}</Badge>
-                  </div>
-                </button>
-              );
-            })}
+            {items.map((r) => (
+              <MoneyRow
+                key={r.id}
+                title={r.complainantName}
+                sub={TRANSFER_TYPE_LABEL[r.transferType]}
+                amount={formatVnd(r.status === REFUND_STATUS.PAID ? r.approvedAmount : r.requestedAmount)}
+                note={formatDateTime(r.createdAt)}
+                onClick={() => setOpenId(r.id)}
+              />
+            ))}
           </div>
         )}
         {totalPages > 1 && (

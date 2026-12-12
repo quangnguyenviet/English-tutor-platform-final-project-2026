@@ -254,10 +254,10 @@ function AppShellInner() {
     };
   }, [isAdmin, isReceptionist, isAccountant, location.pathname]);
 
-  // Lễ tân dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
+  // Lễ tân và admin dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
   const [receptionistUnread, setReceptionistUnread] = useState(0);
   useEffect(() => {
-    if (!isReceptionist) return undefined;
+    if (!isReceptionist && !isAdmin) return undefined;
     const load = () => apiGetUnreadCount(currentToken).then((n) => setReceptionistUnread(Number(n) || 0)).catch(() => {});
     load();
     const interval = setInterval(load, 20000);
@@ -266,7 +266,7 @@ function AppShellInner() {
       clearInterval(interval);
       window.removeEventListener("notifications-changed", load);
     };
-  }, [isReceptionist, currentToken]);
+  }, [isReceptionist, isAdmin, currentToken]);
 
   // Lớp dạy thử cần lễ tân xử lý: chờ xác nhận báo cáo + báo cáo muộn (badge menu "Quản lý lớp học").
   const [openTrialTaskCount, setOpenTrialTaskCount] = useState(0);
@@ -288,7 +288,7 @@ function AppShellInner() {
   const pendingMatchCount = realPendingMatchCount !== null
     ? realPendingMatchCount
     : (matchRequestList?.filter((r) => r.status === "pending").length || 0);
-  const unreadNotifCount = isReceptionist
+  const unreadNotifCount = isReceptionist || isAdmin
     ? receptionistUnread
     : notificationList?.filter((n) => !n.read).length || 0;
   const { unreadChatRooms, unreadCountOf, markTypeRead } = useNotifications();

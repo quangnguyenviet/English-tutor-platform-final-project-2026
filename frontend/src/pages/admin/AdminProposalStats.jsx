@@ -7,6 +7,7 @@ import StatCard from "../../components/ui/StatCard";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import { apiGetProposalStats } from "../../lib/proposalStatsApi";
+import { PERIOD_TYPES, customPeriod, periodOptions, todayIso } from "../../lib/periodRange";
 
 /** Thứ tự xếp chồng cố định; màu đã kiểm tra phân biệt được trên cả hai theme. */
 const STATUSES = [
@@ -26,7 +27,16 @@ const numClass = `${tdClass} text-right font-mono`;
 
 const percent = (v) => (v === null || v === undefined ? "—" : `${v.toLocaleString("vi-VN")}%`);
 const hours = (v) => (v === null || v === undefined ? "—" : `${v.toLocaleString("vi-VN")} giờ`);
-const monthLabel = (m) => `T${Number(m.slice(5))}/${m.slice(0, 4)}`;
+/** "yyyy-MM-dd" thành dd/MM, "yyyy-MM" thành Tn/yyyy. */
+const bucketLabel = (p) =>
+  p.length === 10 ? `${p.slice(8)}/${p.slice(5, 7)}` : `T${Number(p.slice(5))}/${p.slice(0, 4)}`;
+
+/** Lọc ngắn (tối đa khoảng 2 tháng) thì biểu đồ chia theo ngày, còn lại theo tháng. */
+function groupByOf(type, from, to) {
+  if (type === "day" || type === "week" || type === "month") return "DAY";
+  if (type === "range" && from && to && (new Date(to) - new Date(from)) / 86400000 <= 62) return "DAY";
+  return "MONTH";
+}
 
 function Empty({ children }) {
   return <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{children}</p>;
@@ -49,13 +59,14 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 function Stats({ data }) {
-  if (!data.total) return <Card><Empty>Chưa có đề xuất lớp học nào trong khoảng thời gian này.</Empty></Card>;
-  const monthly = data.monthly.map((m) => ({ ...m, label: monthLabel(m.month) }));
+  if (!data.total) return <Card><Empty>Chưa có hợp đồng nào trong khoảng thời gian này.</Empty></Card>;
+  const periods = data.periods.map((p) => ({ ...p, label: bucketLabel(p.period) }));
+  const unit = data.periods[0]?.period.length === 10 ? "ngày" : "tháng";
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Send} tone="blue" label="Tổng đề xuất" value={data.total} hint={`${data.pending} đang chờ phản hồi`} />
+        <StatCard icon={Send} tone="blue" label="Tổng hợp đồng" value={data.total} hint={`${data.pending} đang chờ phản hồi`} />
         <StatCard icon={CheckCircle2} tone="emerald" label="Tỷ lệ chấp nhận" value={percent(data.acceptanceRate)}
           hint={`${data.accepted} được chấp nhận, không tính đang chờ và đã hủy`} />
         <StatCard icon={Clock} tone="amber" label="Phản hồi trung bình" value={hours(data.avgResponseHours)}
@@ -65,10 +76,10 @@ function Stats({ data }) {
       </div>
 
       <Card className="space-y-4 [--chart-surface:#ffffff] dark:[--chart-surface:#0f172a]">
-        <h2 className={headingClass}>Đề xuất theo tháng</h2>
+        <h2 className={headingClass}>Hợp đồng theo {unit}</h2>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthly} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+            <BarChart data={periods} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
               <CartesianGrid vertical={false} className="stroke-slate-200 dark:stroke-slate-800" />
               <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#94a3b8" }} tickLine={false} />
               <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#94a3b8" }} tickLine={false} axisLine={false} />
@@ -88,13 +99,13 @@ function Stats({ data }) {
             <table className="w-full">
               <thead>
                 <tr>
-                  <th className={thClass}>Tháng</th>
+                  <th className={thClass}>{unit === "ngày" ? "Ngày" : "Tháng"}</th>
                   {STATUSES.map((s) => <th key={s.key} className={`${thClass} text-right`}>{s.label}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {monthly.map((m) => (
-                  <tr key={m.month}>
+                {periods.map((m) => (
+                  <tr key={m.period}>
                     <td className={tdClass}>{m.label}</td>
                     {STATUSES.map((s) => <td key={s.key} className={numClass}>{m[s.key]}</td>)}
                   </tr>
@@ -107,13 +118,13 @@ function Stats({ data }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card padded={false} className="overflow-hidden lg:col-span-2">
-          <h2 className={`${headingClass} p-4`}>Gia sư gửi nhiều đề xuất nhất</h2>
+          <h2 className={`${headingClass} p-4`}>Gia sư gửi nhiều hợp đồng nhất</h2>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr>
                   <th className={thClass}>Gia sư</th>
-                  {["Đề xuất", "Chấp nhận", "Tỷ lệ", "Đã tạo lớp"].map((h) => (
+                  {["Hợp đồng", "Chấp nhận", "Tỷ lệ", "Đã tạo lớp"].map((h) => (
                     <th key={h} className={`${thClass} text-right`}>{h}</th>
                   ))}
                 </tr>
@@ -155,24 +166,31 @@ function Stats({ data }) {
 
 export default function AdminProposalStats() {
   const { token } = useAuth();
-  const [range, setRange] = useState({ from: "", to: "" });
+  const [filter, setFilter] = useState({ type: "all", value: "", day: todayIso(), from: "", to: "" });
+  const change = (patch) => setFilter((f) => ({ ...f, ...patch }));
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState({ key: null, data: null, error: null });
 
-  const invalidRange = Boolean(range.from && range.to && range.from > range.to);
-  const requestKey = `${range.from}|${range.to}|${reload}`;
+  const { type, day, from: rangeFrom, to: rangeTo } = filter;
+  const options = periodOptions(type);
+  const period = options.find((o) => o.value === filter.value) ?? options[0] ?? customPeriod(type, day, rangeFrom, rangeTo);
+  const from = period?.paidFrom ?? "";
+  const to = period?.paidTo ?? "";
+  const groupBy = groupByOf(type, from, to);
+  const invalidRange = Boolean(from && to && from > to);
+  const requestKey = `${from}|${to}|${groupBy}|${reload}`;
   const loading = !invalidRange && result.key !== requestKey;
 
   useEffect(() => {
     if (invalidRange) return undefined;
     let active = true;
-    apiGetProposalStats(range, token)
+    apiGetProposalStats({ from, to, groupBy }, token)
       .then((data) => active && setResult({ key: requestKey, data, error: null }))
       .catch((err) => active && setResult({ key: requestKey, data: null, error: err.message }));
     return () => {
       active = false;
     };
-  }, [range, token, invalidRange, requestKey]);
+  }, [from, to, groupBy, token, invalidRange, requestKey]);
 
   const { data, error } = result;
 
@@ -180,24 +198,30 @@ export default function AdminProposalStats() {
     <div className="space-y-6">
       <PageHeader
         className="!mb-0"
-        title="Thống kê đề xuất lớp học"
+        title="Thống kê hợp đồng"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              Từ ngày
-              <input type="date" className={inputClass} value={range.from} max={range.to || undefined}
-                onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} />
-            </label>
-            <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              Đến ngày
-              <input type="date" className={inputClass} value={range.to} min={range.from || undefined}
-                onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} />
-            </label>
-            {(range.from || range.to) && (
-              <Button size="sm" variant="ghost" className="cursor-pointer" onClick={() => setRange({ from: "", to: "" })}>
-                Xóa lọc
-              </Button>
+            <select aria-label="Lọc theo" className={`${inputClass} cursor-pointer`} value={type}
+              onChange={(e) => change({ type: e.target.value, value: "" })}>
+              {PERIOD_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+            {options.length > 0 && (
+              <select aria-label="Chọn kỳ" className={`${inputClass} cursor-pointer`} value={period.value}
+                onChange={(e) => change({ value: e.target.value })}>
+                {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
             )}
+            {type === "day" && (
+              <input type="date" aria-label="Ngày" className={inputClass} value={day}
+                onChange={(e) => change({ day: e.target.value })} />
+            )}
+            {type === "range" && [["from", "Từ ngày"], ["to", "Đến ngày"]].map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                {label}
+                <input type="date" className={inputClass} value={filter[key]}
+                  onChange={(e) => change({ [key]: e.target.value })} />
+              </label>
+            ))}
           </div>
         }
       />

@@ -75,11 +75,6 @@ public class StudentPortalRepository {
             double easinessFactor,
             int repetitions,
             int intervalSeconds) {
-
-        /** Khoảng cách ôn hiện tại theo ngày (0 nếu chưa ôn lần nào). */
-        public int intervalDays() {
-            return intervalSeconds / (24 * 60 * 60);
-        }
     }
 
     /** Một bộ thẻ ôn tập kèm số thẻ và số câu đến hạn (đến hạn = next_review <= NOW hoặc

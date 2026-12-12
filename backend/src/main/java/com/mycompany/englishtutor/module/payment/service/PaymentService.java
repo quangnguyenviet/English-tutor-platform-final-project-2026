@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.payment.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.YearMonth;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
+import com.mycompany.englishtutor.module.payment.api.response.PaymentTransferResponse;
 import com.mycompany.englishtutor.module.payment.config.PaymentProperties;
 import com.mycompany.englishtutor.module.payment.domain.Payment;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -137,9 +139,19 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PageResponse<PaymentResponse> search(String keyword, PaymentStatus status, YearMonth month, Long tutorId,
-            PayerType payerType, boolean overdue, int page, int size) {
-        return paymentQueryRepository.search(keyword, status, month, tutorId, payerType, overdue,
-                clampPage(page), clampSize(size));
+            PayerType payerType, boolean overdue, LocalDate paidFrom, LocalDate paidTo, boolean byPayer, int page, int size) {
+        return paymentQueryRepository.search(keyword, status == null ? null : List.of(status), month, tutorId,
+                payerType, overdue, paidFrom, paidTo, byPayer, clampPage(page), clampSize(size));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentTransferResponse> transfers(List<Long> paymentIds) {
+        return paymentQueryRepository.findTransfers(paymentIds);
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal total(String keyword, PaymentStatus status, LocalDate paidFrom, LocalDate paidTo) {
+        return paymentQueryRepository.sumAmount(keyword, status, paidFrom, paidTo);
     }
 
     /** Lễ tân nhắc người thanh toán đóng khoản phí còn nợ qua thông báo trong ứng dụng. */

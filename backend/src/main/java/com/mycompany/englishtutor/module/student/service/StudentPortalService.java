@@ -723,11 +723,11 @@ public class StudentPortalService {
                 schedule.lapsed(), schedule.nextReview(), schedule.intervalSeconds());
         return new ReviewFeedback(
                 correct, selected, card.correctAnswer(), card.explanation(),
-                schedule.nextReview(), schedule.intervalDays());
+                schedule.nextReview(), schedule.intervalSeconds());
     }
 
     private static SpacedRepetitionScheduler.State toSm2State(ReviewCardStateRow card) {
-        return new SpacedRepetitionScheduler.State(card.easinessFactor(), card.repetitions(), card.intervalDays());
+        return new SpacedRepetitionScheduler.State(card.easinessFactor(), card.repetitions(), card.intervalSeconds());
     }
 
     // --------------------------------------------------------------------- HELPERS

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
+import com.mycompany.englishtutor.module.payment.api.response.PaymentTransferResponse;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentMethod;
 import com.mycompany.englishtutor.module.payment.domain.enums.PaymentStatus;
@@ -164,9 +165,76 @@ public class PaymentQueryRepository {
     public PageResponse<PaymentResponse> search(
             String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
             boolean overdue, int page, int size) {
+        return search(keyword, statuses, month, tutorId, payerType, overdue, null, null, false, page, size);
+    }
+
+    /**
+     * Bản đầy đủ: thêm khoảng ngày thu tiền [paidFrom, paidTo] theo giờ Việt Nam.
+     * {@code byPayer}: từ khoá là SĐT thì chỉ so với SĐT của người phải đóng khoản đó.
+     */
+    public PageResponse<PaymentResponse> search(
+            String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
+            boolean overdue, LocalDate paidFrom, LocalDate paidTo, boolean byPayer, int page, int size) {
         LocalDate today = LocalDate.now(VN_ZONE);
-        List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
+        String where = buildWhere(
+                keyword, statuses, month, tutorId, payerType, overdue, paidFrom, paidTo, byPayer, params);
+        String orderBy =
+                """
+                 ORDER BY CASE WHEN p.status = 'UNPAID' AND p.due_date < ? THEN 0
+                               WHEN p.status = 'UNPAID' THEN 1 ELSE 2 END,
+                          CASE WHEN p.status = 'UNPAID' THEN p.due_date END ASC NULLS LAST,
+                          p.paid_at DESC NULLS LAST, p.created_at DESC, p.id DESC
+                """;
+
+        Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) " + FROM_JOINS + where, Long.class, params.toArray());
+
+        List<Object> pageParams = new ArrayList<>(params);
+        pageParams.add(today);
+        pageParams.add(size);
+        pageParams.add((long) page * size);
+        List<PaymentResponse> items = jdbcTemplate.query(
+                SELECT_COLUMNS + FROM_JOINS + where + orderBy + " LIMIT ? OFFSET ?",
+                (rs, i) -> mapRow(rs),
+                pageParams.toArray());
+
+        return PageResponse.of(items, page, size, total == null ? 0 : total);
+    }
+
+    /** Tổng tiền của các khoản khớp bộ lọc (dùng cho doanh thu và số tiền đang chờ thu). */
+    public BigDecimal sumAmount(String keyword, PaymentStatus status, LocalDate paidFrom, LocalDate paidTo) {
+        List<Object> params = new ArrayList<>();
+        String where = buildWhere(keyword, List.of(status), null, null, null, false, paidFrom, paidTo, true, params);
+        return jdbcTemplate.queryForObject(
+                "SELECT COALESCE(SUM(p.amount), 0) " + FROM_JOINS + where, BigDecimal.class, params.toArray());
+    }
+
+    /** Chỉ lấy giao dịch đã nhận tiền (bỏ mã QR hết hạn, huỷ, đang chờ), cũ nhất đứng trước. */
+    public List<PaymentTransferResponse> findTransfers(List<Long> paymentIds) {
+        if (paymentIds.isEmpty()) return List.of();
+        String placeholders = String.join(",", java.util.Collections.nCopies(paymentIds.size(), "?"));
+        return jdbcTemplate.query(
+                """
+                SELECT id, payment_id, received_amount, status, anomaly_note,
+                       COALESCE(paid_at, notified_at, created_at) AS received_at
+                FROM payment_transactions
+                WHERE received_amount IS NOT NULL AND payment_id IN (%s)
+                ORDER BY received_at, id
+                """.formatted(placeholders),
+                (rs, i) -> new PaymentTransferResponse(
+                        rs.getLong("id"),
+                        rs.getLong("payment_id"),
+                        rs.getBigDecimal("received_amount"),
+                        rs.getString("status"),
+                        rs.getString("anomaly_note"),
+                        rs.getObject("received_at", OffsetDateTime.class)),
+                paymentIds.toArray());
+    }
+
+    private String buildWhere(
+            String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
+            boolean overdue, LocalDate paidFrom, LocalDate paidTo, boolean byPayer, List<Object> params) {
+        List<String> conditions = new ArrayList<>();
         // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
         conditions.add("p.amount IS NOT NULL");
         if (payerType != null) {
@@ -177,14 +245,25 @@ public class PaymentQueryRepository {
         if (keyword != null && !keyword.isBlank()) {
             String trimmed = keyword.trim();
             String like = "%" + trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-            conditions.add(
-                    """
-                    (CAST(c.id AS TEXT) = ? OR unaccent(tu.full_name) ILIKE unaccent(?) ESCAPE '\\'
-                     OR pa.phone LIKE ? ESCAPE '\\')
-                    """);
+            String phone = normalizePhone(trimmed);
+            String phoneLike = phone == null ? like : "%" + phone + "%";
+            if (byPayer && phone != null) {
+                conditions.add(
+                        """
+                        (CAST(c.id AS TEXT) = ? OR (p.payer_type = 'PARENT' AND pa.phone LIKE ?)
+                         OR (p.payer_type = 'TUTOR' AND tu.phone LIKE ?))
+                        """);
+            } else {
+                conditions.add(
+                        """
+                        (CAST(c.id AS TEXT) = ? OR unaccent(tu.full_name) ILIKE unaccent(?) ESCAPE '\\'
+                         OR pa.phone LIKE ? ESCAPE '\\' OR tu.phone LIKE ? ESCAPE '\\')
+                        """);
+            }
             params.add(trimmed);
-            params.add(like);
-            params.add(like);
+            if (!(byPayer && phone != null)) params.add(like);
+            params.add(phoneLike);
+            params.add(phoneLike);
         }
         if (statuses != null && !statuses.isEmpty()) {
             String placeholders = statuses.stream().map(s -> "?").reduce((a, b) -> a + "," + b).orElse("");
@@ -202,30 +281,25 @@ public class PaymentQueryRepository {
         }
         if (overdue) {
             conditions.add("p.status = 'UNPAID' AND p.due_date < ?");
-            params.add(today);
+            params.add(LocalDate.now(VN_ZONE));
         }
+        if (paidFrom != null) {
+            conditions.add("p.paid_at >= ?");
+            params.add(paidFrom.atStartOfDay(VN_ZONE).toOffsetDateTime());
+        }
+        if (paidTo != null) {
+            conditions.add("p.paid_at < ?");
+            params.add(paidTo.plusDays(1).atStartOfDay(VN_ZONE).toOffsetDateTime());
+        }
+        return " WHERE " + String.join(" AND ", conditions);
+    }
 
-        String where = " WHERE " + String.join(" AND ", conditions);
-        String orderBy =
-                """
-                 ORDER BY CASE WHEN p.status = 'UNPAID' AND p.due_date < ? THEN 0
-                               WHEN p.status = 'UNPAID' THEN 1 ELSE 2 END,
-                          CASE WHEN p.status = 'UNPAID' THEN p.due_date END ASC NULLS LAST,
-                          p.created_at DESC, p.id DESC
-                """;
-
-        Long total = jdbcTemplate.queryForObject("SELECT COUNT(*) " + FROM_JOINS + where, Long.class, params.toArray());
-
-        List<Object> pageParams = new ArrayList<>(params);
-        pageParams.add(today);
-        pageParams.add(size);
-        pageParams.add((long) page * size);
-        List<PaymentResponse> items = jdbcTemplate.query(
-                SELECT_COLUMNS + FROM_JOINS + where + orderBy + " LIMIT ? OFFSET ?",
-                (rs, i) -> mapRow(rs),
-                pageParams.toArray());
-
-        return PageResponse.of(items, page, size, total == null ? 0 : total);
+    /** "0988 000.022" hay "+84988000022" -> "0988000022"; null khi từ khoá không phải số điện thoại. */
+    static String normalizePhone(String keyword) {
+        String compact = keyword.replaceAll("[\\s.()-]", "");
+        if (!compact.matches("\\+?\\d+")) return null;
+        if (compact.startsWith("+84")) return "0" + compact.substring(3);
+        return compact.replace("+", "");
     }
 
     /** Bản tạm: ghi thẳng bảng notifications, sẽ thay bằng NotificationService (T8-A1). */

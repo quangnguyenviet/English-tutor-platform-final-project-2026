@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
+import MoneyRow from "../../components/payment/MoneyRow";
+import PaymentTabs from "../../components/payment/PaymentTabs";
 import PageHeader from "../../components/ui/PageHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
-import Badge from "../../components/ui/Badge";
 import ModalShell from "../../components/payment/ModalShell";
 import { apiGetPayouts, apiPayPayout } from "../../lib/paymentApi";
 import { formatDateTime, formatVnd } from "../../lib/paymentModel";
@@ -78,12 +79,64 @@ function PayModal({ payout, onClose, onPaid }) {
   );
 }
 
+/** Vì sao khoản đang chờ chưa chuyển được; null khi chuyển được ngay. */
+function blockReason(p) {
+  if (p.refundPending) return "Chờ chuyển khoản hoàn";
+  if (!p.parentPaid) return "Chờ phụ huynh đóng học phí";
+  if (!p.due) return `Đến hạn ${viDate(p.dueDate)}`;
+  return null;
+}
+
+function DetailModal({ payout: p, onClose, onPay }) {
+  const paid = p.status === "PAID";
+  const rows = [
+    ["Gia sư", p.tutorName],
+    ["Số tiền chi", formatVnd(p.payableAmount)],
+    ["Đã thu", formatVnd(p.collectedAmount)],
+    p.complaintId ? ["Theo đơn", `KN-${p.complaintId}, tính theo số buổi đã dạy`] : ["Tỷ lệ phí", `${Number(p.feePercentage)}%`],
+    paid ? ["Đã chuyển lúc", formatDateTime(p.paidAt)] : ["Đến hạn", viDate(p.dueDate)],
+    ...(paid ? [["Tài khoản nhận", `${p.bankName} ${p.bankAccountNumber}`]] : []),
+  ];
+  const reason = paid ? null : blockReason(p);
+  return (
+    <ModalShell
+      open
+      title="Chi tiết khoản chi"
+      subtitle={p.className}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} className="cursor-pointer">Đóng</Button>
+          {!paid && !reason && <Button onClick={onPay} className="cursor-pointer">Chuyển tiền</Button>}
+        </>
+      }
+    >
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+            <dd className="text-slate-900 dark:text-white">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {reason && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{reason}</p>}
+      {paid && p.proofUrl && (
+        <a href={p.proofUrl} target="_blank" rel="noreferrer"
+          className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400">
+          <ExternalLink size={14} /> Xem biên lai
+        </a>
+      )}
+    </ModalShell>
+  );
+}
+
 /** Kế toán / Admin chuyển cho gia sư phần học phí tháng đầu của lớp Online. */
 export default function TutorPayouts() {
   const [tab, setTab] = useState("PENDING");
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [paying, setPaying] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   const load = useCallback(() => {
     setItems(null);
@@ -96,15 +149,7 @@ export default function TutorPayouts() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader title="Chi cho gia sư" />
-      <div className="flex gap-1" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={"cursor-pointer rounded-xl px-3.5 py-2 text-sm font-medium active:scale-[0.98] " + (tab === t.key
-              ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <PaymentTabs active={tab} onChange={setTab} tabs={TABS} />
       <Card padded={false}>
         {error ? <p role="alert" className="p-8 text-center text-sm text-rose-600 dark:text-rose-400">{error}</p>
           : items === null ? <div className="m-4 h-24 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
@@ -112,40 +157,22 @@ export default function TutorPayouts() {
           : (
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {items.map((p) => (
-                <div key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                      {p.className}
-                      {p.complaintId && <Badge tone="violet" size="xs">Theo đơn KN-{p.complaintId}</Badge>}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Gia sư: {p.tutorName} · Đã thu {formatVnd(p.collectedAmount)}
-                      {p.complaintId ? " · Số tiền đã tính theo số buổi đã dạy" : ` · Phí ${Number(p.feePercentage)}%`}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {p.status === "PAID"
-                        ? `Đã chuyển ${formatDateTime(p.paidAt)} · ${p.bankName} ${p.bankAccountNumber}`
-                        : `Đến hạn ${viDate(p.dueDate)}`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <p className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(p.payableAmount)}</p>
-                    {p.status === "PAID" ? (
-                      p.proofUrl && (
-                        <Button as="a" href={p.proofUrl} target="_blank" rel="noreferrer" variant="outline" size="sm">
-                          <ExternalLink size={14} /> Biên lai
-                        </Button>
-                      )
-                    ) : p.refundPending ? <Badge tone="rose">Chờ chuyển khoản hoàn</Badge>
-                      : !p.parentPaid ? <Badge tone="amber">Chờ phụ huynh đóng học phí</Badge>
-                      : !p.due ? <Badge tone="amber">Chưa đến hạn</Badge>
-                      : <Button size="sm" onClick={() => setPaying(p)} className="cursor-pointer">Chuyển tiền</Button>}
-                  </div>
-                </div>
+                <MoneyRow
+                  key={p.id}
+                  title={p.className}
+                  sub={p.tutorName}
+                  amount={formatVnd(p.payableAmount)}
+                  note={p.status === "PAID" ? `Chuyển ${new Date(p.paidAt).toLocaleDateString("vi-VN")}` : blockReason(p) || "Cần chuyển"}
+                  onClick={() => setViewing(p)}
+                />
               ))}
             </div>
           )}
       </Card>
+      {viewing && (
+        <DetailModal payout={viewing} onClose={() => setViewing(null)}
+          onPay={() => { setPaying(viewing); setViewing(null); }} />
+      )}
       {paying && <PayModal payout={paying} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); load(); }} />}
     </div>
   );

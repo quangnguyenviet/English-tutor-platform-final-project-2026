@@ -27,71 +27,78 @@ class SpacedRepetitionSchedulerTest {
         assertEquals(2, scheduler.quality(false, null));
     }
 
-    @Test
-    void firstTwoSuccessesUseOneThenSixDays() {
-        var first = scheduler.schedule(State.initial(), 4, now);
-        assertEquals(1, first.intervalDays());
-        assertEquals(1, first.repetitions());
-        assertEquals(2.5, first.easinessFactor());
+    private static final int DAY = 86_400;
 
-        var second = scheduler.schedule(new State(first.easinessFactor(), 1, 1), 4, now);
-        assertEquals(6, second.intervalDays());
-        assertEquals(2, second.repetitions());
+    @Test
+    void firstSuccessesFollowLearningSteps() {
+        State state = State.initial();
+        for (int expected : new int[] {DAY, 3 * DAY}) {
+            var result = scheduler.schedule(state, 4, now);
+            assertEquals(expected, result.intervalSeconds());
+            state = new State(result.easinessFactor(), result.repetitions(), result.intervalSeconds());
+        }
+        assertEquals(2, state.repetitions());
+    }
+
+    @Test
+    void wrongAnswerIsDueImmediately() {
+        assertEquals(now, scheduler.schedule(State.initial(), 2, now).nextReview());
     }
 
     @Test
     void laterSuccessesMultiplyIntervalByEasiness() {
-        var result = scheduler.schedule(new State(2.5, 2, 6), 5, now);
-        assertEquals(15, result.intervalDays());
+        var result = scheduler.schedule(new State(2.5, 2, 3 * DAY), 5, now);
+        assertEquals(8 * DAY, result.intervalSeconds());
         assertEquals(2.6, result.easinessFactor());
         assertEquals(3, result.repetitions());
     }
 
     @Test
-    void easinessChangesFollowSm2Formula() {
-        assertEquals(2.6, scheduler.schedule(State.initial(), 5, now).easinessFactor());
-        assertEquals(2.5, scheduler.schedule(State.initial(), 4, now).easinessFactor());
-        assertEquals(2.36, scheduler.schedule(State.initial(), 3, now).easinessFactor());
+    void easinessChangesOnlyAfterOneDayInterval() {
+        assertEquals(2.5, scheduler.schedule(new State(2.5, 0, 60), 5, now).easinessFactor());
+        assertEquals(2.6, scheduler.schedule(new State(2.5, 1, DAY), 5, now).easinessFactor());
+        assertEquals(2.5, scheduler.schedule(new State(2.5, 1, DAY), 4, now).easinessFactor());
+        assertEquals(2.36, scheduler.schedule(new State(2.5, 1, DAY), 3, now).easinessFactor());
     }
 
     @Test
-    void failureResetsRepetitionsKeepsEasinessAndSetsOneDay() {
-        var fast = scheduler.schedule(new State(2.2, 5, 30), 1, now);
-        var slow = scheduler.schedule(new State(2.2, 5, 30), 2, now);
+    void failureResetsRepetitionsKeepsEasinessAndSetsOneMinute() {
+        var fast = scheduler.schedule(new State(2.2, 5, 30 * DAY), 1, now);
+        var slow = scheduler.schedule(new State(2.2, 5, 30 * DAY), 2, now);
         for (var r : new SpacedRepetitionScheduler.Schedule[] {fast, slow}) {
             assertTrue(r.lapsed());
             assertEquals(0, r.repetitions());
-            assertEquals(1, r.intervalDays());
+            assertEquals(60, r.intervalSeconds());
             assertEquals(2.2, r.easinessFactor());
         }
     }
 
     @Test
     void easinessNeverDropsBelowFloor() {
-        var result = scheduler.schedule(new State(1.3, 2, 6), 3, now);
+        var result = scheduler.schedule(new State(1.3, 2, 3 * DAY), 3, now);
         assertEquals(1.3, result.easinessFactor());
     }
 
     @Test
-    void intervalIsCappedAt180Days() {
-        var result = scheduler.schedule(new State(2.6, 8, 150), 5, now);
-        assertEquals(180, result.intervalDays());
+    void intervalIsCappedAt60Days() {
+        var result = scheduler.schedule(new State(2.6, 8, 50 * DAY), 5, now);
+        assertEquals(60 * DAY, result.intervalSeconds());
     }
 
     @Test
-    void nextReviewIsMidnightVietnamTimeOfDueDay() {
+    void dayStepsAreDueAtMidnightVietnamTime() {
         var result = scheduler.schedule(State.initial(), 4, now);
         // 22:30 ngày 08/11 giờ VN + 1 ngày → 00:00 ngày 09/11 giờ VN.
         assertEquals(OffsetDateTime.parse("2026-11-09T00:00:00+07:00"), result.nextReview());
-        assertEquals(86_400, result.intervalSeconds());
+        assertEquals(DAY, result.intervalSeconds());
     }
 
     @Test
-    void lapseOnExistingCardResetsToOneDay() {
-        var result = scheduler.lapse(new State(2.3, 4, 20), now);
+    void lapseOnExistingCardRestartsLearning() {
+        var result = scheduler.lapse(new State(2.3, 4, 20 * DAY), now);
         assertTrue(result.lapsed());
         assertEquals(0, result.repetitions());
-        assertEquals(1, result.intervalDays());
+        assertEquals(60, result.intervalSeconds());
         assertEquals(2.3, result.easinessFactor());
     }
 }
