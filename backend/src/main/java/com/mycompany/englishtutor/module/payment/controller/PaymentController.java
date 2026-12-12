@@ -1,13 +1,18 @@
 package com.mycompany.englishtutor.module.payment.controller;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
+import com.mycompany.englishtutor.module.payment.api.response.PaymentTransferResponse;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentTransactionResponse;
 import com.mycompany.englishtutor.module.payment.api.response.PayosQrResponse;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -72,9 +77,31 @@ public class PaymentController {
             @RequestParam(required = false) Long tutorId,
             @RequestParam(required = false) PayerType payerType,
             @RequestParam(defaultValue = "false") boolean overdue,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidTo,
+            @RequestParam(defaultValue = "false") boolean byPayer,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ok(paymentService.search(keyword, status, month, tutorId, payerType, overdue, page, size));
+        return ok(paymentService.search(keyword, status, month, tutorId, payerType, overdue, paidFrom, paidTo, byPayer, page, size));
+    }
+
+    @GetMapping("/payments/transfers")
+    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
+    @Operation(summary = "Các lần chuyển tiền của những khoản phí", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<PaymentTransferResponse>>> transfers(@RequestParam List<Long> paymentIds) {
+        return ok(paymentService.transfers(paymentIds));
+    }
+
+    @GetMapping("/payments/total")
+    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
+    @Operation(summary = "Tổng tiền khoản phí theo trạng thái và ngày thu",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<BigDecimal>> total(
+            @RequestParam(required = false) String keyword,
+            @RequestParam PaymentStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidTo) {
+        return ok(paymentService.total(keyword, status, paidFrom, paidTo));
     }
 
     @PostMapping("/payments/{id}/remind")

@@ -3,15 +3,24 @@ import { AlertTriangle } from "lucide-react";
 import Button from "../ui/Button";
 import Pagination from "../ui/Pagination";
 import { apiGetAbnormals } from "../../lib/complaintApi";
-import { ABNORMAL_STATUS_META, ROLE_LABEL, formatReceived, formatVnd, metaOf } from "../../lib/complaintModel";
-import { EmptyState, PagerRow, StatusBadge, TableSkeleton } from "../../pages/receptionist/people/shared";
+import { ABNORMAL_STATUS_META, formatReceived, formatVnd, metaOf } from "../../lib/complaintModel";
+import { EmptyState, PagerRow, TableSkeleton } from "../../pages/receptionist/people/shared";
 import { selectClass } from "../../pages/receptionist/people/utils";
 import AbnormalDetailModal from "./AbnormalDetailModal";
+import MoneyRow from "../payment/MoneyRow";
 
 const PAGE_SIZE = 10;
 
+/** Bộ lọc của Kế toán: sau khi xác minh, việc theo dõi hoàn tiền nằm ở trang Hoàn tiền. */
+const VERIFY_FILTERS = [
+  { key: "PENDING", label: "Chờ xác minh", statuses: ["PENDING"] },
+  { key: "NEEDS_INFO", label: "Cần bổ sung", statuses: ["NEEDS_INFO"] },
+  { key: "HANDLED", label: "Đã xử lý", statuses: ["AWAITING_REFUND", "REFUNDED"] },
+  { key: "REJECTED", label: "Đã từ chối", statuses: ["REJECTED"] },
+];
+
 /** Danh sách đơn giao dịch bất thường, dùng cho Lễ tân (theo dõi) và Kế toán (xác minh). */
-export default function AbnormalList({ canVerify = false, canEdit = false, version = 0, onChanged }) {
+export default function AbnormalList({ canVerify = false, canEdit = false, version = 0, counts, onChanged }) {
   const [filter, setFilter] = useState(canVerify ? "PENDING" : "");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -24,14 +33,15 @@ export default function AbnormalList({ canVerify = false, canEdit = false, versi
     let alive = true;
     setLoading(true);
     setError("");
-    apiGetAbnormals({ status: filter, page: page - 1, size: PAGE_SIZE })
+    const status = canVerify ? VERIFY_FILTERS.find((f) => f.key === filter).statuses : filter;
+    apiGetAbnormals({ status, page: page - 1, size: PAGE_SIZE })
       .then((result) => alive && setData(result))
       .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [filter, page, version, reloadKey]);
+  }, [canVerify, filter, page, version, reloadKey]);
 
   const items = data?.items || [];
   const reload = () => setReloadKey((v) => v + 1);
@@ -48,10 +58,21 @@ export default function AbnormalList({ canVerify = false, canEdit = false, versi
           }}
           className={selectClass}
         >
-          <option value="">Tất cả</option>
-          {Object.entries(ABNORMAL_STATUS_META).map(([key, meta]) => (
-            <option key={key} value={key}>{meta.label}</option>
-          ))}
+          {canVerify ? (
+            VERIFY_FILTERS.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+                {counts ? ` (${f.statuses.reduce((sum, key) => sum + (counts[key] ?? 0), 0)})` : ""}
+              </option>
+            ))
+          ) : (
+            <>
+              <option value="">Tất cả</option>
+              {Object.entries(ABNORMAL_STATUS_META).map(([key, meta]) => (
+                <option key={key} value={key}>{meta.label}</option>
+              ))}
+            </>
+          )}
         </select>
       </div>
 
@@ -68,27 +89,15 @@ export default function AbnormalList({ canVerify = false, canEdit = false, versi
       ) : (
         <div className={`divide-y divide-slate-200 dark:divide-slate-800 ${loading ? "opacity-60" : ""}`}>
           {items.map((item) => (
-            <button
+            <MoneyRow
               key={item.id}
-              type="button"
+              title={item.requesterName}
+              sub={item.className}
+              amount={formatVnd(item.amount)}
+              // Khi bộ lọc đã xác định đúng một trạng thái thì không lặp lại trạng thái trên từng dòng.
+              note={canVerify && filter !== "HANDLED" ? formatReceived(item.createdAt) : metaOf(ABNORMAL_STATUS_META, item.status).label}
               onClick={() => setOpenId(item.id)}
-              className="flex w-full cursor-pointer flex-col gap-2 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                  <span className="mr-2 font-mono text-xs text-slate-500 dark:text-slate-400">{item.code}</span>
-                  {item.requesterName}
-                  <span className="font-normal text-slate-500 dark:text-slate-400"> · {ROLE_LABEL[item.requesterRole]}</span>
-                </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                  {item.className} · {formatReceived(item.createdAt)}
-                </p>
-              </div>
-              <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{formatVnd(item.amount)}</span>
-                <StatusBadge meta={metaOf(ABNORMAL_STATUS_META, item.status)} />
-              </div>
-            </button>
+            />
           ))}
         </div>
       )}
