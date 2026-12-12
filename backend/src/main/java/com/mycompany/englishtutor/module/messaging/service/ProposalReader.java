@@ -32,7 +32,7 @@ public class ProposalReader {
                    COALESCE(s.learning_goal, p.student_learning_goal) AS student_goal,
                    p.class_type, p.fee_percentage, p.price_per_session, p.start_date,
                    ARRAY(SELECT day_of_week::text || ',' || to_char(start_time, 'HH24:MI') || ',' || to_char(end_time, 'HH24:MI')
-                         FROM proposal_schedule_slots WHERE proposal_id = p.id ORDER BY day_of_week) AS schedule_slots,
+                         FROM contract_schedule_slots WHERE contract_id = p.id ORDER BY day_of_week) AS schedule_slots,
                    COALESCE(tc.trial_date, p.trial_date) AS trial_date,
                    COALESCE(tc.trial_start_time, p.trial_time_from) AS trial_time_from,
                    COALESCE(tc.trial_end_time, p.trial_time_to) AS trial_time_to,
@@ -45,16 +45,16 @@ public class ProposalReader {
                    tc.id AS class_id,
                    (p.status = 'PENDING' AND p.student_id IS NOT NULL AND EXISTS (
                         SELECT 1 FROM class_schedules cs JOIN classes c ON c.id = cs.class_id
-                        JOIN proposal_schedule_slots ps ON ps.proposal_id = p.id AND ps.day_of_week = cs.day_of_week
+                        JOIN contract_schedule_slots ps ON ps.contract_id = p.id AND ps.day_of_week = cs.day_of_week
                         WHERE c.student_id = p.student_id AND c.status IN ('TRIAL', 'ACTIVE')
                           AND cs.start_time < ps.end_time AND cs.end_time > ps.start_time
                    )) AS student_conflict
-            FROM proposal_messages p
+            FROM contracts p
             JOIN chat_rooms cr ON cr.id = p.room_id
             JOIN parents par ON par.id = cr.parent_id
             LEFT JOIN students s ON s.id = p.student_id
             LEFT JOIN users su ON su.id = s.id
-            LEFT JOIN classes tc ON tc.proposal_id = p.id
+            LEFT JOIN classes tc ON tc.contract_id = p.id
             LEFT JOIN class_applications lca ON lca.id = cr.class_application_id
             LEFT JOIN class_requests lr ON lr.id = lca.class_request_id
             """;
@@ -81,7 +81,7 @@ public class ProposalReader {
 
     public Optional<String> rocketMessageId(Long proposalId) {
         return jdbcTemplate
-                .queryForList("SELECT rocket_message_id FROM proposal_messages WHERE id = ?", String.class, proposalId)
+                .queryForList("SELECT rocket_message_id FROM contracts WHERE id = ?", String.class, proposalId)
                 .stream()
                 .filter(java.util.Objects::nonNull)
                 .findFirst();

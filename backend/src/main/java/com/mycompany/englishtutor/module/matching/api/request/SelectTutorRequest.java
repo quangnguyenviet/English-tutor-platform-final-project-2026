@@ -1,6 +1,8 @@
 package com.mycompany.englishtutor.module.matching.api.request;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -57,4 +59,13 @@ public class SelectTutorRequest {
 
     @Size(max = 255, message = "Địa chỉ học tối đa 255 ký tự")
     String address;
+
+    @Schema(description = "Ngày diễn ra buổi học thử (buổi đầu tiên trong lịch học)", example = "2026-10-28")
+    LocalDate trialDate;
+
+    @Schema(description = "Giờ bắt đầu buổi học thử", example = "19:30")
+    LocalTime trialStartTime;
+
+    @Schema(description = "Giờ kết thúc buổi học thử", example = "21:00")
+    LocalTime trialEndTime;
 }

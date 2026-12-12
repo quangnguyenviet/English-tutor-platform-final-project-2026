@@ -52,8 +52,8 @@ public class ProposalAcceptService {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT p.*, p.expires_at < NOW() AS expired,
-                       (SELECT COUNT(*) FROM proposal_schedule_slots s WHERE s.proposal_id = p.id) AS sessions
-                FROM proposal_messages p WHERE p.id = ? FOR UPDATE
+                       (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = p.id) AS sessions
+                FROM contracts p WHERE p.id = ? FOR UPDATE
                 """,
                 proposalId);
         if (rows.isEmpty()) {
@@ -104,7 +104,7 @@ public class ProposalAcceptService {
 
         planTrialSession(proposalId, p);
         if (tutorBusy(proposalId)) {
-            jdbcTemplate.update("UPDATE proposal_messages SET status = 'EXPIRED', decided_at = NOW() WHERE id = ?", proposalId);
+            jdbcTemplate.update("UPDATE contracts SET status = 'EXPIRED', decided_at = NOW() WHERE id = ?", proposalId);
             outbox.enqueueSystemMessage(roomId, "PROPOSAL_EXPIRED",
                     "Khung giờ trong đề xuất #" + p.get("version") + " đã trùng lớp khác của gia sư. Gia sư vui lòng gửi đề xuất mới với khung giờ khác.");
             outbox.notifyUser(tutorId, "Đề xuất không còn hiệu lực",
@@ -141,7 +141,7 @@ public class ProposalAcceptService {
         BigDecimal fee = (BigDecimal) p.get("fee_percentage");
         Long classId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO classes (class_request_id, proposal_id, tutor_id, student_id, class_name, status, teaching_mode,
+                INSERT INTO classes (class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
                                      price_per_session, sessions_per_week, trial_date, trial_start_time, trial_end_time,
                                      class_type, fee_percentage, trial_teaching_mode)
                 VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
@@ -157,7 +157,7 @@ public class ProposalAcceptService {
         paymentService.createDraftForClass(classId, fee, price);
 
         jdbcTemplate.update(
-                "UPDATE proposal_messages SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", proposalId);
+                "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", proposalId);
 
         if (classRequestId != null) {
             closeRequest(classRequestId, applicationId, studentId, tutorId, proposalId);
@@ -185,7 +185,7 @@ public class ProposalAcceptService {
      */
     private void planTrialSession(Long proposalId, Map<String, Object> p) {
         List<WeeklySlot> slots = jdbcTemplate.query(
-                "SELECT day_of_week, start_time, end_time FROM proposal_schedule_slots WHERE proposal_id = ?",
+                "SELECT day_of_week, start_time, end_time FROM contract_schedule_slots WHERE contract_id = ?",
                 (rs, rowNum) -> new WeeklySlot(rs.getInt("day_of_week"),
                         rs.getTime("start_time").toLocalTime(), rs.getTime("end_time").toLocalTime()),
                 proposalId);
@@ -197,7 +197,7 @@ public class ProposalAcceptService {
         Time from = Time.valueOf(trial.start());
         Time to = Time.valueOf(trial.end());
         jdbcTemplate.update(
-                "UPDATE proposal_messages SET trial_date = ?, trial_time_from = ?, trial_time_to = ? WHERE id = ?",
+                "UPDATE contracts SET trial_date = ?, trial_time_from = ?, trial_time_to = ? WHERE id = ?",
                 date, from, to, proposalId);
         p.put("trial_date", date);
         p.put("trial_time_from", from);
@@ -213,7 +213,7 @@ public class ProposalAcceptService {
                 """
                 INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, valid_from)
                 SELECT ?, day_of_week, start_time, end_time, ?::date
-                FROM proposal_schedule_slots WHERE proposal_id = ?
+                FROM contract_schedule_slots WHERE contract_id = ?
                 """,
                 classId, firstSessionDate, proposalId);
     }
@@ -243,7 +243,7 @@ public class ProposalAcceptService {
         // Đề xuất đang chờ của các ứng viên còn lại hết hiệu lực vì tin đã đóng.
         List<Map<String, Object>> expired = jdbcTemplate.queryForList(
                 """
-                UPDATE proposal_messages SET status = 'EXPIRED', decided_at = NOW()
+                UPDATE contracts SET status = 'EXPIRED', decided_at = NOW()
                 WHERE status = 'PENDING' AND id <> ?
                   AND room_id IN (SELECT r.id FROM chat_rooms r JOIN class_applications ca ON ca.id = r.class_application_id
                                   WHERE ca.class_request_id = ?)
@@ -261,22 +261,22 @@ public class ProposalAcceptService {
         Boolean busy = jdbcTemplate.queryForObject(
                 """
                 SELECT EXISTS (
-                    SELECT 1 FROM proposal_messages p
-                    JOIN proposal_schedule_slots s ON s.proposal_id = p.id
+                    SELECT 1 FROM contracts p
+                    JOIN contract_schedule_slots s ON s.contract_id = p.id
                     JOIN classes c ON c.tutor_id = p.tutor_id AND c.status IN ('TRIAL', 'ACTIVE')
                     JOIN class_schedules cs ON cs.class_id = c.id
                     WHERE p.id = ? AND (cs.valid_to IS NULL OR cs.valid_to >= CURRENT_DATE)
                       AND cs.day_of_week = s.day_of_week
                       AND cs.start_time < s.end_time AND cs.end_time > s.start_time
                 ) OR EXISTS (
-                    SELECT 1 FROM proposal_messages p
+                    SELECT 1 FROM contracts p
                     JOIN classes c ON c.tutor_id = p.tutor_id AND c.status IN ('TRIAL', 'ACTIVE')
                     JOIN class_schedules cs ON cs.class_id = c.id
                     WHERE p.id = ? AND (cs.valid_to IS NULL OR cs.valid_to >= CURRENT_DATE)
                       AND cs.day_of_week = EXTRACT(ISODOW FROM p.trial_date)::int
                       AND cs.start_time < p.trial_time_to AND cs.end_time > p.trial_time_from
                 ) OR EXISTS (
-                    SELECT 1 FROM proposal_messages p
+                    SELECT 1 FROM contracts p
                     JOIN classes c ON c.tutor_id = p.tutor_id AND c.status = 'TRIAL'
                     WHERE p.id = ? AND c.trial_date = p.trial_date
                       AND c.trial_start_time < p.trial_time_to AND c.trial_end_time > p.trial_time_from
@@ -288,7 +288,7 @@ public class ProposalAcceptService {
 
     private AcceptResult existingResult(Long proposalId) {
         Map<String, Object> row = jdbcTemplate.queryForMap(
-                "SELECT c.id, c.class_request_id, c.student_id, u.username FROM classes c JOIN users u ON u.id = c.student_id WHERE c.proposal_id = ?",
+                "SELECT c.id, c.class_request_id, c.student_id, u.username FROM classes c JOIN users u ON u.id = c.student_id WHERE c.contract_id = ?",
                 proposalId);
         return new AcceptResult(proposalId, ((Number) row.get("id")).longValue(),
                 row.get("class_request_id") == null ? null : ((Number) row.get("class_request_id")).longValue(),

@@ -67,9 +67,9 @@ public class ProposalService {
         var rows = jdbcTemplate.queryForList(
                 """
                 SELECT u.full_name, u.username, u.must_change_password, u.password_hash
-                FROM proposal_messages p
+                FROM contracts p
                 JOIN chat_rooms r ON r.id = p.room_id
-                JOIN classes c ON c.proposal_id = p.id
+                JOIN classes c ON c.contract_id = p.id
                 JOIN users u ON u.id = c.student_id
                 WHERE p.id = ? AND r.parent_id = ? AND p.status = 'ACCEPTED'
                 """,
@@ -126,12 +126,12 @@ public class ProposalService {
 
         jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
         Integer version = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(MAX(version), 0) + 1 FROM proposal_messages WHERE room_id = ?", Integer.class, roomId);
+                "SELECT COALESCE(MAX(version), 0) + 1 FROM contracts WHERE room_id = ?", Integer.class, roomId);
         Long proposalId;
         try {
             proposalId = jdbcTemplate.queryForObject(
                     """
-                    INSERT INTO proposal_messages (
+                    INSERT INTO contracts (
                         room_id, tutor_id, version, student_id, student_name, student_grade, student_school,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
                         trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at
@@ -152,14 +152,14 @@ public class ProposalService {
 
         for (WeeklySlot weekly : parsed.slots()) {
             jdbcTemplate.update(
-                    "INSERT INTO proposal_schedule_slots (proposal_id, day_of_week, start_time, end_time) VALUES (?, ?, ?, ?)",
+                    "INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_time) VALUES (?, ?, ?, ?)",
                     proposalId, weekly.dayOfWeek(), weekly.start(), weekly.end());
         }
 
         String cardText = cardText(version, request, parsed);
         String messageId = accounts.withUserAuth(
                 tutorId, auth -> client.sendMessage(auth, access.room().rocketRoomId(), cardText));
-        jdbcTemplate.update("UPDATE proposal_messages SET rocket_message_id = ? WHERE id = ?", messageId, proposalId);
+        jdbcTemplate.update("UPDATE contracts SET rocket_message_id = ? WHERE id = ?", messageId, proposalId);
         jdbcTemplate.update("UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = ?", roomId);
 
         auditLogService.log(tutorId, "CREATE_PROPOSAL", "PROPOSAL", proposalId,
@@ -178,7 +178,7 @@ public class ProposalService {
             throw new AppException(ErrorCode.CHAT_PARENT_ONLY);
         }
         jdbcTemplate.update(
-                "UPDATE proposal_messages SET status = 'REJECTED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
+                "UPDATE contracts SET status = 'REJECTED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
                 trim(reason), proposalId);
         outbox.enqueueSystemMessage(locked.roomId(), "PROPOSAL_REJECTED",
                 "Phụ huynh đã từ chối đề xuất #" + locked.version() + (trim(reason) == null ? "." : ": " + trim(reason)));
@@ -202,7 +202,7 @@ public class ProposalService {
             throw new AppException(ErrorCode.CHAT_TUTOR_ONLY);
         }
         jdbcTemplate.update(
-                "UPDATE proposal_messages SET status = 'CANCELLED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
+                "UPDATE contracts SET status = 'CANCELLED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
                 clean, proposalId);
         outbox.enqueueSystemMessage(locked.roomId(), "PROPOSAL_WITHDRAWN",
                 "Gia sư đã rút đề xuất #" + locked.version() + ": " + clean);
@@ -217,7 +217,7 @@ public class ProposalService {
 
     private Locked lockPending(Long proposalId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT room_id, version, status, expires_at < NOW() AS expired FROM proposal_messages WHERE id = ? FOR UPDATE",
+                "SELECT room_id, version, status, expires_at < NOW() AS expired FROM contracts WHERE id = ? FOR UPDATE",
                 proposalId);
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);

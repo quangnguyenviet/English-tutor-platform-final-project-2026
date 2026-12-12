@@ -37,7 +37,7 @@ public class MessagingJobs {
     public int expireProposals() {
         List<Map<String, Object>> expired = jdbcTemplate.queryForList(
                 """
-                UPDATE proposal_messages p SET status = 'EXPIRED', decided_at = NOW()
+                UPDATE contracts p SET status = 'EXPIRED', decided_at = NOW()
                 FROM chat_rooms r
                 JOIN tutors t ON t.id = r.tutor_id
                 LEFT JOIN class_applications ca ON ca.id = r.class_application_id

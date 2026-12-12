@@ -111,6 +111,16 @@ public class MatchingLifecycleSupport {
     }
 
     /**
+     * Xóa hẳn các lượt ứng tuyển còn {@code APPLIED} khi gỡ đăng tuyển để sửa lại thông tin,
+     * để gia sư có thể ứng tuyển lại khi đơn được đăng lại thay vì bị khóa ở trạng thái REJECTED.
+     */
+    public void deletePendingApplications(Long classRequestId) {
+        jdbcTemplate.update(
+                "DELETE FROM class_applications WHERE class_request_id = ? AND status = 'APPLIED'",
+                classRequestId);
+    }
+
+    /**
      * Khi ghép lại, gia sư trước đó bị {@code REJECTED} vì người khác được chọn quay về {@code APPLIED}.
      * Gia sư bị loại sau dạy thử giữ {@code TERMINATED}.
      *

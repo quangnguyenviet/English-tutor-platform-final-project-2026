@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lớp cần gia sư · Chi tiết đơn #YC00002</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+  /* Trạng thái chỉ đọc sắc nét hơn disabled mặc định */
+  .field-readonly {
+    background-color: #f8fafc;
+    color: #1e293b;
+    border-color: #e2e8f0;
+    cursor: default;
+  }
+  .field-editing {
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+</style>
+</head>
+<body class="h-screen bg-slate-50 text-slate-800 overflow-hidden flex">
+
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<!-- CỘT 0: MENU ĐIỀU HƯỚNG CHÍNH CỦA HỆ THỐNG (MÔ PHỎNG SIDEBAR NGOÀI)    -->
+<!-- ════════════════════════════════════════════════════════════════════ -->
+<nav class="hidden md:flex w-[220px] shrink-0 flex-col border-r border-slate-200 bg-slate-900 text-slate-300 select-none">
+  <div class="flex items-center gap-2.5 px-4 h-14 border-b border-slate-800">
+    <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white font-bold text-sm">ET</div>
+    <div class="min-w-0">
+      <div class="truncate text-sm font-bold text-white leading-tight">EnglishTutor</div>
+      <div class="text-[10px] text-slate-400">Cổng Lễ tân</div>
+    </div>
+  </div>
+  <div class="flex-1 space-y-1 p-2.5 text-xs font-medium">
+    <a href="#" onclick="return false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition-colors">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <span>Tổng quan</span>
+    </a>
+    <a href="#" onclick="return false" class="flex items-center justify-between rounded-xl bg-blue-600/15 px-3 py-2.5 text-blue-400 font-semibold">
+      <span class="flex items-center gap-2.5">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>Lớp cần gia sư</span>
+      </span>
+      <span class="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] text-white">12</span>
+    </a>
+    <a href="#" onclick="return false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition-colors">
+      <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+      <span>Hồ sơ gia sư</span>
+    </a>
+    <a href="#" onclick="return false" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition-colors">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span>Phụ huynh</span>
+    </a>
+  </div>
+  <div class="border-t border-slate-800 p-3 flex items-center gap-2.5">
+    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-blue-400">TH</div>
+    <div class="min-w-0">
+      <div class="truncate text-xs font-semibold text-white">Trần Thu Hà</div>
+      <div class="text-[10px] text-slate-400">Lễ tân trực tuyến</div>
+    </div>
+  </div>
+</nav>
+
+<!-- KHU VỰC LÀM VIỆC CHÍNH (CHIẾM PHẦN CÒN LẠI CỦA MÀN HÌNH) -->
+<div id="mainLayout" class="relative flex-1 min-w-0 grid h-full lg:grid-cols-[275px_minmax(0,1fr)] 2xl:grid-cols-[285px_minmax(0,1fr)_320px] transition-all duration-200">
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- CỘT 1 (TRONG KHU VỰC LÀM VIỆC): DANH SÁCH ĐƠN GỌN NHẸ (275PX)       -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="leftSidebar" class="flex min-h-0 flex-col border-r border-slate-200 bg-white">
+    <!-- Header Cột Trái -->
+    <div class="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2.5">
+      <h1 class="truncate text-sm font-bold tracking-tight text-slate-900">Danh sách đơn (12)</h1>
+      <button onclick="showToast('Đang mở form tạo mới lớp...')" class="shrink-0 flex items-center gap-1 rounded-xl bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Tạo lớp</span>
+      </button>
+    </div>
+
+    <!-- Thanh tìm kiếm & Bộ lọc -->
+    <div class="space-y-2 border-b border-slate-100 px-3.5 pb-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-3.5 h-3.5 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input id="searchTicketInput" oninput="filterTickets()" placeholder="Tìm mã YC, tên, SĐT..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-1.5 pl-8 pr-3 text-xs outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all">
+      </div>
+      <select id="statusFilterSelect" onchange="filterTickets()" class="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:bg-white focus:border-blue-500">
+        <option value="all">Tất cả trạng thái (12)</option>
+        <option value="pending">Chờ xử lý (3)</option>
+        <option value="processing">Đang xử lý (4)</option>
+        <option value="published">Đã đăng (3)</option>
+        <option value="matched">Ghép thành công (2)</option>
+      </select>
+    </div>
+
+    <!-- Danh sách Ticket -->
+    <div id="ticketListContainer" class="min-h-0 flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+      <!-- Render bằng JS -->
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- CỘT 2: CHI TIẾT LỚP (RỘNG RÃI, THOẢI MÁI NHẬP LIỆU)                 -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="centerPanel" class="hidden lg:flex min-h-0 min-w-0 flex-col bg-slate-50/70">
+    
+    <!-- Header Cố Định Trên Cùng -->
+    <header class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-5 py-3 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="backToListMobile()" class="lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        </button>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="headerCodeBadge" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-700">YC00002</span>
+            <h2 id="headerParentName" class="truncate text-base font-bold text-slate-900">Lê Văn Hùng</h2>
+            <span id="headerStatusBadge" class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 border border-blue-200/60">
+              <span class="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+              Đang xử lý
+            </span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3 h-3 text-slate-400"></i>
+            <span id="headerMetaText">Gửi lúc 12/12/2026 08:40 · Nguồn: Web Phụ huynh</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Cụm nút hành động trên Header -->
+      <div class="flex items-center gap-2">
+        <!-- Nút bật/tắt chế độ chỉnh sửa -->
+        <button id="toggleEditBtn" onclick="toggleEditMode()" class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all">
+          <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span>Chỉnh sửa</span>
+        </button>
+
+        <!-- Dropdown Chuyển trạng thái -->
+        <div class="relative">
+          <button onclick="toggleStatusDropdown()" class="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-xs shadow-blue-600/20 hover:bg-blue-700 transition-all">
+            <span>Trạng thái</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+          </button>
+          <div id="statusDropdownMenu" class="hidden absolute right-0 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl z-30">
+            <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cập nhật tiến độ đơn</div>
+            <button onclick="changeTicketStatus('Chờ xử lý')" class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">
+              <span class="h-2 w-2 rounded-full bg-amber-500"></span> Chờ xử lý
+            </button>
+            <button onclick="changeTicketStatus('Đang xử lý')" class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-blue-700 bg-blue-50/50">
+              <span class="h-2 w-2 rounded-full bg-blue-600"></span> Đang xử lý
+            </button>
+            <button onclick="changeTicketStatus('Đã đăng')" class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">
+              <span class="h-2 w-2 rounded-full bg-indigo-500"></span> Duyệt & Đăng tin lớp
+            </button>
+            <button onclick="changeTicketStatus('Ghép thành công')" class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Ghép thành công
+            </button>
+          </div>
+        </div>
+
+        <!-- Nút mở Drawer Cột 3 (Tích hợp badge đếm ghi chú/ứng viên để không chiếm diện tích cố định) -->
+        <button onclick="toggleRightDrawer()" id="toggleDrawerBtn" title="Mở bảng Phụ trách, Ghi chú & Ứng tuyển"
+          class="2xl:hidden flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-all">
+          <i data-lucide="panel-right-open" class="w-4 h-4 text-blue-600"></i>
+          <span>Xử lý & Ghi chú</span>
+          <span class="rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">1</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Nội Dung Cuộn Ở Giữa -->
+    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 custom-scrollbar">
+
+      <!-- 1. STEPPER TIẾN TRÌNH TRỰC QUAN -->
+      <div class="rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-2xs">
+        <div id="stepperContainer" class="flex items-center justify-between gap-1 overflow-x-auto">
+          <!-- Render bằng JS -->
+        </div>
+      </div>
+
+      <!-- 2. THẺ TÓM TẮT NHANH (HIGHLIGHT STRIP CHO LỄ TÂN NẮM THÔNG TIN TRONG 3 GIÂY) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <i data-lucide="banknote" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span>Học phí / buổi</span>
+          </div>
+          <div id="summaryFee" class="mt-1 text-sm sm:text-base font-bold text-slate-900">250.000đ</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <i data-lucide="percent" class="w-3.5 h-3.5 text-blue-500"></i>
+            <span>Phí nhận lớp (35%)</span>
+          </div>
+          <div id="summaryCommission" class="mt-1 text-sm sm:text-base font-bold text-blue-600">1.050.000đ</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>Tần suất học</span>
+          </div>
+          <div id="summarySchedule" class="mt-1 text-sm font-bold text-slate-900">3 buổi · 90p</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5 text-indigo-500"></i>
+            <span>Hình thức</span>
+          </div>
+          <div id="summaryMode" class="mt-1 text-sm font-bold text-slate-900 truncate">Online</div>
+        </div>
+      </div>
+
+      <!-- 3. FORM CHI TIẾT (CHIA NHÓM RÕ RÀNG, CÓ NÚT COPY NHANH SĐT/EMAIL) -->
+      <form id="detailForm" class="space-y-4">
+
+        <!-- Nhóm A: Thông tin Phụ huynh -->
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+              </span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">1. Thông tin liên hệ Phụ huynh</h3>
+            </div>
+            <span id="editModeIndicator" class="hidden rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 border border-amber-200">
+              Đang ở chế độ chỉnh sửa
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Họ tên phụ huynh <span class="text-rose-500">*</span></label>
+              <input id="inpParentName" disabled value="Lê Văn Hùng" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Số điện thoại <span class="text-rose-500">*</span></label>
+              <div class="relative flex items-center">
+                <input id="inpParentPhone" disabled value="0987 654 321" class="editable-field field-readonly w-full pl-3.5 pr-16 py-2 rounded-xl border text-sm font-semibold font-mono outline-none transition-all">
+                <div class="absolute right-1.5 flex items-center gap-1">
+                  <button type="button" onclick="copyText('inpParentPhone', 'Đã sao chép số điện thoại!')" title="Sao chép SĐT" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <a href="tel:0987654321" title="Gọi điện ngay" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors">
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email phụ huynh</label>
+              <div class="relative flex items-center">
+                <input id="inpParentEmail" disabled value="levanhung@gmail.com" class="editable-field field-readonly w-full pl-3.5 pr-9 py-2 rounded-xl border text-sm outline-none transition-all">
+                <button type="button" onclick="copyText('inpParentEmail', 'Đã sao chép Email!')" title="Sao chép Email" class="absolute right-1.5 p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nhóm B: Nội dung học tập -->
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+            </span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">2. Nội dung học tập (Tiếng Anh)</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Khối lớp / Đối tượng</label>
+              <select id="inpGrade" disabled class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="Tiểu học (Lớp 1 - 5)">Tiểu học (Lớp 1 - 5)</option>
+                <option value="THCS (Lớp 6 - 9)" selected>THCS (Lớp 6 - 9)</option>
+                <option value="THPT (Lớp 10 - 12)">THPT (Lớp 10 - 12)</option>
+                <option value="Sinh viên / Người đi làm">Sinh viên / Người đi làm</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mục tiêu học tập</label>
+              <input id="inpGoal" disabled value="Lấy lại gốc ngữ pháp, luyện nói tự tin" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+            </div>
+          </div>
+        </div>
+
+        <!-- Nhóm C: Hình thức, Học phí & Lịch học -->
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            </span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">3. Hình thức, Học phí & Lịch học</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Số buổi / tuần</label>
+              <select id="inpSessions" disabled onchange="recalculateCommission()" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="1">1 buổi / tuần</option>
+                <option value="2">2 buổi / tuần</option>
+                <option value="3" selected>3 buổi / tuần</option>
+                <option value="4">4 buổi / tuần</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Thời lượng 1 buổi</label>
+              <select id="inpDuration" disabled class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="60 phút">60 phút (1 tiếng)</option>
+                <option value="90 phút" selected>90 phút (1.5 tiếng)</option>
+                <option value="120 phút">120 phút (2 tiếng)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Hình thức học</label>
+              <select id="inpMode" disabled class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="Học trực tuyến (Online)" selected>Học trực tuyến (Online)</option>
+                <option value="Học trực tiếp tại nhà">Học trực tiếp tại nhà</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Học phí / buổi (VNĐ) <span class="text-rose-500">*</span></label>
+              <input id="inpFee" type="number" disabled oninput="recalculateCommission()" value="250000" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-bold text-slate-900 outline-none transition-all">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tỷ lệ phí nhận lớp (%)</label>
+              <div class="relative">
+                <input id="inpFeePercent" type="number" disabled oninput="recalculateCommission()" value="35" class="editable-field field-readonly w-full pl-3.5 pr-8 py-2 rounded-xl border text-sm font-bold text-blue-600 outline-none transition-all">
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Trình độ gia sư yêu cầu</label>
+              <select id="inpTutorLevel" disabled class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="Sinh viên chuyên ngữ / IELTS cao" selected>Sinh viên chuyên ngữ / IELTS cao</option>
+                <option value="Giáo viên Tiếng Anh">Giáo viên Tiếng Anh</option>
+                <option value="Không yêu cầu">Không yêu cầu</option>
+              </select>
+            </div>
+
+            <!-- Thời gian có thể học (Gọn gàng, tương tác được khi bật Chỉnh sửa) -->
+            <div class="sm:col-span-3 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label class="text-xs font-semibold text-slate-600">Khung thời gian có thể học</label>
+                <span id="schedulePreviewText" class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-md">Thứ 2, Thứ 4, Thứ 6 · Buổi tối</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+                <div class="flex flex-wrap items-center gap-1.5" id="dayPillsGroup">
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 2" class="day-pill active rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-all">Thứ 2</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 3" class="day-pill rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition-all">Thứ 3</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 4" class="day-pill active rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-all">Thứ 4</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 5" class="day-pill rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition-all">Thứ 5</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 6" class="day-pill active rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-all">Thứ 6</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="Thứ 7" class="day-pill rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition-all">Thứ 7</button>
+                  <button type="button" onclick="toggleDayPill(this)" data-day="CN" class="day-pill rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition-all">CN</button>
+                </div>
+                <select id="inpTimeOfDay" disabled onchange="updateSchedulePreview()" class="editable-field field-readonly !w-auto min-w-[140px] px-3 py-1.5 rounded-lg border text-xs font-semibold outline-none">
+                  <option value="Buổi sáng">Buổi sáng</option>
+                  <option value="Buổi chiều">Buổi chiều</option>
+                  <option value="Buổi tối" selected>Buổi tối</option>
+                  <option value="Linh hoạt cả ngày">Linh hoạt cả ngày</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nhóm D: Địa điểm & Yêu cầu đặc biệt -->
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            </span>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">4. Địa điểm & Yêu cầu đặc biệt</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tỉnh / Thành phố</label>
+              <select id="inpCity" disabled class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+                <option value="Hà Nội" selected>Hà Nội</option>
+                <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                <option value="Nghệ An">Nghệ An</option>
+                <option value="Đà Nẵng">Đà Nẵng</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Quận / Huyện / Phường</label>
+              <input id="inpDistrict" disabled value="Cầu Giấy" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition-all">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Yêu cầu đặc biệt về gia sư</label>
+              <textarea id="inpSpecialReq" disabled rows="2" class="editable-field field-readonly w-full px-3.5 py-2 rounded-xl border text-sm outline-none transition-all resize-none">Ưu tiên gia sư nữ, kiên nhẫn, có kinh nghiệm dạy học sinh mất gốc.</textarea>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- THANH ACTION BAR DƯỚI CÙNG (CHỈ HIỆN KHI BẬT CHẾ ĐỘ CHỈNH SỬA) -->
+    <div id="editActionBar" class="hidden items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3 shrink-0 shadow-lg">
+      <span class="text-xs text-slate-500 flex items-center gap-1.5">
+        <i data-lucide="info" class="w-4 h-4 text-blue-500"></i>
+        Bạn đang chỉnh sửa thông tin lớp <strong id="footerCodeText" class="text-slate-800">YC00002</strong>
+      </span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cancelEditMode()" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+          Hủy bỏ
+        </button>
+        <button type="button" onclick="saveChanges()" class="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs shadow-blue-600/20 hover:bg-blue-700 transition-all">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>Lưu thay đổi</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- CỘT 3: DRAWER TRƯỢT NỔI TRÊN MÀN HÌNH VỪA / GHIM CỐ ĐỊNH TRÊN 2XL   -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- Lớp nền mờ khi mở dạng Drawer trên màn hình < 2xl -->
+  <div id="drawerBackdrop" onclick="toggleRightDrawer()" class="hidden fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] z-30 2xl:hidden"></div>
+
+  <aside id="rightSidebar" class="fixed inset-y-0 right-0 z-40 w-[330px] max-w-[90vw] translate-x-full 2xl:static 2xl:w-auto 2xl:translate-x-0 border-l border-slate-200 bg-white overflow-y-auto custom-scrollbar shadow-2xl 2xl:shadow-none transition-transform duration-200 ease-out">
+    <!-- Header riêng khi mở dạng Drawer -->
+    <div class="flex 2xl:hidden items-center justify-between border-b border-slate-100 px-4 py-3 sticky top-0 bg-white z-10">
+      <div class="flex items-center gap-2">
+        <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
+        <span class="text-sm font-bold text-slate-900">Thông tin xử lý đơn</span>
+      </div>
+      <button onclick="toggleRightDrawer()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="space-y-4 p-4">
+
+      <!-- 1. Người phụ trách -->
+      <section class="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-3.5">
+        <div class="mb-2.5 flex items-center justify-between">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Người phụ trách</h4>
+          <span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Đang nhận</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">TH</div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-bold text-slate-900">Trần Thu Hà</div>
+            <div class="text-xs text-slate-500">Lễ tân điều phối</div>
+          </div>
+        </div>
+        <div class="mt-3 flex gap-2">
+          <button onclick="showToast('Đã trả đơn về hàng chờ Chưa gán')" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-amber-700 transition-colors">
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            <span>Trả về Chưa gán</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Ghi chú nội bộ của Lễ tân (Tính năng thực tế rất cần khi gọi xác nhận với PH) -->
+      <section class="rounded-2xl border border-slate-200/90 p-3.5 space-y-2.5">
+        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span>Ghi chú nội bộ</span>
+        </h4>
+        <div id="internalNotesList" class="space-y-2">
+          <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-2.5 text-xs text-slate-700">
+            <p>Đã gọi xác nhận với anh Hùng, phụ huynh muốn học thử 1 buổi đầu trước khi chốt lịch cố định.</p>
+            <span class="mt-1 block text-[10px] text-slate-400">Trần Thu Hà · 08:55</span>
+          </div>
+        </div>
+        <div class="flex gap-1.5 pt-1">
+          <input id="newNoteInput" placeholder="Thêm ghi chú gọi điện..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:border-blue-500">
+          <button onclick="addInternalNote()" class="shrink-0 rounded-xl bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-900">
+            Lưu
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Gia sư ứng tuyển -->
+      <section class="rounded-2xl border border-slate-200/90 p-3.5">
+        <h4 class="mb-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <span>Gia sư ứng tuyển</span>
+          <span id="applicantCountBadge" class="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-600">0</span>
+        </h4>
+        <div id="sidebarApplicantsBox" class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-center">
+          <p class="text-xs font-medium text-slate-600">Chưa có gia sư ứng tuyển</p>
+          <p class="mt-0.5 text-[11px] text-slate-400">Chuyển trạng thái sang "Đã đăng" để gia sư thấy lớp này.</p>
+        </div>
+      </section>
+
+      <!-- 4. Lịch sử xử lý (Timeline trực quan) -->
+      <section class="rounded-2xl border border-slate-200/90 p-3.5">
+        <h4 class="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Lịch sử hoạt động</h4>
+        <ol id="historyTimeline" class="relative border-l border-slate-200 ml-2 space-y-3.5 text-xs">
+          <li class="pl-4 relative">
+            <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-white"></span>
+            <div class="font-semibold text-slate-900">Nhận xử lý đơn</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Trần Thu Hà · 12/12/2026 08:55</div>
+          </li>
+          <li class="pl-4 relative">
+            <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span>
+            <div class="font-semibold text-slate-700">Đơn được gửi từ Web</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Phụ huynh Lê Văn Hùng · 08:40</div>
+          </li>
+        </ol>
+      </section>
+
+    </div>
+  </aside>
+</div>
+
+<!-- TOAST THÔNG BÁO -->
+<div id="toastBox" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-3 text-white shadow-xl transform translate-y-24 opacity-0 transition-all duration-300">
+  <div class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+  </div>
+  <span id="toastText" class="text-xs sm:text-sm font-medium">Đã lưu thay đổi!</span>
+</div>
+
+<script>
+  // Dữ liệu mô phỏng danh sách lớp cần gia sư
+  const tickets = [
+    {
+      id: 1,
+      code: 'YC00001',
+      parentName: 'Nguyễn Thị Thu',
+      initials: 'NT',
+      phone: '0912 345 678',
+      email: 'thunguyen@gmail.com',
+      time: '09:12',
+      fullTime: '12/12/2026 09:12',
+      status: 'Chờ xử lý',
+      statusKey: 'pending',
+      grade: 'Tiểu học (Lớp 1 - 5)',
+      goal: 'Tiếng Anh giao tiếp cơ bản & phát âm chuẩn',
+      sessions: '2',
+      duration: '60 phút',
+      mode: 'Học trực tiếp tại nhà',
+      fee: 200000,
+      feePercent: 35,
+      tutorLevel: 'Sinh viên chuyên ngữ / IELTS cao',
+      days: ['Thứ 3', 'Thứ 5'],
+      timeOfDay: 'Buổi tối',
+      city: 'Hà Nội',
+      district: 'Thanh Xuân',
+      specialReq: 'Yêu trẻ nhỏ, có giáo trình sinh động.'
+    },
+    {
+      id: 2,
+      code: 'YC00002',
+      parentName: 'Lê Văn Hùng',
+      initials: 'LV',
+      phone: '0987 654 321',
+      email: 'levanhung@gmail.com',
+      time: '08:40',
+      fullTime: '12/12/2026 08:40',
+      status: 'Đang xử lý',
+      statusKey: 'processing',
+      grade: 'THCS (Lớp 6 - 9)',
+      goal: 'Lấy lại gốc ngữ pháp, luyện nói tự tin',
+      sessions: '3',
+      duration: '90 phút',
+      mode: 'Học trực tuyến (Online)',
+      fee: 250000,
+      feePercent: 35,
+      tutorLevel: 'Sinh viên chuyên ngữ / IELTS cao',
+      days: ['Thứ 2', 'Thứ 4', 'Thứ 6'],
+      timeOfDay: 'Buổi tối',
+      city: 'Hà Nội',
+      district: 'Cầu Giấy',
+      specialReq: 'Ưu tiên gia sư nữ, kiên nhẫn, có kinh nghiệm dạy học sinh mất gốc.'
+    },
+    {
+      id: 3,
+      code: 'YC00003',
+      parentName: 'Phạm Anh Khoa',
+      initials: 'PA',
+      phone: '0904 112 233',
+      email: 'khoapham@gmail.com',
+      time: 'Hôm qua',
+      fullTime: '11/12/2026 16:20',
+      status: 'Ghép thành công',
+      statusKey: 'matched',
+      grade: 'THPT (Lớp 10 - 12)',
+      goal: 'Luyện thi IELTS mục tiêu 6.5+',
+      sessions: '2',
+      duration: '120 phút',
+      mode: 'Học trực tuyến (Online)',
+      fee: 350000,
+      feePercent: 40,
+      tutorLevel: 'Giáo viên Tiếng Anh',
+      days: ['Thứ 7', 'CN'],
+      timeOfDay: 'Buổi sáng',
+      city: 'Hà Nội',
+      district: 'Đống Đa',
+      specialReq: 'Có chứng chỉ IELTS 8.0+, sửa bài Writing kỹ.'
+    },
+    {
+      id: 4,
+      code: 'YC00004',
+      parentName: 'Trần Minh Đức',
+      initials: 'TM',
+      phone: '0936 889 900',
+      email: 'ductran@gmail.com',
+      time: 'Hôm qua',
+      fullTime: '11/12/2026 14:05',
+      status: 'Đã đăng',
+      statusKey: 'published',
+      grade: 'THCS (Lớp 6 - 9)',
+      goal: 'Ôn thi vào lớp 10 chuyên Anh',
+      sessions: '3',
+      duration: '90 phút',
+      mode: 'Học trực tiếp tại nhà',
+      fee: 300000,
+      feePercent: 35,
+      tutorLevel: 'Giáo viên Tiếng Anh',
+      days: ['Thứ 2', 'Thứ 4', 'Thứ 6'],
+      timeOfDay: 'Buổi chiều',
+      city: 'Hà Nội',
+      district: 'Ba Đình',
+      specialReq: 'Giáo viên có kinh nghiệm luyện thi chuyên.'
+    }
+  ];
+
+  let activeTicketId = 2;
+  let isEditMode = false;
+  let isDrawerOpen = false;
+
+  // Khởi tạo giao diện sau khi tải trang
+  document.addEventListener('DOMContentLoaded', () => {
+    renderTicketList();
+    selectTicket(activeTicketId);
+    lucide.createIcons();
+  });
+
+  // Render danh sách đơn ở cột trái
+  function renderTicketList() {
+    const container = document.getElementById('ticketListContainer');
+    const keyword = document.getElementById('searchTicketInput').value.toLowerCase().trim();
+    const statusFilter = document.getElementById('statusFilterSelect').value;
+
+    const filtered = tickets.filter(t => {
+      const matchStatus = statusFilter === 'all' || t.statusKey === statusFilter;
+      const matchKeyword = !keyword ||
+        t.code.toLowerCase().includes(keyword) ||
+        t.parentName.toLowerCase().includes(keyword) ||
+        t.phone.replace(/\s+/g, '').includes(keyword.replace(/\s+/g, ''));
+      return matchStatus && matchKeyword;
+    });
+
+    container.innerHTML = filtered.map(t => {
+      const isSelected = t.id === activeTicketId;
+      const badgeStyles = {
+        pending: 'bg-amber-50 text-amber-700',
+        processing: 'bg-blue-50 text-blue-700',
+        published: 'bg-indigo-50 text-indigo-700',
+        matched: 'bg-emerald-50 text-emerald-700'
+      };
+
+      return `
+        <button onclick="selectTicket(${t.id})" class="flex w-full items-center gap-2.5 border-l-[3px] px-3.5 py-2.5 text-left transition-colors ${isSelected ? 'border-l-blue-600 bg-blue-50/70' : 'border-l-transparent hover:bg-slate-50'}">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}">
+            ${t.initials}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="truncate text-xs font-bold text-slate-900">${t.parentName}</span>
+              <span class="shrink-0 text-[10px] text-slate-400">${t.time}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between gap-1.5">
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeStyles[t.statusKey] || 'bg-slate-100 text-slate-600'}">${t.status}</span>
+              <span class="shrink-0 font-mono text-[10px] text-slate-400">${t.code}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function filterTickets() {
+    renderTicketList();
+  }
+
+  // Chọn 1 đơn để hiển thị chi tiết ở cột giữa
+  function selectTicket(id) {
+    const ticket = tickets.find(t => t.id === id);
+    if (!ticket) return;
+
+    activeTicketId = id;
+    if (isEditMode) cancelEditMode();
+
+    renderTicketList();
+
+    // Cập nhật Header
+    document.getElementById('headerCodeBadge').innerText = ticket.code;
+    document.getElementById('headerParentName').innerText = ticket.parentName;
+    document.getElementById('headerMetaText').innerText = `Gửi lúc ${ticket.fullTime} · Nguồn: Web Phụ huynh`;
+    document.getElementById('footerCodeText').innerText = ticket.code;
+
+    updateStatusUI(ticket.status);
+
+    // Cập nhật Thẻ tóm tắt nhanh
+    document.getElementById('summaryFee').innerText = ticket.fee.toLocaleString('vi-VN') + 'đ';
+    document.getElementById('summarySchedule').innerText = `${ticket.sessions} buổi · ${ticket.duration.replace(' phút', 'p')}`;
+    document.getElementById('summaryMode').innerText = ticket.mode.includes('Online') ? 'Online' : 'Tại nhà';
+
+    // Điền dữ liệu vào Form
+    document.getElementById('inpParentName').value = ticket.parentName;
+    document.getElementById('inpParentPhone').value = ticket.phone;
+    document.getElementById('inpParentEmail').value = ticket.email;
+    document.getElementById('inpGrade').value = ticket.grade;
+    document.getElementById('inpGoal').value = ticket.goal;
+    document.getElementById('inpSessions').value = ticket.sessions;
+    document.getElementById('inpDuration').value = ticket.duration;
+    document.getElementById('inpMode').value = ticket.mode;
+    document.getElementById('inpFee').value = ticket.fee;
+    document.getElementById('inpFeePercent').value = ticket.feePercent;
+    document.getElementById('inpTutorLevel').value = ticket.tutorLevel;
+    document.getElementById('inpTimeOfDay').value = ticket.timeOfDay;
+    document.getElementById('inpCity').value = ticket.city;
+    document.getElementById('inpDistrict').value = ticket.district;
+    document.getElementById('inpSpecialReq').value = ticket.specialReq;
+
+    // Cập nhật các nút chọn Thứ
+    document.querySelectorAll('.day-pill').forEach(btn => {
+      const day = btn.getAttribute('data-day');
+      if (ticket.days.includes(day)) {
+        btn.classList.add('active', 'border-blue-600', 'bg-blue-600', 'text-white', 'font-semibold');
+        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-500', 'font-medium');
+      } else {
+        btn.classList.remove('active', 'border-blue-600', 'bg-blue-600', 'text-white', 'font-semibold');
+        btn.classList.add('border-slate-200', 'bg-white', 'text-slate-500', 'font-medium');
+      }
+    });
+
+    recalculateCommission();
+    updateSchedulePreview();
+
+    // Responsive trên mobile/tablet nhỏ
+    if (window.innerWidth < 1024) {
+      document.getElementById('leftSidebar').classList.add('hidden');
+      document.getElementById('centerPanel').classList.remove('hidden');
+      document.getElementById('centerPanel').classList.add('flex');
+    }
+  }
+
+  function backToListMobile() {
+    document.getElementById('leftSidebar').classList.remove('hidden');
+    document.getElementById('centerPanel').classList.add('hidden');
+    document.getElementById('centerPanel').classList.remove('flex');
+  }
+
+  // Tính tự động phí nhận lớp (1 tháng = 4 tuần)
+  function recalculateCommission() {
+    const fee = parseFloat(document.getElementById('inpFee').value) || 0;
+    const sessions = parseInt(document.getElementById('inpSessions').value) || 0;
+    const percent = parseFloat(document.getElementById('inpFeePercent').value) || 0;
+    const totalMonth = fee * sessions * 4;
+    const commission = Math.round((totalMonth * percent) / 100);
+
+    document.getElementById('summaryFee').innerText = fee.toLocaleString('vi-VN') + 'đ';
+    document.getElementById('summaryCommission').innerText = commission.toLocaleString('vi-VN') + 'đ';
+  }
+
+  // Cập nhật Stepper & Badge trạng thái
+  function updateStatusUI(statusText) {
+    const badge = document.getElementById('headerStatusBadge');
+    const steps = ['Chờ xử lý', 'Đang xử lý', 'Đã đăng', 'Ghép thành công'];
+    const currentIdx = steps.indexOf(statusText);
+
+    const badgeConfigs = {
+      'Chờ xử lý': { cls: 'bg-amber-50 text-amber-700 border-amber-200/60', dot: 'bg-amber-500' },
+      'Đang xử lý': { cls: 'bg-blue-50 text-blue-700 border-blue-200/60', dot: 'bg-blue-600 animate-pulse' },
+      'Đã đăng': { cls: 'bg-indigo-50 text-indigo-700 border-indigo-200/60', dot: 'bg-indigo-600' },
+      'Ghép thành công': { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/60', dot: 'bg-emerald-600' }
+    };
+    const cfg = badgeConfigs[statusText] || badgeConfigs['Đang xử lý'];
+    badge.className = `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${cfg.cls}`;
+    badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${cfg.dot}"></span>${statusText}`;
+
+    const stepper = document.getElementById('stepperContainer');
+    stepper.innerHTML = steps.map((step, idx) => {
+      let itemHtml = '';
+      if (idx < currentIdx) {
+        itemHtml = `<div class="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 whitespace-nowrap">
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">✓</span>
+          <span>${step}</span>
+        </div>`;
+      } else if (idx === currentIdx) {
+        itemHtml = `<div class="flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white whitespace-nowrap shadow-2xs">
+          <span>${idx + 1}. ${step}</span>
+        </div>`;
+      } else {
+        itemHtml = `<div class="flex items-center gap-1.5 text-xs font-medium text-slate-400 whitespace-nowrap">
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px]">${idx + 1}</span>
+          <span>${step}</span>
+        </div>`;
+      }
+      return idx < steps.length - 1
+        ? itemHtml + `<div class="h-px flex-1 min-w-[16px] ${idx < currentIdx ? 'bg-emerald-300' : 'bg-slate-200'}"></div>`
+        : itemHtml;
+    }).join('');
+  }
+
+  // Dropdown chuyển trạng thái
+  function toggleStatusDropdown() {
+    document.getElementById('statusDropdownMenu').classList.toggle('hidden');
+  }
+
+  function changeTicketStatus(newStatus) {
+    const ticket = tickets.find(t => t.id === activeTicketId);
+    const keyMap = {
+      'Chờ xử lý': 'pending',
+      'Đang xử lý': 'processing',
+      'Đã đăng': 'published',
+      'Ghép thành công': 'matched'
+    };
+    if (ticket) {
+      ticket.status = newStatus;
+      ticket.statusKey = keyMap[newStatus];
+    }
+    document.getElementById('statusDropdownMenu').classList.add('hidden');
+    updateStatusUI(newStatus);
+    renderTicketList();
+    addHistoryItem(`Chuyển trạng thái sang "${newStatus}"`);
+    showToast(`Đã cập nhật trạng thái: ${newStatus}`);
+  }
+
+  // Bật / Tắt chế độ chỉnh sửa Form
+  function toggleEditMode() {
+    if (isEditMode) {
+      cancelEditMode();
+      return;
+    }
+    isEditMode = true;
+    document.querySelectorAll('.editable-field').forEach(el => {
+      el.disabled = false;
+      el.classList.remove('field-readonly');
+      el.classList.add('field-editing');
+    });
+
+    document.getElementById('editModeIndicator').classList.remove('hidden');
+    const actionBar = document.getElementById('editActionBar');
+    actionBar.classList.remove('hidden');
+    actionBar.classList.add('flex');
+
+    const btn = document.getElementById('toggleEditBtn');
+    btn.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-700');
+    btn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i><span>Thoát sửa</span>`;
+    lucide.createIcons();
+  }
+
+  function cancelEditMode() {
+    isEditMode = false;
+    document.querySelectorAll('.editable-field').forEach(el => {
+      el.disabled = true;
+      el.classList.add('field-readonly');
+      el.classList.remove('field-editing');
+    });
+
+    document.getElementById('editModeIndicator').classList.add('hidden');
+    const actionBar = document.getElementById('editActionBar');
+    actionBar.classList.add('hidden');
+    actionBar.classList.remove('flex');
+
+    const btn = document.getElementById('toggleEditBtn');
+    btn.classList.remove('border-amber-300', 'bg-amber-50', 'text-amber-700');
+    btn.innerHTML = `<i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500"></i><span>Chỉnh sửa</span>`;
+    lucide.createIcons();
+  }
+
+  function saveChanges() {
+    const ticket = tickets.find(t => t.id === activeTicketId);
+    if (ticket) {
+      ticket.parentName = document.getElementById('inpParentName').value;
+      ticket.phone = document.getElementById('inpParentPhone').value;
+      ticket.email = document.getElementById('inpParentEmail').value;
+      ticket.grade = document.getElementById('inpGrade').value;
+      ticket.goal = document.getElementById('inpGoal').value;
+      ticket.sessions = document.getElementById('inpSessions').value;
+      ticket.duration = document.getElementById('inpDuration').value;
+      ticket.mode = document.getElementById('inpMode').value;
+      ticket.fee = parseFloat(document.getElementById('inpFee').value) || 0;
+      ticket.feePercent = parseFloat(document.getElementById('inpFeePercent').value) || 0;
+      ticket.tutorLevel = document.getElementById('inpTutorLevel').value;
+      ticket.timeOfDay = document.getElementById('inpTimeOfDay').value;
+      ticket.city = document.getElementById('inpCity').value;
+      ticket.district = document.getElementById('inpDistrict').value;
+      ticket.specialReq = document.getElementById('inpSpecialReq').value;
+
+      const selectedDays = [];
+      document.querySelectorAll('.day-pill.active').forEach(b => selectedDays.push(b.getAttribute('data-day')));
+      ticket.days = selectedDays;
+    }
+
+    cancelEditMode();
+    selectTicket(activeTicketId);
+    addHistoryItem('Cập nhật thông tin chi tiết lớp');
+    showToast('Đã lưu thay đổi thông tin lớp!');
+  }
+
+  function toggleDayPill(btn) {
+    if (!isEditMode) {
+      showToast('Bấm nút "Chỉnh sửa" ở góc trên để thay đổi lịch học');
+      return;
+    }
+    const active = btn.classList.contains('active');
+    if (active) {
+      btn.classList.remove('active', 'border-blue-600', 'bg-blue-600', 'text-white', 'font-semibold');
+      btn.classList.add('border-slate-200', 'bg-white', 'text-slate-500', 'font-medium');
+    } else {
+      btn.classList.add('active', 'border-blue-600', 'bg-blue-600', 'text-white', 'font-semibold');
+      btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-500', 'font-medium');
+    }
+    updateSchedulePreview();
+  }
+
+  function updateSchedulePreview() {
+    const days = [];
+    document.querySelectorAll('.day-pill.active').forEach(b => days.push(b.getAttribute('data-day')));
+    const timeOfDay = document.getElementById('inpTimeOfDay').value;
+    document.getElementById('schedulePreviewText').innerText =
+      (days.length ? days.join(', ') : 'Chưa chọn thứ') + ' · ' + timeOfDay;
+  }
+
+  // Mở / Đóng Drawer Cột 3 trên màn hình Laptop/Desktop tiêu chuẩn (khi có Sidebar ngoài)
+  function toggleRightDrawer() {
+    const rightSidebar = document.getElementById('rightSidebar');
+    const backdrop = document.getElementById('drawerBackdrop');
+
+    isDrawerOpen = !isDrawerOpen;
+    if (isDrawerOpen) {
+      rightSidebar.classList.remove('translate-x-full');
+      backdrop.classList.remove('hidden');
+    } else {
+      rightSidebar.classList.add('translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+  }
+
+  // Thêm ghi chú nội bộ
+  function addInternalNote() {
+    const input = document.getElementById('newNoteInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const list = document.getElementById('internalNotesList');
+    const noteEl = document.createElement('div');
+    noteEl.className = 'rounded-xl bg-amber-50/70 border border-amber-100 p-2.5 text-xs text-slate-700';
+    noteEl.innerHTML = `<p>${text}</p><span class="mt-1 block text-[10px] text-slate-400">Trần Thu Hà · Vừa xong</span>`;
+    list.prepend(noteEl);
+    input.value = '';
+    showToast('Đã lưu ghi chú nội bộ');
+  }
+
+  // Thêm mục vào Lịch sử
+  function addHistoryItem(actionTitle) {
+    const timeline = document.getElementById('historyTimeline');
+    const li = document.createElement('li');
+    li.className = 'pl-4 relative';
+    li.innerHTML = `
+      <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-white"></span>
+      <div class="font-semibold text-slate-900">${actionTitle}</div>
+      <div class="text-[11px] text-slate-500 mt-0.5">Trần Thu Hà · Vừa xong</div>
+    `;
+    timeline.prepend(li);
+  }
+
+  // Sao chép SĐT / Email (Tương thích iFrame)
+  function copyText(inputId, msg) {
+    const val = document.getElementById(inputId).value;
+    const temp = document.createElement('textarea');
+    temp.value = val;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+    showToast(msg);
+  }
+
+  // Đóng dropdown khi click ra ngoài
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('statusDropdownMenu');
+    if (menu && !menu.parentElement.contains(e.target)) {
+      menu.classList.add('hidden');
+    }
+  });
+
+  function showToast(msg) {
+    const box = document.getElementById('toastBox');
+    document.getElementById('toastText').innerText = msg;
+    box.classList.remove('translate-y-24', 'opacity-0');
+    setTimeout(() => {
+      box.classList.add('translate-y-24', 'opacity-0');
+    }, 3000);
+  }
+</script>
+</body>
+</html>
