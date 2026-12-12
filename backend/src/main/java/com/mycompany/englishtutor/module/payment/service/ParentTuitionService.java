@@ -35,14 +35,14 @@ public class ParentTuitionService {
 
     private static final String SELECT = """
             SELECT p.id, p.class_id, p.amount, p.status, p.paid_at, p.public_token,
-                   c.class_name, c.price_per_session, c.sessions_per_week, c.proposal_id, su.full_name AS student_name,
+                   c.class_name, c.price_per_session, c.sessions_per_week, c.contract_id, su.full_name AS student_name,
                    tu.full_name AS tutor_name, pm.version AS proposal_version, pm.decided_at AS proposal_decided_at
             FROM payments p
             JOIN classes c ON c.id = p.class_id
             JOIN students s ON s.id = c.student_id
             JOIN users su ON su.id = s.id
             JOIN users tu ON tu.id = c.tutor_id
-            LEFT JOIN proposal_messages pm ON pm.id = c.proposal_id
+            LEFT JOIN contracts pm ON pm.id = c.contract_id
             JOIN parents pa ON pa.id = s.parent_id
             WHERE p.payer_type = 'PARENT'
             """;
@@ -133,7 +133,7 @@ public class ParentTuitionService {
         List<TuitionResponse.ScheduleSlot> slots = jdbcTemplate.query(
                 """
                 SELECT s.day_of_week, s.start_time, s.end_time
-                FROM classes c JOIN proposal_schedule_slots s ON s.proposal_id = c.proposal_id
+                FROM classes c JOIN contract_schedule_slots s ON s.contract_id = c.contract_id
                 WHERE c.id = ? ORDER BY s.day_of_week, s.start_time
                 """,
                 (rs, i) -> new TuitionResponse.ScheduleSlot(rs.getInt(1), rs.getObject(2, java.time.LocalTime.class),

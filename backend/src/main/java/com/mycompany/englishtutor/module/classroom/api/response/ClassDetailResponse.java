@@ -33,7 +33,7 @@ public class ClassDetailResponse {
     String learningGoal;
     TrialSessionResponse trialSession;
 
-    /** Thỏa thuận lúc nhận lớp (classes, proposal_messages, class_requests); null nếu lớp không có nguồn tương ứng. */
+    /** Thỏa thuận lúc nhận lớp (classes, contracts, class_requests); null nếu lớp không có nguồn tương ứng. */
     Integer sessionsPerWeek;
     String classType;
     LocalDate startDate;

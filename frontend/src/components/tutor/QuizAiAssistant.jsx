@@ -431,7 +431,7 @@ function SkillProposalCard({ proposal, decision, onEdit, onDecide }) {
           disabled={submitting || !proposal.name?.trim()}
           className="rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
         >
-          {submitting ? "Đang tạo..." : "Thêm & gắn kỹ năng"}
+          {submitting ? "Đang tạo..." : "Thêm"}
         </button>
       </div>
     </div>
