@@ -45,7 +45,6 @@ export default function ProfileView({ profile }) {
     <div className="space-y-6">
       <PageHeader
         title="Hồ sơ gia sư"
-        description="Hồ sơ đầy đủ giúp bạn tăng đáng kể khả năng được học viên liên hệ."
         actions={
           <div className="self-center">
             <ProfileStatusBadge profileStatus={status} />

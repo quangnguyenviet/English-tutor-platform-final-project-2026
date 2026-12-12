@@ -138,7 +138,6 @@ export default function ProfileEditForm({
     <div className="space-y-6">
       <PageHeader
         title="Hồ sơ gia sư"
-        description="Hồ sơ đầy đủ giúp bạn tăng đáng kể khả năng được học viên liên hệ."
         actions={
           <div className="flex items-center gap-2 self-center">
             {!isCreate && <ProfileStatusBadge profileStatus={status} />}

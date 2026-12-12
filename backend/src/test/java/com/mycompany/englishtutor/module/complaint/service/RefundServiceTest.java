@@ -31,6 +31,7 @@ import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintType;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RefundStatus;
+import com.mycompany.englishtutor.module.complaint.repository.AbnormalTransactionRepository;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintQueryRepository;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintRepository;
 import com.mycompany.englishtutor.module.complaint.repository.RefundRepository;
@@ -59,6 +60,7 @@ class RefundServiceTest {
     @Mock StorageService storageService;
     @Mock AuditLogService auditLogService;
     @Mock ActorProvider actorProvider;
+    @Mock AbnormalTransactionRepository abnormalRepository;
 
     RefundService service;
     Refund refund;
@@ -67,7 +69,8 @@ class RefundServiceTest {
     @BeforeEach
     void setUp() {
         service = new RefundService(refundRepository, complaintRepository, paymentRepository, queryRepository,
-                settlementCloser, storageService, new PaymentProperties(), auditLogService, actorProvider);
+                settlementCloser, storageService, new PaymentProperties(), auditLogService, actorProvider,
+                abnormalRepository);
         lenient().when(actorProvider.current())
                 .thenReturn(new ActorProvider.Actor(ACCOUNTANT_ID, "Phạm Minh Châu", "ACCOUNTANT"));
         refund = Refund.builder()
@@ -173,4 +176,25 @@ class RefundServiceTest {
     private static MockMultipartFile proof() {
         return new MockMultipartFile("file", "bien-lai.png", "image/png", new byte[] {1, 2, 3});
     }
+
+    @Test
+    void payingAbnormalRefundMarksRequestRefunded() {
+        refund.setComplaintId(null);
+        refund.setPaymentId(null);
+        refund.setAbnormalTransactionId(5L);
+        var item = com.mycompany.englishtutor.module.complaint.domain.AbnormalTransaction.builder()
+                .id(5L).createdBy(RECEPTIONIST_ID).build();
+        when(refundRepository.findByIdForUpdate(REFUND_ID)).thenReturn(Optional.of(refund));
+        when(abnormalRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(item));
+        when(queryRepository.findRefund(REFUND_ID)).thenReturn(Optional.of(new RefundResponse()));
+        when(storageService.uploadFile(anyString(), any())).thenReturn("refunds/proofs/a.png");
+
+        service.pay(REFUND_ID, new MockMultipartFile("file", "a.png", "image/png", new byte[] {1}));
+
+        assertEquals(RefundStatus.PAID, refund.getStatus());
+        assertEquals(com.mycompany.englishtutor.module.complaint.domain.enums.AbnormalStatus.REFUNDED,
+                item.getStatus());
+        verify(paymentRepository, never()).findByIdForUpdate(anyLong());
+    }
+
 }

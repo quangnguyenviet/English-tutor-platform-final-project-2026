@@ -205,3 +205,9 @@ export function apiAddReviewCard(token, quizId, questionId) {
   });
 }
 
+/** Bỏ lưu một câu khỏi danh sách ôn (câu sai hay đúng đều được). */
+export function apiRemoveReviewCard(token, quizId, questionId) {
+  return request(token, `/api/v1/students/me/review-cards?quizId=${enc(quizId)}&questionId=${enc(questionId)}`, {
+    method: "DELETE",
+  });
+}

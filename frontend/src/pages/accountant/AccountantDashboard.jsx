@@ -33,9 +33,7 @@ export default function AccountantDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Kế toán"
         title={`Xin chào, ${session?.name || "Kế toán"}`}
-        description="Tổng quan dòng tiền và các khoản cần xử lý trong ca làm việc."
       />
 
       {/* KPI Cards */}

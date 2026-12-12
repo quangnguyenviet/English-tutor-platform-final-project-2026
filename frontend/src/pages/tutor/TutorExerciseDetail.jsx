@@ -142,7 +142,6 @@ export default function TutorExerciseDetail() {
 
       <PageHeader
         title={exercise.title}
-        description={`${exercise.skill} · ${exercise.difficulty} · ${exercise.type}`}
         actions={<Badge tone={exerciseStatus[exercise.status].tone}>{exerciseStatus[exercise.status].label}</Badge>}
       />
 

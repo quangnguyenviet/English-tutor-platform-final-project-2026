@@ -32,9 +32,6 @@ export default function ClassSchedulePage({
     <div className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            {detail?.className || "Chi tiết lớp"}
-          </p>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lịch dạy</h1>
             {detail && (
@@ -43,9 +40,6 @@ export default function ClassSchedulePage({
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Quản lý các ca dạy, ngoại lệ (hủy / dời) và nhật ký dạy học của lớp.
-          </p>
         </div>
         {onEditSchedules && (
           <Button

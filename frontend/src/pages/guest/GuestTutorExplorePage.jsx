@@ -98,11 +98,7 @@ export function GuestTutorExplorePage() {
     <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1440px] px-4 pb-20 pt-8 sm:px-6 lg:px-8 2xl:px-12">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Khám phá</p>
           <h1 className="text-2xl font-bold text-foreground">Gia sư</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Hồ sơ gia sư tiếng Anh đã được EnglishPath thẩm định. Chọn người phù hợp, nhắn tin rồi học thử.
-          </p>
         </div>
         <label className="flex w-full items-center gap-2 rounded-[10px] border border-border bg-card px-3 md:w-80">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

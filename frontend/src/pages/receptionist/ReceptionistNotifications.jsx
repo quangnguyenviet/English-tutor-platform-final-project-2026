@@ -10,7 +10,7 @@ export default function ReceptionistNotifications() {
   const { items, error, unread, openItem, markAll } = useNotifications();
   return (
     <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader className="!mb-0" eyebrow="Lễ tân" title="Thông báo" description="Bấm vào thông báo để mở đúng đơn cần xử lý." />
+      <PageHeader className="!mb-0" title="Thông báo" />
       {unread > 0 && (
         <div className="flex justify-end">
           <Button size="sm" variant="outline" className="cursor-pointer" onClick={markAll}>

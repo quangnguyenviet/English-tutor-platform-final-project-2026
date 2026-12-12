@@ -357,7 +357,6 @@ export function TutorManagement() {
       {/* Header */}
       <PageHeader
         title="Quản lý & Thẩm định Gia sư"
-        description="Thẩm định hồ sơ gia sư mới đăng ký, duyệt bằng cấp chứng chỉ và quản lý trạng thái hoạt động."
       />
 
       {/* 4 Thẻ Thống kê nhanh */}

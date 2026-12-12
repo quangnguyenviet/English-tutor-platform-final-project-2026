@@ -247,9 +247,7 @@ export default function TrialReportTasks({ embedded = false }) {
     <div className="space-y-6">
       {!embedded && (
         <PageHeader
-          eyebrow="Quản lý lớp học"
           title="Dạy thử thất bại cần xử lý"
-          description="Theo dõi, xác minh và xử lý các báo cáo dạy thử không thành công."
         />
       )}
 

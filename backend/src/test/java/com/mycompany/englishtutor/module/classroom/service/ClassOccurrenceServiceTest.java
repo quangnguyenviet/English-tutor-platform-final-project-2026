@@ -596,7 +596,7 @@ class ClassOccurrenceServiceTest {
     }
 
     @Test
-    void saveLog_firstPublish_shouldUpsertNotifyAndAuditCreate() {
+    void saveLog_firstPublish_shouldUpsertAndAuditCreateWithoutNotify() {
         mockOwnedClass();
         when(classroomRepository.findScheduleExceptionAt(CLASS_ID, FRI, SLOT_START))
                 .thenReturn(Optional.empty());
@@ -614,8 +614,8 @@ class ClassOccurrenceServiceTest {
 
         assertTrue(result.getFirstPublish());
         assertEquals("Nội dung kiến thức", result.getKnowledge());
-        verify(classroomRepository)
-                .insertLogFirstPublishNotification(eq(STUDENT_ID), eq("IELTS 1 kèm 1"), eq(FRI), eq(CLASS_ID));
+        verify(classroomRepository, never())
+                .insertLogFirstPublishNotification(any(), any(), any(), any());
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("CREATE_LOG"), eq("TEACHING_LOG"), eq(7L), any(), eq(httpRequest));
     }

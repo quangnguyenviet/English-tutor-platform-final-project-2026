@@ -81,7 +81,6 @@ export function AdminNotifications() {
       {/* Page Header */}
       <PageHeader
         title="Thông báo"
-        description="Nhận và quản lý thông báo từ gia sư, học sinh và hệ thống."
         actions={
           unreadCount > 0 && (
             <Button

@@ -88,7 +88,6 @@ export default function LoginPage() {
               <GraduationCap className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Đăng nhập EnglishPath</h1>
-            <p className="text-sm text-muted-foreground">Chọn bạn đăng nhập với tư cách nào</p>
           </div>
 
           <div role="tablist" aria-label="Loại tài khoản" className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">

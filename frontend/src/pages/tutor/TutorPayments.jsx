@@ -50,9 +50,7 @@ export default function TutorPayments() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
-        eyebrow="Tài chính"
         title="Phí nhận lớp"
-        description="Theo dõi khoản phí nhận lớp và thanh toán an toàn bằng QR PayOS."
       />
 
       {counts ? (

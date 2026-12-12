@@ -288,11 +288,11 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void publish_missingStudentInfo_throwsNotReady() {
+    void publish_missingPrice_throwsNotReady() {
         Map<String, Object> row = givenRequest("WORKING", null, null, null);
         row.put("class_requirement", "IELTS 6.5");
         row.put("teaching_mode", "ONLINE");
-        row.put("price_per_session", BigDecimal.valueOf(300000));
+        row.put("price_per_session", null);
 
         AppException ex = assertThrows(AppException.class, () -> service.publish(REQUEST_ID, null));
 

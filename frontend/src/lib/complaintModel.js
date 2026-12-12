@@ -108,6 +108,15 @@ export const CASE_META = {
 export const TRANSFER_TYPE_LABEL = {
   PARENT_REFUND: "Hoàn tiền cho phụ huynh",
   TUTOR_FEE_REFUND: "Hoàn phí nhận lớp cho gia sư",
+  ABNORMAL_REFUND: "Hoàn tiền giao dịch bất thường",
+};
+
+export const ABNORMAL_STATUS_META = {
+  PENDING: { label: "Chờ xác minh", tone: "amber" },
+  AWAITING_REFUND: { label: "Chờ hoàn tiền", tone: "blue" },
+  NEEDS_INFO: { label: "Cần bổ sung", tone: "amber" },
+  REFUNDED: { label: "Đã hoàn tiền", tone: "emerald" },
+  REJECTED: { label: "Đã từ chối", tone: "slate" },
 };
 
 export const OUTCOME_META = {

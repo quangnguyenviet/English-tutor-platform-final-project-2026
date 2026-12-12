@@ -134,7 +134,6 @@ export default function SpacedRepetitionSession() {
     <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
       <PageHeader
         className="mb-0"
-        eyebrow="Bài tập & Kiểm tra"
         title="Ôn tập ngắt quãng"
         actions={
           <Button as={Link} to="/student/exercises" variant="outline" size="sm">

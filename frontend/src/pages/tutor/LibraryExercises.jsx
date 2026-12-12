@@ -17,7 +17,6 @@ export default function LibraryExercises() {
     <div>
       <PageHeader
         title="Kho bài tập"
-        description="Ngân hàng bài tập dùng chung. Vào tab Bài tập của một học sinh để chọn và giao bài này (tạo bản sao riêng cho học sinh đó)."
       />
 
       <div className="mb-4 flex flex-wrap gap-2">

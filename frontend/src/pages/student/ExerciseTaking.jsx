@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import {
   apiAddReviewCard,
+  apiRemoveReviewCard,
   apiAnswerQuestion,
   apiGetQuizDetail,
   apiGetQuizResult,
@@ -166,7 +167,7 @@ export default function ExerciseTaking() {
   const [result, setResult] = useState(null);
   const [addingReviewQuestionId, setAddingReviewQuestionId] = useState(null);
   // Các câu đã nằm trong danh sách ôn tập (do tự thêm hoặc đã có sẵn).
-  const [reviewQuestionIds, setReviewQuestionIds] = useState(() => new Set());
+  const [reviewSaved, setReviewSaved] = useState(() => new Map());
   const [run, setRun] = useState(EMPTY_RUN);
   const [tierUpElo, setTierUpElo] = useState(null);
   // Hạng cao nhất đã ăn mừng trong lượt này, tránh mừng lại khi điểm lên xuống quanh mốc.
@@ -299,9 +300,7 @@ export default function ExerciseTaking() {
         ),
       );
       recordRun(current.id, feedback);
-      if (feedback.inReview) {
-        setReviewQuestionIds((prev) => new Set(prev).add(current.id));
-      }
+      setReviewSaved((prev) => new Map(prev).set(current.id, Boolean(feedback.inReview)));
       setAttempt((previous) => ({
         ...previous,
         answeredCount:
@@ -345,15 +344,17 @@ export default function ExerciseTaking() {
     setPendingSelection(null);
   }
 
-  async function addReview(questionId) {
+  /** Bật/tắt lưu một câu vào ôn tập; câu sai mặc định đã lưu sẵn, học sinh có thể bỏ lưu. */
+  async function toggleReview(questionId, saved) {
     if (addingReviewQuestionId != null) return;
     setAddingReviewQuestionId(questionId);
     setAnswerError("");
     try {
-      await apiAddReviewCard(token, quizId, questionId);
-      setReviewQuestionIds((prev) => new Set(prev).add(questionId));
+      if (saved) await apiRemoveReviewCard(token, quizId, questionId);
+      else await apiAddReviewCard(token, quizId, questionId);
+      setReviewSaved((prev) => new Map(prev).set(questionId, !saved));
     } catch (err) {
-      setAnswerError(err.message || "Không thể thêm câu vào danh sách ôn.");
+      setAnswerError(err.message || "Không thể cập nhật danh sách ôn tập.");
     } finally {
       setAddingReviewQuestionId(null);
     }
@@ -402,7 +403,7 @@ export default function ExerciseTaking() {
   const locked = question?.answered || isSubmitting;
   const isLast = currentIndex >= questions.length - 1;
   const hasElo = feedback?.eloChange != null && feedback?.eloBefore != null && feedback?.eloAfter != null;
-  const inReview = question != null && (feedback?.inReview || reviewQuestionIds.has(question.id));
+  const inReview = question != null && (reviewSaved.get(question.id) ?? Boolean(feedback?.inReview));
 
   /** Nút chính sau khi trả lời: câu tiếp, nộp bài (câu cuối) hoặc xem tổng kết (bài đã nộp). */
   function goNext() {
@@ -551,14 +552,14 @@ export default function ExerciseTaking() {
                       <div className="flex shrink-0 items-center gap-2">
                         <button
                           type="button"
-                          disabled={inReview || addingReviewQuestionId !== null}
-                          onClick={() => addReview(question.id)}
-                          aria-label={inReview ? "Đã trong danh sách ôn tập" : "Thêm vào ôn tập"}
+                          disabled={addingReviewQuestionId !== null}
+                          onClick={() => toggleReview(question.id, inReview)}
+                          aria-label={inReview ? "Bỏ khỏi danh sách ôn tập" : "Lưu vào ôn tập"}
                           aria-pressed={inReview}
-                          title={inReview ? "Đã thêm vào ôn tập" : "Thêm vào ôn tập"}
+                          title={inReview ? "Bấm để bỏ lưu khỏi ôn tập" : "Lưu vào ôn tập"}
                           className={`flex cursor-pointer items-center justify-center rounded-xl border p-2 transition-all active:scale-[0.97] ${
                             inReview
-                              ? "cursor-default border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
                               : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800"
                           }`}
                         >

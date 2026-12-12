@@ -129,7 +129,7 @@ function SessionCard({ item, onOpen }) {
 
 export default function TutorSchedule() {
   const [weekStart, setWeekStart] = useState(() => weekStartOf(todayISO()));
-  const { classes, occurrences, loading, error, partialError, reload, token } = useTutorWeekSchedule(weekStart);
+  const { occurrences, loading, error, partialError, reload, token } = useTutorWeekSchedule(weekStart);
   const days = useMemo(() => buildWeekDays(weekStart, occurrences), [weekStart, occurrences]);
   const currentWeek = weekStartOf(todayISO());
 
@@ -196,13 +196,7 @@ export default function TutorSchedule() {
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Lịch tổng hợp tất cả lớp</p>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lịch dạy</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {loading
-              ? "Đang tải lịch..."
-              : `${occurrences.length} ca dạy từ ${classes.length} lớp trong tuần được chọn.`}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2" aria-label="Chọn tuần">
           <Button variant="outline" size="sm" aria-label="Tuần trước" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={16} /></Button>

@@ -34,9 +34,6 @@ export function GuestPricingPage() {
     <div className="flex flex-col gap-0 pt-8 pb-16">
       <div className="text-center max-w-3xl mx-auto px-4 mb-16">
         <h1 className="text-4xl font-bold tracking-tight text-foreground mb-4">Bảng Giá & Gói Học</h1>
-        <p className="text-lg text-muted-foreground">
-          Đầu tư cho tương lai với mức học phí minh bạch, cam kết chất lượng đầu ra.
-        </p>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-20">

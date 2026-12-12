@@ -71,8 +71,11 @@ public class ComplaintQueryRepository {
             """;
 
     private static final String REFUND_SELECT = """
-            SELECT r.id, r.status, r.type AS transfer_type, r.complaint_id, c.complaint_content, c.complainant_name,
-                   c.complainant_phone, c.class_id, cl.class_name, cr.id AS class_request_id,
+            SELECT r.id, r.status, r.type AS transfer_type, r.complaint_id, r.abnormal_transaction_id,
+                   COALESCE(c.complaint_content, a.reason) AS complaint_content,
+                   COALESCE(c.complainant_name, a.requester_name) AS complainant_name,
+                   COALESCE(c.complainant_phone, a.requester_phone) AS complainant_phone,
+                   COALESCE(c.class_id, a.class_id) AS class_id, cl.class_name, cr.id AS class_request_id,
                    cr.created_at AS cr_created_at,
                    COALESCE(su.full_name, cr.student_name) AS student_name,
                    r.payment_id, COALESCE(p.amount, 0) AS received_amount,
@@ -85,12 +88,13 @@ public class ComplaintQueryRepository {
                    r.requested_by, qu.full_name AS requested_by_name,
                    r.processed_by, pu.full_name AS processed_by_name, r.processed_at, r.created_at
             FROM disbursements r
-            JOIN complaints c ON c.id = r.complaint_id AND r.type <> 'TUTOR_PAYOUT'
+            JOIN users qu ON qu.id = r.requested_by AND r.type <> 'TUTOR_PAYOUT'
+            LEFT JOIN complaints c ON c.id = r.complaint_id
+            LEFT JOIN abnormal_transactions a ON a.id = r.abnormal_transaction_id
             LEFT JOIN class_requests cr ON cr.id = c.class_request_id
-            LEFT JOIN classes cl ON cl.id = c.class_id
+            LEFT JOIN classes cl ON cl.id = COALESCE(c.class_id, a.class_id)
             LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
-            JOIN payments p ON p.id = r.payment_id
-            JOIN users qu ON qu.id = r.requested_by
+            LEFT JOIN payments p ON p.id = r.payment_id
             LEFT JOIN users pu ON pu.id = r.processed_by
             """;
 
@@ -474,13 +478,16 @@ public class ComplaintQueryRepository {
     private static RefundResponse mapRefund(ResultSet rs) throws SQLException {
         BigDecimal received = rs.getBigDecimal("received_amount");
         BigDecimal refunded = rs.getBigDecimal("refunded_amount");
-        Long complaintId = rs.getLong("complaint_id");
+        Long complaintId = nullableLong(rs, "complaint_id");
+        Long abnormalId = nullableLong(rs, "abnormal_transaction_id");
         return RefundResponse.builder()
                 .id(rs.getLong("id"))
                 .status(rs.getString("status"))
                 .transferType(rs.getString("transfer_type"))
                 .complaintId(complaintId)
-                .complaintCode(complaintCode(complaintId))
+                .abnormalTransactionId(abnormalId)
+                .complaintCode(abnormalId == null ? complaintCode(complaintId)
+                        : AbnormalTransactionQueryRepository.code(abnormalId))
                 .complaintContent(rs.getString("complaint_content"))
                 .complainantName(rs.getString("complainant_name"))
                 .complainantPhone(rs.getString("complainant_phone"))
@@ -489,7 +496,7 @@ public class ComplaintQueryRepository {
                 .requestCode(nullableLong(rs, "class_request_id") == null ? null
                         : requestCode(rs.getLong("class_request_id"), rs.getObject("cr_created_at", OffsetDateTime.class)))
                 .studentName(rs.getString("student_name"))
-                .paymentId(rs.getLong("payment_id"))
+                .paymentId(nullableLong(rs, "payment_id"))
                 .receivedAmount(received)
                 .refundedAmount(refunded)
                 .remainingAmount(received.subtract(refunded).max(BigDecimal.ZERO))

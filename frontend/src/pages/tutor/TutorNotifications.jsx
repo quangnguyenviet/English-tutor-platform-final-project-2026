@@ -10,7 +10,7 @@ export default function TutorNotifications() {
   const { items, error, unread, openItem, markAll } = useNotifications();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader className="!mb-0" eyebrow="Gia sư" title="Thông báo" description="Bấm vào thông báo để mở đúng nội dung liên quan." />
+      <PageHeader className="!mb-0" title="Thông báo" />
       {unread > 0 && (
         <div className="flex justify-end">
           <Button size="sm" variant="outline" className="cursor-pointer" onClick={markAll}>

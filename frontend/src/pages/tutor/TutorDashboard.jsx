@@ -164,11 +164,6 @@ export default function TutorDashboard() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             Chào Minh
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Hôm nay bạn có{" "}
-            <span className="font-semibold text-blue-600">{upcomingSessions.length} buổi dạy</span>{" "}
-            đang chờ.
-          </p>
         </div>
       </div>
 
@@ -176,9 +171,6 @@ export default function TutorDashboard() {
       <div className="lg:hidden">
         <p className="text-xs font-medium text-slate-400 mb-1">{formatDate(today)}</p>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">Chào Minh</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          {upcomingSessions.length} buổi dạy hôm nay
-        </p>
       </div>
 
       {/* --- Stats Row --- */}

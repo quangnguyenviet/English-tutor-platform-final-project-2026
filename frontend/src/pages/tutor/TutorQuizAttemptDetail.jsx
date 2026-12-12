@@ -152,9 +152,7 @@ export default function TutorQuizAttemptDetail() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link to={`/tutor/classes/${classId}/exercises`} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"><ArrowLeft size={14} /> Về danh sách bài tập</Link>
-          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Chi tiết bài làm học sinh</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{detail?.title || "Bài quiz"}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Lượt làm #{attemptId} · Chỉ xem</p>
         </div>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>

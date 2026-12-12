@@ -22,7 +22,6 @@ export default function LibraryMaterials() {
     <div>
       <PageHeader
         title="Kho video & tài liệu"
-        description="Thư viện video và tài liệu dùng chung. Vào tab Tài liệu & video của một học sinh để gán (bản sao riêng cho học sinh đó)."
       />
 
       <div className="mb-4 flex flex-wrap gap-2">

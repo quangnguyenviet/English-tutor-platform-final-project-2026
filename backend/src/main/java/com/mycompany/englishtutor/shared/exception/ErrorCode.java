@@ -282,6 +282,11 @@ public enum ErrorCode {
     COMPLAINT_TARGET_NOT_PROCESSABLE(
             1503, "Lớp không còn ở trạng thái có thể xử lý theo lựa chọn này", HttpStatus.CONFLICT),
     COMPLAINT_RESOLUTION_REQUIRED(1504, "Vui lòng nhập kết quả xử lý.", HttpStatus.BAD_REQUEST),
+    ABNORMAL_NOT_FOUND(1530, "Đơn giao dịch bất thường không tồn tại", HttpStatus.NOT_FOUND),
+    ABNORMAL_INVALID_STATE(1531, "Đơn không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
+    ABNORMAL_SAME_ACTOR(1532, "Người tạo đơn không được tự xác minh đơn đó", HttpStatus.FORBIDDEN),
+    ABNORMAL_PROOF_REQUIRED(1533, "Vui lòng đính kèm ảnh minh chứng trước khi xác nhận.", HttpStatus.BAD_REQUEST),
+    ABNORMAL_REQUESTER_INVALID(1534, "Lớp không có người yêu cầu đã chọn", HttpStatus.BAD_REQUEST),
     REFUND_NOT_FOUND(1505, "Yêu cầu hoàn tiền không tồn tại", HttpStatus.NOT_FOUND),
     REFUND_INVALID_STATE(1506, "Yêu cầu hoàn tiền không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
     REFUND_PAYMENT_INVALID(

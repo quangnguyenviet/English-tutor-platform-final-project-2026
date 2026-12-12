@@ -21,7 +21,6 @@ export default function ChangePasswordPage() {
 
   const homePath = ROLE_ROUTES[session?.role] ?? "/";
   const freeChoice = session?.role === "student" || session?.role === "parent";
-  const purpose = session?.role === "student" ? "bắt đầu học" : session?.role === "parent" ? "tiếp tục sử dụng" : "bắt đầu làm việc";
 
   // Đã đổi rồi (hoặc vào nhầm) thì không giữ ở màn này
   if (session && !session.mustChangePassword) return <Navigate to={homePath} replace />;
@@ -57,9 +56,6 @@ export default function ChangePasswordPage() {
               <ShieldCheck size={22} />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Đổi mật khẩu lần đầu</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Vì lý do bảo mật, bạn cần đặt mật khẩu mới trước khi {purpose}.
-            </p>
           </div>
 
           {error && (

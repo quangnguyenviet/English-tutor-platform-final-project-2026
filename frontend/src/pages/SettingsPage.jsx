@@ -64,7 +64,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Cài đặt" description="Tùy chỉnh giao diện và thiết lập hệ thống." />
+      <PageHeader title="Cài đặt" />
 
       {tabs.length > 1 && (
         <div className="mb-6 flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
