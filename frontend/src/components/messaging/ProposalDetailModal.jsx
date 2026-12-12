@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import ProposalCard from "./ProposalCard";
 
 /** Chi tiết một hợp đồng trong hộp thoại: xem đầy đủ và ký, từ chối hoặc rút ngay tại đây. */
-export default function ProposalDetailModal({ proposal, viewer, token, onAccept, onReject, onWithdraw, onClose }) {
+export default function ProposalDetailModal({ proposal, viewer, token, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, onClose }) {
   useEffect(() => {
     const onKeyDown = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKeyDown);
@@ -23,7 +23,9 @@ export default function ProposalDetailModal({ proposal, viewer, token, onAccept,
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           <div>
-            <ProposalCard wide proposal={proposal} viewer={viewer} token={token} onAccept={onAccept} onReject={onReject} onWithdraw={onWithdraw} />
+            <ProposalCard wide proposal={proposal} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
+              onAccept={onAccept} onReject={onReject} onWithdraw={onWithdraw}
+              onTutorConfirm={onTutorConfirm} onTutorDecline={onTutorDecline} />
           </div>
         </div>
       </div>

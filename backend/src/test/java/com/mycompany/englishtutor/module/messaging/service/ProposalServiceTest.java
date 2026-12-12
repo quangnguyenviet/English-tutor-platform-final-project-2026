@@ -63,8 +63,8 @@ class ProposalServiceTest {
     }
 
     private ProposalRequest request(String note) {
-        return new ProposalRequest(null, "Lê Hoàng Nam", "Lớp 8", null, null, "SHORT_TERM", new BigDecimal("300000"),
-                NEXT_MONDAY, WEEKLY, "ONLINE", note);
+        return new ProposalRequest(null, "Lê Hoàng Nam", "Lớp 8", null, "SHORT_TERM", new BigDecimal("300000"),
+                NEXT_MONDAY, WEEKLY, "ONLINE", null, note);
     }
 
     @Test
@@ -93,8 +93,8 @@ class ProposalServiceTest {
         when(jdbc.queryForObject(eq("SELECT COUNT(*) FROM students WHERE id = ? AND parent_id = ?"), eq(Integer.class), eq(9L), eq(2L)))
                 .thenReturn(1);
         when(conflicts.studentBusy(eq(9L), any())).thenReturn(true);
-        ProposalRequest r = new ProposalRequest(9L, null, null, null, null, "SHORT_TERM", new BigDecimal("300000"),
-                NEXT_MONDAY, WEEKLY, "ONLINE", null);
+        ProposalRequest r = new ProposalRequest(9L, null, null, null, "SHORT_TERM", new BigDecimal("300000"),
+                NEXT_MONDAY, WEEKLY, "ONLINE", null, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, r, null));
 
@@ -120,8 +120,8 @@ class ProposalServiceTest {
 
     @Test
     void create_endTimeBeforeStart_isRejected() {
-        ProposalRequest bad = new ProposalRequest(null, "Lê Hoàng Nam", null, null, null, "SHORT_TERM",
-                new BigDecimal("300000"), NEXT_MONDAY, List.of(new ScheduleSlot(2, "20:30", "19:00")), "ONLINE", null);
+        ProposalRequest bad = new ProposalRequest(null, "Lê Hoàng Nam", null, null, "SHORT_TERM",
+                new BigDecimal("300000"), NEXT_MONDAY, List.of(new ScheduleSlot(2, "20:30", "19:00")), "ONLINE", null, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, bad, null));
 
@@ -131,8 +131,8 @@ class ProposalServiceTest {
     @Test
     void create_startDateInThePast_isRejected() {
         String yesterday = TrialSessionPlanner.today().minusDays(1).toString();
-        ProposalRequest bad = new ProposalRequest(null, "Lê Hoàng Nam", null, null, null, "SHORT_TERM",
-                new BigDecimal("300000"), yesterday, WEEKLY, "ONLINE", null);
+        ProposalRequest bad = new ProposalRequest(null, "Lê Hoàng Nam", null, null, "SHORT_TERM",
+                new BigDecimal("300000"), yesterday, WEEKLY, "ONLINE", null, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, bad, null));
 

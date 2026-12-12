@@ -76,6 +76,7 @@ import StudentProgress from "./pages/student/StudentProgress";
 import SpacedRepetitionSession from "./pages/student/SpacedRepetitionSession";
 import SettingsPage from "./pages/SettingsPage";
 import ParentProfile from "./pages/parent/ParentProfile";
+import ParentContracts from "./pages/parent/ParentContracts";
 import ParentOverview from "./pages/parent/ParentOverview";
 import ParentLessonLog from "./pages/parent/ParentLessonLog";
 import StudentProfile from "./pages/student/StudentProfile";
@@ -156,6 +157,7 @@ export default function App() {
               <Route path="/parent/profile" element={<ParentProfile />} />
               <Route path="/parent/messages/:roomId?" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/postings" element={<ParentPostings />} />
+              <Route path="/parent/contracts" element={<ParentContracts />} />
               <Route path="/parent/progress" element={<ParentLearningProgress />} />
               <Route path="/parent/payments" element={<ParentPayments />} />
               <Route path="/parent/payments/:paymentId" element={<ParentTuitionDetail />} />

@@ -20,7 +20,7 @@ const FILTERS = {
 };
 
 /** Danh sách hợp đồng đã lập trong phòng chat, lọc theo trạng thái; thao tác được ngay trên từng thẻ. */
-export default function ProposalListModal({ roomId, viewer, token, refreshTick, onAccept, onReject, onWithdraw, onClose }) {
+export default function ProposalListModal({ roomId, viewer, token, refreshTick, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, onClose }) {
   const [proposals, setProposals] = useState(null);
   const [filter, setFilter] = useState("ALL");
   const [error, setError] = useState("");
@@ -94,8 +94,9 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
           )}
           {visible.map((proposal) => (
             <div key={proposal.id}>
-              <ProposalCard wide proposal={proposal} viewer={viewer} token={token}
-                onAccept={withReload(onAccept)} onReject={withReload(onReject)} onWithdraw={withReload(onWithdraw)} />
+              <ProposalCard wide proposal={proposal} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
+                onAccept={withReload(onAccept)} onReject={withReload(onReject)} onWithdraw={withReload(onWithdraw)}
+                onTutorConfirm={onTutorConfirm && withReload(onTutorConfirm)} onTutorDecline={onTutorDecline && withReload(onTutorDecline)} />
             </div>
           ))}
         </div>

@@ -103,7 +103,10 @@ public final class ChatDtos {
             Long classId,
             boolean studentConflict,
             String learningAddress,
-            String parentPhone) {}
+            String parentPhone,
+            boolean authoredByStaff,
+            boolean tutorConfirmed,
+            boolean parentConfirmed) {}
 
     /**
      * type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
@@ -159,9 +162,14 @@ public final class ChatDtos {
             @NotBlank(message = "Vui lòng nhập lý do rút đề xuất") @Size(min = 5, max = 500, message = "Lý do từ 5 đến 500 ký tự")
                     String reason) {}
 
-    /** Kết quả đồng ý đề xuất; mật khẩu chỉ có khi tài khoản học sinh vừa được tạo. */
+    /**
+     * Kết quả xác nhận hợp đồng; mật khẩu chỉ có khi tài khoản học sinh vừa được tạo.
+     * {@code finalized}: false khi đây mới là bên xác nhận đầu tiên (hợp đồng do lễ tân tạo cần cả 2 bên) —
+     * lớp chưa được tạo nên các trường còn lại đều rỗng/null.
+     */
     public record AcceptResult(
             Long proposalId,
+            boolean finalized,
             Long classId,
             Long classRequestId,
             Long studentId,

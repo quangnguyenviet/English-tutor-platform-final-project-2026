@@ -1034,6 +1034,11 @@ CREATE TABLE public.contracts (
     expires_at timestamp with time zone NOT NULL,
     learning_address character varying(500),
     start_date date NOT NULL,
+    created_by character varying(10) DEFAULT 'TUTOR'::character varying NOT NULL,
+    staff_id bigint,
+    tutor_confirmed_at timestamp with time zone,
+    parent_confirmed_at timestamp with time zone,
+    CONSTRAINT chk_contract_created_by CHECK (((created_by)::text = ANY (ARRAY[('TUTOR'::character varying)::text, ('STAFF'::character varying)::text]))),
     CONSTRAINT chk_contract_class_type CHECK (((class_type)::text = ANY (ARRAY[('SHORT_TERM'::character varying)::text, ('REGULAR'::character varying)::text]))),
     CONSTRAINT chk_contract_mode CHECK (((class_mode)::text = ANY (ARRAY[('AT_HOME'::character varying)::text, ('ONLINE'::character varying)::text]))),
     CONSTRAINT chk_contract_price CHECK ((price_per_session > (0)::numeric)),
@@ -4077,6 +4082,14 @@ ALTER TABLE ONLY public.contracts
 
 ALTER TABLE ONLY public.contracts
     ADD CONSTRAINT contracts_tutor_id_fkey FOREIGN KEY (tutor_id) REFERENCES public.tutors(id);
+
+
+--
+-- Name: contracts contracts_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.contracts
+    ADD CONSTRAINT contracts_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.users(id);
 
 
 --

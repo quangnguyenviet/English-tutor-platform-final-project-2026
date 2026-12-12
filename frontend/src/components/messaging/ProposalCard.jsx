@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, CalendarDays, Check, ChevronDown, FileSignature, KeyRound, Loader2, Undo2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, ChevronDown, Clock, FileSignature, KeyRound, Loader2, Undo2, X } from "lucide-react";
+import clsx from "clsx";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import {
@@ -17,12 +18,34 @@ import {
  * Thẻ hợp đồng lớp học trong khung chat, trình bày theo phong cách văn bản hợp đồng (các điều khoản đánh số).
  * Dòng "Học sinh" nổi bật vì là điểm xác thực của phụ huynh trước khi bấm Ký hợp đồng.
  */
-export default function ProposalCard({ proposal, viewer, token, onAccept, onReject, onWithdraw, defaultOpen = false, wide = false, preview = false }) {
+function PartyStatus({ label, name, self, confirmed }) {
+  return (
+    <div className={clsx(
+      "min-w-0 rounded-xl border p-2.5",
+      confirmed
+        ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/20"
+        : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40"
+    )}>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-0.5 truncate text-sm font-medium text-slate-900 dark:text-white">
+        {name}{self && <span className="font-normal text-slate-500 dark:text-slate-400"> (Bạn)</span>}
+      </p>
+      <p className={clsx(
+        "mt-1 flex items-center gap-1 text-xs font-medium",
+        confirmed ? "text-emerald-700 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"
+      )}>
+        {confirmed ? <Check size={12} /> : <Clock size={12} />} {confirmed ? "Đã xác nhận" : "Đang chờ"}
+      </p>
+    </div>
+  );
+}
+
+export default function ProposalCard({ proposal, viewer, token, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, defaultOpen = false, wide = false, preview = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [account, setAccount] = useState(null);
   const [accountError, setAccountError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState(null); // "reject" | "withdraw"
+  const [mode, setMode] = useState(null); // "reject" | "withdraw" | "decline"
   const [reason, setReason] = useState("");
   const status = preview ? { label: "Bản xem trước", tone: "neutral" } : (PROPOSAL_STATUS[proposal.status] || { label: proposal.status, tone: "neutral" });
   const student = proposal.student;
@@ -169,6 +192,13 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
 
+      {!preview && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} />
+          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} />
+        </div>
+      )}
+
       <div className="mt-3 space-y-3 text-sm">
         {clauses.map((clause, index) => (
           <div key={clause.title} className="flex gap-2.5">
@@ -236,21 +266,42 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
       )}
 
       {!preview && pending && viewer === "PARENT" && mode === null && (
-        <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
-          <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onAccept, proposal)}>
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Ký hợp đồng
-          </Button>
-          <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("reject")}>
-            <X size={16} /> Từ chối
-          </Button>
-        </div>
+        proposal.authoredByStaff && proposal.parentConfirmed ? (
+          <p className="mt-4 border-t border-dashed border-slate-200 pt-3.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Bạn đã ký, đang chờ gia sư xác nhận để tạo lớp dạy thử.
+          </p>
+        ) : (
+          <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
+            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onAccept, proposal)}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Ký hợp đồng
+            </Button>
+            <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("reject")}>
+              <X size={16} /> Từ chối
+            </Button>
+          </div>
+        )
       )}
       {!preview && pending && viewer === "TUTOR" && mode === null && (
-        <div className="mt-4 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
-          <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setMode("withdraw")}>
-            <Undo2 size={15} /> Rút hợp đồng
-          </Button>
-        </div>
+        !proposal.authoredByStaff ? (
+          <div className="mt-4 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
+            <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setMode("withdraw")}>
+              <Undo2 size={15} /> Rút hợp đồng
+            </Button>
+          </div>
+        ) : proposal.tutorConfirmed ? (
+          <p className="mt-4 border-t border-dashed border-slate-200 pt-3.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Bạn đã xác nhận, đang chờ phụ huynh ký.
+          </p>
+        ) : (
+          <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
+            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onTutorConfirm, proposal)}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Xác nhận
+            </Button>
+            <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("decline")}>
+              <X size={16} /> Từ chối
+            </Button>
+          </div>
+        )
       )}
       {!preview && mode && (
         <div className="mt-4 space-y-2">
@@ -258,7 +309,7 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={mode === "reject" ? "Lý do từ chối (không bắt buộc)" : "Lý do rút hợp đồng (ít nhất 5 ký tự)"}
+            placeholder={mode === "withdraw" ? "Lý do rút hợp đồng (ít nhất 5 ký tự)" : "Lý do từ chối (không bắt buộc)"}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
           <div className="flex gap-2">
@@ -268,10 +319,10 @@ export default function ProposalCard({ proposal, viewer, token, onAccept, onReje
               size="sm"
               className="cursor-pointer"
               disabled={busy || (mode === "withdraw" && reason.trim().length < 5)}
-              onClick={() => run(mode === "reject" ? onReject : onWithdraw, proposal, reason.trim())}
+              onClick={() => run(mode === "reject" ? onReject : mode === "decline" ? onTutorDecline : onWithdraw, proposal, reason.trim())}
             >
               {busy && <Loader2 size={15} className="animate-spin" />}
-              {mode === "reject" ? "Xác nhận từ chối" : "Xác nhận rút"}
+              {mode === "withdraw" ? "Xác nhận rút" : "Xác nhận từ chối"}
             </Button>
           </div>
         </div>

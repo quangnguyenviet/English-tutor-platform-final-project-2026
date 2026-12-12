@@ -75,13 +75,85 @@ public class ProposalAcceptService {
         if (!"ACTIVE".equals(access.room().tutorProfileStatus())) {
             throw new AppException(ErrorCode.CHAT_TUTOR_NOT_ACTIVE);
         }
-        Long tutorId = access.room().tutorId();
         Long parentId = access.room().parentId();
         // Đồng ý đề xuất sẽ chia sẻ SĐT cho gia sư và tạo tài khoản học sinh, nên phụ huynh xóa SĐT thì phải bổ sung lại.
         String parentPhone = jdbcTemplate.queryForObject("SELECT phone FROM parents WHERE id = ?", String.class, parentId);
         if (parentPhone == null) {
             throw new AppException(ErrorCode.PARENT_PHONE_REQUIRED);
         }
+
+        if (p.get("parent_confirmed_at") == null) {
+            jdbcTemplate.update("UPDATE contracts SET parent_confirmed_at = NOW() WHERE id = ?", proposalId);
+        }
+        if (p.get("tutor_confirmed_at") == null) {
+            outbox.notifyUser(access.room().tutorId(), "Phụ huynh đã ký hợp đồng",
+                    "Phụ huynh đã ký hợp đồng #" + p.get("version") + ". Vui lòng xác nhận để tạo lớp dạy thử.",
+                    "CHAT_ROOM", roomId);
+            outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
+            return new AcceptResult(proposalId, false, null, null, null, null, null, false);
+        }
+
+        return finalize(proposalId, p, access, http);
+    }
+
+    /** Gia sư xác nhận hợp đồng do lễ tân tạo. Phụ huynh đã ký trước đó thì tạo lớp dạy thử ngay. */
+    @Transactional(noRollbackFor = ExpiredOnAccept.class)
+    public AcceptResult tutorConfirm(Long proposalId, HttpServletRequest http) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                """
+                SELECT p.*, p.expires_at < NOW() AS expired,
+                       (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = p.id) AS sessions
+                FROM contracts p WHERE p.id = ? FOR UPDATE
+                """,
+                proposalId);
+        if (rows.isEmpty()) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+        }
+        Map<String, Object> p = rows.get(0);
+        Long roomId = ((Number) p.get("room_id")).longValue();
+        Access access = rooms.requireAccess(roomId, false);
+        if (access.viewer() != Viewer.TUTOR) {
+            throw new AppException(ErrorCode.CHAT_TUTOR_ONLY);
+        }
+        if (!"STAFF".equals(p.get("created_by"))) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_STAFF_AUTHORED);
+        }
+        String status = (String) p.get("status");
+        if ("ACCEPTED".equals(status)) {
+            return existingResult(proposalId);
+        }
+        if (!"PENDING".equals(status) || Boolean.TRUE.equals(p.get("expired"))) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_PENDING);
+        }
+
+        if (p.get("tutor_confirmed_at") == null) {
+            jdbcTemplate.update("UPDATE contracts SET tutor_confirmed_at = NOW() WHERE id = ?", proposalId);
+        }
+        if (p.get("parent_confirmed_at") == null) {
+            outbox.notifyUser(access.room().parentUserId(), "Gia sư đã xác nhận hợp đồng",
+                    "Gia sư đã xác nhận hợp đồng #" + p.get("version") + ". Vui lòng ký để tạo lớp dạy thử.",
+                    "CHAT_ROOM", roomId);
+            outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
+            return new AcceptResult(proposalId, false, null, null, null, null, null, false);
+        }
+
+        if (!"ACTIVE".equals(access.room().tutorProfileStatus())) {
+            throw new AppException(ErrorCode.CHAT_TUTOR_NOT_ACTIVE);
+        }
+        String parentPhone = jdbcTemplate.queryForObject(
+                "SELECT phone FROM parents WHERE id = ?", String.class, access.room().parentId());
+        if (parentPhone == null) {
+            throw new AppException(ErrorCode.PARENT_PHONE_REQUIRED);
+        }
+        return finalize(proposalId, p, access, http);
+    }
+
+    /** Cả gia sư và phụ huynh đã xác nhận: tạo học sinh (nếu mới), lớp {@code TRIAL}, phí nháp, đóng tin đăng. */
+    private AcceptResult finalize(Long proposalId, Map<String, Object> p, Access access, HttpServletRequest http) {
+        Long roomId = ((Number) p.get("room_id")).longValue();
+        Long tutorId = access.room().tutorId();
+        Long parentId = access.room().parentId();
+        String parentPhone = jdbcTemplate.queryForObject("SELECT phone FROM parents WHERE id = ?", String.class, parentId);
 
         // Tin đăng gốc (room APPLICATION): khóa dòng đơn, chỉ chốt khi tin còn nhận ứng tuyển.
         Long classRequestId = null;
@@ -175,7 +247,7 @@ public class ProposalAcceptService {
         auditLogService.log(access.userId(), "ACCEPT_PROPOSAL", "PROPOSAL", proposalId,
                 Map.of("classId", classId, "classRequestId", String.valueOf(classRequestId), "studentId", studentId), http);
         outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
-        return new AcceptResult(proposalId, classId, classRequestId, studentId, username, initialPassword, created);
+        return new AcceptResult(proposalId, true, classId, classRequestId, studentId, username, initialPassword, created);
     }
 
     /**
@@ -290,7 +362,7 @@ public class ProposalAcceptService {
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT c.id, c.class_request_id, c.student_id, u.username FROM classes c JOIN users u ON u.id = c.student_id WHERE c.contract_id = ?",
                 proposalId);
-        return new AcceptResult(proposalId, ((Number) row.get("id")).longValue(),
+        return new AcceptResult(proposalId, true, ((Number) row.get("id")).longValue(),
                 row.get("class_request_id") == null ? null : ((Number) row.get("class_request_id")).longValue(),
                 ((Number) row.get("student_id")).longValue(), (String) row.get("username"), null, false);
     }

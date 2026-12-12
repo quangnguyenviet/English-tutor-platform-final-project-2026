@@ -41,7 +41,7 @@ import PurposeHints from "../../components/messaging/PurposeHints";
 import { CLASS_MODE_LABEL, DAY_LABEL, apiStaffAssignPosting, formatSessionDate, initialsOf } from "../../lib/messagingApi";
 import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
 import ScheduleFields from "../../components/messaging/ScheduleFields";
-import { firstSession, isSlotValid, startDateError } from "../../components/messaging/proposalSchedule";
+import { isSlotValid, startDateError } from "../../components/messaging/proposalSchedule";
 import {
   DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SESSION_DURATION_OPTIONS, SHIFTS, TEACHING_MODE_OPTIONS,
   TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
@@ -68,7 +68,7 @@ import {
   apiUpdateClassRequest,
   apiPublishClassRequest,
   apiUnpublishClassRequest,
-  apiSelectTutor,
+  apiCreateStaffContract,
   apiCompleteClassRequest,
   apiRematchClassRequest,
   apiCancelClassRequest,
@@ -240,15 +240,6 @@ function PostingSelect({ label, required, value, onChange, options, placeholder 
   );
 }
 
-/** Lịch học cụ thể (thứ + giờ từng buổi) + ngày bắt đầu, dồn vào chuỗi preferredSchedule để lưu. */
-function buildScheduleText(slots, startDate) {
-  if (!slots.length) return "";
-  const text = [...slots]
-    .sort((a, b) => a.dayOfWeek - b.dayOfWeek)
-    .map((s) => `${DAY_LABEL[s.dayOfWeek]} ${s.startTime}-${s.endTime}`)
-    .join(", ");
-  return startDate ? `${text} (bắt đầu từ ${formatSessionDate(startDate)})` : text;
-}
 
 /** Cho lễ tân biết học sinh đã có hồ sơ hay là học sinh mới (khớp theo họ tên, như lúc tạo tài khoản). */
 function StudentRecordHint({ detail, name }) {
@@ -441,8 +432,8 @@ export function ClassRequestManagement() {
   const [createClassTarget, setCreateClassTarget] = useState(null); // { req, application }
   const [createClassDetail, setCreateClassDetail] = useState(null);
   const [createClassForm, setCreateClassForm] = useState({
-    studentName: "", pricePerSession: "", sessionsPerWeek: "", scheduleSlots: [], startDate: "",
-    teachingMode: "", durationType: "", province: "", ward: "", address: "",
+    studentName: "", studentGrade: "", studentLearningGoal: "", classType: "", pricePerSession: "",
+    scheduleSlots: [], startDate: "", classMode: "",
   });
   const [createClassChoice, setCreateClassChoice] = useState(null);
   const [createClassError, setCreateClassError] = useState("");
@@ -577,8 +568,6 @@ export function ClassRequestManagement() {
   };
 
   const validateForm = (mode, next = null) => {
-    const draft = mode === "edit" && next !== "publish";
-    if (!draft && !formData.pricePerSession) return "Vui lòng nhập học phí mỗi buổi.";
     if (formData.pricePerSession && Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
     if (mode === "rematch") return "";
     if (!formData.parentName.trim()) return "Vui lòng nhập họ tên phụ huynh.";
@@ -725,15 +714,6 @@ export function ClassRequestManagement() {
     });
   };
 
-  const accountNote = (result) =>
-    result?.initialPassword
-      ? ` Tài khoản học sinh: tên đăng nhập "${result.studentUsername}", mật khẩu mặc định "${result.initialPassword}". Vui lòng bàn giao cho gia đình, học sinh sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.`
-      : result?.studentUsername
-        ? ` Học sinh đăng nhập bằng tài khoản hiện có: "${result.studentUsername}".`
-        : "";
-
-  // ── Xác nhận lớp có gia sư chỉ định → Đang dạy thử: bổ sung thông tin rồi xác nhận ──
-
   // ── Gia sư ứng tuyển: xem hồ sơ + Chọn gia sư (UC-REC-03) ─────────────────
   const handlePreviewTutor = async (application) => {
     setPreviewLoadingId(application.applicationId);
@@ -753,15 +733,13 @@ export function ClassRequestManagement() {
     setCreateClassChoice(null);
     setCreateClassForm({
       studentName: req.studentName || "",
+      studentGrade: req.grade || "",
+      studentLearningGoal: req.learningGoal || "",
+      classType: req.durationType || "",
       pricePerSession: req.pricePerSession || "",
-      sessionsPerWeek: req.sessionsPerWeek || "",
       scheduleSlots: [],
       startDate: "",
-      teachingMode: req.teachingMode || "",
-      durationType: req.durationType || "",
-      province: req.province || "",
-      ward: req.ward || "",
-      address: req.address || "",
+      classMode: req.teachingMode || "",
     });
     try {
       const detail = await apiGetClassRequestDetail(req.id, currentToken);
@@ -769,13 +747,11 @@ export function ClassRequestManagement() {
       setCreateClassForm((f) => ({
         ...f,
         studentName: detail.studentName || f.studentName,
+        studentGrade: detail.grade || f.studentGrade,
+        studentLearningGoal: detail.learningGoal || f.studentLearningGoal,
+        classType: detail.durationType || f.classType,
         pricePerSession: detail.pricePerSession || f.pricePerSession,
-        sessionsPerWeek: detail.sessionsPerWeek || f.sessionsPerWeek,
-        teachingMode: detail.teachingMode || f.teachingMode,
-        durationType: detail.durationType || f.durationType,
-        province: detail.province || f.province,
-        ward: detail.ward || f.ward,
-        address: detail.address || f.address,
+        classMode: detail.teachingMode || f.classMode,
       }));
     } catch {
       // Không tải được chi tiết vẫn mở modal với dữ liệu sẵn có trên dòng danh sách.
@@ -797,6 +773,10 @@ export function ClassRequestManagement() {
       setCreateClassError("Vui lòng nhập họ tên học sinh.");
       return;
     }
+    if (Number(createClassForm.pricePerSession) < 10000) {
+      setCreateClassError("Học phí mỗi buổi tối thiểu 10.000 VNĐ.");
+      return;
+    }
     if (createClassForm.scheduleSlots.length === 0 || !createClassForm.scheduleSlots.every(isSlotValid)) {
       setCreateClassError("Vui lòng chọn lịch học (thứ và giờ cụ thể).");
       return;
@@ -810,38 +790,25 @@ export function ClassRequestManagement() {
     setIsSubmitting(true);
     const { req, application } = createClassTarget;
     try {
-      const finalizedInfo = { studentName: createClassForm.studentName.trim() };
-      if (createClassForm.pricePerSession) finalizedInfo.pricePerSession = Number(createClassForm.pricePerSession);
-      if (createClassForm.sessionsPerWeek) finalizedInfo.sessionsPerWeek = Number(createClassForm.sessionsPerWeek);
-      finalizedInfo.preferredSchedule = buildScheduleText(createClassForm.scheduleSlots, createClassForm.startDate);
-      if (createClassForm.teachingMode) finalizedInfo.teachingMode = createClassForm.teachingMode;
-      if (createClassForm.durationType) finalizedInfo.durationType = createClassForm.durationType;
-      if (createClassForm.teachingMode === "AT_HOME") {
-        if (createClassForm.province) finalizedInfo.province = createClassForm.province;
-        if (createClassForm.ward) finalizedInfo.ward = createClassForm.ward;
-        if (createClassForm.address) finalizedInfo.address = createClassForm.address;
-      }
-      // Buổi dạy thử lấy đúng buổi đầu tiên trong lịch dạy vừa chốt, tính từ ngày bắt đầu học.
-      const trial = firstSession(createClassForm.startDate, createClassForm.scheduleSlots);
-      if (trial) {
-        finalizedInfo.trialDate = trial.date;
-        finalizedInfo.trialStartTime = trial.startTime;
-        finalizedInfo.trialEndTime = trial.endTime;
-      }
-      // Đơn đang ở trạng thái Đã đăng/Đang ghép lại nên không dùng được PUT class-requests (chỉ cho sửa khi Chờ xử lý/Đang ghép lại);
-      // dồn toàn bộ thông tin chốt (kể cả lịch dạy thử) vào thẳng select-tutor để nó tạo lớp (classes) luôn,
-      // vì PUT /classes/{id}/trial chỉ gia sư sở hữu lớp mới được gọi, lễ tân gọi sẽ bị từ chối.
-      const selected = await apiSelectTutor(req.id, application.applicationId, finalizedInfo, currentToken);
+      const payload = {
+        studentName: createClassForm.studentName.trim(),
+        studentGrade: createClassForm.studentGrade.trim() || null,
+        studentLearningGoal: createClassForm.studentLearningGoal.trim() || null,
+        classType: createClassForm.classType || "REGULAR",
+        pricePerSession: Number(createClassForm.pricePerSession),
+        startDate: createClassForm.startDate,
+        scheduleSlots: createClassForm.scheduleSlots,
+        classMode: createClassForm.classMode || "ONLINE",
+      };
+      await apiCreateStaffContract(req.id, application.applicationId, payload, currentToken);
 
       setCreateClassTarget(null);
       setSuccessPopup(
-        `Đã chọn gia sư ${application.tutorName}! Đơn đã chuyển sang "Ghép thành công", lớp bắt đầu dạy thử${
-          trial ? ` vào ${formatSessionDate(trial.date)}, ${trial.startTime}–${trial.endTime}` : ""
-        } và đã gửi thông báo tới gia sư.${accountNote(selected)}`
+        `Đã tạo hợp đồng với gia sư ${application.tutorName}. Hợp đồng đang được gửi tới gia sư và phụ huynh để xác nhận, lớp dạy thử sẽ được tạo khi cả hai bên cùng xác nhận.`
       );
       refreshAll();
     } catch (err) {
-      setCreateClassError(err.message || "Tạo lớp thất bại.");
+      setCreateClassError(err.message || "Tạo hợp đồng thất bại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -1245,7 +1212,7 @@ export function ClassRequestManagement() {
                       </Button>
                       {req.canOperate && app.status === "APPLIED" && (
                         <Button size="sm" onClick={() => openCreateClassModal(req, app)} disabled={isSubmitting} className="cursor-pointer active:scale-[0.98]">
-                          Tạo lớp
+                          Tạo hợp đồng
                         </Button>
                       )}
                     </div>
@@ -1254,7 +1221,7 @@ export function ClassRequestManagement() {
               </div>
             )}
             {recruiting && (
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Bấm Tạo lớp, đơn tự chuyển sang Ghép thành công.</p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Bấm Tạo hợp đồng, gia sư và phụ huynh sẽ cùng xác nhận để tạo lớp dạy thử.</p>
             )}
           </SideSection>
         )}
@@ -1663,7 +1630,7 @@ export function ClassRequestManagement() {
           <PostingSelect label="Thời lượng 1 buổi" value={formData.sessionDurationMinutes}
             onChange={(v) => setField("sessionDurationMinutes", v)} placeholder="Chọn thời lượng" options={SESSION_DURATION_OPTIONS} />
           <div>
-            <label className={postingLabelClass}>Học phí / buổi<PostingRequired /></label>
+            <label className={postingLabelClass}>Học phí / buổi</label>
             <div className="relative">
               <input type="number" min={10000} step={10000} className={postingInputClass + " pr-14"}
                 value={formData.pricePerSession} onChange={(e) => setField("pricePerSession", e.target.value)} />
@@ -2668,10 +2635,10 @@ export function ClassRequestManagement() {
             <div>
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
                 <UserCheck className="text-emerald-500 w-5 h-5" />
-                <span>Tạo lớp</span>
+                <span>Tạo hợp đồng</span>
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Chốt thông tin để ghép lớp này với gia sư đã chọn. Đơn sẽ chuyển sang "Ghép thành công" và lớp bắt đầu dạy thử.
+                Chốt thông tin hợp đồng với gia sư đã chọn. Hợp đồng sẽ gửi tới gia sư và phụ huynh để xác nhận; lớp dạy thử chỉ được tạo khi cả hai bên cùng xác nhận.
               </p>
             </div>
 
@@ -2725,7 +2692,41 @@ export function ClassRequestManagement() {
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Học phí / buổi (VNĐ)</span>
+                  <span>Khối lớp</span>
+                  <input
+                    type="text" maxLength={20}
+                    value={createClassForm.studentGrade}
+                    onChange={(e) => setCCField("studentGrade", e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>Loại lớp học{requiredMark}</span>
+                  <select
+                    value={createClassForm.classType}
+                    onChange={(e) => setCCField("classType", e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">Chọn</option>
+                    {DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+              </div>
+
+              <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                <span>Mục tiêu học tập</span>
+                <textarea
+                  rows={2} maxLength={1000}
+                  placeholder="VD: Cải thiện điểm trên lớp, luyện thi IELTS..."
+                  value={createClassForm.studentLearningGoal}
+                  onChange={(e) => setCCField("studentLearningGoal", e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>Học phí / buổi (VNĐ){requiredMark}</span>
                   <input
                     type="number" min={10000} step={10000}
                     value={createClassForm.pricePerSession}
@@ -2734,14 +2735,14 @@ export function ClassRequestManagement() {
                   />
                 </label>
                 <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Số buổi / tuần</span>
+                  <span>Hình thức dạy{requiredMark}</span>
                   <select
-                    value={createClassForm.sessionsPerWeek}
-                    onChange={(e) => setCCField("sessionsPerWeek", e.target.value)}
+                    value={createClassForm.classMode}
+                    onChange={(e) => setCCField("classMode", e.target.value)}
                     className={inputClass}
                   >
                     <option value="">Chọn</option>
-                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} buổi</option>)}
+                    {Object.entries(CLASS_MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
               </div>
@@ -2752,6 +2753,11 @@ export function ClassRequestManagement() {
                     Lịch dự kiến ban đầu: {createClassTarget.req.preferredSchedule}
                   </p>
                 )}
+                {createClassForm.classMode === "AT_HOME" && (
+                  <p className="text-xs text-muted-foreground">
+                    Địa chỉ học tại nhà lấy theo tin đăng của phụ huynh.
+                  </p>
+                )}
                 <ScheduleFields
                   slots={createClassForm.scheduleSlots}
                   startDate={createClassForm.startDate}
@@ -2760,67 +2766,6 @@ export function ClassRequestManagement() {
                   onStartDateChange={(startDate) => setCCField("startDate", startDate)}
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Hình thức học</span>
-                  <select
-                    value={createClassForm.teachingMode}
-                    onChange={(e) => setCCField("teachingMode", e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Chọn</option>
-                    {Object.entries(CLASS_MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </label>
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Loại lớp học</span>
-                  <select
-                    value={createClassForm.durationType}
-                    onChange={(e) => setCCField("durationType", e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Chọn</option>
-                    {DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              {createClassForm.teachingMode === "AT_HOME" && (
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                    <span>Tỉnh / Thành phố</span>
-                    <select
-                      value={createClassForm.province}
-                      onChange={(e) => setCCField("province", e.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="">Chọn</option>
-                      {provincesAndDistricts.map((x) => <option key={x.province} value={x.province}>{x.province}</option>)}
-                    </select>
-                  </label>
-                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                    <span>Phường / Xã</span>
-                    <input
-                      type="text" maxLength={100}
-                      value={createClassForm.ward}
-                      onChange={(e) => setCCField("ward", e.target.value)}
-                      className={inputClass}
-                    />
-                  </label>
-                  <div className="col-span-2">
-                    <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                      <span>Địa chỉ chi tiết</span>
-                      <input
-                        type="text" maxLength={255}
-                        value={createClassForm.address}
-                        onChange={(e) => setCCField("address", e.target.value)}
-                        className={inputClass}
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
 
               {createClassError && (
                 <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
@@ -2844,7 +2789,7 @@ export function ClassRequestManagement() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
                 >
                   {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
-                  <span>Tạo lớp</span>
+                  <span>Tạo hợp đồng</span>
                 </Button>
               </div>
             </form>

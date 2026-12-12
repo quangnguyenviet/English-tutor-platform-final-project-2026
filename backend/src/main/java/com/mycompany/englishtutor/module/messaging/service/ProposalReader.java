@@ -42,6 +42,9 @@ public class ProposalReader {
                    """ + TrialContactLock.sql("tc") + """
                     AS contact_locked,
                    p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
+                   (p.created_by = 'STAFF') AS authored_by_staff,
+                   (p.tutor_confirmed_at IS NOT NULL) AS tutor_confirmed,
+                   (p.parent_confirmed_at IS NOT NULL) AS parent_confirmed,
                    CASE WHEN p.status = 'ACCEPTED' THEN par.phone END AS parent_phone,
                    tc.id AS class_id,
                    (p.status = 'PENDING' AND p.student_id IS NOT NULL AND EXISTS (
@@ -68,6 +71,11 @@ public class ProposalReader {
 
     public List<ProposalItem> findByRoom(Long roomId, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.room_id = ? ORDER BY p.version DESC", mapper(viewer), roomId);
+    }
+
+    /** Toàn bộ hợp đồng của phụ huynh trong mọi phòng chat, mới nhất trước. */
+    public List<ProposalItem> findByParent(Long parentId) {
+        return jdbcTemplate.query(SELECT + " WHERE cr.parent_id = ? ORDER BY p.created_at DESC", mapper(Viewer.PARENT), parentId);
     }
 
     /** Đề xuất theo id tin nhắn Rocket.Chat (thẻ đề xuất nằm trong luồng chat). */
@@ -118,7 +126,10 @@ public class ProposalReader {
                 rs.getObject("class_id") == null ? null : rs.getLong("class_id"),
                 rs.getBoolean("student_conflict"),
                 visibleAddress(rs, viewer),
-                viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"));
+                viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"),
+                rs.getBoolean("authored_by_staff"),
+                rs.getBoolean("tutor_confirmed"),
+                rs.getBoolean("parent_confirmed"));
     }
 
     /** Mỗi phần tử mảng có dạng {@code thứ,HH:mm,HH:mm}. */

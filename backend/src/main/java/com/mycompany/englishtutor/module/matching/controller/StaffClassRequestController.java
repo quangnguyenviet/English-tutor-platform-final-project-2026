@@ -26,7 +26,6 @@ import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchReque
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
-import com.mycompany.englishtutor.module.matching.api.request.SelectTutorRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
@@ -34,6 +33,9 @@ import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryRespo
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalRequest;
+import com.mycompany.englishtutor.module.messaging.service.ProposalService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 import com.mycompany.englishtutor.shared.api.PageResponse;
 
@@ -56,6 +58,7 @@ public class StaffClassRequestController {
     private final ParentAccountService parentAccountService;
     private final PostingOwnerService postingOwnerService;
     private final ClassRequestAssignmentService assignmentService;
+    private final ProposalService proposalService;
 
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
@@ -167,13 +170,15 @@ public class StaffClassRequestController {
                 .build());
     }
 
-    @PostMapping("/{id}/select-tutor")
-    @Operation(summary = "Chọn gia sư từ danh sách ứng tuyển (UC-REC-03, UC-ADM-02)", security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> selectTutor(
-            @PathVariable Long id, @Valid @RequestBody SelectTutorRequest request, HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(ApiResponse.<ClassRequestDetailResponse>builder()
-                .message("Đã chọn gia sư và tạo lớp dạy thử")
-                .result(classRequestService.selectTutor(id, request, httpRequest))
+    @PostMapping("/{id}/applications/{applicationId}/contracts")
+    @Operation(summary = "Tạo hợp đồng cho một lượt ứng tuyển (UC-REC-03, UC-ADM-02); cần gia sư và phụ huynh cùng xác nhận mới tạo lớp dạy thử",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ProposalItem>> createContract(
+            @PathVariable Long id, @PathVariable Long applicationId,
+            @Valid @RequestBody ProposalRequest request, HttpServletRequest httpRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<ProposalItem>builder()
+                .message("Đã tạo hợp đồng, đang gửi tới gia sư và phụ huynh để xác nhận")
+                .result(proposalService.createByStaff(applicationId, request, httpRequest))
                 .build());
     }
 

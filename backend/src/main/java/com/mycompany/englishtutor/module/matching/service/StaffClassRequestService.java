@@ -20,7 +20,6 @@ import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchReque
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
-import com.mycompany.englishtutor.module.matching.api.request.SelectTutorRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.response.ClassApplicationResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
@@ -30,8 +29,6 @@ import com.mycompany.englishtutor.module.matching.api.response.ParentCheckRespon
 import com.mycompany.englishtutor.module.matching.repository.StaffClassRequestQueryRepository;
 import com.mycompany.englishtutor.module.matching.service.MatchingLifecycleSupport.ClassSnapshot;
 import com.mycompany.englishtutor.module.payment.service.PaymentService;
-import com.mycompany.englishtutor.module.tutor.domain.enums.ProfileStatus;
-import com.mycompany.englishtutor.module.tutor.repository.TutorRepository;
 import com.mycompany.englishtutor.module.user.domain.User;
 import com.mycompany.englishtutor.module.user.domain.UserRole;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
@@ -64,14 +61,12 @@ public class StaffClassRequestService {
 
     JdbcTemplate jdbcTemplate;
     StaffClassRequestQueryRepository queryRepository;
-    TutorRepository tutorRepository;
     UserRepository userRepository;
     AuditLogService auditLogService;
     PasswordEncoder passwordEncoder;
     PaymentService paymentService;
     MatchingLifecycleSupport lifecycle;
     ParentResolver parentResolver;
-    StudentAccountService studentAccountService;
     ParentAccountService parentAccountService;
     PostingOwnerService postingOwner;
     ClassRequestAssignmentService assignmentService;
@@ -275,10 +270,9 @@ public class StaffClassRequestService {
             throw new AppException("NEW".equalsIgnoreCase((String) row.get("status"))
                     ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_NEW);
         }
-        // Tên học sinh không bắt buộc ở bước đăng tuyển; được chốt sau ở bước "Tạo lớp" khi chọn gia sư (xem startTrial).
+        // Tên học sinh và học phí không bắt buộc ở bước đăng tuyển; được chốt sau ở bước "Tạo lớp" khi chọn gia sư (xem startTrial).
         boolean ready = notBlank(row.get("class_requirement"))
-                && notBlank(row.get("teaching_mode"))
-                && row.get("price_per_session") != null;
+                && notBlank(row.get("teaching_mode"));
         if (!ready) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_READY);
         }
@@ -332,174 +326,6 @@ public class StaffClassRequestService {
         return getClassRequest(id);
     }
 
-    /** Lớp đăng tuyển hoặc đang ghép lại: chọn một gia sư trong danh sách ứng tuyển. */
-    @Transactional
-    public ClassRequestDetailResponse selectTutor(Long id, SelectTutorRequest request, HttpServletRequest httpRequest) {
-        Map<String, Object> row = lockRequest(id);
-        postingOwner.requireOwnsRequest(id);
-        String requestStatus = (String) row.get("status");
-        if (!"OPEN".equalsIgnoreCase(requestStatus) && !"REMATCH".equalsIgnoreCase(requestStatus)) {
-            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_SELECTABLE);
-        }
-
-        List<Map<String, Object>> apps = jdbcTemplate.queryForList(
-                "SELECT id, tutor_id, status, class_request_id FROM class_applications WHERE id = ? FOR UPDATE",
-                request.getApplicationId());
-        if (apps.isEmpty()) {
-            throw new AppException(ErrorCode.APPLICATION_NOT_FOUND);
-        }
-        Map<String, Object> app = apps.get(0);
-        if (!id.equals(((Number) app.get("class_request_id")).longValue())) {
-            throw new AppException(ErrorCode.APPLICATION_NOT_IN_REQUEST);
-        }
-        if (!"APPLIED".equalsIgnoreCase((String) app.get("status"))) {
-            throw new AppException(ErrorCode.APPLICATION_NOT_WITHDRAWABLE);
-        }
-
-        applyFinalizedInfo(id, row, request);
-
-        Long tutorId = ((Number) app.get("tutor_id")).longValue();
-        return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest, request);
-    }
-
-    /**
-     * Đơn ở trạng thái Đã đăng/Đang ghép lại không sửa được qua PUT class-requests, nên lưu luôn
-     * thông tin chốt cùng lúc chọn gia sư (tên học sinh, học phí, lịch học...) vào đây trước khi vào dạy thử.
-     */
-    private void applyFinalizedInfo(Long id, Map<String, Object> row, SelectTutorRequest request) {
-        String studentName = trimToNull(request.getStudentName());
-        String preferredSchedule = trimToNull(request.getPreferredSchedule());
-        String province = trimToNull(request.getProvince());
-        String ward = trimToNull(request.getWard());
-        String address = trimToNull(request.getAddress());
-        jdbcTemplate.update(
-                """
-                UPDATE class_requests SET
-                    student_name       = COALESCE(?, student_name),
-                    price_per_session  = COALESCE(?, price_per_session),
-                    sessions_per_week  = COALESCE(?, sessions_per_week),
-                    preferred_schedule = COALESCE(?, preferred_schedule),
-                    teaching_mode      = COALESCE(?, teaching_mode),
-                    duration_type      = COALESCE(?, duration_type),
-                    province           = COALESCE(?, province),
-                    ward               = COALESCE(?, ward),
-                    address            = COALESCE(?, address),
-                    updated_at         = NOW()
-                WHERE id = ?
-                """,
-                studentName, request.getPricePerSession(), request.getSessionsPerWeek(), preferredSchedule,
-                request.getTeachingMode(), request.getDurationType(), province, ward, address, id);
-
-        if (studentName != null) row.put("student_name", studentName);
-        if (request.getPricePerSession() != null) row.put("price_per_session", request.getPricePerSession());
-        if (request.getTeachingMode() != null) row.put("teaching_mode", request.getTeachingMode());
-    }
-
-    /**
-     * Nơi duy nhất đưa lớp vào dạy thử: tạo tài khoản học sinh nếu chưa có, tạo lớp {@code TRIAL} và phí nháp,
-     * chốt lượt ứng tuyển, gán gia sư cho đơn và thông báo các bên.
-     */
-    private ClassRequestDetailResponse startTrial(
-            Long id, Map<String, Object> row, Long tutorId, String auditAction, HttpServletRequest httpRequest,
-            SelectTutorRequest trialInfo) {
-        requireActiveTutor(tutorId);
-        if (row.get("price_per_session") == null) {
-            throw new AppException(ErrorCode.CLASS_REQUEST_PRICE_REQUIRED);
-        }
-
-        Long parentId = ((Number) row.get("parent_id")).longValue();
-        Long studentId = row.get("student_id") != null ? ((Number) row.get("student_id")).longValue() : null;
-
-        String initialPassword = null;
-        if (studentId == null) {
-            String pendingName = trimToNull((String) row.get("student_name"));
-            if (pendingName == null) {
-                throw new AppException(ErrorCode.STUDENT_INFO_REQUIRED);
-            }
-            String parentPhone = jdbcTemplate.queryForObject(
-                    "SELECT phone FROM parents WHERE id = ?", String.class, parentId);
-            StudentAccountService.StudentAccount account = studentAccountService.ensureStudent(
-                    parentId,
-                    pendingName,
-                    parentPhone,
-                    (String) row.get("student_grade"),
-                    (String) row.get("student_school"),
-                    (String) row.get("student_learning_goal"));
-            studentId = account.id();
-            if (account.created()) {
-                initialPassword = DEFAULT_STUDENT_PASSWORD;
-            }
-        }
-
-        String className = trimToNull((String) row.get("class_requirement"));
-        if (className == null) {
-            className = "Tiếng Anh học thử 1 kèm 1";
-        }
-        String teachingMode = trimToNull((String) row.get("teaching_mode"));
-        if (teachingMode == null) {
-            teachingMode = "ONLINE";
-        }
-        BigDecimal price = (BigDecimal) row.get("price_per_session");
-        BigDecimal feePercentage = row.get("fee_percentage") != null
-                ? new BigDecimal(row.get("fee_percentage").toString())
-                : null;
-
-        // Gia sư chỉ định có thể đã từng ứng tuyển lớp này, nên chốt theo gia sư thay vì theo mã lượt.
-        jdbcTemplate.update(
-                "UPDATE class_applications SET status = 'SELECTED' WHERE class_request_id = ? AND tutor_id = ?",
-                id, tutorId);
-        List<Long> rejectedTutors = jdbcTemplate.queryForList(
-                """
-                UPDATE class_applications SET status = 'REJECTED'
-                WHERE class_request_id = ? AND tutor_id <> ? AND status = 'APPLIED'
-                RETURNING tutor_id
-                """,
-                Long.class, id, tutorId);
-
-        Long currentUserId = getCurrentUserId();
-        jdbcTemplate.update(
-                """
-                UPDATE class_requests SET
-                    status = 'MATCHED', student_id = ?,
-                    class_requirement = ?, teaching_mode = ?, handled_by = ?, updated_at = NOW()
-                WHERE id = ?
-                """,
-                studentId, className, teachingMode, currentUserId, id);
-
-        // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch (giống luồng phụ huynh đồng ý đề xuất).
-        String trialTeachingMode = "AT_HOME".equals(teachingMode) ? "AT_HOME" : null;
-        Long classId = jdbcTemplate.queryForObject(
-                """
-                INSERT INTO classes (class_request_id, tutor_id, student_id, class_name, status, teaching_mode, price_per_session,
-                                     trial_date, trial_start_time, trial_end_time, trial_teaching_mode)
-                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
-                """,
-                Long.class,
-                id, tutorId, studentId, className, teachingMode, price,
-                trialInfo.getTrialDate(), trialInfo.getTrialStartTime(), trialInfo.getTrialEndTime(), trialTeachingMode);
-
-        auditLogService.log(currentUserId, auditAction, "CLASS_REQUEST", id,
-                Map.of("classId", classId, "tutorId", tutorId, "status", "TRIAL"), httpRequest);
-
-        // Snapshot phí nhận lớp ngay khi ghép: payment NEW, amount NULL.
-        paymentService.createDraftForClass(classId, feePercentage, price);
-
-        lifecycle.notifyUser(tutorId, "Lớp dạy thử mới được ghép",
-                "Bạn đã được ghép lớp dạy thử: " + className + ". Vui lòng liên hệ phụ huynh để sắp xếp lịch học thử.",
-                "CLASS", classId);
-        lifecycle.notifyUser(studentId, "Lớp học mới",
-                "Bạn đã được ghép lớp " + className + ". Bấm để xem thông tin lớp và gia sư.", "CLASS", classId);
-        for (Long rejectedTutor : rejectedTutors) {
-            lifecycle.notifyUser(rejectedTutor, "Kết quả ứng tuyển lớp",
-                    "Lớp bạn ứng tuyển đã chọn được gia sư khác. Cảm ơn bạn đã quan tâm, hẹn gặp lại ở các lớp tiếp theo.",
-                    "CLASS_REQUEST", id);
-        }
-
-        ClassRequestDetailResponse detail = loadDetail(id);
-        // Chỉ trả mật khẩu đúng lần tạo tài khoản mới để Lễ tân bàn giao cho gia đình.
-        detail.setInitialPassword(initialPassword);
-        return detail;
-    }
 
     @Transactional
     public ClassRequestDetailResponse complete(
@@ -909,11 +735,6 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
         }
         return rows.get(0);
-    }
-
-    private void requireActiveTutor(Long tutorId) {
-        tutorRepository.findPublicByIdAndProfileStatus(tutorId, ProfileStatus.ACTIVE.name())
-                .orElseThrow(() -> new AppException(ErrorCode.TUTOR_NOT_ACTIVE));
     }
 
     private static boolean touchesLockedField(UpdateClassRequest request) {
