@@ -17,12 +17,12 @@ public record ProposalStatsResponse(
         Double avgResponseHours,
         int classesCreated,
         int officialClasses,
-        List<MonthStat> monthly,
+        List<PeriodStat> periods,
         List<TutorStat> tutors,
         List<ReasonStat> rejectionReasons) {
 
-    /** {@code month} dạng yyyy-MM theo giờ Việt Nam. */
-    public record MonthStat(String month, int total, int pending, int accepted, int rejected, int cancelled, int expired) {}
+    /** {@code period} dạng yyyy-MM-dd hoặc yyyy-MM (theo {@code groupBy}), giờ Việt Nam. */
+    public record PeriodStat(String period, int total, int pending, int accepted, int rejected, int cancelled, int expired) {}
 
     public record TutorStat(Long tutorId, String tutorName, int total, int accepted, Double acceptanceRate, int classesCreated) {}
 

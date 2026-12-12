@@ -28,9 +28,6 @@ import TutorPayouts from "./pages/accountant/TutorPayouts";
 import PaymentTransactions from "./pages/accountant/PaymentTransactions";
 import TutorPayments from "./pages/tutor/TutorPayments";
 import TutorPaymentDetail from "./pages/tutor/TutorPaymentDetail";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import AdminLogs from "./pages/admin/AdminLogs";
-import AdminNotifications from "./pages/admin/AdminNotifications";
 import StaffManagement from "./pages/admin/StaffManagement";
 import AdminProposalStats from "./pages/admin/AdminProposalStats";
 import ComplaintManagement from "./pages/admin/ComplaintManagement";
@@ -224,13 +221,10 @@ export default function App() {
             <Route path="complaints" element={<ComplaintManagement />} />
             <Route path="refunds" element={<AccountantRefunds />} />
             <Route path="payouts" element={<TutorPayouts />} />
-            <Route path="analytics" element={<AdminAnalytics />} />
-            <Route path="lessons" element={<LessonOperations />} />
             <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
-            <Route path="notifications" element={<AdminNotifications />} />
-            <Route path="logs" element={<AdminLogs />} />
+            <Route path="notifications" element={<ReceptionistNotifications />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 

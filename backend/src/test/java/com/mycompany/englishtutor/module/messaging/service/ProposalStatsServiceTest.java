@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse;
+import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService.GroupBy;
 import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService.Row;
 
 class ProposalStatsServiceTest {
@@ -22,7 +23,7 @@ class ProposalStatsServiceTest {
 
     @Test
     void emptyDataHasNoRateAndNoResponseTime() {
-        ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of());
+        ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of(), GroupBy.MONTH);
 
         assertEquals(0, stats.total());
         assertNull(stats.acceptanceRate());
@@ -37,7 +38,7 @@ class ProposalStatsServiceTest {
                 row(1, "EXPIRED", "2026-11-03T10:00:00Z", null, null, null),
                 row(2, "ACCEPTED", "2026-11-04T10:00:00Z", 6, null, "TRIAL"),
                 row(2, "PENDING", "2026-11-05T10:00:00Z", null, null, null),
-                row(2, "CANCELLED", "2026-11-06T10:00:00Z", null, null, null)));
+                row(2, "CANCELLED", "2026-11-06T10:00:00Z", null, null, null)), GroupBy.MONTH);
 
         assertEquals(6, stats.total());
         assertEquals(50.0, stats.acceptanceRate());
@@ -52,9 +53,17 @@ class ProposalStatsServiceTest {
     void groupsMonthsByVietnamTime() {
         ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of(
                 row(1, "PENDING", "2026-10-31T18:00:00Z", null, null, null),
-                row(1, "PENDING", "2026-10-31T10:00:00Z", null, null, null)));
+                row(1, "PENDING", "2026-10-31T10:00:00Z", null, null, null)), GroupBy.MONTH);
 
         assertEquals(List.of("2026-10", "2026-11"),
-                stats.monthly().stream().map(ProposalStatsResponse.MonthStat::month).toList());
+                stats.periods().stream().map(ProposalStatsResponse.PeriodStat::period).toList());
+    }
+
+    @Test
+    void groupsDaysByVietnamTime() {
+        ProposalStatsResponse stats = ProposalStatsService.aggregate(
+                List.of(row(1, "PENDING", "2026-10-31T18:00:00Z", null, null, null)), GroupBy.DAY);
+
+        assertEquals("2026-11-01", stats.periods().get(0).period());
     }
 }

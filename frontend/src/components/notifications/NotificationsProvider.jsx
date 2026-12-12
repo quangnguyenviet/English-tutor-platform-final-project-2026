@@ -4,8 +4,8 @@ import { apiGetNotifications, apiMarkAllNotificationsRead, apiMarkNotificationRe
 import { NotificationsContext, NOTIFICATIONS_CHANGED, refreshNotifications } from "./useNotifications";
 
 const POLL_MS = 20000;
-// Admin và kế toán chưa dùng thông báo thật.
-const ROLES = ["parent", "tutor", "receptionist", "student"];
+// Kế toán chưa dùng thông báo thật.
+const ROLES = ["admin", "parent", "tutor", "receptionist", "student"];
 
 /** Một vòng polling duy nhất cho chuông, menu và trang thông báo. */
 export default function NotificationsProvider({ children }) {

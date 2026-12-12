@@ -1,8 +1,5 @@
 import {
-  Activity,
-  BarChart2,
   Bell,
-  BookOpenCheck,
   ChartPie,
   IdCard,
   LayoutDashboard,
@@ -37,11 +34,8 @@ export function getAdminMenu(context) {
     ...section("Kế toán", accountant),
     ...section("Quản trị", [
       { to: "/admin/staff", label: "Quản lý nhân sự", icon: IdCard },
-      { to: "/admin/proposals", label: "Thống kê đề xuất lớp học", icon: ChartPie },
-      { to: "/admin/lessons", label: "Theo dõi buổi học", icon: BookOpenCheck },
-      { to: "/admin/analytics", label: "Báo cáo & Phân tích", icon: BarChart2 },
+      { to: "/admin/proposals", label: "Thống kê hợp đồng", icon: ChartPie },
       { to: "/admin/notifications", label: "Thông báo", icon: Bell, badge: context.unreadNotifCount },
-      { to: "/admin/logs", label: "Nhật ký hoạt động", icon: Activity },
       { to: "/admin/settings", label: "Cài đặt", icon: Settings },
     ]),
   ];

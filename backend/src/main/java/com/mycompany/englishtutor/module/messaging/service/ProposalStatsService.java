@@ -20,13 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse;
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.MonthStat;
+import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.PeriodStat;
 import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.ReasonStat;
 import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.TutorStat;
 
 import lombok.RequiredArgsConstructor;
 
-/** Tổng hợp đề xuất lớp học (bảng proposal_messages) theo ngày gửi, giờ Việt Nam. */
+/** Tổng hợp đề xuất lớp học (bảng contracts) theo ngày gửi, giờ Việt Nam. */
 @Service
 @RequiredArgsConstructor
 public class ProposalStatsService {
@@ -40,19 +40,27 @@ public class ProposalStatsService {
     private static final String SELECT = """
             SELECT p.tutor_id, u.full_name AS tutor_name, p.status, p.created_at, p.decided_at,
                    p.rejection_reason, c.status AS class_status
-            FROM proposal_messages p
+            FROM contracts p
             JOIN users u ON u.id = p.tutor_id
-            LEFT JOIN classes c ON c.proposal_id = p.id
+            LEFT JOIN classes c ON c.contract_id = p.id
             WHERE 1 = 1""";
+
+    /** Độ chia của biểu đồ. */
+    public enum GroupBy { DAY, MONTH }
 
     record Row(Long tutorId, String tutorName, String status, OffsetDateTime createdAt, OffsetDateTime decidedAt,
             String rejectionReason, String classStatus) {}
 
     private final JdbcTemplate jdbcTemplate;
 
+    private static String periodOf(OffsetDateTime createdAt, GroupBy groupBy) {
+        LocalDate date = createdAt.atZoneSameInstant(ZONE).toLocalDate();
+        return groupBy == GroupBy.DAY ? date.toString() : YearMonth.from(date).toString();
+    }
+
     /** {@code from} và {@code to} tính cả hai đầu; null nghĩa là không giới hạn. */
     @Transactional(readOnly = true)
-    public ProposalStatsResponse stats(LocalDate from, LocalDate to) {
+    public ProposalStatsResponse stats(LocalDate from, LocalDate to, GroupBy groupBy) {
         StringBuilder sql = new StringBuilder(SELECT);
         List<Object> args = new ArrayList<>();
         if (from != null) {
@@ -71,21 +79,21 @@ public class ProposalStatsService {
                 rs.getObject("decided_at", OffsetDateTime.class),
                 rs.getString("rejection_reason"),
                 rs.getString("class_status")), args.toArray());
-        return aggregate(rows);
+        return aggregate(rows, groupBy);
     }
 
-    static ProposalStatsResponse aggregate(List<Row> rows) {
+    static ProposalStatsResponse aggregate(List<Row> rows, GroupBy groupBy) {
         var responseHours = rows.stream()
                 .filter(r -> r.decidedAt() != null && ("ACCEPTED".equals(r.status()) || "REJECTED".equals(r.status())))
                 .mapToDouble(r -> Duration.between(r.createdAt(), r.decidedAt()).toMinutes() / 60.0)
                 .average();
 
-        List<MonthStat> monthly = rows.stream()
+        List<PeriodStat> periods = rows.stream()
                 .collect(Collectors.groupingBy(
-                        r -> YearMonth.from(r.createdAt().atZoneSameInstant(ZONE)).toString(),
+                        r -> periodOf(r.createdAt(), groupBy),
                         TreeMap::new, Collectors.toList()))
                 .entrySet().stream()
-                .map(e -> new MonthStat(e.getKey(), e.getValue().size(),
+                .map(e -> new PeriodStat(e.getKey(), e.getValue().size(),
                         count(e.getValue(), "PENDING"), count(e.getValue(), "ACCEPTED"),
                         count(e.getValue(), "REJECTED"), count(e.getValue(), "CANCELLED"),
                         count(e.getValue(), "EXPIRED")))
@@ -124,7 +132,7 @@ public class ProposalStatsService {
                 classes(rows),
                 (int) rows.stream().filter(r -> r.classStatus() != null
                         && OFFICIAL_CLASS_STATUSES.contains(r.classStatus())).count(),
-                monthly, tutors, reasons);
+                periods, tutors, reasons);
     }
 
     private static int count(List<Row> rows, String status) {
