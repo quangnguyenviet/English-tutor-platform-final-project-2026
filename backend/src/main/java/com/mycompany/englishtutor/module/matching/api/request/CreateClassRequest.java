@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,8 +33,8 @@ public class CreateClassRequest {
     @Schema(description = "Số điện thoại liên hệ", example = "0987654321")
     String phone;
 
-    @NotBlank(message = "Họ tên học sinh không được để trống")
-    @Schema(description = "Họ tên học sinh", example = "Lê Hoàng Nam")
+    @Size(max = 100, message = "Họ tên học sinh tối đa 100 ký tự")
+    @Schema(description = "Họ tên học sinh (không bắt buộc, chốt sau ở bước chọn gia sư)", example = "Lê Hoàng Nam")
     String studentName;
 
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")

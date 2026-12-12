@@ -6,3 +6,9 @@ export const classManagementChildren = (base, todoCount) => [
   { to: `${base}/active`, label: "Chính thức" },
   { to: `${base}/cancelled`, label: "Đã hủy" },
 ];
+
+export const classRequestChildren = (base, counts = {}) => [
+  { to: `${base}?view=mine`, label: "Của tôi", badge: counts.mine },
+  { to: `${base}?view=unassigned`, label: "Chưa gán", badge: counts.unassigned },
+  { to: `${base}?view=all`, label: "Tất cả", badge: counts.all },
+];

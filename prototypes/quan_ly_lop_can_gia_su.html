@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnglishPath - Quản lý lớp cần gia sư</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn cho tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-100 selection:text-brand-700 transition-colors duration-200">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR (Thanh điều hướng trái) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out">
+            <!-- Logo -->
+            <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100 dark:border-slate-800/80">
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-sm shadow-brand-500/30 group-hover:scale-105 transition-transform">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">EnglishPath</span>
+                        <span class="block text-[10px] font-medium text-slate-400 uppercase tracking-wider -mt-1">CRM & Operations</span>
+                    </div>
+                </a>
+                <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Menu Navigation -->
+            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+                <div class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Điều hành</div>
+                
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-slate-400"></i>
+                    <span>Tổng quan</span>
+                </a>
+
+                <!-- Active Item -->
+                <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 shadow-xs ring-1 ring-brand-500/20">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="megaphone" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                        <span>Quản lý lớp cần gia sư</span>
+                    </div>
+                    <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-brand-600 text-white" id="sidebarActiveCount">5</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
+                    <span>Phí nhận lớp</span>
+                </a>
+
+                <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="message-square" class="w-4 h-4 text-slate-400"></i>
+                        <span>Hội thoại</span>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </a>
+
+                <div class="pt-4 pb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Đào tạo & Nhân sự</div>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="user-check" class="w-4 h-4 text-slate-400"></i>
+                    <span>Quản lý gia sư</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+                    <span>Quản lý học sinh</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-slate-400"></i>
+                    <span>Theo dõi buổi học</span>
+                </a>
+
+                <button type="button" onclick="toggleSubmenu()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="graduation-cap" class="w-4 h-4 text-slate-400"></i>
+                        <span>Quản lý lớp học</span>
+                    </div>
+                    <i id="submenuChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
+                </button>
+                <div id="classSubmenu" class="hidden pl-10 pr-2 space-y-1">
+                    <a href="#" class="block py-1.5 text-xs font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400">Lớp đang hoạt động</a>
+                    <a href="#" class="block py-1.5 text-xs font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400">Lớp chờ khai giảng</a>
+                </div>
+
+                <div class="pt-4 pb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Hệ thống</div>
+
+                <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-slate-400"></i>
+                        <span>Xử lý khiếu nại</span>
+                    </div>
+                    <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">0</span>
+                </a>
+
+                <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="bell" class="w-4 h-4 text-slate-400"></i>
+                        <span>Thông báo</span>
+                    </div>
+                    <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-500 text-white">4</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+                    <span>Cài đặt</span>
+                </a>
+            </nav>
+
+            <!-- User Profile Footer -->
+            <div class="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                <!-- Thanh chuyển đổi giao diện Sáng / Tối được đưa gọn vào footer của sidebar -->
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50">
+                    <span class="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                        <i data-lucide="palette" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Giao diện tối</span>
+                    </span>
+                    <button id="themeToggleBtn" title="Chuyển đổi giao diện Sáng / Tối" class="relative inline-flex h-5 w-9 items-center rounded-full bg-slate-200 dark:bg-brand-600 p-0.5 transition-colors duration-200 focus:outline-none">
+                        <span class="sr-only">Chuyển đổi giao diện</span>
+                        <span id="themeKnob" class="inline-flex h-4 w-4 transform items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-200 translate-x-0 dark:translate-x-4">
+                            <i data-lucide="sun" class="w-2.5 h-2.5 text-amber-500 dark:hidden"></i>
+                            <i data-lucide="moon" class="w-2.5 h-2.5 text-brand-600 hidden dark:block"></i>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 font-bold text-sm flex items-center justify-center shrink-0 ring-2 ring-white dark:ring-slate-900">
+                            R
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">receptionist</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Lễ tân
+                            </p>
+                        </div>
+                    </div>
+                    <button title="Đăng xuất" onclick="showToast('Đã đăng xuất khỏi phiên làm việc')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Overlay cho mobile sidebar -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <!-- MAIN CONTENT AREA (Đã lược bỏ Topbar & Header để tối ưu không gian hiển thị) -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            
+            <!-- MAIN WORKSPACE: SPLIT VIEW (MASTER - DETAIL) -->
+            <main class="flex-1 p-3 sm:p-4 min-h-0">
+                <div class="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row overflow-hidden">
+                    
+                    <!-- LEFT PANE: REQUEST LIST (Danh sách yêu cầu) -->
+                    <section id="listPane" class="w-full lg:w-[380px] xl:w-[410px] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col h-full shrink-0">
+                        
+                        <!-- Tiêu đề gọn + Nút mở menu mobile + Nút Tạo mới lớp -->
+                        <div class="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 bg-white dark:bg-slate-900">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <button id="openSidebarBtn" class="lg:hidden p-1.5 -ml-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                                    <i data-lucide="menu" class="w-5 h-5"></i>
+                                </button>
+                                <h1 class="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">Lớp cần gia sư</h1>
+                            </div>
+                            <button onclick="openCreateModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs shadow-brand-600/25 transition-all active:scale-[0.98] shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Tạo mới lớp</span>
+                            </button>
+                        </div>
+
+                        <!-- Tabs Header -->
+                        <div class="px-4 pt-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 bg-slate-50/50 dark:bg-slate-900/50">
+                            <button onclick="switchTab('mine')" id="tab-mine" class="tab-btn relative pb-3 px-2 text-sm font-semibold text-brand-600 dark:text-brand-400 transition-colors flex items-center gap-1.5">
+                                <span>Của tôi</span>
+                                <span id="badge-mine" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300">2</span>
+                                <span class="tab-indicator absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 dark:bg-brand-400 rounded-t-full"></span>
+                            </button>
+
+                            <button onclick="switchTab('unassigned')" id="tab-unassigned" class="tab-btn relative pb-3 px-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors flex items-center gap-1.5">
+                                <span>Chưa gán</span>
+                                <span id="badge-unassigned" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">1</span>
+                                <span class="tab-indicator hidden absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 dark:bg-brand-400 rounded-t-full"></span>
+                            </button>
+
+                            <button onclick="switchTab('all')" id="tab-all" class="tab-btn relative pb-3 px-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors flex items-center gap-1.5">
+                                <span>Tất cả</span>
+                                <span id="badge-all" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">5</span>
+                                <span class="tab-indicator hidden absolute bottom-0 left-0 right-0 h-0.5 bg-brand-600 dark:bg-brand-400 rounded-t-full"></span>
+                            </button>
+                        </div>
+
+                        <!-- Search & Filter Controls -->
+                        <div class="p-3.5 space-y-2.5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                            <div class="relative">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input id="searchInput" type="text" oninput="renderList()" placeholder="Tìm mã lớp, phụ huynh, SĐT..." class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400">
+                                <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <select id="statusFilter" onchange="renderList()" class="w-full appearance-none pl-3 pr-8 py-2 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer">
+                                        <option value="all">Tất cả trạng thái</option>
+                                        <option value="published">Đã đăng tuyển</option>
+                                        <option value="matching">Đang ghép gia sư</option>
+                                        <option value="pending">Chờ duyệt thông tin</option>
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+
+                                <button onclick="toggleSortOrder()" id="sortBtn" title="Sắp xếp theo thời gian" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                                    <i data-lucide="arrow-down-wide-narrow" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Scrollable Request Cards Container -->
+                        <div id="requestListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+                            <!-- Các thẻ yêu cầu được render động bằng JavaScript -->
+                        </div>
+                    </section>
+
+                    <!-- RIGHT PANE: DETAIL VIEW (Chi tiết yêu cầu) -->
+                    <section id="detailPane" class="hidden lg:flex flex-1 flex-col h-full bg-slate-50/40 dark:bg-slate-950/30 overflow-hidden">
+                        <!-- Nội dung chi tiết hoặc Empty State sẽ được render tại đây -->
+                    </section>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: TẠO MỚI LỚP -->
+    <div id="createModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                        <i data-lucide="plus-square" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white">Tạo yêu cầu lớp mới</h3>
+                </div>
+                <button onclick="closeCreateModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateClass(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tên phụ huynh *</label>
+                        <input id="newParentName" required type="text" placeholder="VD: Trần Minh Anh" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Số điện thoại *</label>
+                        <input id="newPhone" required type="tel" placeholder="0912 xxx xxx" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Khóa học / Mục tiêu *</label>
+                        <input id="newSubject" required type="text" placeholder="VD: IELTS 6.5+ (1 kèm 1)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Học phí dự kiến / buổi</label>
+                        <input id="newFee" type="text" value="350.000đ / 90p" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Địa điểm / Hình thức học</label>
+                    <input id="newLocation" type="text" placeholder="VD: Quận Cầu Giấy, Hà Nội (Tại nhà)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy bỏ</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">Lưu & Đăng lớp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION (Thay thế alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Dữ liệu mẫu thực tế cho hệ thống EnglishPath
+        let requestsData = [
+            {
+                id: 'EP-2026-089',
+                parentName: 'Nguyễn Việt Quang',
+                initials: 'VQ',
+                avatarColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300',
+                phone: '0984 512 389',
+                createdAt: '10/12/2026 15:36',
+                timestamp: 1796891760,
+                tab: 'mine',
+                status: 'published',
+                statusLabel: 'Đã đăng',
+                subject: 'Tiếng Anh Giao tiếp & Phản xạ',
+                studentInfo: 'Học viên đi làm (26 tuổi) - Trình độ cơ bản',
+                schedule: 'Thứ 3, Thứ 5 (19:30 - 21:00)',
+                format: 'Online qua Zoom / Google Meet',
+                fee: '300.000đ / buổi (90p)',
+                tutorRequirement: 'Gia sư phát âm chuẩn Anh-Mỹ, có kinh nghiệm dạy người đi làm, nhiệt tình chỉnh sửa lỗi ngữ điệu.',
+                assignee: 'receptionist (Bạn)',
+                applicants: [
+                    { name: 'Lê Hoàng Thảo Nhi', degree: 'IELTS 8.0 • ĐH Ngoại Thương', exp: '3 năm kinh nghiệm', matchScore: 96, avatar: 'TN' },
+                    { name: 'Phạm Quốc Bảo', degree: 'TESOL • Du học sinh Úc', exp: '4 năm kinh nghiệm', matchScore: 91, avatar: 'QB' }
+                ]
+            },
+            {
+                id: 'EP-2026-088',
+                parentName: 'Trần Thị Mai Hương',
+                initials: 'MH',
+                avatarColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+                phone: '0912 889 401',
+                createdAt: '10/12/2026 11:20',
+                timestamp: 1796876400,
+                tab: 'mine',
+                status: 'matching',
+                statusLabel: 'Đang ghép',
+                subject: 'Luyện thi IELTS Target 6.5+',
+                studentInfo: 'Học sinh lớp 11 - Hiện tại 5.0 IELTS',
+                schedule: 'Thứ 7, Chủ nhật (09:00 - 11:00)',
+                format: 'Tại nhà • Phường Liệt, Thanh Xuân, HN',
+                fee: '450.000đ / buổi (120p)',
+                tutorRequirement: 'Gia sư nữ, từng đạt IELTS Overall >= 8.0 (Writing & Speaking >= 7.5), có giáo trình cá nhân hóa.',
+                assignee: 'receptionist (Bạn)',
+                applicants: [
+                    { name: 'Đặng Minh Thư', degree: 'IELTS 8.5 • ĐH Hà Nội', exp: '5 năm luyện thi IELTS', matchScore: 98, avatar: 'MT' }
+                ]
+            },
+            {
+                id: 'EP-2026-090',
+                parentName: 'Lê Văn Hùng',
+                initials: 'VH',
+                avatarColor: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                phone: '0977 321 654',
+                createdAt: '11/12/2026 09:15',
+                timestamp: 1796955300,
+                tab: 'unassigned',
+                status: 'pending',
+                statusLabel: 'Chờ xử lý',
+                subject: 'Tiếng Anh Tiểu học (Cambridge Movers)',
+                studentInfo: 'Bé Minh Khôi (Lớp 4) - Nhút nhát khi nói',
+                schedule: 'Thứ 2, Thứ 4, Thứ 6 (17:30 - 18:45)',
+                format: 'Tại nhà • KĐT Times City, Hai Bà Trưng, HN',
+                fee: '250.000đ / buổi (75p)',
+                tutorRequirement: 'Gia sư sư phạm Tiếng Anh, yêu trẻ, biết sử dụng trò chơi tương tác để tạo hứng thú.',
+                assignee: 'Chưa phân công',
+                applicants: []
+            },
+            {
+                id: 'EP-2026-085',
+                parentName: 'Hoàng Thanh Tùng',
+                initials: 'TT',
+                avatarColor: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
+                phone: '0904 112 998',
+                createdAt: '09/12/2026 16:45',
+                timestamp: 1796809500,
+                tab: 'other',
+                status: 'published',
+                statusLabel: 'Đã đăng',
+                subject: 'Tiếng Anh Thương mại (Business English)',
+                studentInfo: 'Quản lý dự án IT - Cần luyện viết email & thuyết trình',
+                schedule: 'Thứ 2, Thứ 5 (20:00 - 21:30)',
+                format: 'Online qua Zoom',
+                fee: '380.000đ / buổi (90p)',
+                tutorRequirement: 'Ưu tiên gia sư có kinh nghiệm làm việc trong môi trường tập đoàn đa quốc gia.',
+                assignee: 'Nguyễn Thu Hà (Lễ tân 2)',
+                applicants: [
+                    { name: 'Vũ Đức Anh', degree: 'MBA • Cựu giảng viên ĐH RMIT', exp: '6 năm kinh nghiệm', matchScore: 95, avatar: 'ĐA' }
+                ]
+            },
+            {
+                id: 'EP-2026-082',
+                parentName: 'Phạm Ngọc Diệp',
+                initials: 'ND',
+                avatarColor: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+                phone: '0936 778 210',
+                createdAt: '08/12/2026 14:10',
+                timestamp: 1796713800,
+                tab: 'other',
+                status: 'matching',
+                statusLabel: 'Đang ghép',
+                subject: 'Ôn thi Tiếng Anh vào lớp 10 Chuyên',
+                studentInfo: 'Học sinh lớp 9 - Mục tiêu Chuyên Ngoại Ngữ',
+                schedule: 'Thứ 4 (18:00 - 20:00), Chủ nhật (14:00 - 16:00)',
+                format: 'Tại nhà • Quận Cầu Giấy, HN',
+                fee: '400.000đ / buổi (120p)',
+                tutorRequirement: 'Gia sư chuyên sâu ngữ pháp nâng cao, đọc hiểu học thuật, từng ôn thi cho học sinh đỗ trường chuyên.',
+                assignee: 'Nguyễn Thu Hà (Lễ tân 2)',
+                applicants: []
+            }
+        ];
+
+        let currentTab = 'mine';
+        let selectedId = null; // Mặc định null hoặc chọn item đầu tiên để người dùng thấy rõ chi tiết
+        let sortNewestFirst = true;
+
+        // Khởi tạo giao diện
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateCounts();
+            // Tự động chọn yêu cầu đầu tiên ("Nguyễn Việt Quang") trên màn hình lớn để tối ưu trải nghiệm
+            if (window.innerWidth >= 1024 && requestsData.length > 0) {
+                selectedId = requestsData[0].id;
+            }
+            renderList();
+            renderDetail();
+        });
+
+        // Cập nhật số lượng trên các Tab
+        function updateCounts() {
+            const mineCount = requestsData.filter(r => r.tab === 'mine').length;
+            const unassignedCount = requestsData.filter(r => r.tab === 'unassigned').length;
+            const allCount = requestsData.length;
+
+            document.getElementById('badge-mine').textContent = mineCount;
+            document.getElementById('badge-unassigned').textContent = unassignedCount;
+            document.getElementById('badge-all').textContent = allCount;
+            document.getElementById('sidebarActiveCount').textContent = allCount;
+        }
+
+        // Chuyển đổi Tab
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isSelected = btn.id === `tab-${tab}`;
+                btn.classList.toggle('font-semibold', isSelected);
+                btn.classList.toggle('text-brand-600', isSelected);
+                btn.classList.toggle('dark:text-brand-400', isSelected);
+                btn.classList.toggle('font-medium', !isSelected);
+                btn.classList.toggle('text-slate-500', !isSelected);
+                btn.classList.toggle('dark:text-slate-400', !isSelected);
+
+                const indicator = btn.querySelector('.tab-indicator');
+                indicator.classList.toggle('hidden', !isSelected);
+
+                const badge = btn.querySelector('span[id^="badge-"]');
+                if (isSelected) {
+                    badge.className = 'px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300';
+                } else {
+                    badge.className = 'px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+                }
+            });
+
+            renderList();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            renderList();
+        }
+
+        function toggleSortOrder() {
+            sortNewestFirst = !sortNewestFirst;
+            showToast(sortNewestFirst ? 'Sắp xếp: Mới nhất trước' : 'Sắp xếp: Cũ nhất trước');
+            renderList();
+        }
+
+        // Lấy badge màu cho trạng thái
+        function getStatusBadgeHTML(status, label) {
+            const styles = {
+                published: 'bg-brand-50 text-brand-600 ring-brand-500/20 dark:bg-brand-500/15 dark:text-brand-300',
+                matching: 'bg-amber-50 text-amber-700 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300',
+                pending: 'bg-rose-50 text-rose-600 ring-rose-500/20 dark:bg-rose-500/15 dark:text-rose-300'
+            };
+            const dotColors = {
+                published: 'bg-brand-500',
+                matching: 'bg-amber-500',
+                pending: 'bg-rose-500'
+            };
+            return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${styles[status] || styles.published}">
+                    <span class="w-1.5 h-1.5 rounded-full ${dotColors[status] || dotColors.published}"></span>
+                    ${label}
+                </span>
+            `;
+        }
+
+        // Render danh sách bên trái
+        function renderList() {
+            const container = document.getElementById('requestListContainer');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            let filtered = requestsData.filter(item => {
+                if (currentTab === 'mine' && item.tab !== 'mine') return false;
+                if (currentTab === 'unassigned' && item.tab !== 'unassigned') return false;
+                if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+                if (query) {
+                    const matchText = `${item.id} ${item.parentName} ${item.phone} ${item.subject}`.toLowerCase();
+                    if (!matchText.includes(query)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => sortNewestFirst ? b.timestamp - a.timestamp : a.timestamp - b.timestamp);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Không tìm thấy yêu cầu nào</p>
+                        <p class="text-xs text-slate-400 mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const isSelected = item.id === selectedId;
+                return `
+                    <div onclick="selectRequest('${item.id}')" class="group relative p-4 cursor-pointer transition-all ${isSelected ? 'bg-brand-50/70 dark:bg-brand-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+                        <!-- Thanh chỉ báo active bên trái -->
+                        ${isSelected ? '<span class="absolute left-0 top-2 bottom-2 w-1 bg-brand-600 dark:bg-brand-400 rounded-r-full"></span>' : ''}
+                        
+                        <div class="flex items-start gap-3.5">
+                            <!-- Avatar chữ cái đầu -->
+                            <div class="w-10 h-10 rounded-full ${item.avatarColor} font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                                ${item.initials}
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <!-- Dòng 1: Mã lớp & Thời gian -->
+                                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">
+                                    <span class="font-mono font-medium text-slate-500 dark:text-slate-400">${item.id}</span>
+                                    <span>${item.createdAt}</span>
+                                </div>
+
+                                <!-- Dòng 2: Tên phụ huynh -->
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                    ${item.parentName}
+                                </h3>
+
+                                <!-- Dòng 3: Môn học tóm tắt (Cải tiến quan trọng giúp nhận diện nhanh) -->
+                                <p class="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5 flex items-center gap-1.5">
+                                    <i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <span class="truncate">${item.subject}</span>
+                                </p>
+
+                                <!-- Dòng 4: Trạng thái & Học phí / Ứng viên -->
+                                <div class="mt-2.5 flex items-center justify-between gap-2">
+                                    ${getStatusBadgeHTML(item.status, item.statusLabel)}
+                                    
+                                    <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                        ${item.applicants.length > 0 ? `
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium text-[11px]">
+                                                <i data-lucide="users" class="w-3 h-3"></i> ${item.applicants.length} ứng viên
+                                            </span>
+                                        ` : `
+                                            <span class="text-[11px] font-medium text-slate-500">${item.fee.split('/')[0]}</span>
+                                        `}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Chọn một yêu cầu để xem chi tiết
+        function selectRequest(id) {
+            selectedId = id;
+            renderList();
+            renderDetail();
+
+            // Trên thiết bị di động/tablet, ẩn danh sách và hiện chi tiết
+            if (window.innerWidth < 1024) {
+                document.getElementById('listPane').classList.add('hidden');
+                document.getElementById('detailPane').classList.remove('hidden');
+                document.getElementById('detailPane').classList.add('flex');
+            }
+        }
+
+        // Quay lại danh sách trên mobile
+        function backToListMobile() {
+            document.getElementById('detailPane').classList.add('hidden');
+            document.getElementById('detailPane').classList.remove('flex');
+            document.getElementById('listPane').classList.remove('hidden');
+        }
+
+        // Render khu vực chi tiết bên phải
+        function renderDetail() {
+            const detailPane = document.getElementById('detailPane');
+            const item = requestsData.find(r => r.id === selectedId);
+
+            // Empty State cải tiến (nếu chưa chọn item nào)
+            if (!item) {
+                detailPane.innerHTML = `
+                    <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-center text-brand-500 mb-4">
+                            <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Chọn một yêu cầu để xem chi tiết</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mt-1">
+                            Nhấn vào thẻ yêu cầu ở danh sách bên trái để xem thông tin phụ huynh, lịch học và danh sách gia sư ứng tuyển.
+                        </p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            detailPane.innerHTML = `
+                <!-- Detail Header -->
+                <div class="px-5 sm:px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <button onclick="backToListMobile()" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+                        <div class="w-11 h-11 rounded-xl ${item.avatarColor} font-bold text-base flex items-center justify-center shrink-0">
+                            ${item.initials}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">${item.parentName}</h2>
+                                ${getStatusBadgeHTML(item.status, item.statusLabel)}
+                                <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">${item.id}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> ${item.phone}
+                                </span>
+                                <span>•</span>
+                                <span>Tạo lúc: ${item.createdAt}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyPhone('${item.phone}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Sao chép SĐT</span>
+                        </button>
+                        <button onclick="showToast('Đã mở cửa sổ chỉnh sửa lớp ${item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>Chỉnh sửa</span>
+                        </button>
+                        <button onclick="showToast('Đã đẩy tin tuyển gia sư lên bảng tin công khai!')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-2xs transition-colors">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>Đẩy tin tuyển</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Detail Scrollable Body -->
+                <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+                    
+                    <!-- Khối 1: Thông tin khóa học & Lịch học (Grid 2 cột) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                                <i data-lucide="graduation-cap" class="w-4 h-4 text-brand-500"></i>
+                                <span>Thông tin lớp học</span>
+                            </div>
+                            <div class="space-y-2.5 text-sm">
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Môn học / Chương trình</span>
+                                    <span class="font-semibold text-slate-900 dark:text-white">${item.subject}</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Đối tượng học viên</span>
+                                    <span class="text-slate-700 dark:text-slate-300">${item.studentInfo}</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Mức học phí đề xuất</span>
+                                    <span class="font-bold text-emerald-600 dark:text-emerald-400">${item.fee}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-amber-500"></i>
+                                <span>Thời gian & Địa điểm</span>
+                            </div>
+                            <div class="space-y-2.5 text-sm">
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Lịch học mong muốn</span>
+                                    <span class="font-medium text-slate-900 dark:text-white">${item.schedule}</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Hình thức & Khu vực</span>
+                                    <span class="text-slate-700 dark:text-slate-300">${item.format}</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Nhân sự phụ trách</span>
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg mt-0.5">
+                                        <i data-lucide="user" class="w-3.5 h-3.5 text-brand-500"></i> ${item.assignee}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khối 2: Yêu cầu đối với gia sư -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-purple-500"></i>
+                            <span>Yêu cầu chuyên môn & Ghi chú từ phụ huynh</span>
+                        </div>
+                        <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            "${item.tutorRequirement}"
+                        </p>
+                    </div>
+
+                    <!-- Khối 3: Danh sách gia sư ứng tuyển / Gợi ý ghép lớp -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gia sư ứng tuyển & Gợi ý</span>
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-300">${item.applicants.length}</span>
+                            </div>
+                            <button onclick="showToast('Đang mở bộ lọc tìm kiếm gia sư phù hợp trong hệ thống...')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                <span>Mời gia sư vào lớp</span>
+                            </button>
+                        </div>
+
+                        ${item.applicants.length > 0 ? `
+                            <div class="space-y-2.5">
+                                ${item.applicants.map(tutor => `
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 bg-slate-50/50 dark:bg-slate-800/30 transition-all">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
+                                                ${tutor.avatar}
+                                            </div>
+                                            <div>
+                                                <div class="flex items-center gap-2">
+                                                    <h4 class="text-sm font-bold text-slate-900 dark:text-white">${tutor.name}</h4>
+                                                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                                        Phù hợp ${tutor.matchScore}%
+                                                    </span>
+                                                </div>
+                                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${tutor.degree} • ${tutor.exp}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 self-end sm:self-center">
+                                            <button onclick="showToast('Đang xem hồ sơ gia sư ${tutor.name}')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50">
+                                                Xem hồ sơ
+                                            </button>
+                                            <button onclick="showToast('Đã gửi đề xuất gia sư ${tutor.name} cho phụ huynh!')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs">
+                                                Giao lớp
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                                <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Chưa có gia sư nào ứng tuyển vào lớp này</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Hệ thống đã sẵn sàng gửi thông báo đến 14 gia sư phù hợp gần khu vực này.</p>
+                                <button onclick="showToast('Đã gửi thông báo mời nhận lớp tới 14 gia sư phù hợp!')" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 hover:bg-brand-100 transition-colors">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>Gợi ý & Mời gia sư tự động</span>
+                                </button>
+                            </div>
+                        `}
+                    </div>
+
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        // Xử lý tạo lớp mới
+        function openCreateModal() {
+            const modal = document.getElementById('createModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCreateModal() {
+            const modal = document.getElementById('createModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCreateClass(e) {
+            e.preventDefault();
+            const parentName = document.getElementById('newParentName').value.trim();
+            const phone = document.getElementById('newPhone').value.trim();
+            const subject = document.getElementById('newSubject').value.trim();
+            const fee = document.getElementById('newFee').value.trim() || '300.000đ / buổi';
+            const location = document.getElementById('newLocation').value.trim() || 'Online qua Zoom';
+
+            const words = parentName.split(' ');
+            const initials = words.length >= 2 
+                ? (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase()
+                : parentName.slice(0, 2).toUpperCase();
+
+            const newId = `EP-2026-0${Math.floor(Math.random() * 89 + 10)}`;
+            const newItem = {
+                id: newId,
+                parentName,
+                initials,
+                avatarColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300',
+                phone,
+                createdAt: '11/12/2026 15:32',
+                timestamp: Math.floor(Date.now() / 1000),
+                tab: 'mine',
+                status: 'published',
+                statusLabel: 'Đã đăng',
+                subject,
+                studentInfo: 'Học viên mới đăng ký qua lễ tân',
+                schedule: 'Linh hoạt theo lịch gia sư & phụ huynh',
+                format: location,
+                fee,
+                tutorRequirement: 'Gia sư nhiệt tình, đúng giờ, có kinh nghiệm giảng dạy thực tế.',
+                assignee: 'receptionist (Bạn)',
+                applicants: []
+            };
+
+            requestsData.unshift(newItem);
+            selectedId = newId;
+            updateCounts();
+            switchTab('mine');
+            renderDetail();
+            closeCreateModal();
+            e.target.reset();
+            showToast(`Đã tạo thành công yêu cầu lớp ${newId} cho phụ huynh ${parentName}`);
+        }
+
+        // Sao chép số điện thoại an toàn trong môi trường iframe
+        function copyPhone(phoneText) {
+            const tempInput = document.createElement('input');
+            tempInput.value = phoneText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Đã sao chép số điện thoại: ${phoneText}`);
+        }
+
+        // Thông báo Toast
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-lg border border-slate-700/60 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.innerHTML = `
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Toggle Dark Mode (Nút gạt góc trên phải)
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Toggle Submenu Sidebar
+        function toggleSubmenu() {
+            const submenu = document.getElementById('classSubmenu');
+            const chevron = document.getElementById('submenuChevron');
+            submenu.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        // Mobile Sidebar Controls
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        document.getElementById('openSidebarBtn').addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+        });
+        function closeMobileSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        }
+        document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+        overlay.addEventListener('click', closeMobileSidebar);
+    </script>
+</body>
+</html>

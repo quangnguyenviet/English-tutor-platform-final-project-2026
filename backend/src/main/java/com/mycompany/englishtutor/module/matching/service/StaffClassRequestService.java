@@ -171,7 +171,7 @@ public class StaffClassRequestService {
                 trimToNull(request.getPreferredSchedule()),
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
-                request.getStudentName().trim(),
+                trimToNull(request.getStudentName()),
                 trimToNull(request.getGrade()),
                 trimToNull(request.getSchool()),
                 trimToNull(request.getLearningGoal()),
@@ -193,7 +193,9 @@ public class StaffClassRequestService {
         String text = trimToNull(request.getClassRequirement());
         if (text != null) return text;
         String goal = trimToNull(request.getLearningGoal());
-        return "Tìm gia sư tiếng Anh 1 kèm 1 - " + (goal != null ? goal : request.getStudentName().trim());
+        String studentName = trimToNull(request.getStudentName());
+        String fallback = goal != null ? goal : (studentName != null ? studentName : request.getParentName().trim());
+        return "Tìm gia sư tiếng Anh 1 kèm 1 - " + fallback;
     }
 
     /**
@@ -266,8 +268,8 @@ public class StaffClassRequestService {
             throw new AppException("NEW".equalsIgnoreCase((String) row.get("status"))
                     ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_NEW);
         }
-        boolean ready = (row.get("student_id") != null || notBlank(row.get("student_name")))
-                && notBlank(row.get("class_requirement"))
+        // Tên học sinh không bắt buộc ở bước đăng tuyển; được chốt sau ở bước "Tạo lớp" khi chọn gia sư (xem startTrial).
+        boolean ready = notBlank(row.get("class_requirement"))
                 && notBlank(row.get("teaching_mode"))
                 && row.get("price_per_session") != null;
         if (!ready) {
@@ -289,6 +291,37 @@ public class StaffClassRequestService {
 
         auditLogService.log(currentUserId, "PUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("status", "OPEN"), httpRequest);
+        return getClassRequest(id);
+    }
+
+    /**
+     * Gỡ đăng tuyển để sửa lại thông tin: {@code OPEN} → {@code WORKING} (tiếp tục giữ xử lý) hoặc
+     * {@code NEW} (trả về Chờ xử lý). Gia sư đang ứng tuyển bị {@code REJECTED} và được thông báo,
+     * vì tin đăng không còn hiển thị cho đến khi đăng lại.
+     */
+    @Transactional
+    public ClassRequestDetailResponse unpublish(Long id, String targetStatus, HttpServletRequest httpRequest) {
+        String target = targetStatus == null ? "WORKING" : targetStatus.toUpperCase();
+        if (!"WORKING".equals(target) && !"NEW".equals(target)) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_INVALID_STATE);
+        }
+
+        Map<String, Object> row = lockRequest(id);
+        postingOwner.requireOwnsRequest(id);
+        if (!"OPEN".equalsIgnoreCase((String) row.get("status"))) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_NOT_PUBLISHED);
+        }
+
+        Long currentUserId = getCurrentUserId();
+        notifyApplicants(id, "Lớp cần gia sư đã gỡ đăng tuyển",
+                "Lớp bạn đang ứng tuyển đã được trung tâm gỡ khỏi danh sách đăng tuyển để cập nhật lại thông tin.");
+        lifecycle.rejectPendingApplications(id);
+
+        jdbcTemplate.update(
+                "UPDATE class_requests SET status = ?, updated_at = NOW() WHERE id = ?", target, id);
+
+        auditLogService.log(currentUserId, "UNPUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
+                Map.of("status", target), httpRequest);
         return getClassRequest(id);
     }
 
@@ -316,8 +349,43 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.APPLICATION_NOT_WITHDRAWABLE);
         }
 
+        applyFinalizedInfo(id, row, request);
+
         Long tutorId = ((Number) app.get("tutor_id")).longValue();
         return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest);
+    }
+
+    /**
+     * Đơn ở trạng thái Đã đăng/Đang ghép lại không sửa được qua PUT class-requests, nên lưu luôn
+     * thông tin chốt cùng lúc chọn gia sư (tên học sinh, học phí, lịch học...) vào đây trước khi vào dạy thử.
+     */
+    private void applyFinalizedInfo(Long id, Map<String, Object> row, SelectTutorRequest request) {
+        String studentName = trimToNull(request.getStudentName());
+        String preferredSchedule = trimToNull(request.getPreferredSchedule());
+        String province = trimToNull(request.getProvince());
+        String ward = trimToNull(request.getWard());
+        String address = trimToNull(request.getAddress());
+        jdbcTemplate.update(
+                """
+                UPDATE class_requests SET
+                    student_name       = COALESCE(?, student_name),
+                    price_per_session  = COALESCE(?, price_per_session),
+                    sessions_per_week  = COALESCE(?, sessions_per_week),
+                    preferred_schedule = COALESCE(?, preferred_schedule),
+                    teaching_mode      = COALESCE(?, teaching_mode),
+                    duration_type      = COALESCE(?, duration_type),
+                    province           = COALESCE(?, province),
+                    ward               = COALESCE(?, ward),
+                    address            = COALESCE(?, address),
+                    updated_at         = NOW()
+                WHERE id = ?
+                """,
+                studentName, request.getPricePerSession(), request.getSessionsPerWeek(), preferredSchedule,
+                request.getTeachingMode(), request.getDurationType(), province, ward, address, id);
+
+        if (studentName != null) row.put("student_name", studentName);
+        if (request.getPricePerSession() != null) row.put("price_per_session", request.getPricePerSession());
+        if (request.getTeachingMode() != null) row.put("teaching_mode", request.getTeachingMode());
     }
 
     /**

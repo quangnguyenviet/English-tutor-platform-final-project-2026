@@ -115,6 +115,15 @@ export async function apiPublishClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/publish`, { method: "POST", token }, "Không thể đăng tuyển lớp");
 }
 
+/** Gỡ đăng tuyển để sửa lại thông tin (OPEN → WORKING hoặc NEW) — POST /api/v1/class-requests/{id}/unpublish */
+export async function apiUnpublishClassRequest(id, token, targetStatus = "WORKING") {
+  return request(
+    `/api/v1/class-requests/${id}/unpublish?status=${targetStatus}`,
+    { method: "POST", token },
+    "Không thể gỡ đăng tuyển lớp"
+  );
+}
+
 /** Xác nhận ghép thành công — POST /api/v1/class-requests/{id}/complete-match */
 export async function apiCompleteClassRequest(id, token, body) {
   return request(
@@ -133,11 +142,11 @@ export async function apiRematchClassRequest(id, reason, token) {
   );
 }
 
-/** Chọn gia sư — POST /api/v1/class-requests/{id}/select-tutor */
-export async function apiSelectTutor(id, applicationId, token) {
+/** Chọn gia sư + chốt thông tin lớp (tên học sinh, học phí, lịch học...) — POST /api/v1/class-requests/{id}/select-tutor */
+export async function apiSelectTutor(id, applicationId, classInfo, token) {
   return request(
     `/api/v1/class-requests/${id}/select-tutor`,
-    { method: "POST", body: { applicationId }, token },
+    { method: "POST", body: { applicationId, ...classInfo }, token },
     "Không thể chọn gia sư"
   );
 }

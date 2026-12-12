@@ -15,9 +15,9 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { classManagementChildren } from "./subMenus";
+import { classManagementChildren, classRequestChildren } from "./subMenus";
 
-export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pendingRefundCount, unreadNotifCount }) {
+export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pendingRefundCount, unreadNotifCount, classRequestCounts }) {
   return [
     { to: "/admin", label: "Tổng quan", icon: LayoutDashboard, end: true },
     {
@@ -25,6 +25,8 @@ export function getAdminMenu({ pendingMatchCount, pendingComplaintCount, pending
       label: "Quản lý lớp cần gia sư",
       icon: Megaphone,
       badge: pendingMatchCount,
+      collapsible: true,
+      children: classRequestChildren("/admin/class-requests", classRequestCounts),
     },
     { to: "/admin/payments", label: "Khoản thu", icon: Banknote },
     { to: "/admin/payouts", label: "Chi cho gia sư", icon: HandCoins },

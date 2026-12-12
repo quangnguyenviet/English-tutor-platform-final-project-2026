@@ -35,7 +35,7 @@ public class ClassRequestDetailResponse {
     @Schema(description = "Người đang xem có được thao tác trên tin không")
     boolean canOperate;
 
-    @Schema(description = "Mã yêu cầu (REQ-yyyyMMdd-id)", example = "REQ-20261106-17")
+    @Schema(description = "Mã yêu cầu (LOP-ENG-id, 4 số)", example = "LOP-ENG-0017")
     String requestCode;
 
     @Schema(description = "Trạng thái: NEW, OPEN, TRIAL, MATCHED, REMATCH, CANCELLED")

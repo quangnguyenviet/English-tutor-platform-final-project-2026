@@ -5,7 +5,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,7 +42,6 @@ import lombok.experimental.FieldDefaults;
 public class StaffClassRequestQueryRepository {
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter CODE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     /** Một đơn có thể có nhiều lớp sau khi ghép lại, chỉ lấy lớp mới nhất để mỗi đơn là một dòng. */
     private static final String LATEST_CLASS_JOIN = """
@@ -331,10 +329,9 @@ public class StaffClassRequestQueryRepository {
                       OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
                       OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(cr.class_requirement, '')) LIKE ?
-                      OR LOWER('LOP-ENG-' || LPAD(cr.id::text, 4, '0')) LIKE ?
-                      OR LOWER('REQ-' || TO_CHAR(cr.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYYMMDD') || '-' || cr.id) LIKE ?)
+                      OR LOWER('LOP-ENG-' || LPAD(cr.id::text, 4, '0')) LIKE ?)
                 """);
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 6; i++) {
             params.add(pattern);
         }
     }
@@ -377,9 +374,8 @@ public class StaffClassRequestQueryRepository {
         return !"MATCHED".equals(status) || deadline == null || !today.isAfter(deadline);
     }
 
-    private static String requestCode(long id, OffsetDateTime createdAt) {
-        OffsetDateTime time = createdAt == null ? OffsetDateTime.now(VN_ZONE) : createdAt;
-        return "REQ-" + time.atZoneSameInstant(VN_ZONE).format(CODE_DATE) + "-" + id;
+    private static String requestCode(long id) {
+        return "LOP-ENG-" + String.format("%04d", id);
     }
 
     private static Long nullableLong(ResultSet rs, String column) throws SQLException {
@@ -404,7 +400,7 @@ public class StaffClassRequestQueryRepository {
             LocalDate today = MatchingLifecycleSupport.today();
             return ClassRequestSummaryResponse.builder()
                     .id(id)
-                    .requestCode(requestCode(id, createdAt))
+                    .requestCode(requestCode(id))
                     .status(status)
                     .tab(status.toLowerCase())
                     .source(rs.getString("source"))
@@ -450,7 +446,7 @@ public class StaffClassRequestQueryRepository {
             LocalDate today = MatchingLifecycleSupport.today();
             return ClassRequestDetailResponse.builder()
                     .id(id)
-                    .requestCode(requestCode(id, createdAt))
+                    .requestCode(requestCode(id))
                     .status(status)
                     .tab(status.toLowerCase())
                     .parentName(rs.getString("parent_name"))

@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import clsx from "clsx";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { apiGetInboxSummary } from "../../lib/staffClassRequestApi";
 import { apiGetStaffClassCounts } from "../../lib/staffClassApi";
 import { apiGetUnreadCount } from "../../lib/notificationApi";
@@ -46,14 +46,14 @@ function NavGroup({ item, onNavigate }) {
             : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         )}
       >
-        <item.icon size={18} strokeWidth={1.75} />
-        <span className="flex-1 text-left">{item.label}</span>
+        <item.icon size={18} strokeWidth={1.75} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
         {item.badge && (
-          <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+          <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-950 dark:text-rose-400">
             {item.badge}
           </span>
         )}
-        <ChevronDown size={15} className={clsx("transition-transform", expanded && "rotate-180")} />
+        <ChevronDown size={15} className={clsx("shrink-0 transition-transform", expanded && "rotate-180")} />
       </button>
       {expanded && (
         <div className="ml-5 mt-1 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-800">
@@ -106,6 +106,57 @@ function AppShellInner() {
   useEffect(() => {
     localStorage.setItem("ep_classSidebarCollapsed", classSidebarCollapsed ? "1" : "0");
   }, [classSidebarCollapsed]);
+
+  // Chiều rộng sidebar chính, kéo giãn được bằng tay cầm ở cạnh phải (desktop); nhớ lựa chọn của người dùng.
+  const SIDEBAR_MIN = 200;
+  const SIDEBAR_MAX = 420;
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    const saved = Number(localStorage.getItem("ep_sidebarWidth"));
+    return saved >= SIDEBAR_MIN && saved <= SIDEBAR_MAX ? saved : 256;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const resizingRef = useRef(false);
+
+  useEffect(() => {
+    function clientXOf(e) {
+      return e.touches ? e.touches[0].clientX : e.clientX;
+    }
+    function onMove(e) {
+      if (!resizingRef.current) return;
+      const next = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, clientXOf(e)));
+      setSidebarWidth(next);
+    }
+    function onUp() {
+      if (!resizingRef.current) return;
+      resizingRef.current = false;
+      setIsResizingSidebar(false);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      setSidebarWidth((w) => {
+        localStorage.setItem("ep_sidebarWidth", String(w));
+        return w;
+      });
+    }
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    window.addEventListener("touchmove", onMove);
+    window.addEventListener("touchend", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onUp);
+    };
+  }, []);
+
+  function startSidebarResize(e) {
+    e.preventDefault();
+    resizingRef.current = true;
+    setIsResizingSidebar(true);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }
+
   let studentMatching = null;
   try {
     studentMatching = useStudentMatching();
@@ -121,6 +172,8 @@ function AppShellInner() {
 
   const currentToken = token || session?.token || localStorage.getItem("gsa_access_token");
   const [realPendingMatchCount, setRealPendingMatchCount] = useState(null);
+  // Số lớp theo từng submenu "Quản lý lớp cần gia sư" (Của tôi / Chưa gán / Tất cả) ở sidebar.
+  const [classRequestCounts, setClassRequestCounts] = useState({});
 
   useEffect(() => {
     if (!isAdmin && !isReceptionist) return;
@@ -135,6 +188,13 @@ function AppShellInner() {
           ? (c["mine:NEW"] === undefined ? undefined : Number(c["mine:NEW"]) + Number(c["mine:WORKING"] || 0))
           : (c["all:NEW"] === undefined ? undefined : Number(c["all:NEW"]));
         if (isMounted && total !== undefined) setRealPendingMatchCount(total);
+        if (isMounted) {
+          setClassRequestCounts({
+            mine: c["mine:ALL"] !== undefined ? Number(c["mine:ALL"]) : undefined,
+            unassigned: c["unassigned:ALL"] !== undefined ? Number(c["unassigned:ALL"]) : undefined,
+            all: c["all:ALL"] !== undefined ? Number(c["all:ALL"]) : undefined,
+          });
+        }
       } catch {
         // keep current count
       }
@@ -259,6 +319,7 @@ function AppShellInner() {
     pendingRefundCount,
     unreadNotifCount,
     openTrialTaskCount,
+    classRequestCounts,
     isMatched: studentMatching?.studentStatus === "MATCHED",
     hasPendingApproval: studentMatching?.studentStatus === "WAITING_APPROVAL",
     badges: studentBadges,
@@ -275,6 +336,9 @@ function AppShellInner() {
   const isMessagesPage = location.pathname.startsWith("/tutor/messages");
   const isStaffChatPage = ["/admin/chat", "/receptionist/chat"].includes(location.pathname);
   const isFixedChatPage = isMessagesPage || isStaffChatPage;
+  // Trang "Lớp cần gia sư" tự dựng khung toàn màn hình như prototype, không cần top bar/khoảng đệm trang.
+  const isClassRequestsPage = ["/admin/class-requests", "/receptionist/class-requests"].includes(location.pathname);
+  const isFixedPage = isFixedChatPage || isClassRequestsPage;
 
   function handleLogout() {
     logout();
@@ -293,15 +357,28 @@ function AppShellInner() {
 
       {/* Sidebar — desktop: always visible; mobile: drawer from left */}
       <aside
+        style={{ "--sidebar-w": `${sidebarWidth}px` }}
         className={clsx(
-          "flex h-full shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
+          "relative flex h-full shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
           "w-64",
-          classSidebarCompact && "lg:w-20",
+          classSidebarCompact ? "lg:w-20" : "lg:w-[var(--sidebar-w)]",
           "fixed inset-y-0 left-0 z-50 lg:static",
-          "transform transition-[transform,width] duration-200 ease-out",
+          "transform",
+          isResizingSidebar ? "transition-none" : "transition-[transform,width] duration-200 ease-out",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
+        {/* Tay cầm kéo giãn chiều rộng sidebar (chỉ desktop, ẩn khi đang thu gọn workspace lớp học) */}
+        {!classSidebarCompact && (
+          <div
+            onMouseDown={startSidebarResize}
+            onTouchStart={startSidebarResize}
+            className="group absolute inset-y-0 -right-1 z-10 hidden w-2 cursor-col-resize select-none items-center justify-center lg:flex"
+            title="Kéo để chỉnh chiều rộng menu"
+          >
+            <div className="h-10 w-1 rounded-full bg-slate-300 opacity-0 transition-opacity group-hover:opacity-100 dark:bg-slate-600" />
+          </div>
+        )}
         {/* Mobile header: logo + close button */}
         <div className="flex items-center justify-between px-5 py-5 lg:hidden">
           <div className="flex items-center gap-2">
@@ -500,16 +577,16 @@ function AppShellInner() {
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {!isTutor && <TopBar onMenuToggle={() => setMobileOpen(true)} />}
+        {!isTutor && !isClassRequestsPage && <TopBar onMenuToggle={() => setMobileOpen(true)} />}
 
         <div className="flex min-h-0 flex-1">
           <main className={clsx(
             "min-w-0 flex-1",
-            isFixedChatPage ? "min-h-0 overflow-hidden" : "overflow-y-auto",
+            isFixedPage ? "min-h-0 overflow-hidden" : "overflow-y-auto",
             isMessagesPage && "[container-type:size]"
           )}>
             <div className={clsx(
-              isFixedChatPage ? "flex h-full min-h-0 flex-col" : "mx-auto w-full max-w-7xl px-3 py-3 sm:px-4 lg:px-5 lg:py-4",
+              isFixedPage ? "flex h-full min-h-0 flex-col" : "mx-auto w-full max-w-7xl px-3 py-3 sm:px-4 lg:px-5 lg:py-4",
               isMessagesPage && "mx-auto w-full max-w-none"
             )}>
               <Outlet />
