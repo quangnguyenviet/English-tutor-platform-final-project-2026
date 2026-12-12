@@ -402,12 +402,12 @@ class StudentPortalQuizServiceTest {
         ReviewFeedback result = service.answerReview(CARD_ID, "c", 1_500);
 
         assertTrue(result.isCorrect());
-        assertEquals(1, result.intervalDays());
+        assertEquals(86_400, result.intervalSeconds());
         verify(repository).insertReviewLog(
                 eq(CARD_ID), eq(STUDENT_ID), eq("C"), eq(true), eq(5), eq(1_500),
                 any(OffsetDateTime.class), any(OffsetDateTime.class), eq(86_400));
         verify(repository).updateReviewCardSm2(
-                eq(CARD_ID), any(OffsetDateTime.class), eq(2.6), eq(1), eq(false),
+                eq(CARD_ID), any(OffsetDateTime.class), eq(2.5), eq(1), eq(false),
                 any(OffsetDateTime.class), eq(86_400));
         verify(repository, never()).updateElo(anyLong(), anyInt());
     }
@@ -420,13 +420,13 @@ class StudentPortalQuizServiceTest {
 
         assertFalse(result.isCorrect());
         assertEquals("C", result.correctAnswer());
-        assertEquals(1, result.intervalDays());
+        assertEquals(60, result.intervalSeconds());
         verify(repository).insertReviewLog(
                 eq(CARD_ID), eq(STUDENT_ID), eq("B"), eq(false), eq(2), eq(6_000),
-                any(OffsetDateTime.class), any(OffsetDateTime.class), eq(86_400));
+                any(OffsetDateTime.class), any(OffsetDateTime.class), eq(60));
         verify(repository).updateReviewCardSm2(
                 eq(CARD_ID), any(OffsetDateTime.class), eq(2.3), eq(0), eq(true),
-                any(OffsetDateTime.class), eq(86_400));
+                any(OffsetDateTime.class), eq(60));
     }
 
     @Test

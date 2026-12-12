@@ -28,10 +28,13 @@ function formatDay(value) {
   return new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(new Date(value));
 }
 
-function intervalText(days) {
-  if (days == null) return "";
-  if (days <= 1) return "Ngày mai";
-  return `${days} ngày nữa`;
+const DAY_SECONDS = 86400;
+
+function intervalText(seconds) {
+  if (seconds == null) return "";
+  if (seconds < DAY_SECONDS) return "ngay sau đợt này";
+  const days = Math.round(seconds / DAY_SECONDS);
+  return days === 1 ? "Ngày mai" : `${days} ngày nữa`;
 }
 
 function optionClass(key, selected, feedback) {
@@ -56,6 +59,7 @@ export default function SpacedRepetitionSession() {
   const [stats, setStats] = useState(null);
   const [index, setIndex] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [wrongItems, setWrongItems] = useState([]); // câu sai của đợt này, để làm lại ở đợt sau
   const [selected, setSelected] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -77,6 +81,7 @@ export default function SpacedRepetitionSession() {
       setStats(reviewStats);
       setIndex(0);
       setCorrectCount(0);
+      setWrongItems([]);
       setSelected("");
       setFeedback(null);
     } catch (err) {
@@ -95,14 +100,14 @@ export default function SpacedRepetitionSession() {
   const question = useMemo(() => {
     const base = current ? normalizeQuestion(current) : null;
     return base ? { ...base, options: shuffle(base.options) } : null;
-  }, [current]);
+  }, [current, index]);
 
   useEffect(() => {
     shownAt.current = performance.now();
     setSelected("");
     setFeedback(null);
     setError("");
-  }, [current?.cardId]);
+  }, [current?.cardId, index]);
 
   async function answer(key) {
     if (!current || feedback || submitting) return;
@@ -123,12 +128,28 @@ export default function SpacedRepetitionSession() {
   }
 
   function next() {
+    if (!feedback.isCorrect) setWrongItems((list) => [...list, current]);
+    // Xoá kết quả cũ cùng lúc để thẻ lặp lại không hiện sẵn đáp án.
+    setFeedback(null);
+    setSelected("");
     setIndex((value) => value + 1);
+  }
+
+  function retryWrong() {
+    setItems(wrongItems);
+    setWrongItems([]);
+    setIndex(0);
+    setCorrectCount(0);
   }
 
   const total = items.length;
   const finished = !loading && !loadError && total > 0 && index >= total;
   const empty = !loading && !loadError && total === 0;
+
+  // Hết đợt thì tải lại số liệu để biết còn thẻ đến hạn không.
+  useEffect(() => {
+    if (finished) apiGetReviewStats(token).then(setStats).catch(() => {});
+  }, [finished, token]);
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
@@ -166,14 +187,16 @@ export default function SpacedRepetitionSession() {
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
             <CheckCircle2 size={22} />
           </span>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Hoàn thành phiên ôn</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Hoàn thành đợt ôn</h2>
           <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-white">
             {correctCount} / {total}
           </p>
           <p className="text-sm text-slate-500 dark:text-slate-400">câu đúng</p>
           <div className="mt-5 flex justify-center gap-2">
-            {(stats?.dueCount ?? 0) > total && (
-              <Button onClick={load}>Ôn tiếp</Button>
+            {wrongItems.length > 0 ? (
+              <Button onClick={retryWrong}>Làm lại {wrongItems.length} câu sai</Button>
+            ) : (
+              (stats?.dueCount ?? 0) > 0 && <Button onClick={load}>Ôn tiếp</Button>
             )}
             <Button as={Link} to="/student/exercises" variant="outline">
               Về Bài tập
@@ -231,7 +254,8 @@ export default function SpacedRepetitionSession() {
                   </Badge>
                   <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                     <CalendarClock size={14} />
-                    Ôn lại: {intervalText(feedback.intervalDays)} ({formatDay(feedback.nextReview)})
+                    Ôn lại: {intervalText(feedback.intervalSeconds)}
+                    {feedback.intervalSeconds >= DAY_SECONDS && ` (${formatDay(feedback.nextReview)})`}
                   </span>
                 </div>
                 {feedback.explanation && (
