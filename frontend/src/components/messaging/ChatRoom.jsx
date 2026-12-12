@@ -150,7 +150,7 @@ function RoomIntroCard({ detail, viewer, participants }) {
         <p className="mb-2 text-xs text-slate-600 dark:text-slate-300">Bạn có thể dùng đoạn chat này để:</p>
         <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
           <li className="flex items-center gap-2"><CalendarCheck2 size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Trao đổi lịch học phù hợp</li>
-          <li className="flex items-center gap-2"><FileText size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Gửi và theo dõi đề xuất lớp học</li>
+          <li className="flex items-center gap-2"><FileText size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Gửi và theo dõi hợp đồng lớp học</li>
           <li className="flex items-center gap-2"><ShieldCheck size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Xác nhận thông tin trước khi bắt đầu</li>
         </ul>
       </div>

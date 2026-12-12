@@ -3,7 +3,7 @@ import { Loader2, X } from "lucide-react";
 import ProposalCard from "./ProposalCard";
 import { PROPOSAL_STATUS, apiGetProposals } from "../../lib/messagingApi";
 
-// Gia sư lọc theo từng trạng thái; phụ huynh chỉ cần 3 nhóm, "Đã hủy" gồm cả đề xuất bị từ chối và bị rút.
+// Gia sư lọc theo từng trạng thái; phụ huynh chỉ cần 3 nhóm, "Đã hủy" gồm cả hợp đồng bị từ chối và bị rút.
 const FILTERS = {
   TUTOR: [
     { value: "PENDING", label: PROPOSAL_STATUS.PENDING.label, statuses: ["PENDING"] },
@@ -13,13 +13,13 @@ const FILTERS = {
     { value: "EXPIRED", label: PROPOSAL_STATUS.EXPIRED.label, statuses: ["EXPIRED"] },
   ],
   PARENT: [
-    { value: "ACCEPTED", label: "Đã đồng ý", statuses: ["ACCEPTED"] },
+    { value: "ACCEPTED", label: "Đã ký", statuses: ["ACCEPTED"] },
     { value: "CANCELLED", label: "Đã hủy", statuses: ["REJECTED", "CANCELLED"] },
     { value: "EXPIRED", label: "Hết hiệu lực", statuses: ["EXPIRED"] },
   ],
 };
 
-/** Danh sách đề xuất đã tạo trong phòng chat, lọc theo trạng thái; thao tác được ngay trên từng thẻ. */
+/** Danh sách hợp đồng đã lập trong phòng chat, lọc theo trạng thái; thao tác được ngay trên từng thẻ. */
 export default function ProposalListModal({ roomId, viewer, token, refreshTick, onAccept, onReject, onWithdraw, onClose }) {
   const [proposals, setProposals] = useState(null);
   const [filter, setFilter] = useState("ALL");
@@ -62,11 +62,11 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Đề xuất trong cuộc trò chuyện" onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label="Hợp đồng trong cuộc trò chuyện" onClick={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
         <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Đề xuất trong cuộc trò chuyện</h2>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Hợp đồng trong cuộc trò chuyện</h2>
             <button type="button" onClick={onClose} aria-label="Đóng"
               className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800">
               <X size={18} />
@@ -90,7 +90,7 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
             <p className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải...</p>
           )}
           {proposals !== null && visible.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có đề xuất nào ở trạng thái này.</p>
+            <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có hợp đồng nào ở trạng thái này.</p>
           )}
           {visible.map((proposal) => (
             <div key={proposal.id}>

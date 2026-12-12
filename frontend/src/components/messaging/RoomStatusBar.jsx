@@ -90,7 +90,7 @@ export default function RoomStatusBar({ room, token, isAdmin, canManage, onChang
         }}
         message={(
           <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <p>Phụ huynh và gia sư sẽ không mở được đoạn chat này. Các đề xuất đang chờ sẽ hết hiệu lực.</p>
+            <p>Phụ huynh và gia sư sẽ không mở được đoạn chat này. Các hợp đồng đang chờ ký sẽ hết hiệu lực.</p>
             <label className="block">
               <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Lý do</span>
               <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}

@@ -65,7 +65,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
     : !room.writable
     ? "Đã khóa"
     : room.pendingProposals > 0
-    ? "Có đề xuất chờ phản hồi"
+    ? "Có hợp đồng chờ ký"
     : counterpartOnline
     ? "Đang online"
     : "Cuộc trò chuyện đang diễn ra";
@@ -112,12 +112,12 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
             </Button>
           )}
           <Button variant="outline" size="sm" className="cursor-pointer" onClick={onShowProposals}>
-            <FileText size={15} /> Xem đề xuất
+            <FileText size={15} /> Xem hợp đồng
             {room.pendingProposals > 0 && <Badge tone="amber" size="xs">{room.pendingProposals} chờ</Badge>}
           </Button>
           {room.writable && viewer === "TUTOR" && (
             <Button size="sm" className="cursor-pointer" onClick={onCreateProposal}>
-              <FilePlus2 size={15} /> Tạo đề xuất
+              <FilePlus2 size={15} /> Soạn hợp đồng
             </Button>
           )}
           {onToggleParticipants && (
@@ -140,7 +140,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
             {parent.phoneUnlocked ? (
               <span><span className="font-mono">{parent.phone || "Chưa cập nhật số điện thoại"}</span> <span className="text-xs text-slate-500">· mở khóa ngày {new Date(parent.phoneUnlockedAt).toLocaleDateString("vi-VN")}</span></span>
             ) : (
-              <span className="text-slate-500 dark:text-slate-400">Số điện thoại phụ huynh chỉ mở khi đề xuất được đồng ý, và khóa lại nếu trung tâm xác nhận dạy thử không thành công</span>
+              <span className="text-slate-500 dark:text-slate-400">Số điện thoại phụ huynh chỉ mở khi hợp đồng được ký, và khóa lại nếu trung tâm xác nhận dạy thử không thành công</span>
             )}
           </InfoItem>
           {parent.children.length > 0 && (

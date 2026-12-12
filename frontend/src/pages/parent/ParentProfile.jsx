@@ -147,7 +147,7 @@ export default function ParentProfile() {
           <Card className="space-y-3">
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white"><Users size={16} /> Con của bạn</h2>
             {profile.children.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có hồ sơ học sinh. Hồ sơ được tạo khi bạn đồng ý một đề xuất lớp học.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có hồ sơ học sinh. Hồ sơ được tạo khi bạn ký một hợp đồng lớp học.</p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {profile.children.map((child) => <ChildRow key={child.studentId} child={child} token={authToken} />)}

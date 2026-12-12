@@ -23,7 +23,7 @@ export default function ScheduleFields({ slots, startDate, inputClass, onSlotsCh
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Lịch học hằng tuần</h3>
+      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Lịch học hằng tuần <span className="text-rose-500">*</span></h3>
       <div className="flex flex-wrap gap-1.5">
         {Object.entries(DAY_LABEL).map(([day, label]) => {
           const value = Number(day);
@@ -65,7 +65,7 @@ export default function ScheduleFields({ slots, startDate, inputClass, onSlotsCh
       )}
 
       <label className="block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">
-        Ngày bắt đầu học
+        Ngày bắt đầu học <span className="text-rose-500">*</span>
         <input type="date" className={clsx(inputClass, "font-mono dark:[color-scheme:dark]")} min={todayInVietnam()} value={startDate}
           onChange={(e) => onStartDateChange(e.target.value)} />
       </label>

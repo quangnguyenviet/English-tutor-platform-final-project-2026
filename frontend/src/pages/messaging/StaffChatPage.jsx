@@ -203,7 +203,7 @@ function RoomsTab({ token, session }) {
                       {room.roomType === "APPLICATION" ? `Từ tin #${room.classRequestId}` : "Trực tiếp"}
                     </p>
                         <div className="mt-2 flex flex-wrap gap-1">
-                          {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} đề xuất</Badge>}
+                          {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} hợp đồng chờ ký</Badge>}
                           {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
                           <FlagBadge count={room.piiBlockedCount} />
                           {room.disabledAt && <Badge tone="slate">Đã vô hiệu</Badge>}
