@@ -28,7 +28,7 @@ public class ProposalReader {
             SELECT p.id, p.room_id, p.version, p.status, p.student_id,
                    COALESCE(su.full_name, p.student_name) AS student_name,
                    COALESCE(s.grade, p.student_grade) AS student_grade,
-                   COALESCE(s.school, p.student_school) AS student_school,
+                   s.school AS student_school,
                    COALESCE(s.learning_goal, p.student_learning_goal) AS student_goal,
                    p.class_type, p.fee_percentage, p.price_per_session, p.start_date,
                    ARRAY(SELECT day_of_week::text || ',' || to_char(start_time, 'HH24:MI') || ',' || to_char(end_time, 'HH24:MI')
@@ -37,6 +37,7 @@ public class ProposalReader {
                    COALESCE(tc.trial_start_time, p.trial_time_from) AS trial_time_from,
                    COALESCE(tc.trial_end_time, p.trial_time_to) AS trial_time_to,
                    NULLIF(concat_ws(', ', NULLIF(lr.ward, ''), NULLIF(lr.province, '')), '') AS learning_area,
+                   (lr.id IS NOT NULL) AS is_posting,
                    (p.status = 'ACCEPTED' AND lr.source = 'POSTING') AS address_unlocked,
                    """ + TrialContactLock.sql("tc") + """
                     AS contact_locked,
@@ -132,7 +133,7 @@ public class ProposalReader {
     /** Gia sư chỉ thấy phường/xã, tỉnh/thành cho tới khi đề xuất của tin đăng được đồng ý. */
     private static String visibleAddress(ResultSet rs, Viewer viewer) throws SQLException {
         String address = rs.getString("learning_address");
-        if (address == null || viewer != Viewer.TUTOR
+        if (address == null || viewer != Viewer.TUTOR || !rs.getBoolean("is_posting")
                 || (rs.getBoolean("address_unlocked") && !rs.getBoolean("contact_locked"))) {
             return address;
         }

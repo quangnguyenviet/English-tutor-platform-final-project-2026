@@ -109,7 +109,11 @@ public class ProposalService {
 
         Parsed parsed = validate(request, access.room().parentId());
         requireNoCurrentClass(tutorId, access.room().parentId(), request);
-        String learningAddress = "AT_HOME".equals(request.classMode()) ? postingAddress(access.room().classRequestId()) : null;
+        String learningAddress = "AT_HOME".equals(request.classMode())
+                ? (access.room().classRequestId() != null
+                        ? postingAddress(access.room().classRequestId())
+                        : trim(request.learningAddress()))
+                : null;
         scanForContactInfo(request);
         TrialSession trial = parsed.trial();
         ProposalConflictChecker.Slot slot = new ProposalConflictChecker.Slot(parsed.slots(), trial.date(),
@@ -132,16 +136,15 @@ public class ProposalService {
             proposalId = jdbcTemplate.queryForObject(
                     """
                     INSERT INTO contracts (
-                        room_id, tutor_id, version, student_id, student_name, student_grade, student_school,
+                        room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
                         trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                               NOW() + (? || ' days')::interval) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
                     request.studentId() == null ? trim(request.studentName()) : null,
                     request.studentId() == null ? trim(request.studentGrade()) : null,
-                    request.studentId() == null ? trim(request.studentSchool()) : null,
                     request.studentId() == null ? trim(request.studentLearningGoal()) : null,
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
@@ -325,7 +328,7 @@ public class ProposalService {
 
     /** Các trường văn bản tự do của đề xuất cũng không được chứa thông tin liên hệ. */
     private void scanForContactInfo(ProposalRequest r) {
-        for (String field : new String[] {r.note(), r.studentName(), r.studentSchool(), r.studentLearningGoal()}) {
+        for (String field : new String[] {r.note(), r.studentName(), r.studentLearningGoal(), r.learningAddress()}) {
             PiiDetector.Detection detection = piiDetector.detect(field);
             if (detection.blocked()) {
                 throw new PiiBlockedException(detection.violations().stream()
@@ -371,6 +374,7 @@ public class ProposalService {
                 .map(value -> value.length() <= 500 ? value : value.substring(0, 500))
                 .orElse(null);
     }
+
 
     private static String trim(String s) {
         return s == null || s.isBlank() ? null : s.strip();

@@ -120,7 +120,7 @@ public class ProposalAcceptService {
         if (studentId == null) {
             StudentAccountService.StudentAccount account = studentAccounts.ensureStudent(
                     parentId, (String) p.get("student_name"), parentPhone, (String) p.get("student_grade"),
-                    (String) p.get("student_school"), (String) p.get("student_learning_goal"));
+                    null, (String) p.get("student_learning_goal"));
             studentId = account.id();
             created = account.created();
             if (created) {

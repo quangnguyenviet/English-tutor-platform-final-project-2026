@@ -1017,7 +1017,6 @@ CREATE TABLE public.contracts (
     student_id bigint,
     student_name character varying(50),
     student_grade character varying(20),
-    student_school character varying(200),
     student_learning_goal text,
     class_type character varying(20) NOT NULL,
     fee_percentage numeric(5,2) NOT NULL,

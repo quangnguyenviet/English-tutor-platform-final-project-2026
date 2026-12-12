@@ -671,6 +671,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
           roomId={roomId}
           token={token}
           childrenOfParent={parentInfo?.children || []}
+          parentProvince={parentInfo?.province}
+          parentWard={parentInfo?.ward}
           defaultClassType={detail.classInfo?.durationType}
           onClose={() => setShowProposalForm(false)}
           onCreated={() => {

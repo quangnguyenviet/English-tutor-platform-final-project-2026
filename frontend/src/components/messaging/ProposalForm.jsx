@@ -14,7 +14,7 @@ const inputClass =
   "focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 
 /** Form soạn hợp đồng của gia sư: học sinh (có sẵn hoặc mới), loại lớp, giá và lịch học (buổi đầu tiên từ ngày bắt đầu là buổi học thử). */
-export default function ProposalForm({ roomId, childrenOfParent = [], defaultClassType, token, onClose, onCreated }) {
+export default function ProposalForm({ roomId, childrenOfParent = [], parentProvince, parentWard, defaultClassType, token, onClose, onCreated }) {
   const [studentMode, setStudentMode] = useState(childrenOfParent.length > 0 ? "existing" : "new");
   const [form, setForm] = useState({
     studentId: childrenOfParent[0]?.studentId ?? "",
@@ -26,7 +26,10 @@ export default function ProposalForm({ roomId, childrenOfParent = [], defaultCla
     scheduleSlots: [],
     startDate: "",
     classMode: "ONLINE",
+    learningWard: parentWard || "",
+    learningProvince: parentProvince || "",
   });
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [previewing, setPreviewing] = useState(false);
@@ -64,7 +67,10 @@ export default function ProposalForm({ roomId, childrenOfParent = [], defaultCla
       pricePerSession: Number(form.pricePerSession) || 0,
       scheduleSlots: form.scheduleSlots,
       startDate: form.startDate,
-      learningAddress: null,
+      learningAddress:
+        form.classMode === "AT_HOME"
+          ? [form.learningWard.trim(), form.learningProvince.trim()].filter(Boolean).join(", ") || null
+          : null,
       note: null,
       status: "PENDING",
       feePercentage: null,
@@ -94,6 +100,10 @@ export default function ProposalForm({ roomId, childrenOfParent = [], defaultCla
         scheduleSlots: form.scheduleSlots,
         startDate: form.startDate,
         classMode: form.classMode,
+        learningAddress:
+          form.classMode === "AT_HOME"
+            ? [form.learningWard.trim(), form.learningProvince.trim()].filter(Boolean).join(", ") || null
+            : null,
       };
       const created = await apiCreateProposal(roomId, payload, token);
       onCreated(created);
@@ -186,6 +196,21 @@ export default function ProposalForm({ roomId, childrenOfParent = [], defaultCla
             </select>
           </label>
         </section>
+
+        {form.classMode === "AT_HOME" && (
+          <section className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">
+              Phường/xã
+              <input className={inputClass} maxLength={100} value={form.learningWard}
+                onChange={(e) => setForm({ ...form, learningWard: e.target.value })} />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-slate-900 dark:text-white">
+              Tỉnh/thành
+              <input className={inputClass} maxLength={100} value={form.learningProvince}
+                onChange={(e) => setForm({ ...form, learningProvince: e.target.value })} />
+            </label>
+          </section>
+        )}
         </>
         )}
 

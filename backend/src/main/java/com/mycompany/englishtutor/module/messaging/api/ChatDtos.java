@@ -144,13 +144,13 @@ public final class ChatDtos {
             Long studentId,
             @Size(min = 2, max = 50, message = "Họ tên học sinh từ 2 đến 50 ký tự") String studentName,
             @Size(max = 20) String studentGrade,
-            @Size(max = 200) String studentSchool,
             @Size(max = 1000) String studentLearningGoal,
             @NotBlank(message = "Vui lòng chọn loại lớp") String classType,
             @NotNull(message = "Vui lòng nhập học phí mỗi buổi") BigDecimal pricePerSession,
             @NotBlank(message = "Vui lòng chọn ngày bắt đầu học") String startDate,
             @NotEmpty(message = "Vui lòng chọn thứ trong tuần") List<@NotNull @Valid ScheduleSlot> scheduleSlots,
             @NotBlank(message = "Vui lòng chọn hình thức dạy") String classMode,
+            @Size(max = 200) String learningAddress,
             @Size(max = 1000) String note) {}
 
     public record RejectRequest(@Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {}
