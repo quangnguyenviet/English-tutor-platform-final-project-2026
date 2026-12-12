@@ -307,7 +307,7 @@ class StaffClassRequestServiceTest {
         givenRequest("WORKING", null, null, "Lê Hoàng Nam");
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.selectTutor(REQUEST_ID, new SelectTutorRequest(1L), null));
+                () -> service.selectTutor(REQUEST_ID, SelectTutorRequest.builder().applicationId(1L).build(), null));
 
         assertEquals(ErrorCode.CLASS_REQUEST_NOT_SELECTABLE, ex.getErrorCode());
     }

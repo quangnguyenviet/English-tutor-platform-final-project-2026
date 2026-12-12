@@ -34,7 +34,6 @@ import { CLASS_MODE_LABEL, DAY_LABEL, apiStaffAssignPosting, formatSessionDate, 
 import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
 import ScheduleFields from "../../components/messaging/ScheduleFields";
 import { firstSession, isSlotValid, startDateError } from "../../components/messaging/proposalSchedule";
-import { apiUpsertTrialSlot } from "../../lib/classroomApi";
 import {
   DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SHIFTS, TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
 } from "../../lib/postingOptions";
@@ -676,47 +675,23 @@ export function ClassRequestManagement() {
         if (createClassForm.ward) finalizedInfo.ward = createClassForm.ward;
         if (createClassForm.address) finalizedInfo.address = createClassForm.address;
       }
-      // Đơn đang ở trạng thái Đã đăng/Đang ghép lại nên không dùng được PUT class-requests (chỉ cho sửa khi Chờ xử lý/Đang ghép lại);
-      // dồn toàn bộ thông tin chốt vào thẳng select-tutor để nó tạo lớp (classes) luôn.
-      const selected = await apiSelectTutor(req.id, application.applicationId, finalizedInfo, currentToken);
-
       // Buổi dạy thử lấy đúng buổi đầu tiên trong lịch dạy vừa chốt, tính từ ngày bắt đầu học.
       const trial = firstSession(createClassForm.startDate, createClassForm.scheduleSlots);
-      // selected.classId không chắc có (chưa rõ response select-tutor trả về gì) nên tải lại chi tiết đơn để lấy classId mới tạo.
-      let classId = selected?.classId;
-      if (!classId) {
-        try {
-          const freshDetail = await apiGetClassRequestDetail(req.id, currentToken);
-          classId = freshDetail?.classId;
-        } catch {
-          // bỏ qua, sẽ báo lỗi ở dưới nếu vẫn không lấy được classId
-        }
+      if (trial) {
+        finalizedInfo.trialDate = trial.date;
+        finalizedInfo.trialStartTime = trial.startTime;
+        finalizedInfo.trialEndTime = trial.endTime;
       }
-      let trialNote = "";
-      if (!classId) {
-        trialNote = " (Lưu ý: chưa tự đặt được buổi dạy thử vì không lấy được mã lớp mới tạo - gia sư cần tự thiết lập lịch dạy thử.)";
-      } else if (trial) {
-        try {
-          const trialPayload = {
-            sessionDate: trial.date,
-            startTime: trial.startTime,
-            endTime: trial.endTime,
-            teachingMode: createClassForm.teachingMode || "ONLINE",
-          };
-          if (createClassForm.teachingMode === "AT_HOME" && createClassForm.address) {
-            trialPayload.location = createClassForm.address;
-          }
-          await apiUpsertTrialSlot(currentToken, classId, trialPayload);
-        } catch (err) {
-          trialNote = ` (Lưu ý: chưa tự đặt được buổi dạy thử - ${err.message || "lỗi không rõ"}, gia sư cần tự thiết lập lại.)`;
-        }
-      }
+      // Đơn đang ở trạng thái Đã đăng/Đang ghép lại nên không dùng được PUT class-requests (chỉ cho sửa khi Chờ xử lý/Đang ghép lại);
+      // dồn toàn bộ thông tin chốt (kể cả lịch dạy thử) vào thẳng select-tutor để nó tạo lớp (classes) luôn,
+      // vì PUT /classes/{id}/trial chỉ gia sư sở hữu lớp mới được gọi, lễ tân gọi sẽ bị từ chối.
+      const selected = await apiSelectTutor(req.id, application.applicationId, finalizedInfo, currentToken);
 
       setCreateClassTarget(null);
       setSuccessPopup(
         `Đã chọn gia sư ${application.tutorName}! Đơn đã chuyển sang "Ghép thành công", lớp bắt đầu dạy thử${
           trial ? ` vào ${formatSessionDate(trial.date)}, ${trial.startTime}–${trial.endTime}` : ""
-        } và đã gửi thông báo tới gia sư.${accountNote(selected)}${trialNote}`
+        } và đã gửi thông báo tới gia sư.${accountNote(selected)}`
       );
       refreshAll();
     } catch (err) {

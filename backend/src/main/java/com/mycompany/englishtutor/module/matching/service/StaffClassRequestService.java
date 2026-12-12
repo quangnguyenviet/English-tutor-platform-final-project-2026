@@ -352,7 +352,7 @@ public class StaffClassRequestService {
         applyFinalizedInfo(id, row, request);
 
         Long tutorId = ((Number) app.get("tutor_id")).longValue();
-        return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest);
+        return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest, request);
     }
 
     /**
@@ -393,7 +393,8 @@ public class StaffClassRequestService {
      * chốt lượt ứng tuyển, gán gia sư cho đơn và thông báo các bên.
      */
     private ClassRequestDetailResponse startTrial(
-            Long id, Map<String, Object> row, Long tutorId, String auditAction, HttpServletRequest httpRequest) {
+            Long id, Map<String, Object> row, Long tutorId, String auditAction, HttpServletRequest httpRequest,
+            SelectTutorRequest trialInfo) {
         requireActiveTutor(tutorId);
         if (row.get("price_per_session") == null) {
             throw new AppException(ErrorCode.CLASS_REQUEST_PRICE_REQUIRED);
@@ -458,13 +459,17 @@ public class StaffClassRequestService {
                 """,
                 studentId, className, teachingMode, currentUserId, id);
 
+        // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch (giống luồng phụ huynh đồng ý đề xuất).
+        String trialTeachingMode = "AT_HOME".equals(teachingMode) ? "AT_HOME" : null;
         Long classId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO classes (class_request_id, tutor_id, student_id, class_name, status, teaching_mode, price_per_session)
-                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?) RETURNING id
+                INSERT INTO classes (class_request_id, tutor_id, student_id, class_name, status, teaching_mode, price_per_session,
+                                     trial_date, trial_start_time, trial_end_time, trial_teaching_mode)
+                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
-                id, tutorId, studentId, className, teachingMode, price);
+                id, tutorId, studentId, className, teachingMode, price,
+                trialInfo.getTrialDate(), trialInfo.getTrialStartTime(), trialInfo.getTrialEndTime(), trialTeachingMode);
 
         auditLogService.log(currentUserId, auditAction, "CLASS_REQUEST", id,
                 Map.of("classId", classId, "tutorId", tutorId, "status", "TRIAL"), httpRequest);
