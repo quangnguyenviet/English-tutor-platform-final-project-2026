@@ -11,7 +11,7 @@ const dateTime = (iso) => new Date(iso).toLocaleString("vi-VN", { hour12: false 
  * Thanh phụ trách của một đoạn chat: người phụ trách, trạng thái vô hiệu và nút vô hiệu / mở lại.
  * Lễ tân phụ trách và Quản trị viên được thao tác; phòng do Quản trị viên vô hiệu chỉ Quản trị viên mở lại.
  */
-export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged }) {
+export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged, extra }) {
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,6 +51,7 @@ export default function RoomStatusBar({ room, token, isAdmin, canManage, onChang
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-slate-500 dark:text-slate-400">Phụ trách: {room.assignedStaffName || "Chưa phân công"}</span>
         <div className="flex flex-wrap items-center gap-2">
+        {extra}
         {isAdmin && <AssignStaffMenu room={room} token={token} onAssigned={onChanged} />}
         {canManage && !disabled && (
           <Button size="sm" variant="outline" className="cursor-pointer !text-rose-600 dark:!text-rose-400" disabled={busy}

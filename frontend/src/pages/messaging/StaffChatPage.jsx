@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { AlertCircle, ChevronLeft, ChevronRight, Flag, Inbox, RotateCcw, Search } from "lucide-react";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AlertCircle, ChevronLeft, ChevronRight, FilePlus2, Flag, Inbox, RotateCcw, Search } from "lucide-react";
 import clsx from "clsx";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -26,12 +26,18 @@ import ChatRoom from "../../components/messaging/ChatRoom";
 import FlagBadge from "../../components/messaging/FlagBadge";
 import FlagBanner from "../../components/messaging/FlagBanner";
 import RoomStatusBar from "../../components/messaging/RoomStatusBar";
+import StaffCreateContractModal from "../../components/messaging/StaffCreateContractModal";
 import { useAuth } from "../../context/AuthContext";
-import { apiStaffGetRooms, subscribeChatEvents } from "../../lib/messagingApi";
+import { apiStaffGetRooms, apiStaffGetTranscript, subscribeChatEvents } from "../../lib/messagingApi";
 
 const dateTime = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : "");
 
 function RoomsTab({ token, session }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { roomId: roomIdParam } = useParams();
+  // "chat" và "chat/:roomId" là 2 route song song (admin hoặc receptionist đứng trước); cắt phần /<id> nếu có.
+  const basePath = location.pathname.replace(/\/\d+$/, "");
   const [searchParams, setSearchParams] = useSearchParams();
   const roomType = searchParams.get("type") || "";
   const [pendingOnly, setPendingOnly] = useState(false);
@@ -42,6 +48,7 @@ function RoomsTab({ token, session }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+  const [contractTarget, setContractTarget] = useState(null);
   // Tin bị chặn cần mở lại trong đoạn chat; nonce đổi để bấm lại cùng một tin vẫn cuộn tới.
   const [focus, setFocus] = useState(null);
   const [version, setVersion] = useState(0);
@@ -60,10 +67,6 @@ function RoomsTab({ token, session }) {
         lastFilter.current = filter;
         setData(result);
         setError("");
-        const items = result?.rooms?.items || [];
-        // Danh sách xếp lại theo số vi phạm nên phòng đang mở có thể sang trang khác: không tự nhảy phòng.
-        setSelected((previous) => items.find((room) => room.id === previous?.id)
-          || (refreshOnly && previous) || items[0] || null);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -90,13 +93,42 @@ function RoomsTab({ token, session }) {
 
   const rooms = data?.rooms?.items || [];
   const pageInfo = data?.rooms || {};
+
+  // Hội thoại đang chọn lấy từ route (/chat/:roomId); không có id trên URL thì chưa chọn hội thoại nào.
+  useEffect(() => {
+    if (!roomIdParam) {
+      setSelected(null);
+      return undefined;
+    }
+    const id = Number(roomIdParam);
+    const found = rooms.find((room) => room.id === id);
+    if (found) {
+      setSelected(found);
+      return undefined;
+    }
+    if (loading) return undefined;
+    // Không có trong trang/bộ lọc hiện tại (link trực tiếp tới 1 hội thoại) - tải riêng hội thoại đó.
+    let active = true;
+    apiStaffGetTranscript(id, token)
+      .then((result) => {
+        if (active && result?.room) setSelected(result.room);
+      })
+      .catch(() => {
+        if (active) setSelected(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [roomIdParam, rooms, loading, token]);
+
   const currentUserId = token ? Number(session?.userId) : null;
   const isAdmin = session?.role === "admin";
   const canManage = Boolean(selected && (isAdmin || selected.assignedStaffId === currentUserId));
   const refreshTick = tick.roomId === null || tick.roomId === selected?.id ? tick.count : 0;
+  const openRoom = (room) => navigate(`${basePath}/${room.id}`);
   // Phòng không còn truy cập được (vừa chuyển cho lễ tân khác): bỏ chọn và tải lại danh sách.
   const roomUnavailable = () => {
-    setSelected(null);
+    navigate(basePath);
     setVersion((value) => value + 1);
   };
   const roomChanged = (patch) => {
@@ -186,7 +218,7 @@ function RoomsTab({ token, session }) {
                 <li key={room.id}>
                   <button
                     type="button"
-                    onClick={() => setSelected(room)}
+                    onClick={() => openRoom(room)}
                     className={clsx(
                       "w-full cursor-pointer p-4 text-left transition-colors",
                       selected?.id === room.id ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
@@ -234,7 +266,12 @@ function RoomsTab({ token, session }) {
           {selected ? (
             <>
               <RoomStatusBar key={`status-${selected.id}`} room={selected} token={token} isAdmin={isAdmin}
-                canManage={canManage} onChanged={roomChanged} />
+                canManage={canManage} onChanged={roomChanged}
+                extra={canManage && selected.classApplicationId && (
+                  <Button size="sm" className="cursor-pointer" onClick={() => setContractTarget(selected)}>
+                    <FilePlus2 size={14} /> Tạo hợp đồng
+                  </Button>
+                )} />
               <FlagBanner key={`flag-${selected.id}`} roomId={selected.id} count={selected.piiBlockedCount}
                 token={token} refreshTick={refreshTick}
                 onFocusMessage={(messageId) => setFocus({ roomId: selected.id, messageId, nonce: Date.now() })} />
@@ -249,6 +286,21 @@ function RoomsTab({ token, session }) {
           )}
         </section>
       </div>
+
+      {contractTarget && (
+        <StaffCreateContractModal
+          requestId={contractTarget.classRequestId}
+          applicationId={contractTarget.classApplicationId}
+          tutorName={contractTarget.tutorName}
+          token={token}
+          onClose={() => setContractTarget(null)}
+          onCreated={() => {
+            setContractTarget(null);
+            setVersion((value) => value + 1);
+            setTick((value) => ({ roomId: selected?.id, count: value.count + 1 }));
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -38,10 +38,9 @@ import {
 import { useSearchParams } from "react-router-dom";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
 import PurposeHints from "../../components/messaging/PurposeHints";
+import StaffCreateContractModal from "../../components/messaging/StaffCreateContractModal";
 import { CLASS_MODE_LABEL, DAY_LABEL, apiStaffAssignPosting, formatSessionDate, initialsOf } from "../../lib/messagingApi";
 import AssignStaffMenu from "../../components/messaging/AssignStaffMenu";
-import ScheduleFields from "../../components/messaging/ScheduleFields";
-import { isSlotValid, startDateError } from "../../components/messaging/proposalSchedule";
 import {
   DAYS, DURATION_OPTIONS, GENDER_OPTIONS, GRADE_OPTIONS, SESSION_DURATION_OPTIONS, SHIFTS, TEACHING_MODE_OPTIONS,
   TUTOR_OPTIONS, availableTimeText, parseAvailableTime,
@@ -68,7 +67,6 @@ import {
   apiUpdateClassRequest,
   apiPublishClassRequest,
   apiUnpublishClassRequest,
-  apiCreateStaffContract,
   apiCompleteClassRequest,
   apiRematchClassRequest,
   apiCancelClassRequest,
@@ -240,20 +238,6 @@ function PostingSelect({ label, required, value, onChange, options, placeholder 
   );
 }
 
-
-/** Cho lễ tân biết học sinh đã có hồ sơ hay là học sinh mới (khớp theo họ tên, như lúc tạo tài khoản). */
-function StudentRecordHint({ detail, name }) {
-  const normalize = (value) => (value || "").trim().toLocaleLowerCase("vi");
-  const children = detail.accountChildNames || [];
-  const typed = normalize(name);
-  const existing = detail.studentAccountCreated || children.some((child) => normalize(child) === typed);
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-      {typed && <Badge tone={existing ? "emerald" : "blue"}>{existing ? "Hồ sơ cũ" : "Học sinh mới"}</Badge>}
-      {children.length > 0 && <span>Con đã có hồ sơ: {children.join(", ")}</span>}
-    </div>
-  );
-}
 
 function FormSection({ title, step, icon: Icon, cols = 2, aside, children }) {
   return (
@@ -428,15 +412,8 @@ export function ClassRequestManagement() {
   const [activateForm, setActivateForm] = useState({ sessionsPerWeek: "", pricePerSession: "", feePercentage: 35 });
   const [activateError, setActivateError] = useState("");
 
-  // Modal "Tạo lớp": gắn sẵn với 1 gia sư đã ứng tuyển, chốt tên học sinh + rà soát lại thông tin dự kiến.
-  const [createClassTarget, setCreateClassTarget] = useState(null); // { req, application }
-  const [createClassDetail, setCreateClassDetail] = useState(null);
-  const [createClassForm, setCreateClassForm] = useState({
-    studentName: "", studentGrade: "", studentLearningGoal: "", classType: "", pricePerSession: "",
-    scheduleSlots: [], startDate: "", classMode: "",
-  });
-  const [createClassChoice, setCreateClassChoice] = useState(null);
-  const [createClassError, setCreateClassError] = useState("");
+  // Modal "Tạo hợp đồng": gắn sẵn với 1 gia sư đã ứng tuyển.
+  const [createClassTarget, setCreateClassTarget] = useState(null); // { requestId, applicationId, tutorName, tutorAvatarUrl, appliedAt }
 
   const [confirmModal, setConfirmModal] = useState({ open: false });
   const [toastMessage, setToastMessage] = useState(null);
@@ -726,92 +703,23 @@ export function ClassRequestManagement() {
     }
   };
 
-  const openCreateClassModal = async (req, application) => {
-    setCreateClassTarget({ req, application });
-    setCreateClassDetail(null);
-    setCreateClassError("");
-    setCreateClassChoice(null);
-    setCreateClassForm({
-      studentName: req.studentName || "",
-      studentGrade: req.grade || "",
-      studentLearningGoal: req.learningGoal || "",
-      classType: req.durationType || "",
-      pricePerSession: req.pricePerSession || "",
-      scheduleSlots: [],
-      startDate: "",
-      classMode: req.teachingMode || "",
+  const openCreateClassModal = (req, application) => {
+    setCreateClassTarget({
+      requestId: req.id,
+      applicationId: application.applicationId,
+      tutorName: application.tutorName,
+      tutorAvatarUrl: application.tutorAvatarUrl,
+      appliedAt: application.appliedAt,
     });
-    try {
-      const detail = await apiGetClassRequestDetail(req.id, currentToken);
-      setCreateClassDetail(detail);
-      setCreateClassForm((f) => ({
-        ...f,
-        studentName: detail.studentName || f.studentName,
-        studentGrade: detail.grade || f.studentGrade,
-        studentLearningGoal: detail.learningGoal || f.studentLearningGoal,
-        classType: detail.durationType || f.classType,
-        pricePerSession: detail.pricePerSession || f.pricePerSession,
-        classMode: detail.teachingMode || f.classMode,
-      }));
-    } catch {
-      // Không tải được chi tiết vẫn mở modal với dữ liệu sẵn có trên dòng danh sách.
-    }
   };
 
-  const createClassKids = createClassDetail?.accountChildNames || createClassTarget?.req?.accountChildNames || [];
-  const createClassPickChoice = (() => {
-    const same = (a, b) => (a || "").trim().toLocaleLowerCase("vi") === (b || "").trim().toLocaleLowerCase("vi");
-    const matched = createClassKids.find((k) => same(k, createClassForm.studentName));
-    return createClassChoice ?? matched ?? "__new";
-  })();
-  const setCCField = (key, value) => setCreateClassForm((f) => ({ ...f, [key]: value }));
-
-  const handleSelectTutorSubmit = async (e) => {
-    e.preventDefault();
-    if (!createClassTarget) return;
-    if (!createClassForm.studentName.trim()) {
-      setCreateClassError("Vui lòng nhập họ tên học sinh.");
-      return;
-    }
-    if (Number(createClassForm.pricePerSession) < 10000) {
-      setCreateClassError("Học phí mỗi buổi tối thiểu 10.000 VNĐ.");
-      return;
-    }
-    if (createClassForm.scheduleSlots.length === 0 || !createClassForm.scheduleSlots.every(isSlotValid)) {
-      setCreateClassError("Vui lòng chọn lịch học (thứ và giờ cụ thể).");
-      return;
-    }
-    const scheduleError = startDateError(createClassForm.startDate);
-    if (!createClassForm.startDate || scheduleError) {
-      setCreateClassError(scheduleError || "Vui lòng chọn ngày bắt đầu học.");
-      return;
-    }
-    setCreateClassError("");
-    setIsSubmitting(true);
-    const { req, application } = createClassTarget;
-    try {
-      const payload = {
-        studentName: createClassForm.studentName.trim(),
-        studentGrade: createClassForm.studentGrade.trim() || null,
-        studentLearningGoal: createClassForm.studentLearningGoal.trim() || null,
-        classType: createClassForm.classType || "REGULAR",
-        pricePerSession: Number(createClassForm.pricePerSession),
-        startDate: createClassForm.startDate,
-        scheduleSlots: createClassForm.scheduleSlots,
-        classMode: createClassForm.classMode || "ONLINE",
-      };
-      await apiCreateStaffContract(req.id, application.applicationId, payload, currentToken);
-
-      setCreateClassTarget(null);
-      setSuccessPopup(
-        `Đã tạo hợp đồng với gia sư ${application.tutorName}. Hợp đồng đang được gửi tới gia sư và phụ huynh để xác nhận, lớp dạy thử sẽ được tạo khi cả hai bên cùng xác nhận.`
-      );
-      refreshAll();
-    } catch (err) {
-      setCreateClassError(err.message || "Tạo hợp đồng thất bại.");
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleContractCreated = () => {
+    const tutorName = createClassTarget?.tutorName;
+    setCreateClassTarget(null);
+    setSuccessPopup(
+      `Đã tạo hợp đồng với gia sư ${tutorName}. Hợp đồng đang được gửi tới gia sư và phụ huynh để xác nhận, lớp dạy thử sẽ được tạo khi cả hai bên cùng xác nhận.`
+    );
+    refreshAll();
   };
 
   const openActivateModal = async (req) => {
@@ -2621,180 +2529,16 @@ export function ClassRequestManagement() {
       )}
 
       {createClassTarget && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-5 text-card-foreground">
-            <button
-              type="button"
-              onClick={() => setCreateClassTarget(null)}
-              className="absolute top-4 right-4 p-2 rounded-xl border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              aria-label="Đóng"
-            >
-              <X size={18} />
-            </button>
-
-            <div>
-              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                <UserCheck className="text-emerald-500 w-5 h-5" />
-                <span>Tạo hợp đồng</span>
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Chốt thông tin hợp đồng với gia sư đã chọn. Hợp đồng sẽ gửi tới gia sư và phụ huynh để xác nhận; lớp dạy thử chỉ được tạo khi cả hai bên cùng xác nhận.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-muted/30 p-3">
-              <Avatar
-                src={createClassTarget.application.tutorAvatarUrl}
-                initials={initialsOf(createClassTarget.application.tutorName)}
-                size="sm"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-foreground">{createClassTarget.application.tutorName}</div>
-                <div className="text-[11px] text-muted-foreground">Gia sư ứng tuyển lúc {formatTs(createClassTarget.application.appliedAt)}</div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSelectTutorSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                {createClassKids.length > 0 && (
-                  <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                    <span>Học sinh</span>
-                    <select
-                      value={createClassPickChoice}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setCreateClassChoice(v);
-                        setCCField("studentName", v === "__new" ? "" : v);
-                      }}
-                      className={inputClass}
-                    >
-                      {createClassKids.map((k) => <option key={k} value={k}>{k} (đã có tài khoản)</option>)}
-                      <option value="__new">Học sinh mới (chưa có tài khoản)</option>
-                    </select>
-                  </label>
-                )}
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Họ tên học sinh{requiredMark}</span>
-                  <input
-                    type="text"
-                    maxLength={100}
-                    readOnly={createClassPickChoice !== "__new" && createClassKids.length > 0}
-                    value={createClassForm.studentName}
-                    onChange={(e) => setCCField("studentName", e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-                <StudentRecordHint
-                  detail={createClassDetail || createClassTarget.req}
-                  name={createClassForm.studentName}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Khối lớp</span>
-                  <input
-                    type="text" maxLength={20}
-                    value={createClassForm.studentGrade}
-                    onChange={(e) => setCCField("studentGrade", e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Loại lớp học{requiredMark}</span>
-                  <select
-                    value={createClassForm.classType}
-                    onChange={(e) => setCCField("classType", e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Chọn</option>
-                    {DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                <span>Mục tiêu học tập</span>
-                <textarea
-                  rows={2} maxLength={1000}
-                  placeholder="VD: Cải thiện điểm trên lớp, luyện thi IELTS..."
-                  value={createClassForm.studentLearningGoal}
-                  onChange={(e) => setCCField("studentLearningGoal", e.target.value)}
-                  className={inputClass}
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Học phí / buổi (VNĐ){requiredMark}</span>
-                  <input
-                    type="number" min={10000} step={10000}
-                    value={createClassForm.pricePerSession}
-                    onChange={(e) => setCCField("pricePerSession", e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-                  <span>Hình thức dạy{requiredMark}</span>
-                  <select
-                    value={createClassForm.classMode}
-                    onChange={(e) => setCCField("classMode", e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Chọn</option>
-                    {Object.entries(CLASS_MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              <div className="space-y-2">
-                {createClassTarget.req.preferredSchedule && (
-                  <p className="text-xs text-muted-foreground">
-                    Lịch dự kiến ban đầu: {createClassTarget.req.preferredSchedule}
-                  </p>
-                )}
-                {createClassForm.classMode === "AT_HOME" && (
-                  <p className="text-xs text-muted-foreground">
-                    Địa chỉ học tại nhà lấy theo tin đăng của phụ huynh.
-                  </p>
-                )}
-                <ScheduleFields
-                  slots={createClassForm.scheduleSlots}
-                  startDate={createClassForm.startDate}
-                  inputClass={inputClass}
-                  onSlotsChange={(scheduleSlots) => setCCField("scheduleSlots", scheduleSlots)}
-                  onStartDateChange={(startDate) => setCCField("startDate", startDate)}
-                />
-              </div>
-
-              {createClassError && (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                  {createClassError}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCreateClassTarget(null)}
-                  disabled={isSubmitting}
-                  className="cursor-pointer"
-                >
-                  Hủy thao tác
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                >
-                  {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
-                  <span>Tạo hợp đồng</span>
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <StaffCreateContractModal
+          requestId={createClassTarget.requestId}
+          applicationId={createClassTarget.applicationId}
+          tutorName={createClassTarget.tutorName}
+          tutorAvatarUrl={createClassTarget.tutorAvatarUrl}
+          appliedAt={createClassTarget.appliedAt}
+          token={currentToken}
+          onClose={() => setCreateClassTarget(null)}
+          onCreated={handleContractCreated}
+        />
       )}
 
     </div>
