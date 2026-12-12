@@ -33,7 +33,7 @@ export function HireTutorModal({ isOpen, onClose, tutor, applicationId }) {
       isOpen={isOpen}
       onClose={onClose}
       title={`Nhắn tin với gia sư ${tutor.name}`}
-      description="Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn đồng ý một đề xuất lớp học."
+      description="Trao đổi với gia sư trên hệ thống. Thông tin liên hệ cá nhân được bảo vệ cho đến khi bạn ký một hợp đồng lớp học."
       onReady={handleReady}
     />
   );

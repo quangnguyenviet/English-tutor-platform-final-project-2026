@@ -28,7 +28,7 @@ public class ProposalReader {
             SELECT p.id, p.room_id, p.version, p.status, p.student_id,
                    COALESCE(su.full_name, p.student_name) AS student_name,
                    COALESCE(s.grade, p.student_grade) AS student_grade,
-                   COALESCE(s.school, p.student_school) AS student_school,
+                   s.school AS student_school,
                    COALESCE(s.learning_goal, p.student_learning_goal) AS student_goal,
                    p.class_type, p.fee_percentage, p.price_per_session, p.start_date,
                    ARRAY(SELECT day_of_week::text || ',' || to_char(start_time, 'HH24:MI') || ',' || to_char(end_time, 'HH24:MI')
@@ -37,10 +37,14 @@ public class ProposalReader {
                    COALESCE(tc.trial_start_time, p.trial_time_from) AS trial_time_from,
                    COALESCE(tc.trial_end_time, p.trial_time_to) AS trial_time_to,
                    NULLIF(concat_ws(', ', NULLIF(lr.ward, ''), NULLIF(lr.province, '')), '') AS learning_area,
+                   (lr.id IS NOT NULL) AS is_posting,
                    (p.status = 'ACCEPTED' AND lr.source = 'POSTING') AS address_unlocked,
                    """ + TrialContactLock.sql("tc") + """
                     AS contact_locked,
                    p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
+                   (p.created_by = 'STAFF') AS authored_by_staff,
+                   (p.tutor_confirmed_at IS NOT NULL) AS tutor_confirmed,
+                   (p.parent_confirmed_at IS NOT NULL) AS parent_confirmed,
                    CASE WHEN p.status = 'ACCEPTED' THEN par.phone END AS parent_phone,
                    tc.id AS class_id,
                    (p.status = 'PENDING' AND p.student_id IS NOT NULL AND EXISTS (
@@ -67,6 +71,11 @@ public class ProposalReader {
 
     public List<ProposalItem> findByRoom(Long roomId, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.room_id = ? ORDER BY p.version DESC", mapper(viewer), roomId);
+    }
+
+    /** Toàn bộ hợp đồng của phụ huynh trong mọi phòng chat, mới nhất trước. */
+    public List<ProposalItem> findByParent(Long parentId) {
+        return jdbcTemplate.query(SELECT + " WHERE cr.parent_id = ? ORDER BY p.created_at DESC", mapper(Viewer.PARENT), parentId);
     }
 
     /** Đề xuất theo id tin nhắn Rocket.Chat (thẻ đề xuất nằm trong luồng chat). */
@@ -117,7 +126,10 @@ public class ProposalReader {
                 rs.getObject("class_id") == null ? null : rs.getLong("class_id"),
                 rs.getBoolean("student_conflict"),
                 visibleAddress(rs, viewer),
-                viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"));
+                viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"),
+                rs.getBoolean("authored_by_staff"),
+                rs.getBoolean("tutor_confirmed"),
+                rs.getBoolean("parent_confirmed"));
     }
 
     /** Mỗi phần tử mảng có dạng {@code thứ,HH:mm,HH:mm}. */
@@ -132,7 +144,7 @@ public class ProposalReader {
     /** Gia sư chỉ thấy phường/xã, tỉnh/thành cho tới khi đề xuất của tin đăng được đồng ý. */
     private static String visibleAddress(ResultSet rs, Viewer viewer) throws SQLException {
         String address = rs.getString("learning_address");
-        if (address == null || viewer != Viewer.TUTOR
+        if (address == null || viewer != Viewer.TUTOR || !rs.getBoolean("is_posting")
                 || (rs.getBoolean("address_unlocked") && !rs.getBoolean("contact_locked"))) {
             return address;
         }

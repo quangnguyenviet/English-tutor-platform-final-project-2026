@@ -25,6 +25,8 @@ import {
   apiMarkRoomRead,
   apiRejectProposal,
   apiSendMessage,
+  apiTutorConfirmProposal,
+  apiTutorDeclineProposal,
   apiWithdrawProposal,
   initialsOf,
 } from "../../lib/messagingApi";
@@ -150,7 +152,7 @@ function RoomIntroCard({ detail, viewer, participants }) {
         <p className="mb-2 text-xs text-slate-600 dark:text-slate-300">Bạn có thể dùng đoạn chat này để:</p>
         <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
           <li className="flex items-center gap-2"><CalendarCheck2 size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Trao đổi lịch học phù hợp</li>
-          <li className="flex items-center gap-2"><FileText size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Gửi và theo dõi đề xuất lớp học</li>
+          <li className="flex items-center gap-2"><FileText size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Gửi và theo dõi hợp đồng lớp học</li>
           <li className="flex items-center gap-2"><ShieldCheck size={15} className="shrink-0 text-blue-700 dark:text-blue-300" /> Xác nhận thông tin trước khi bắt đầu</li>
         </ul>
       </div>
@@ -434,8 +436,10 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
 
   async function handleAccept(proposal) {
     try {
-      await apiAcceptProposal(proposal.id, token);
-      toast.success("Đã tạo lớp dạy thử. Gia sư sẽ liên hệ để thực hiện buổi dạy thử.");
+      const result = await apiAcceptProposal(proposal.id, token);
+      toast.success(result.finalized
+        ? "Đã tạo lớp dạy thử. Gia sư sẽ liên hệ để thực hiện buổi dạy thử."
+        : "Đã ký hợp đồng, đang chờ gia sư xác nhận để tạo lớp dạy thử.");
       await loadAll();
       notifyChanged();
     } catch (err) {
@@ -453,6 +457,26 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
 
   async function handleWithdraw(proposal, reason) {
     await apiWithdrawProposal(proposal.id, reason, token);
+    await loadAll();
+  }
+
+  async function handleTutorConfirm(proposal) {
+    try {
+      const result = await apiTutorConfirmProposal(proposal.id, token);
+      toast.success(result.finalized
+        ? "Đã tạo lớp dạy thử. Vui lòng liên hệ phụ huynh để sắp xếp buổi dạy thử."
+        : "Đã xác nhận hợp đồng, đang chờ phụ huynh ký.");
+      await loadAll();
+      notifyChanged();
+    } catch (err) {
+      await loadAll();
+      setError(err.message);
+      throw err;
+    }
+  }
+
+  async function handleTutorDecline(proposal, reason) {
+    await apiTutorDeclineProposal(proposal.id, reason || null, token);
     await loadAll();
   }
 
@@ -478,6 +502,10 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   }
 
   const parentInfo = detail.parent;
+  const tutorName = participants.find((p) => p.role === "TUTOR")?.fullName
+    || (viewer === "PARENT" ? room?.counterpart?.fullName : null);
+  const parentName = participants.find((p) => p.role === "PARENT")?.fullName
+    || (viewer !== "PARENT" ? parentInfo?.fullName : null);
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
@@ -654,15 +682,17 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       {openProposalId && (() => {
         const proposal = messages.find((m) => m.proposal?.id === openProposalId)?.proposal;
         return proposal ? (
-          <ProposalDetailModal proposal={proposal} viewer={viewer} token={token}
+          <ProposalDetailModal proposal={proposal} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
             onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw}
+            onTutorConfirm={handleTutorConfirm} onTutorDecline={handleTutorDecline}
             onClose={() => setOpenProposalId(null)} />
         ) : null;
       })()}
 
       {showProposalList && (
-        <ProposalListModal roomId={roomId} viewer={viewer} token={token} refreshTick={refreshTick}
+        <ProposalListModal roomId={roomId} viewer={viewer} token={token} refreshTick={refreshTick} tutorName={tutorName} parentName={parentName}
           onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw}
+          onTutorConfirm={handleTutorConfirm} onTutorDecline={handleTutorDecline}
           onClose={() => setShowProposalList(false)} />
       )}
 
@@ -671,6 +701,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
           roomId={roomId}
           token={token}
           childrenOfParent={parentInfo?.children || []}
+          parentProvince={parentInfo?.province}
+          parentWard={parentInfo?.ward}
           defaultClassType={detail.classInfo?.durationType}
           onClose={() => setShowProposalForm(false)}
           onCreated={() => {

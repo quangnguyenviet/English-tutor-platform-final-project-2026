@@ -142,12 +142,12 @@ export async function apiRematchClassRequest(id, reason, token) {
   );
 }
 
-/** Chọn gia sư + chốt thông tin lớp (tên học sinh, học phí, lịch học...) — POST /api/v1/class-requests/{id}/select-tutor */
-export async function apiSelectTutor(id, applicationId, classInfo, token) {
+/** Tạo hợp đồng cho 1 lượt ứng tuyển — POST /api/v1/class-requests/{id}/applications/{applicationId}/contracts */
+export async function apiCreateStaffContract(id, applicationId, payload, token) {
   return request(
-    `/api/v1/class-requests/${id}/select-tutor`,
-    { method: "POST", body: { applicationId, ...classInfo }, token },
-    "Không thể chọn gia sư"
+    `/api/v1/class-requests/${id}/applications/${applicationId}/contracts`,
+    { method: "POST", body: payload, token },
+    "Không thể tạo hợp đồng"
   );
 }
 

@@ -60,6 +60,12 @@ public class ProposalService {
         return reader.findByRoom(roomId, access.viewer());
     }
 
+    /** Toàn bộ hợp đồng của phụ huynh đang đăng nhập, không phân biệt phòng chat. */
+    @Transactional(readOnly = true)
+    public List<ProposalItem> listMine() {
+        return reader.findByParent(actor.requireParent().parentId());
+    }
+
     /** Phụ huynh xem tài khoản đăng nhập của con tạo từ đề xuất đã đồng ý. */
     @Transactional(readOnly = true)
     public com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentAccountInfo studentAccount(Long proposalId) {
@@ -109,7 +115,11 @@ public class ProposalService {
 
         Parsed parsed = validate(request, access.room().parentId());
         requireNoCurrentClass(tutorId, access.room().parentId(), request);
-        String learningAddress = "AT_HOME".equals(request.classMode()) ? postingAddress(access.room().classRequestId()) : null;
+        String learningAddress = "AT_HOME".equals(request.classMode())
+                ? (access.room().classRequestId() != null
+                        ? postingAddress(access.room().classRequestId())
+                        : trim(request.learningAddress()))
+                : null;
         scanForContactInfo(request);
         TrialSession trial = parsed.trial();
         ProposalConflictChecker.Slot slot = new ProposalConflictChecker.Slot(parsed.slots(), trial.date(),
@@ -132,16 +142,16 @@ public class ProposalService {
             proposalId = jdbcTemplate.queryForObject(
                     """
                     INSERT INTO contracts (
-                        room_id, tutor_id, version, student_id, student_name, student_grade, student_school,
+                        room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
-                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                              NOW() + (? || ' days')::interval) RETURNING id
+                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
+                        created_by, tutor_confirmed_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              NOW() + (? || ' days')::interval, 'TUTOR', NOW()) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
                     request.studentId() == null ? trim(request.studentName()) : null,
                     request.studentId() == null ? trim(request.studentGrade()) : null,
-                    request.studentId() == null ? trim(request.studentSchool()) : null,
                     request.studentId() == null ? trim(request.studentLearningGoal()) : null,
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
@@ -170,6 +180,104 @@ public class ProposalService {
         return reader.findById(proposalId, access.viewer()).orElseThrow();
     }
 
+    /**
+     * Lễ tân tạo hợp đồng cho một lượt ứng tuyển (chọn gia sư cho lớp cần gia sư). Khác {@link #create}: không
+     * cần hội thoại hai chiều trước, và hợp đồng cần cả gia sư ({@link ProposalAcceptService#tutorConfirm}) và
+     * phụ huynh ({@link ProposalAcceptService#accept}) cùng xác nhận mới tạo lớp dạy thử.
+     */
+    @Transactional
+    public ProposalItem createByStaff(Long applicationId, ProposalRequest request, HttpServletRequest http) {
+        Long staffId = actor.currentUserId();
+        List<Map<String, Object>> apps = jdbcTemplate.queryForList(
+                """
+                SELECT ca.tutor_id, ca.status AS app_status, cr.status AS request_status
+                FROM class_applications ca JOIN class_requests cr ON cr.id = ca.class_request_id
+                WHERE ca.id = ? FOR UPDATE OF cr
+                """,
+                applicationId);
+        if (apps.isEmpty()) {
+            throw new AppException(ErrorCode.CHAT_APPLICATION_NOT_AVAILABLE);
+        }
+        Map<String, Object> app = apps.get(0);
+        if (!List.of("OPEN", "REMATCH").contains((String) app.get("request_status"))
+                || !"APPLIED".equals(app.get("app_status"))) {
+            throw new AppException(ErrorCode.CHAT_APPLICATION_NOT_AVAILABLE);
+        }
+        Long tutorId = ((Number) app.get("tutor_id")).longValue();
+
+        Long roomId = rooms.ensureApplicationRoomForStaff(applicationId, staffId);
+        Access access = rooms.requireAccess(roomId, true);
+
+        Parsed parsed = validate(request, access.room().parentId());
+        requireNoCurrentClass(tutorId, access.room().parentId(), request);
+        String learningAddress = "AT_HOME".equals(request.classMode())
+                ? postingAddress(access.room().classRequestId())
+                : null;
+        scanForContactInfo(request);
+        TrialSession trial = parsed.trial();
+        ProposalConflictChecker.Slot slot = new ProposalConflictChecker.Slot(parsed.slots(), trial.date(),
+                trial.start(), trial.end());
+        if (conflicts.tutorBusy(tutorId, slot)) {
+            throw new AppException(ErrorCode.PROPOSAL_TUTOR_BUSY,
+                    "Khung giờ học hoặc dạy thử trùng lịch hiện có của gia sư, vui lòng chọn khung giờ khác");
+        }
+        if (request.studentId() != null && conflicts.studentBusy(request.studentId(), slot)) {
+            throw new AppException(ErrorCode.PROPOSAL_STUDENT_BUSY,
+                    "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác");
+        }
+        BigDecimal fee = feePolicies.currentPercentage(request.classType());
+
+        jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
+        Integer version = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(version), 0) + 1 FROM contracts WHERE room_id = ?", Integer.class, roomId);
+        Long proposalId;
+        try {
+            proposalId = jdbcTemplate.queryForObject(
+                    """
+                    INSERT INTO contracts (
+                        room_id, tutor_id, version, student_id, student_name, student_grade,
+                        student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
+                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
+                        created_by, staff_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              NOW() + (? || ' days')::interval, 'STAFF', ?) RETURNING id
+                    """,
+                    Long.class, roomId, tutorId, version, request.studentId(),
+                    request.studentId() == null ? trim(request.studentName()) : null,
+                    request.studentId() == null ? trim(request.studentGrade()) : null,
+                    request.studentId() == null ? trim(request.studentLearningGoal()) : null,
+                    request.classType(), fee, request.pricePerSession(), parsed.startDate(),
+                    trial.date(), trial.start(), trial.end(),
+                    request.classMode(), learningAddress, trim(request.note()),
+                    String.valueOf(properties.getProposalExpireDays()), staffId);
+        } catch (DuplicateKeyException e) {
+            throw new AppException(ErrorCode.PROPOSAL_DUPLICATE_PENDING);
+        }
+
+        for (WeeklySlot weekly : parsed.slots()) {
+            jdbcTemplate.update(
+                    "INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_time) VALUES (?, ?, ?, ?)",
+                    proposalId, weekly.dayOfWeek(), weekly.start(), weekly.end());
+        }
+
+        String cardText = cardText(version, request, parsed);
+        Map<String, Object> cardFields = Map.of("fromStaff", true, "audience", MessageAudience.ALL);
+        String messageId = accounts.withUserAuth(
+                staffId, auth -> client.sendMessage(auth, access.room().rocketRoomId(), cardText, cardFields));
+        jdbcTemplate.update("UPDATE contracts SET rocket_message_id = ? WHERE id = ?", messageId, proposalId);
+        jdbcTemplate.update("UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = ?", roomId);
+
+        auditLogService.log(staffId, "STAFF_CREATE_PROPOSAL", "PROPOSAL", proposalId,
+                Map.of("roomId", roomId, "version", version, "classType", request.classType(), "tutorId", tutorId), http);
+        outbox.notifyUser(access.room().parentUserId(), "Hợp đồng lớp học mới",
+                "Trung tâm vừa tạo hợp đồng lớp học #" + version + ". Vui lòng xem và ký.", "CHAT_ROOM", roomId);
+        outbox.notifyUser(tutorId, "Hợp đồng lớp học mới",
+                "Trung tâm vừa tạo hợp đồng lớp học #" + version + " cho bạn. Vui lòng xem và xác nhận.",
+                "CHAT_ROOM", roomId);
+        outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
+        return reader.findById(proposalId, access.viewer()).orElseThrow();
+    }
+
     @Transactional
     public ProposalItem reject(Long proposalId, String reason, HttpServletRequest http) {
         Locked locked = lockPending(proposalId);
@@ -185,6 +293,10 @@ public class ProposalService {
         outbox.notifyUser(access.room().tutorId(), "Đề xuất bị từ chối",
                 "Phụ huynh đã từ chối đề xuất #" + locked.version() + ". Bạn có thể trao đổi thêm và gửi đề xuất mới.",
                 "CHAT_ROOM", locked.roomId());
+        if (locked.staffId() != null) {
+            outbox.notifyUser(locked.staffId(), "Hợp đồng bị từ chối",
+                    "Phụ huynh đã từ chối hợp đồng #" + locked.version() + " do bạn tạo.", "CHAT_ROOM", locked.roomId());
+        }
         auditLogService.log(access.userId(), "REJECT_PROPOSAL", "PROPOSAL", proposalId, null, http);
         outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", locked.roomId(), "proposalId", proposalId));
         return reader.findById(proposalId, access.viewer()).orElseThrow();
@@ -201,6 +313,9 @@ public class ProposalService {
         if (access.viewer() != Viewer.TUTOR) {
             throw new AppException(ErrorCode.CHAT_TUTOR_ONLY);
         }
+        if (!"TUTOR".equals(locked.createdBy())) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_TUTOR_AUTHORED);
+        }
         jdbcTemplate.update(
                 "UPDATE contracts SET status = 'CANCELLED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
                 clean, proposalId);
@@ -211,13 +326,42 @@ public class ProposalService {
         return reader.findById(proposalId, access.viewer()).orElseThrow();
     }
 
+    /** Gia sư từ chối hợp đồng do lễ tân tạo (không "rút" được vì không phải người tạo). */
+    @Transactional
+    public ProposalItem tutorDecline(Long proposalId, String reason, HttpServletRequest http) {
+        Locked locked = lockPending(proposalId);
+        Access access = rooms.requireAccess(locked.roomId(), false);
+        if (access.viewer() != Viewer.TUTOR) {
+            throw new AppException(ErrorCode.CHAT_TUTOR_ONLY);
+        }
+        if (!"STAFF".equals(locked.createdBy())) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_STAFF_AUTHORED);
+        }
+        String clean = trim(reason);
+        jdbcTemplate.update(
+                "UPDATE contracts SET status = 'REJECTED', rejection_reason = ?, decided_at = NOW() WHERE id = ?",
+                clean, proposalId);
+        outbox.enqueueSystemMessage(locked.roomId(), "PROPOSAL_REJECTED",
+                "Gia sư đã từ chối hợp đồng #" + locked.version() + (clean == null ? "." : ": " + clean));
+        outbox.notifyUser(access.room().parentUserId(), "Hợp đồng bị từ chối",
+                "Gia sư đã từ chối hợp đồng #" + locked.version() + ". Trung tâm sẽ liên hệ lại với bạn.",
+                "CHAT_ROOM", locked.roomId());
+        if (locked.staffId() != null) {
+            outbox.notifyUser(locked.staffId(), "Hợp đồng bị từ chối",
+                    "Gia sư đã từ chối hợp đồng #" + locked.version() + " do bạn tạo.", "CHAT_ROOM", locked.roomId());
+        }
+        auditLogService.log(access.userId(), "DECLINE_PROPOSAL", "PROPOSAL", proposalId, null, http);
+        outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", locked.roomId(), "proposalId", proposalId));
+        return reader.findById(proposalId, access.viewer()).orElseThrow();
+    }
+
     // ------------------------------------------------------------ nội bộ
 
-    record Locked(Long roomId, int version) {}
+    record Locked(Long roomId, int version, String createdBy, Long staffId) {}
 
     private Locked lockPending(Long proposalId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT room_id, version, status, expires_at < NOW() AS expired FROM contracts WHERE id = ? FOR UPDATE",
+                "SELECT room_id, version, status, created_by, staff_id, expires_at < NOW() AS expired FROM contracts WHERE id = ? FOR UPDATE",
                 proposalId);
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
@@ -226,7 +370,8 @@ public class ProposalService {
         if (!"PENDING".equals(row.get("status")) || Boolean.TRUE.equals(row.get("expired"))) {
             throw new AppException(ErrorCode.PROPOSAL_NOT_PENDING);
         }
-        return new Locked(((Number) row.get("room_id")).longValue(), ((Number) row.get("version")).intValue());
+        return new Locked(((Number) row.get("room_id")).longValue(), ((Number) row.get("version")).intValue(),
+                (String) row.get("created_by"), row.get("staff_id") == null ? null : ((Number) row.get("staff_id")).longValue());
     }
 
     /** {@code slots} đã sắp theo thứ trong tuần. */
@@ -325,7 +470,7 @@ public class ProposalService {
 
     /** Các trường văn bản tự do của đề xuất cũng không được chứa thông tin liên hệ. */
     private void scanForContactInfo(ProposalRequest r) {
-        for (String field : new String[] {r.note(), r.studentName(), r.studentSchool(), r.studentLearningGoal()}) {
+        for (String field : new String[] {r.note(), r.studentName(), r.studentLearningGoal(), r.learningAddress()}) {
             PiiDetector.Detection detection = piiDetector.detect(field);
             if (detection.blocked()) {
                 throw new PiiBlockedException(detection.violations().stream()
@@ -371,6 +516,7 @@ public class ProposalService {
                 .map(value -> value.length() <= 500 ? value : value.substring(0, 500))
                 .orElse(null);
     }
+
 
     private static String trim(String s) {
         return s == null || s.isBlank() ? null : s.strip();

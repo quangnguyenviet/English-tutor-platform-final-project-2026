@@ -56,7 +56,7 @@ public enum ErrorCode {
     CLASS_REQUEST_NOT_NEW(1112, "Chỉ có thể đăng tuyển lớp đang ở trạng thái đang xử lý", HttpStatus.CONFLICT),
     CLASS_REQUEST_NOT_READY(
             1113,
-            "Lớp chưa đủ thông tin (yêu cầu lớp, hình thức, học phí, học sinh) để đăng tuyển",
+            "Lớp chưa đủ thông tin (yêu cầu lớp, hình thức học) để đăng tuyển",
             HttpStatus.CONFLICT),
     APPLICATION_NOT_IN_REQUEST(1114, "Đơn ứng tuyển không thuộc lớp này", HttpStatus.CONFLICT),
     CLASS_FEE_INCOMPLETE(
@@ -363,6 +363,8 @@ public enum ErrorCode {
     PROPOSAL_REQUEST_CLOSED(1729, "Tin đăng đã đóng nên không thể đồng ý thêm đề xuất", HttpStatus.CONFLICT),
     PROPOSAL_WITHDRAW_REASON_REQUIRED(1730, "Vui lòng nhập lý do rút đề xuất (ít nhất 5 ký tự)", HttpStatus.BAD_REQUEST),
     PROPOSAL_STUDENT_BUSY(1731, "Khung giờ trong đề xuất trùng lịch học hiện có của học sinh", HttpStatus.CONFLICT),
+    PROPOSAL_NOT_TUTOR_AUTHORED(1732, "Hợp đồng này do trung tâm tạo, gia sư không rút được, chỉ có thể từ chối", HttpStatus.CONFLICT),
+    PROPOSAL_NOT_STAFF_AUTHORED(1733, "Hợp đồng này do gia sư tự tạo, không cần xác nhận thêm", HttpStatus.CONFLICT),
     FEE_POLICY_NOT_FOUND(1740, "Chưa cấu hình tỷ lệ phí cho loại lớp này", HttpStatus.INTERNAL_SERVER_ERROR),
     POSTING_ADDRESS_REQUIRED(1750, "Vui lòng nhập địa chỉ chi tiết khi học tại nhà", HttpStatus.BAD_REQUEST),
     POSTING_STUDENT_NOT_FOUND(1756, "Hồ sơ học sinh không thuộc phụ huynh này", HttpStatus.BAD_REQUEST),

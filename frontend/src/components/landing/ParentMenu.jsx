@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { ChevronDown, LayoutDashboard, LineChart, Megaphone, MessageCircle, UserRound, Users, Wallet } from "lucide-react";
+import { ChevronDown, FileText, LayoutDashboard, LineChart, Megaphone, MessageCircle, UserRound, Users, Wallet } from "lucide-react";
 import CountBadge from "../notifications/CountBadge";
 import { useNotifications } from "../notifications/useNotifications";
 
@@ -8,6 +8,7 @@ const PARENT_LINKS = [
   { to: "/parent", label: "Tổng quan", icon: LayoutDashboard, end: true },
   { to: "/parent/postings", label: "Tin của tôi", icon: Megaphone },
   { to: "/parent/messages", label: "Tin nhắn", icon: MessageCircle },
+  { to: "/parent/contracts", label: "Hợp đồng", icon: FileText },
   { to: "/parent/progress", label: "Tiến độ của con", icon: LineChart },
   { to: "/parent/payments", label: "Học phí", icon: Wallet },
   { to: "/parent/profile", label: "Hồ sơ", icon: UserRound },

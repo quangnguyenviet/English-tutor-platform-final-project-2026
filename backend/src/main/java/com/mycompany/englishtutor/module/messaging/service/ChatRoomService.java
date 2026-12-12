@@ -189,6 +189,42 @@ public class ChatRoomService {
         return createRoom("APPLICATION", parent, tutorId, applicationId, "ep-app-" + applicationId, staffId);
     }
 
+    /**
+     * Lễ tân tạo hợp đồng cho một lượt ứng tuyển: đảm bảo có phòng APPLICATION giữa phụ huynh và gia sư
+     * ứng tuyển (tạo mới nếu chưa có), với chính lễ tân này làm người phụ trách phòng.
+     */
+    @Transactional
+    public Long ensureApplicationRoomForStaff(Long applicationId, Long staffId) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                """
+                SELECT ca.tutor_id, p.id AS parent_id, p.user_id AS parent_user_id
+                FROM class_applications ca
+                JOIN class_requests cr ON cr.id = ca.class_request_id
+                JOIN parents p ON p.id = cr.parent_id
+                WHERE ca.id = ?
+                """,
+                applicationId);
+        if (rows.isEmpty()) {
+            throw new AppException(ErrorCode.CHAT_APPLICATION_NOT_AVAILABLE);
+        }
+        Map<String, Object> row = rows.get(0);
+        Long tutorId = ((Number) row.get("tutor_id")).longValue();
+        ParentRef parent = new ParentRef(((Number) row.get("parent_id")).longValue(),
+                ((Number) row.get("parent_user_id")).longValue(), null, null, null, null, null);
+
+        lock("app-" + applicationId);
+        Optional<Long> existing = jdbcTemplate
+                .queryForList("SELECT id FROM chat_rooms WHERE class_application_id = ?", Long.class, applicationId)
+                .stream()
+                .findFirst();
+        if (existing.isPresent()) {
+            requireNotDisabled(existing.get());
+            return existing.get();
+        }
+        requireActiveTutor(tutorId);
+        return createRoom("APPLICATION", parent, tutorId, applicationId, "ep-app-" + applicationId, Optional.of(staffId));
+    }
+
     private Long createRoom(String type, ParentRef parent, Long tutorId, Long applicationId, String roomName,
             Optional<Long> staffId) {
         RocketChatAccountService.RocketAccount parentAccount = accounts.ensureAccount(parent.userId());

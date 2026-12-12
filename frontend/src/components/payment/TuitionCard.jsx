@@ -60,9 +60,9 @@ export default function TuitionCard({ tuition, createQr, sync, reload }) {
         {tuition.proposalVersion && (
           <OriginNode
             icon={FileCheck2}
-            label={`Đề xuất lớp học #${tuition.proposalVersion}`}
+            label={`Hợp đồng lớp học #${tuition.proposalVersion}`}
             value={`${formatVnd(tuition.pricePerSession)} / buổi`}
-            hint={tuition.proposalAcceptedAt ? `Đã chấp nhận ${new Date(tuition.proposalAcceptedAt).toLocaleDateString("vi-VN")}` : undefined}
+            hint={tuition.proposalAcceptedAt ? `Đã ký ngày ${new Date(tuition.proposalAcceptedAt).toLocaleDateString("vi-VN")}` : undefined}
           />
         )}
         <OriginNode icon={UserRound} label="Học viên" value={tuition.studentName} />

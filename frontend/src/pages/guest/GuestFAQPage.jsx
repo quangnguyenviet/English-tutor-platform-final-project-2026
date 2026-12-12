@@ -13,7 +13,7 @@ const TOPICS = [
       "Đăng nhu cầu: nêu rõ trình độ hiện tại, mục tiêu và khung giờ rảnh của con.",
       "Chọn gia sư: gia sư ứng tuyển, bạn xem hồ sơ và nhắn tin trao đổi trước khi chọn.",
       "Học thử: con học thử một buổi để làm quen và kiểm tra độ hợp với gia sư.",
-      "Vào học chính thức: nếu hài lòng, bạn đồng ý đề xuất lớp học để bắt đầu theo lịch đã thống nhất.",
+      "Vào học chính thức: nếu hài lòng, bạn ký hợp đồng lớp học để bắt đầu theo lịch đã thống nhất.",
     ],
   },
   {
@@ -22,7 +22,7 @@ const TOPICS = [
     summary: "Học phí theo trình độ gia sư, không thu phí môi giới hay phí ẩn.",
     paragraphs: [
       "Dịch vụ tư vấn, kết nối và tìm gia sư dành cho phụ huynh hoàn toàn miễn phí.",
-      "Học phí mỗi buổi được thống nhất giữa phụ huynh và gia sư trong đề xuất lớp học, dựa trên trình độ của gia sư và mục tiêu của con. Bạn xem rõ học phí, lịch học và hình thức học trước khi đồng ý.",
+      "Học phí mỗi buổi được thống nhất giữa phụ huynh và gia sư trong hợp đồng lớp học, dựa trên trình độ của gia sư và mục tiêu của con. Bạn xem rõ học phí, lịch học và hình thức học trước khi ký.",
     ],
   },
   {
@@ -52,9 +52,9 @@ const TOPICS = [
   {
     id: "bao-mat",
     title: "Bảo mật thông tin và an toàn khi nhắn tin",
-    summary: "Thông tin liên hệ chỉ mở khi bạn đồng ý đề xuất lớp.",
+    summary: "Thông tin liên hệ chỉ mở khi bạn ký hợp đồng lớp.",
     paragraphs: [
-      "Số điện thoại và địa chỉ nhà của bạn không hiển thị cho gia sư cho đến khi bạn đồng ý một đề xuất lớp học. Hệ thống tự chặn các tin nhắn chứa số điện thoại, email hoặc Zalo để bảo vệ gia đình.",
+      "Số điện thoại và địa chỉ nhà của bạn không hiển thị cho gia sư cho đến khi bạn ký một hợp đồng lớp học. Hệ thống tự chặn các tin nhắn chứa số điện thoại, email hoặc Zalo để bảo vệ gia đình.",
     ],
   },
 ];

@@ -39,7 +39,6 @@ import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
-import com.mycompany.englishtutor.module.matching.api.request.SelectTutorRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetailResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
@@ -297,19 +296,6 @@ class StaffClassRequestServiceTest {
         AppException ex = assertThrows(AppException.class, () -> service.publish(REQUEST_ID, null));
 
         assertEquals(ErrorCode.CLASS_REQUEST_NOT_READY, ex.getErrorCode());
-    }
-
-    // ----------------------------------------------------------------- select
-
-
-    @Test
-    void selectTutor_onNewRequest_throwsNotSelectable() {
-        givenRequest("WORKING", null, null, "Lê Hoàng Nam");
-
-        AppException ex = assertThrows(AppException.class,
-                () -> service.selectTutor(REQUEST_ID, SelectTutorRequest.builder().applicationId(1L).build(), null));
-
-        assertEquals(ErrorCode.CLASS_REQUEST_NOT_SELECTABLE, ex.getErrorCode());
     }
 
     // ----------------------------------------------------------------- update

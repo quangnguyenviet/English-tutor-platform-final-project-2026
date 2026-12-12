@@ -76,6 +76,7 @@ import StudentProgress from "./pages/student/StudentProgress";
 import SpacedRepetitionSession from "./pages/student/SpacedRepetitionSession";
 import SettingsPage from "./pages/SettingsPage";
 import ParentProfile from "./pages/parent/ParentProfile";
+import ParentContracts from "./pages/parent/ParentContracts";
 import ParentOverview from "./pages/parent/ParentOverview";
 import ParentLessonLog from "./pages/parent/ParentLessonLog";
 import StudentProfile from "./pages/student/StudentProfile";
@@ -156,6 +157,7 @@ export default function App() {
               <Route path="/parent/profile" element={<ParentProfile />} />
               <Route path="/parent/messages/:roomId?" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
               <Route path="/parent/postings" element={<ParentPostings />} />
+              <Route path="/parent/contracts" element={<ParentContracts />} />
               <Route path="/parent/progress" element={<ParentLearningProgress />} />
               <Route path="/parent/payments" element={<ParentPayments />} />
               <Route path="/parent/payments/:paymentId" element={<ParentTuitionDetail />} />
@@ -212,6 +214,7 @@ export default function App() {
             <Route path="class-requests" element={<ClassRequestManagement />} />
             <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
+            <Route path="chat/:roomId" element={<StaffChatPage />} />
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
@@ -354,6 +357,7 @@ export default function App() {
             <Route path="class-requests" element={<ReceptionistClassRequests />} />
             <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
+            <Route path="chat/:roomId" element={<StaffChatPage />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
             <Route path="people" element={<ReceptionistPeople />} />
             <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />

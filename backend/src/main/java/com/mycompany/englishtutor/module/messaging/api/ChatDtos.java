@@ -103,7 +103,10 @@ public final class ChatDtos {
             Long classId,
             boolean studentConflict,
             String learningAddress,
-            String parentPhone) {}
+            String parentPhone,
+            boolean authoredByStaff,
+            boolean tutorConfirmed,
+            boolean parentConfirmed) {}
 
     /**
      * type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
@@ -144,13 +147,13 @@ public final class ChatDtos {
             Long studentId,
             @Size(min = 2, max = 50, message = "Họ tên học sinh từ 2 đến 50 ký tự") String studentName,
             @Size(max = 20) String studentGrade,
-            @Size(max = 200) String studentSchool,
             @Size(max = 1000) String studentLearningGoal,
             @NotBlank(message = "Vui lòng chọn loại lớp") String classType,
             @NotNull(message = "Vui lòng nhập học phí mỗi buổi") BigDecimal pricePerSession,
             @NotBlank(message = "Vui lòng chọn ngày bắt đầu học") String startDate,
             @NotEmpty(message = "Vui lòng chọn thứ trong tuần") List<@NotNull @Valid ScheduleSlot> scheduleSlots,
             @NotBlank(message = "Vui lòng chọn hình thức dạy") String classMode,
+            @Size(max = 200) String learningAddress,
             @Size(max = 1000) String note) {}
 
     public record RejectRequest(@Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {}
@@ -159,9 +162,14 @@ public final class ChatDtos {
             @NotBlank(message = "Vui lòng nhập lý do rút đề xuất") @Size(min = 5, max = 500, message = "Lý do từ 5 đến 500 ký tự")
                     String reason) {}
 
-    /** Kết quả đồng ý đề xuất; mật khẩu chỉ có khi tài khoản học sinh vừa được tạo. */
+    /**
+     * Kết quả xác nhận hợp đồng; mật khẩu chỉ có khi tài khoản học sinh vừa được tạo.
+     * {@code finalized}: false khi đây mới là bên xác nhận đầu tiên (hợp đồng do lễ tân tạo cần cả 2 bên) —
+     * lớp chưa được tạo nên các trường còn lại đều rỗng/null.
+     */
     public record AcceptResult(
             Long proposalId,
+            boolean finalized,
             Long classId,
             Long classRequestId,
             Long studentId,

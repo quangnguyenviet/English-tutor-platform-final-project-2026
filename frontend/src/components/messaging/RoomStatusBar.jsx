@@ -11,7 +11,7 @@ const dateTime = (iso) => new Date(iso).toLocaleString("vi-VN", { hour12: false 
  * Thanh phụ trách của một đoạn chat: người phụ trách, trạng thái vô hiệu và nút vô hiệu / mở lại.
  * Lễ tân phụ trách và Quản trị viên được thao tác; phòng do Quản trị viên vô hiệu chỉ Quản trị viên mở lại.
  */
-export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged }) {
+export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged, extra }) {
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,6 +51,7 @@ export default function RoomStatusBar({ room, token, isAdmin, canManage, onChang
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-slate-500 dark:text-slate-400">Phụ trách: {room.assignedStaffName || "Chưa phân công"}</span>
         <div className="flex flex-wrap items-center gap-2">
+        {extra}
         {isAdmin && <AssignStaffMenu room={room} token={token} onAssigned={onChanged} />}
         {canManage && !disabled && (
           <Button size="sm" variant="outline" className="cursor-pointer !text-rose-600 dark:!text-rose-400" disabled={busy}
@@ -90,7 +91,7 @@ export default function RoomStatusBar({ room, token, isAdmin, canManage, onChang
         }}
         message={(
           <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <p>Phụ huynh và gia sư sẽ không mở được đoạn chat này. Các đề xuất đang chờ sẽ hết hiệu lực.</p>
+            <p>Phụ huynh và gia sư sẽ không mở được đoạn chat này. Các hợp đồng đang chờ ký sẽ hết hiệu lực.</p>
             <label className="block">
               <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Lý do</span>
               <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}

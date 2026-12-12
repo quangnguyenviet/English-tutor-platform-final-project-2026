@@ -151,6 +151,13 @@ public class ChatController {
         return ApiResponse.<List<ProposalItem>>builder().result(proposalService.listByRoom(roomId)).build();
     }
 
+    @GetMapping("/proposals")
+    @PreAuthorize("hasRole('PARENT')")
+    @Operation(summary = "Tất cả hợp đồng của phụ huynh đang đăng nhập", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<List<ProposalItem>> myProposals() {
+        return ApiResponse.<List<ProposalItem>>builder().result(proposalService.listMine()).build();
+    }
+
     @GetMapping("/proposals/{proposalId}/student-account")
     @PreAuthorize("hasRole('PARENT')")
     @Operation(summary = "Tài khoản học sinh tạo từ đề xuất đã đồng ý", security = @SecurityRequirement(name = BEARER))
@@ -192,6 +199,22 @@ public class ChatController {
     public ApiResponse<ProposalItem> withdraw(
             @PathVariable Long proposalId, @Valid @RequestBody WithdrawRequest request, HttpServletRequest http) {
         return ApiResponse.<ProposalItem>builder().result(proposalService.withdraw(proposalId, request.reason(), http)).build();
+    }
+
+    @PostMapping("/proposals/{proposalId}/tutor-confirm")
+    @PreAuthorize("hasRole('TUTOR')")
+    @Operation(summary = "Gia sư xác nhận hợp đồng do lễ tân tạo", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<AcceptResult> tutorConfirm(@PathVariable Long proposalId, HttpServletRequest http) {
+        return ApiResponse.<AcceptResult>builder().result(acceptService.tutorConfirm(proposalId, http)).build();
+    }
+
+    @PostMapping("/proposals/{proposalId}/tutor-decline")
+    @PreAuthorize("hasRole('TUTOR')")
+    @Operation(summary = "Gia sư từ chối hợp đồng do lễ tân tạo", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<ProposalItem> tutorDecline(
+            @PathVariable Long proposalId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
+        return ApiResponse.<ProposalItem>builder()
+                .result(proposalService.tutorDecline(proposalId, request == null ? null : request.reason(), http)).build();
     }
 
     /** Kênh realtime một chiều. Client dùng fetch có header Authorization (EventSource không gửi được header). */

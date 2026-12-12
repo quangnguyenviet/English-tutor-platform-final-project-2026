@@ -11,12 +11,12 @@ const rules = [
   {
     icon: MapPinOff,
     title: "Không chia sẻ địa chỉ nhà",
-    text: "Đừng gửi số nhà, tên đường cho gia sư. Trong khung chat và đề xuất, gia sư chỉ thấy phường/xã, tỉnh/thành theo hồ sơ của bạn.",
+    text: "Đừng gửi số nhà, tên đường cho gia sư. Trong khung chat và hợp đồng, gia sư chỉ thấy phường/xã, tỉnh/thành theo hồ sơ của bạn.",
   },
   {
     icon: ShieldCheck,
     title: "Số điện thoại được mở đúng lúc",
-    text: "Khi bạn đồng ý một đề xuất lớp học, hệ thống tự mở số điện thoại của bạn cho gia sư đó. Bạn không cần tự gửi.",
+    text: "Khi bạn ký một hợp đồng lớp học, hệ thống tự mở số điện thoại của bạn cho gia sư đó. Bạn không cần tự gửi.",
   },
 ];
 

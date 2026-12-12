@@ -523,7 +523,7 @@ export function GuestTutorDetailPage({ studentView = false }) {
                   Nhắn tin với gia sư {currentTutor.name}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-                  Trao đổi về lộ trình, lịch học và học phí; gia sư sẽ gửi đề xuất lớp để bạn xem xét.
+                  Trao đổi về lộ trình, lịch học và học phí; gia sư sẽ gửi hợp đồng lớp để bạn xem xét.
                 </p>
               </div>
 
