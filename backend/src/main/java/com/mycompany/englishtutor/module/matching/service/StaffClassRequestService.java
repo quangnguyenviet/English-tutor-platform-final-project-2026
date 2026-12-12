@@ -303,8 +303,8 @@ public class StaffClassRequestService {
 
     /**
      * Gỡ đăng tuyển để sửa lại thông tin: {@code OPEN} → {@code WORKING} (tiếp tục giữ xử lý) hoặc
-     * {@code NEW} (trả về Chờ xử lý). Gia sư đang ứng tuyển bị {@code REJECTED} và được thông báo,
-     * vì tin đăng không còn hiển thị cho đến khi đăng lại.
+     * {@code NEW} (trả về Chờ xử lý). Các lượt ứng tuyển còn {@code APPLIED} bị xóa (không phải từ
+     * chối) và gia sư được thông báo, vì tin đăng không còn hiển thị cho đến khi đăng lại.
      */
     @Transactional
     public ClassRequestDetailResponse unpublish(Long id, String targetStatus, HttpServletRequest httpRequest) {
@@ -322,7 +322,7 @@ public class StaffClassRequestService {
         Long currentUserId = getCurrentUserId();
         notifyApplicants(id, "Lớp cần gia sư đã gỡ đăng tuyển",
                 "Lớp bạn đang ứng tuyển đã được trung tâm gỡ khỏi danh sách đăng tuyển để cập nhật lại thông tin.");
-        lifecycle.rejectPendingApplications(id);
+        lifecycle.deletePendingApplications(id);
 
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = ?, updated_at = NOW() WHERE id = ?", target, id);
