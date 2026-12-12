@@ -45,7 +45,7 @@ public class UpdateClassRequest {
     @Schema(description = "Họ tên học sinh (bắt buộc trước khi đăng lớp hoặc chuyển dạy thử)", example = "Lê Hoàng Nam")
     String studentName;
 
-    @Size(max = 20, message = "Khối lớp tối đa 20 ký tự")
+    @Size(max = 50, message = "Khối lớp tối đa 50 ký tự")
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")
     String grade;
 
@@ -92,6 +92,10 @@ public class UpdateClassRequest {
 
     @Schema(description = "Lịch học mong muốn", example = "2 buổi/tuần, tối Thứ 3 và Thứ 6")
     String preferredSchedule;
+
+    @Pattern(regexp = "^(60|90|120)$", message = "Thời lượng 1 buổi không hợp lệ")
+    @Schema(description = "Thời lượng 1 buổi (phút): 60, 90 hoặc 120", example = "90")
+    String sessionDurationMinutes;
 
     @Schema(description = "Yêu cầu đối với gia sư", example = "Gia sư IELTS 7.5 trở lên")
     String tutorRequirement;

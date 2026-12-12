@@ -436,12 +436,16 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       });
       setSkills((prev) => [...prev.filter((skill) => skill.classSkillId !== created.classSkillId), created]);
       const indexes = Array.isArray(proposal.questionIndexes) ? proposal.questionIndexes : [];
-      setQuestions((prev) => prev.map((question, index) => (
-        (indexes.length === 0 || indexes.includes(index + 1)) && !question.classSkillId
-          ? { ...question, classSkillId: created.classSkillId }
-          : question
-      )));
-      toast.success(`Đã thêm kỹ năng "${created.name}" vào lớp và gắn vào bài.`);
+      if (indexes.length > 0) {
+        setQuestions((prev) => prev.map((question, index) => (
+          indexes.includes(index + 1) && !question.classSkillId
+            ? { ...question, classSkillId: created.classSkillId }
+            : question
+        )));
+        toast.success(`Đã thêm kỹ năng "${created.name}" vào lớp và gắn vào bài.`);
+      } else {
+        toast.success(`Đã thêm kỹ năng "${created.name}" vào lớp. Hãy gắn kỹ năng cho câu hỏi trên form.`);
+      }
       return true;
     } catch (err) {
       toast.error(err?.message || "Không thể tạo kỹ năng. Vui lòng thử lại.");

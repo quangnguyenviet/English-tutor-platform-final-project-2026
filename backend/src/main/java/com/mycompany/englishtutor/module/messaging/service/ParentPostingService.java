@@ -30,7 +30,8 @@ public class ParentPostingService {
     private static final String POSTING_SELECT = """
             SELECT cr.id, cr.status,
                    COALESCE((SELECT u.full_name FROM users u WHERE u.id = cr.student_id), cr.student_name) AS student_name,
-                   cr.student_grade, COALESCE(cr.purpose, cr.student_learning_goal) AS purpose, cr.province, cr.ward, cr.sessions_per_week, cr.price_per_session,
+                   cr.student_grade, COALESCE(cr.purpose, cr.student_learning_goal) AS purpose, cr.province, cr.ward, cr.sessions_per_week,
+                   cr.session_duration_minutes, cr.price_per_session,
                    cr.teaching_mode, cr.class_requirement, cr.address, cr.gender_requirement, cr.tutor_requirement,
                    cr.duration_type, cr.preferred_schedule, cr.cancel_reason, cr.created_at,
                    (SELECT COUNT(*) FROM class_applications ca
@@ -63,8 +64,8 @@ public class ParentPostingService {
         if ("AT_HOME".equals(request.teachingMode()) && blankToNull(request.address()) == null) {
             throw new AppException(ErrorCode.POSTING_ADDRESS_REQUIRED);
         }
-        String studentName = request.studentName().strip();
-        String studentGrade = request.studentGrade().strip();
+        String studentName = blankToNull(request.studentName());
+        String studentGrade = blankToNull(request.studentGrade());
         if (request.studentId() != null) {
             // Tên và khối lớp lấy theo hồ sơ để không lệch với tài khoản học sinh đang có.
             ChildItem child = children(parent.parentId()).stream()
@@ -76,16 +77,17 @@ public class ParentPostingService {
         }
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
         String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
+        Integer sessionDurationMinutes = request.sessionDurationMinutes() == null ? null : Integer.valueOf(request.sessionDurationMinutes());
         Long id = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
-                                            teaching_mode, price_per_session, sessions_per_week, created_by,
+                                            teaching_mode, price_per_session, sessions_per_week, session_duration_minutes, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
                                             student_name, student_grade, student_learning_goal, student_id)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
-                request.referencePrice(), request.sessionsPerWeek(), parent.userId(),
+                request.referencePrice(), request.sessionsPerWeek(), sessionDurationMinutes, parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
                 studentName, studentGrade, purpose, request.studentId());
@@ -214,6 +216,7 @@ public class ParentPostingService {
         return new PostingItem(rs.getLong("id"), parentVisibleStatus(rs.getString("status")), rs.getString("student_name"),
                 rs.getString("student_grade"), rs.getString("purpose"), rs.getString("province"),
                 rs.getString("ward"), rs.getObject("sessions_per_week") == null ? null : rs.getInt("sessions_per_week"),
+                rs.getObject("session_duration_minutes") == null ? null : rs.getInt("session_duration_minutes"),
                 rs.getBigDecimal("price_per_session"), rs.getString("teaching_mode"), rs.getString("class_requirement"),
                 rs.getString("address"), rs.getString("gender_requirement"), rs.getString("tutor_requirement"),
                 rs.getString("duration_type"), rs.getString("preferred_schedule"), rs.getString("cancel_reason"), rs.getInt("applicant_count"),

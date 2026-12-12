@@ -200,7 +200,7 @@ public class TrialReportTaskRepository {
                            (SELECT u.id
                               FROM classes c
                               JOIN chat_rooms r ON r.id = COALESCE(
-                                   (SELECT pm.room_id FROM proposal_messages pm WHERE pm.id = c.proposal_id),
+                                   (SELECT pm.room_id FROM contracts pm WHERE pm.id = c.contract_id),
                                    (SELECT ar.id FROM chat_rooms ar
                                       JOIN class_applications ca ON ca.id = ar.class_application_id
                                      WHERE ca.class_request_id = c.class_request_id AND ca.tutor_id = c.tutor_id))

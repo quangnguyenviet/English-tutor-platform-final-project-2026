@@ -227,7 +227,7 @@ public class ComplaintQueryRepository {
                 SELECT u.id, u.full_name
                 FROM classes c
                 LEFT JOIN class_requests cr ON cr.id = c.class_request_id
-                LEFT JOIN proposal_messages pm ON pm.id = c.proposal_id
+                LEFT JOIN contracts pm ON pm.id = c.contract_id
                 LEFT JOIN chat_rooms r ON r.id = pm.room_id
                 JOIN users u ON u.id = COALESCE(cr.assigned_staff_id, r.assigned_staff_id)
                 WHERE c.id = ?

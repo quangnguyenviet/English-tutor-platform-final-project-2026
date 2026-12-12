@@ -124,7 +124,7 @@ public class StaffMessagingService {
             args.add("APPLICATION".equals(roomType) ? "APPLICATION" : "DIRECT");
         }
         if (Boolean.TRUE.equals(hasPending)) {
-            where.append(" AND EXISTS (SELECT 1 FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') ");
+            where.append(" AND EXISTS (SELECT 1 FROM contracts x WHERE x.room_id = r.id AND x.status = 'PENDING') ");
         }
         if (Boolean.TRUE.equals(flagged)) {
             where.append(" AND EXISTS (SELECT 1 FROM chat_pii_events e WHERE e.room_id = r.id AND " + VIOLATION + ") ");
@@ -145,7 +145,7 @@ public class StaffMessagingService {
                 (rs, i) -> mapRoom(rs), listArgs.toArray());
         PageResponse<StaffRoomItem> response = PageResponse.of(items, safePage, safeSize, total);
         int pending = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM proposal_messages x JOIN chat_rooms r ON r.id = x.room_id "
+                "SELECT COUNT(*) FROM contracts x JOIN chat_rooms r ON r.id = x.room_id "
                         + "WHERE x.status = 'PENDING' AND " + SCOPE,
                 Integer.class, scopeArgs().toArray());
         int classes = jdbcTemplate.queryForObject(
@@ -186,7 +186,7 @@ public class StaffMessagingService {
                 """,
                 userId, reason.strip(), roomId);
         jdbcTemplate.update(
-                "UPDATE proposal_messages SET status = 'EXPIRED', decided_at = NOW() WHERE room_id = ? AND status = 'PENDING'",
+                "UPDATE contracts SET status = 'EXPIRED', decided_at = NOW() WHERE room_id = ? AND status = 'PENDING'",
                 roomId);
         auditLogService.log(userId, "DISABLE_CHAT_ROOM", "CHAT_ROOM", roomId, Map.of("reason", reason.strip()), http);
         publishStatus(room);
@@ -322,7 +322,7 @@ public class StaffMessagingService {
                 JOIN users su ON su.id = c.student_id
                 JOIN students s ON s.id = c.student_id
                 JOIN parents pa ON pa.id = s.parent_id
-                WHERE c.proposal_id IS NOT NULL AND c.status = 'TRIAL'
+                WHERE c.contract_id IS NOT NULL AND c.status = 'TRIAL'
                 ORDER BY c.id DESC LIMIT 200
                 """,
                 (rs, i) -> new TrialClassItem(rs.getLong("id"), rs.getString("class_name"), rs.getString("tutor_name"),
@@ -347,8 +347,8 @@ public class StaffMessagingService {
                 SELECT r.id, r.room_type, r.status, pu.full_name AS parent_name, tu.full_name AS tutor_name,
                        r.class_application_id, ca.class_request_id, r.last_message_at, r.created_at,
                        NULL AS last_message,
-                       (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'PENDING') AS pending,
-                       (SELECT COUNT(*) FROM proposal_messages x WHERE x.room_id = r.id AND x.status = 'ACCEPTED') AS accepted,
+                       (SELECT COUNT(*) FROM contracts x WHERE x.room_id = r.id AND x.status = 'PENDING') AS pending,
+                       (SELECT COUNT(*) FROM contracts x WHERE x.room_id = r.id AND x.status = 'ACCEPTED') AS accepted,
                        (SELECT COUNT(*) FROM chat_pii_events e WHERE e.room_id = r.id AND %s) AS blocked,
                        r.assigned_staff_id, ast.full_name AS assigned_staff_name,
                        r.disabled_at, du.full_name AS disabled_by_name, du.role AS disabled_by_role, r.disabled_reason

@@ -364,7 +364,7 @@ public class ChatRoomService {
                         (rs, i) -> new Counterpart(rs.getLong("id"), rs.getString("full_name"), rs.getString("avatar_url"), "PARENT"),
                         room.parentUserId());
         Integer pending = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM proposal_messages WHERE room_id = ? AND status = 'PENDING'", Integer.class, room.id());
+                "SELECT COUNT(*) FROM contracts WHERE room_id = ? AND status = 'PENDING'", Integer.class, room.id());
         return new RoomSummary(room.id(), room.roomType(), room.status(), room.writable(), counterpart,
                 room.classApplicationId(), room.classRequestId(), unread,
                 room.lastMessageAt(), pending == null ? 0 : pending, room.assignedStaffId(), room.disabled());
@@ -462,7 +462,7 @@ public class ChatRoomService {
         Map<String, Object> p = jdbcTemplate.queryForMap(
                 "SELECT full_name, phone, province, ward FROM parents WHERE id = ?", room.parentId());
         List<java.sql.Timestamp> unlocked = jdbcTemplate.queryForList(
-                "SELECT MIN(pm.decided_at) FROM proposal_messages pm LEFT JOIN classes c ON c.proposal_id = pm.id"
+                "SELECT MIN(pm.decided_at) FROM contracts pm LEFT JOIN classes c ON c.contract_id = pm.id"
                         + " WHERE pm.room_id = ? AND pm.status = 'ACCEPTED'"
                         // Gia sư mất SĐT của lớp dạy thử thất bại; nhân viên vẫn xem được.
                         + (viewer == Viewer.TUTOR ? " AND NOT " + TrialContactLock.sql("c") : ""),

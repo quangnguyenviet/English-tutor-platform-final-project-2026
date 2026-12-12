@@ -219,7 +219,7 @@ public class ClassroomQueryRepository {
             JOIN users u ON u.id = c.student_id
             JOIN students st ON st.id = c.student_id
             JOIN parents p ON p.id = st.parent_id
-            LEFT JOIN proposal_messages pm ON pm.id = c.proposal_id
+            LEFT JOIN contracts pm ON pm.id = c.contract_id
             LEFT JOIN class_requests cr ON cr.id = c.class_request_id
             CROSS JOIN LATERAL (SELECT
             """ + TrialContactLock.sql("c") + """

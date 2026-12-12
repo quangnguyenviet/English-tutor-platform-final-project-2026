@@ -158,8 +158,9 @@ public class StaffClassRequestService {
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
                     student_name, student_grade, student_school, student_learning_goal,
-                    status, created_by, assigned_staff_id, assigned_at, duration_type
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?, ?) RETURNING id
+                    status, created_by, assigned_staff_id, assigned_at, duration_type,
+                    province, ward, address
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -178,7 +179,10 @@ public class StaffClassRequestService {
                 currentUserId,
                 ownerId,
                 ownerId == null ? null : java.sql.Timestamp.from(java.time.Instant.now()),
-                request.getDurationType());
+                request.getDurationType(),
+                trimToNull(request.getProvince()),
+                trimToNull(request.getWard()),
+                trimToNull(request.getAddress()));
 
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
@@ -200,7 +204,8 @@ public class StaffClassRequestService {
 
     /**
      * Sửa thông tin lớp. {@code NEW}: mọi trường, thông tin học sinh lưu tạm trên đơn nếu chưa có tài khoản.
-     * {@code REMATCH}: chỉ học phí, mục tiêu, yêu cầu gia sư, và báo cho gia sư đang ứng tuyển.
+     * {@code REMATCH}: chỉ học phí, số buổi/tuần, thời lượng buổi, hình thức học, mục tiêu, yêu cầu gia sư,
+     * và báo cho gia sư đang ứng tuyển.
      */
     @Transactional
     public ClassRequestDetailResponse update(Long id, UpdateClassRequest request, HttpServletRequest httpRequest) {
@@ -224,6 +229,7 @@ public class StaffClassRequestService {
                     teaching_mode      = COALESCE(?, teaching_mode),
                     price_per_session  = COALESCE(?, price_per_session),
                     sessions_per_week  = COALESCE(?, sessions_per_week),
+                    session_duration_minutes = COALESCE(?, session_duration_minutes),
                     preferred_schedule = COALESCE(?, preferred_schedule),
                     tutor_requirement  = COALESCE(?, tutor_requirement),
                     fee_percentage     = COALESCE(?, fee_percentage),
@@ -240,6 +246,7 @@ public class StaffClassRequestService {
                 request.getTeachingMode(),
                 request.getPricePerSession(),
                 request.getSessionsPerWeek(),
+                request.getSessionDurationMinutes() == null ? null : Integer.valueOf(request.getSessionDurationMinutes()),
                 trimToNull(request.getPreferredSchedule()),
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
@@ -296,8 +303,8 @@ public class StaffClassRequestService {
 
     /**
      * Gỡ đăng tuyển để sửa lại thông tin: {@code OPEN} → {@code WORKING} (tiếp tục giữ xử lý) hoặc
-     * {@code NEW} (trả về Chờ xử lý). Gia sư đang ứng tuyển bị {@code REJECTED} và được thông báo,
-     * vì tin đăng không còn hiển thị cho đến khi đăng lại.
+     * {@code NEW} (trả về Chờ xử lý). Các lượt ứng tuyển còn {@code APPLIED} bị xóa (không phải từ
+     * chối) và gia sư được thông báo, vì tin đăng không còn hiển thị cho đến khi đăng lại.
      */
     @Transactional
     public ClassRequestDetailResponse unpublish(Long id, String targetStatus, HttpServletRequest httpRequest) {
@@ -315,7 +322,7 @@ public class StaffClassRequestService {
         Long currentUserId = getCurrentUserId();
         notifyApplicants(id, "Lớp cần gia sư đã gỡ đăng tuyển",
                 "Lớp bạn đang ứng tuyển đã được trung tâm gỡ khỏi danh sách đăng tuyển để cập nhật lại thông tin.");
-        lifecycle.rejectPendingApplications(id);
+        lifecycle.deletePendingApplications(id);
 
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = ?, updated_at = NOW() WHERE id = ?", target, id);
@@ -352,7 +359,7 @@ public class StaffClassRequestService {
         applyFinalizedInfo(id, row, request);
 
         Long tutorId = ((Number) app.get("tutor_id")).longValue();
-        return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest);
+        return startTrial(id, row, tutorId, "SELECT_TUTOR_CLASS_REQUEST", httpRequest, request);
     }
 
     /**
@@ -393,7 +400,8 @@ public class StaffClassRequestService {
      * chốt lượt ứng tuyển, gán gia sư cho đơn và thông báo các bên.
      */
     private ClassRequestDetailResponse startTrial(
-            Long id, Map<String, Object> row, Long tutorId, String auditAction, HttpServletRequest httpRequest) {
+            Long id, Map<String, Object> row, Long tutorId, String auditAction, HttpServletRequest httpRequest,
+            SelectTutorRequest trialInfo) {
         requireActiveTutor(tutorId);
         if (row.get("price_per_session") == null) {
             throw new AppException(ErrorCode.CLASS_REQUEST_PRICE_REQUIRED);
@@ -458,13 +466,17 @@ public class StaffClassRequestService {
                 """,
                 studentId, className, teachingMode, currentUserId, id);
 
+        // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch (giống luồng phụ huynh đồng ý đề xuất).
+        String trialTeachingMode = "AT_HOME".equals(teachingMode) ? "AT_HOME" : null;
         Long classId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO classes (class_request_id, tutor_id, student_id, class_name, status, teaching_mode, price_per_session)
-                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?) RETURNING id
+                INSERT INTO classes (class_request_id, tutor_id, student_id, class_name, status, teaching_mode, price_per_session,
+                                     trial_date, trial_start_time, trial_end_time, trial_teaching_mode)
+                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
-                id, tutorId, studentId, className, teachingMode, price);
+                id, tutorId, studentId, className, teachingMode, price,
+                trialInfo.getTrialDate(), trialInfo.getTrialStartTime(), trialInfo.getTrialEndTime(), trialTeachingMode);
 
         auditLogService.log(currentUserId, auditAction, "CLASS_REQUEST", id,
                 Map.of("classId", classId, "tutorId", tutorId, "status", "TRIAL"), httpRequest);
@@ -917,10 +929,7 @@ public class StaffClassRequestService {
                 || notBlank(request.getProvince())
                 || notBlank(request.getWard())
                 || notBlank(request.getAddress())
-                || notBlank(request.getTeachingMode())
-                || notBlank(request.getPreferredSchedule())
-                || request.getSessionsPerWeek() != null
-                || request.getFeePercentage() != null;
+                || notBlank(request.getPreferredSchedule());
     }
 
     /** Học sinh chưa có tài khoản thì lưu tạm trên đơn, đã có thì cập nhật hồ sơ học sinh. */

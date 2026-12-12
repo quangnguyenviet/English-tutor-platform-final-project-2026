@@ -83,4 +83,16 @@ public class CreateClassRequest {
     @Schema(description = "Tỷ lệ phí nhận lớp (%) — mặc định 35 (lớp từ 3 tháng trở lên), lớp dưới 3 tháng 25, khoảng 0–50", example = "35")
     @Builder.Default
     BigDecimal feePercentage = BigDecimal.valueOf(35);
+
+    @Size(max = 100, message = "Tỉnh/thành tối đa 100 ký tự")
+    @Schema(description = "Tỉnh / Thành phố nơi học", example = "Hà Nội")
+    String province;
+
+    @Size(max = 100, message = "Phường/xã tối đa 100 ký tự")
+    @Schema(description = "Phường / Xã nơi học", example = "Thanh Xuân")
+    String ward;
+
+    @Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
+    @Schema(description = "Địa chỉ học chi tiết (bắt buộc khi học tại nhà)", example = "Số 12, ngõ 45 đường Nguyễn Trãi")
+    String address;
 }
