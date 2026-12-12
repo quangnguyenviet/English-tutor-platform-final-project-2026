@@ -12,11 +12,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.complaint.api.response.RefundResponse;
+import com.mycompany.englishtutor.module.complaint.domain.AbnormalTransaction;
 import com.mycompany.englishtutor.module.complaint.domain.Complaint;
 import com.mycompany.englishtutor.module.complaint.domain.Refund;
+import com.mycompany.englishtutor.module.complaint.domain.enums.AbnormalStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplainantRole;
 import com.mycompany.englishtutor.module.complaint.domain.enums.ComplaintStatus;
 import com.mycompany.englishtutor.module.complaint.domain.enums.RefundStatus;
+import com.mycompany.englishtutor.module.complaint.repository.AbnormalTransactionQueryRepository;
+import com.mycompany.englishtutor.module.complaint.repository.AbnormalTransactionRepository;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintQueryRepository;
 import com.mycompany.englishtutor.module.complaint.repository.ComplaintRepository;
 import com.mycompany.englishtutor.module.complaint.repository.RefundRepository;
@@ -55,6 +59,7 @@ public class RefundService {
     PaymentProperties fileProperties;
     AuditLogService auditLogService;
     ActorProvider actorProvider;
+    AbnormalTransactionRepository abnormalRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<RefundResponse> search(RefundStatus tab, int page, int size) {
@@ -101,6 +106,9 @@ public class RefundService {
         // Thứ tự khóa refund → complaint → payment, giống reject, để tránh deadlock.
         Refund refund = lockPending(id);
         requireDifferentActor(refund, actor);
+        if (refund.getAbnormalTransactionId() != null) {
+            return payAbnormal(refund, file, actor);
+        }
         Complaint complaint = complaintRepository.findByIdForUpdate(refund.getComplaintId())
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
         Payment payment = paymentRepository.findByIdForUpdate(refund.getPaymentId())
@@ -167,6 +175,9 @@ public class RefundService {
         }
         Refund refund = lockPending(id);
         requireDifferentActor(refund, actor);
+        if (refund.getAbnormalTransactionId() != null) {
+            return rejectAbnormal(refund, reason.trim(), actor);
+        }
         Complaint complaint = complaintRepository.findByIdForUpdate(refund.getComplaintId())
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
 
@@ -187,6 +198,61 @@ public class RefundService {
                         + " bị Kế toán trả lại, cần bổ sung thông tin. Lý do: " + reason.trim(),
                 "COMPLAINT", complaint.getId());
         return getDetail(id);
+    }
+
+    // ------------------------------------------------- GIAO DỊCH BẤT THƯỜNG
+
+    /** Hoàn tiền đơn giao dịch bất thường: không có khoản phí để đối soát, đơn chuyển {@code REFUNDED}. */
+    private RefundResponse payAbnormal(Refund refund, MultipartFile file, ActorProvider.Actor actor) {
+        AbnormalTransaction item = lockAbnormal(refund);
+        String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
+        try {
+            refund.setStatus(RefundStatus.PAID);
+            refund.setApprovedAmount(refund.getRequestedAmount());
+            refund.setProofUrl(proofUrl);
+            refund.setProcessedBy(actor.id());
+            refund.setProcessedAt(OffsetDateTime.now());
+            refundRepository.saveAndFlush(refund);
+            item.setStatus(AbnormalStatus.REFUNDED);
+            abnormalRepository.saveAndFlush(item);
+        } catch (RuntimeException e) {
+            try {
+                storageService.deleteFile(proofUrl);
+            } catch (RuntimeException deleteError) {
+                log.warn("Không xóa được biên lai hoàn tiền {}: {}", proofUrl, deleteError.getMessage());
+            }
+            throw e;
+        }
+        audit(actor, "PAY_REFUND", refund.getId(), Map.of(
+                "abnormalTransactionId", item.getId(), "approvedAmount", refund.getApprovedAmount()));
+        queryRepository.notifyUser(item.getCreatedBy(), "Đã hoàn tiền giao dịch bất thường",
+                "Đơn " + AbnormalTransactionQueryRepository.code(item.getId()) + " đã được hoàn "
+                        + formatVnd(refund.getApprovedAmount()) + " qua ngân hàng " + refund.getBankName() + ".",
+                AbnormalTransactionService.ENTITY_TYPE, item.getId());
+        return getDetail(refund.getId());
+    }
+
+    private RefundResponse rejectAbnormal(Refund refund, String reason, ActorProvider.Actor actor) {
+        AbnormalTransaction item = lockAbnormal(refund);
+        refund.setStatus(RefundStatus.REJECTED);
+        refund.setRejectReason(reason);
+        refund.setProcessedBy(actor.id());
+        refund.setProcessedAt(OffsetDateTime.now());
+        refundRepository.saveAndFlush(refund);
+        item.setStatus(AbnormalStatus.NEEDS_INFO);
+        abnormalRepository.saveAndFlush(item);
+
+        audit(actor, "REJECT_REFUND", refund.getId(), Map.of("abnormalTransactionId", item.getId(), "reason", reason));
+        queryRepository.notifyUser(item.getCreatedBy(), "Kế toán trả lại khoản chuyển",
+                "Đơn " + AbnormalTransactionQueryRepository.code(item.getId())
+                        + " cần bổ sung thông tin. Lý do: " + reason,
+                AbnormalTransactionService.ENTITY_TYPE, item.getId());
+        return getDetail(refund.getId());
+    }
+
+    private AbnormalTransaction lockAbnormal(Refund refund) {
+        return abnormalRepository.findByIdForUpdate(refund.getAbnormalTransactionId())
+                .orElseThrow(() -> new AppException(ErrorCode.ABNORMAL_NOT_FOUND));
     }
 
     // ---------------------------------------------------------------- HELPER

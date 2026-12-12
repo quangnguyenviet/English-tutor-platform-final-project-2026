@@ -165,3 +165,29 @@ export const apiPayRefund = (id, file, onProgress) =>
 /** Trả lại cho Lễ tân kèm lý do (sai thông tin nhận tiền...). */
 export const apiRejectRefund = (id, reason) =>
   request(`/refunds/${id}/reject`, { method: "POST", json: { reason } });
+
+// ------------------------------------------------------------- Giao dịch bất thường
+
+/** Lớp (mọi trạng thái) có phụ huynh hoặc gia sư khớp số điện thoại, kèm tài khoản ngân hàng đã biết. */
+export const apiFindAbnormalClasses = (phone) => request("/abnormal-transactions/classes", { query: { phone } });
+
+export const apiGetAbnormals = ({ status, page = 0, size = 20 } = {}) =>
+  request("/abnormal-transactions", {
+    query: { status: Array.isArray(status) ? status.join(",") : status, page, size },
+  });
+
+export const apiGetAbnormalCounts = () => request("/abnormal-transactions/counts");
+
+export const apiGetAbnormal = (id) => request(`/abnormal-transactions/${id}`);
+
+export const apiCreateAbnormal = (payload) => request("/abnormal-transactions", { method: "POST", json: payload });
+
+/** Sửa tài khoản nhận khi khoản hoàn bị trả lại, rồi gửi lại cho Kế toán. */
+export const apiUpdateAbnormalTransfer = (id, payload) =>
+  request(`/abnormal-transactions/${id}/transfer-info`, { method: "PUT", json: payload });
+
+export const apiConfirmAbnormal = (id, file, onProgress) =>
+  upload(`/abnormal-transactions/${id}/confirm`, { files: [{ name: "file", file }] }, onProgress);
+
+export const apiRejectAbnormal = (id, reason) =>
+  request(`/abnormal-transactions/${id}/reject`, { method: "POST", json: { reason } });

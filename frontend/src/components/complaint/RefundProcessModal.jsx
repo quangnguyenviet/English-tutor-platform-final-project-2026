@@ -58,7 +58,7 @@ function Reconcile({ refund }) {
 }
 
 /** Ô chọn tệp biên lai (ảnh hoặc PDF). */
-function ProofPicker({ file, onPick, disabled }) {
+export function ProofPicker({ file, onPick, disabled }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 transition hover:border-blue-400 dark:border-slate-700 dark:text-slate-300">
       <span className="truncate">{file ? file.name : "Chọn ảnh JPG, PNG hoặc PDF, tối đa 5 MB"}</span>
@@ -227,7 +227,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
               <span className="font-mono text-xs text-slate-500 dark:text-slate-400">{refund.requestCode}</span>
             </div>
 
-            <Section title="Đơn yêu cầu">
+            <Section title={refund.abnormalTransactionId ? "Đơn giao dịch bất thường" : "Đơn yêu cầu"}>
               <InfoRow label="Người yêu cầu">{refund.complainantName}</InfoRow>
               <InfoRow label="Học sinh">{refund.studentName}</InfoRow>
               <InfoRow label="Lớp">{refund.className}</InfoRow>
@@ -236,9 +236,9 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
               </p>
             </Section>
 
-            <Section title={`Đối soát khoản phí #${refund.paymentId}`}>
-              <Reconcile refund={refund} />
-              <div className="mt-3">
+            <Section title={refund.paymentId ? `Đối soát khoản phí #${refund.paymentId}` : "Thông tin chuyển khoản"}>
+              {refund.paymentId && <Reconcile refund={refund} />}
+              <div className={refund.paymentId ? "mt-3" : undefined}>
                 <InfoRow label="Loại khoản">{TRANSFER_TYPE_LABEL[refund.transferType] || "—"}</InfoRow>
                 <InfoRow label="Số cần chuyển" mono>{formatVnd(refund.requestedAmount)}</InfoRow>
                 <InfoRow label="Chủ tài khoản">{refund.recipientName}</InfoRow>
@@ -313,7 +313,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
       <ConfirmModal
         open={confirm === "pay"}
         title="Xác nhận đã chuyển khoản"
-        message={refund ? `Xác nhận đã chuyển ${formatVnd(refund.requestedAmount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})${payout ? ` và ${formatVnd(payout.amount)} cho gia sư ${payoutAccount.recipientName} (${payoutAccount.bankName} ${payoutAccount.bankAccountNumber})` : ""}? Khi hết khoản chờ chuyển, đơn sẽ tự đóng.` : ""}
+        message={refund ? `Xác nhận đã chuyển ${formatVnd(refund.requestedAmount)} cho ${refund.recipientName} (${refund.bankName} ${refund.bankAccountNumber})${payout ? ` và ${formatVnd(payout.amount)} cho gia sư ${payoutAccount.recipientName} (${payoutAccount.bankName} ${payoutAccount.bankAccountNumber})` : ""}?${refund.abnormalTransactionId ? "" : " Khi hết khoản chờ chuyển, đơn sẽ tự đóng."}` : ""}
         confirmTone="emerald"
         onConfirm={() => run("pay")}
         onCancel={() => setConfirm(null)}

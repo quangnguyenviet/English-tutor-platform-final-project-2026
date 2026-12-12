@@ -60,9 +60,7 @@ export default function AccountantRefunds() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
-        eyebrow="Tài chính"
-        title="Chuyển khoản theo đơn hủy lớp"
-        description="Hệ thống đã tính sẵn số tiền. Kế toán chỉ chuyển khoản ngoài hệ thống rồi nộp biên lai, hoặc trả lại Lễ tân kèm lý do."
+        title="Hoàn tiền"
       />
 
       {counts ? (

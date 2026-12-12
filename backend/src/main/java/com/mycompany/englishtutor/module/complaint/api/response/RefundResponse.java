@@ -22,10 +22,12 @@ import lombok.experimental.FieldDefaults;
 public class RefundResponse {
     Long id;
     String status;
-    /** PARENT_REFUND hoặc TUTOR_FEE_REFUND. */
+    /** PARENT_REFUND, TUTOR_FEE_REFUND hoặc ABNORMAL_REFUND (không có khiếu nại, khoản phí). */
     String transferType;
     Long complaintId;
+    /** Mã KN-{id} hoặc BT-{id}. */
     String complaintCode;
+    Long abnormalTransactionId;
     String complaintContent;
     String complainantName;
     String complainantPhone;

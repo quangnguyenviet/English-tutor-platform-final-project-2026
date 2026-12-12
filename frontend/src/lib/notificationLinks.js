@@ -24,5 +24,9 @@ export function notificationPath(role, item) {
   if (type === "TUTOR_PAYOUT" && role === "tutor") return "/tutor/payments";
   if (type === "TRIAL_REPORT" && (role === "receptionist" || role === "admin")) return `/${role}/class-management/failed`;
   if (type === "COMPLAINT" && role === "receptionist") return "/receptionist/complaints";
+  if (type === "ABNORMAL_TRANSACTION") {
+    if (role === "accountant") return "/accountant/payment-transactions";
+    if (role === "receptionist" || role === "admin") return `/${role}/complaints?tab=abnormal`;
+  }
   return linkUrl?.startsWith("/") ? linkUrl : null;
 }

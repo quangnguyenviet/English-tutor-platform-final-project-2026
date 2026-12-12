@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Plus } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import clsx from "clsx";
+import { AlertTriangle, ArrowLeftRight, Plus, XCircle } from "lucide-react";
+import ModalShell from "../payment/ModalShell";
+import AbnormalFormModal from "./AbnormalFormModal";
+import AbnormalList from "./AbnormalList";
 import Button from "../ui/Button";
 import Pagination from "../ui/Pagination";
 import { apiGetComplaintCounts, apiGetComplaints } from "../../lib/complaintApi";
@@ -92,6 +97,40 @@ function ComplaintTable({ items, loading, openId, onOpen }) {
   );
 }
 
+const TABS = [
+  { key: "cancel", label: "Đơn hủy lớp" },
+  { key: "abnormal", label: "Giao dịch bất thường" },
+];
+
+const CREATE_OPTIONS = [
+  { key: "cancel", label: "Đơn hủy lớp", hint: "Hủy lớp đang dạy thử hoặc trong tháng đầu.", icon: XCircle },
+  { key: "abnormal", label: "Đơn giao dịch bất thường", hint: "Gửi Kế toán xác minh và hoàn tiền.", icon: ArrowLeftRight },
+];
+
+/** Bước chọn loại đơn trước khi mở form. */
+function CreateChooser({ onPick, onClose }) {
+  return (
+    <ModalShell open title="Tạo đơn" onClose={onClose}>
+      {CREATE_OPTIONS.map(({ key, label, hint, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onPick(key)}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 text-left transition hover:border-blue-300 hover:bg-slate-50 active:scale-[0.98] dark:border-slate-800 dark:hover:border-blue-800 dark:hover:bg-slate-800/60"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400">
+            <Icon size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-slate-900 dark:text-white">{label}</span>
+            <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
+          </span>
+        </button>
+      ))}
+    </ModalShell>
+  );
+}
+
 /**
  * Trang xử lý đơn hủy lớp dùng chung cho Lễ tân và Admin.
  * Tải lại khi quay lại tab trình duyệt để thấy trạng thái Kế toán vừa cập nhật.
@@ -107,7 +146,11 @@ export default function ComplaintWorkspace({ canManage = true }) {
   const [loading, setLoading] = useState(true);
   const [version, setVersion] = useState(0);
   const [openId, setOpenId] = useState(null);
-  const [creating, setCreating] = useState(false);
+  // null: đóng; "choose": chọn loại đơn; "cancel" | "abnormal": form tương ứng.
+  const [creating, setCreating] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "abnormal" ? "abnormal" : "cancel";
+  const setTab = (key) => setParams(key === "abnormal" ? { tab: key } : {}, { replace: true });
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -152,13 +195,36 @@ export default function ComplaintWorkspace({ canManage = true }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Xử lý khiếu nại</h1>
         {canManage && (
-          <Button onClick={() => setCreating(true)} className="cursor-pointer">
+          <Button onClick={() => setCreating("choose")} className="cursor-pointer">
             <Plus size={16} />
             Tạo đơn
           </Button>
         )}
       </div>
 
+      <div className="flex gap-1 overflow-x-auto" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={clsx(
+              "shrink-0 cursor-pointer rounded-xl px-3.5 py-2 text-sm font-medium transition active:scale-[0.98]",
+              tab === t.key
+                ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20"
+                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "abnormal" ? (
+        <AbnormalList canEdit={canManage} version={version} />
+      ) : (
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
           <select aria-label="Lọc theo trạng thái" value={filter} onChange={(e) => setFilter(e.target.value)} className={selectClass}>
@@ -194,6 +260,7 @@ export default function ComplaintWorkspace({ canManage = true }) {
           <Pagination page={page} totalPages={data?.totalPages || 0} onChange={setPage} />
         </PagerRow>
       </section>
+      )}
 
       <ComplaintDrawer
         complaintId={openId}
@@ -201,12 +268,24 @@ export default function ComplaintWorkspace({ canManage = true }) {
         onClose={() => setOpenId(null)}
         onChanged={reload}
       />
-      {creating && (
+      {creating === "choose" && <CreateChooser onPick={setCreating} onClose={() => setCreating(null)} />}
+      {creating === "abnormal" && (
+        <AbnormalFormModal
+          onClose={() => setCreating(null)}
+          onSaved={() => {
+            setCreating(null);
+            setTab("abnormal");
+            reload();
+          }}
+        />
+      )}
+      {creating === "cancel" && (
         <ComplaintFormModal
           open
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
           onSaved={(result) => {
-            setCreating(false);
+            setCreating(null);
+            setTab("cancel");
             setFilter("TODO");
             reload();
             if (result?.complaint?.id) setOpenId(result.complaint.id);

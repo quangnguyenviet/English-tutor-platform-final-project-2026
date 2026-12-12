@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { apiGetInboxSummary } from "../../lib/staffClassRequestApi";
 import { apiGetStaffClassCounts } from "../../lib/staffClassApi";
 import { apiGetUnreadCount } from "../../lib/notificationApi";
-import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
+import { apiGetAbnormalCounts, apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import {
   BookOpenCheck,
   ChevronsLeft,
@@ -222,6 +222,7 @@ function AppShellInner() {
   // Số khiếu nại chờ xử lý (Lễ tân, Admin) và yêu cầu hoàn tiền chờ Kế toán (Kế toán, Admin).
   const [pendingComplaintCount, setPendingComplaintCount] = useState(0);
   const [pendingRefundCount, setPendingRefundCount] = useState(0);
+  const [pendingAbnormalCount, setPendingAbnormalCount] = useState(0);
 
   useEffect(() => {
     const wantsComplaints = isAdmin || isReceptionist;
@@ -238,6 +239,9 @@ function AppShellInner() {
       if (wantsRefunds) {
         apiGetRefundCounts()
           .then((c) => isMounted && setPendingRefundCount(Number(c?.PENDING || 0)))
+          .catch(() => {});
+        apiGetAbnormalCounts()
+          .then((c) => isMounted && setPendingAbnormalCount(Number(c?.PENDING || 0)))
           .catch(() => {});
       }
     }
@@ -267,7 +271,7 @@ function AppShellInner() {
   // Lớp dạy thử cần lễ tân xử lý: chờ xác nhận báo cáo + báo cáo muộn (badge menu "Quản lý lớp học").
   const [openTrialTaskCount, setOpenTrialTaskCount] = useState(0);
   useEffect(() => {
-    if (!isReceptionist) return undefined;
+    if (!isReceptionist && !isAdmin) return undefined;
     const load = () => apiGetStaffClassCounts(currentToken)
       .then((c) => setOpenTrialTaskCount(Number(c?.TRIAL_AWAITING || 0) + Number(c?.TRIAL_LATE || 0)))
       .catch(() => {});
@@ -278,7 +282,7 @@ function AppShellInner() {
       clearInterval(interval);
       window.removeEventListener("trial-tasks-updated", load);
     };
-  }, [isReceptionist, currentToken, location.pathname]);
+  }, [isReceptionist, isAdmin, currentToken, location.pathname]);
 
   // Build dynamic nav items
   const pendingMatchCount = realPendingMatchCount !== null
@@ -317,6 +321,7 @@ function AppShellInner() {
     pendingMatchCount,
     pendingComplaintCount,
     pendingRefundCount,
+    pendingAbnormalCount,
     unreadNotifCount,
     openTrialTaskCount,
     classRequestCounts,
@@ -447,6 +452,11 @@ function AppShellInner() {
                 const isLmsStart = isStudent && item.to === "/student";
                 return (
                   <div key={item.to}>
+                    {item.section && (
+                      <p className="mb-1 mt-4 px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        {item.section}
+                      </p>
+                    )}
                     {isLmsStart && (
                       <p className="mb-1 mt-4 px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 flex items-center justify-between">
                         <span>LMS Cá nhân hóa</span>

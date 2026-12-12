@@ -30,8 +30,12 @@ public class Refund {
     @Column(name = "complaint_id")
     Long complaintId;
 
-    @Column(name = "payment_id", nullable = false)
+    /** NULL với khoản hoàn giao dịch bất thường. */
+    @Column(name = "payment_id")
     Long paymentId;
+
+    @Column(name = "abnormal_transaction_id")
+    Long abnormalTransactionId;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
