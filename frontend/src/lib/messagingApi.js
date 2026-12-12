@@ -270,3 +270,17 @@ export const formatSessionDate = (value) => {
 
 export const initialsOf = (name) =>
   (name || "?").trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase();
+
+/** "2026-12-01T08:00:00Z" → "2 giờ trước". */
+export const timeAgo = (iso) => {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return "";
+  const minutes = Math.round((Date.now() - parsed) / 60000);
+  if (minutes < 1) return "Vừa xong";
+  if (minutes < 60) return `${minutes} phút trước`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} ngày trước`;
+  return `${Math.round(days / 30)} tháng trước`;
+};
