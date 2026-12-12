@@ -65,9 +65,7 @@ export default function ParentOverview() {
   return (
     <div className="mx-auto min-h-[60dvh] max-w-7xl 2xl:max-w-[1440px] space-y-6 px-4 py-6 lg:px-8 2xl:px-12 lg:py-8">
       <PageHeader
-        eyebrow="Phụ huynh"
         title={`Xin chào${session?.name ? `, ${session.name}` : ""}`}
-        description="Tóm tắt những việc cần chú ý hôm nay."
         className="!mb-0"
         actions={<Button as={Link} to="/parent/postings" className="cursor-pointer"><Plus size={16} /> Đăng tin mới</Button>}
       />

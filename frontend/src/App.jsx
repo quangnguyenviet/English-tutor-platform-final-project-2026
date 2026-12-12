@@ -21,8 +21,6 @@ import LoginPage from "./pages/LoginPage";
 import GoogleOAuthCallbackPage from "./pages/GoogleOAuthCallbackPage";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import TutorManagement from "./pages/admin/TutorManagement";
-import StudentManagement from "./pages/admin/StudentManagement";
 import ClassRequestManagement from "./pages/admin/ClassRequests";
 import AccountantPayments from "./pages/accountant/AccountantPayments";
 import AccountantRefunds from "./pages/accountant/AccountantRefunds";
@@ -34,6 +32,7 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminNotifications from "./pages/admin/AdminNotifications";
 import StaffManagement from "./pages/admin/StaffManagement";
+import AdminProposalStats from "./pages/admin/AdminProposalStats";
 import ComplaintManagement from "./pages/admin/ComplaintManagement";
 import TutorDashboard from "./pages/tutor/TutorDashboard";
 import TutorClassMessages from "./pages/tutor/TutorClassMessages";
@@ -207,8 +206,11 @@ export default function App() {
             }
           >
             <Route index element={<AdminDashboard />} />
-            <Route path="tutors" element={<TutorManagement />} />
-            <Route path="students" element={<StudentManagement />} />
+            <Route path="tutors" element={<Navigate to="/admin/people" replace />} />
+            <Route path="students" element={<Navigate to="/admin/people?tab=student" replace />} />
+            <Route path="people" element={<ReceptionistPeople />} />
+            <Route path="fees" element={<ReceptionistPaymentApproval />} />
+            <Route path="accounting" element={<AccountantDashboard />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
             <Route path="class-requests" element={<ClassRequestManagement />} />
             <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
@@ -216,6 +218,7 @@ export default function App() {
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
+            <Route path="proposals" element={<AdminProposalStats />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
             <Route path="receptionists" element={<StaffManagement />} />
             <Route path="complaints" element={<ComplaintManagement />} />

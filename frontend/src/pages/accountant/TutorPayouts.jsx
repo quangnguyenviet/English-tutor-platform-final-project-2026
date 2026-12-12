@@ -95,8 +95,7 @@ export default function TutorPayouts() {
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
-      <PageHeader eyebrow="Tài chính" title="Chi cho gia sư"
-        description="Học phí tháng đầu của lớp Online sau khi trừ phí nhận lớp, chuyển khi hết tháng đầu. Khoản theo đơn hủy lớp chuyển ngay đúng số đã tính." />
+      <PageHeader title="Chi cho gia sư" />
       <div className="flex gap-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}

@@ -301,9 +301,7 @@ export default function StaffManagement() {
       />
 
       <PageHeader
-        eyebrow="Quản trị vận hành"
         title="Quản lý nhân sự"
-        description="Thêm mới, xem chi tiết và quản lý trạng thái hoạt động của nhân sự Lễ tân và Kế toán."
         actions={
           <Button size="sm" onClick={openAddForm}>
             <UserPlus size={15} /> Thêm nhân sự

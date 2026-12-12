@@ -18,7 +18,10 @@ const routeMeta = {
     "/admin/class-management/active": { label: "Chính thức" },
     "/admin/class-management/cancelled": { label: "Đã hủy" },
     "/admin/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
-    "/admin/tutors": { label: "Quản lý gia sư" },
+    "/admin/people": { label: "Gia sư & học sinh" },
+    "/admin/fees": { label: "Phí nhận lớp" },
+    "/admin/accounting": { label: "Tổng quan kế toán" },
+    "/admin/proposals": { label: "Thống kê đề xuất lớp học" },
     "/admin/settings": { label: "Cài đặt" },
   },
   receptionist: {

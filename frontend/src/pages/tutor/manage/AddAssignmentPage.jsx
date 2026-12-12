@@ -17,7 +17,7 @@ const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py
 
 export default function AddAssignmentPage() {
   const navigate = useNavigate();
-  const { token, classId, basePath, detail } = useOutletContext();
+  const { token, classId, basePath } = useOutletContext();
   const [lessons, setLessons] = useState([]);
   const [selectedLessonId, setSelectedLessonId] = useState("");
   const [newLessonTitle, setNewLessonTitle] = useState("");
@@ -79,9 +79,7 @@ export default function AddAssignmentPage() {
       </Link>
 
       <PageHeader
-        eyebrow={detail?.className || "Lớp học"}
         title="Thêm bài tập mới"
-        description="Chọn bài giảng chứa bài tập. Sau đó bạn sẽ soạn câu hỏi và giao quiz cho học sinh."
       />
 
       {error && <ErrorBox message={error} onRetry={loading ? undefined : load} />}

@@ -85,9 +85,7 @@ export function GuestFAQPage() {
     <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1440px] px-4 pb-20 pt-8 sm:px-6 lg:px-8 2xl:px-12">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Hỗ trợ</p>
           <h1 className="text-2xl font-bold text-foreground">Hỏi đáp</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">Quy trình, học phí, đổi gia sư và quyền lợi của phụ huynh tại EnglishPath.</p>
         </div>
         <label className="flex w-full items-center gap-2 rounded-[10px] border border-border bg-card px-3 md:w-80">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

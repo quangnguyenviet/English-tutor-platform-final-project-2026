@@ -126,9 +126,7 @@ export default function TutorPaymentDetail() {
 
       <PageHeader
         className="mb-0"
-        eyebrow="Tài chính / Chi tiết khoản phí"
         title={payment.className || `Lớp #${payment.classId}`}
-        description={`Khoản phí #${payment.id} · Mã lớp #${payment.classId}`}
         actions={(
           <Button className="w-full cursor-pointer sm:w-auto" disabled={!paymentEnabled} onClick={() => setQrOpen(true)}>
             <CreditCard size={16} /> Thanh toán bằng QR

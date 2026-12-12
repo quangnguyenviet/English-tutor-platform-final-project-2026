@@ -117,9 +117,7 @@ export default function ParentPostings() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
-        eyebrow="Phụ huynh"
         title="Tin tìm gia sư"
-        description="Theo dõi trạng thái duyệt tin, xem gia sư ứng tuyển và nhắn tin với từng ứng viên."
         actions={(
           <Button className="cursor-pointer" onClick={openNewPosting}><Plus size={16} /> Đăng tin mới</Button>
         )}

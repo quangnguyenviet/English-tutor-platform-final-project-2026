@@ -61,9 +61,6 @@ export default function QuizIntro() {
           <Badge tone={meta.tone}>{meta.label}</Badge>
           {overdue && <Badge tone="rose">Quá hạn</Badge>}
         </div>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {[quiz.className, quiz.tutorName && `Gia sư ${quiz.tutorName}`].filter(Boolean).join(" · ")}
-        </p>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">

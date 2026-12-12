@@ -72,9 +72,7 @@ export default function GuestClassesExplorePage() {
     <div className="mx-auto w-full max-w-7xl min-[1500px]:max-w-[1760px] px-4 pb-20 pt-8 sm:px-6 lg:px-8 2xl:px-12">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Khám phá</p>
           <h1 className="text-2xl font-bold text-foreground">Lớp cần gia sư</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">Các lớp đang tìm gia sư trên hệ thống, cập nhật trực tiếp từ tin đăng đã được duyệt.</p>
         </div>
         <Link to="/parent/postings"
           className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">

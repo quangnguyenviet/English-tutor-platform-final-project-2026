@@ -161,7 +161,6 @@ export default function StudentDashboard() {
     <div className="min-h-[100dvh] w-full space-y-6 px-4 py-6 pb-12 lg:px-8 lg:py-8">
       <PageHeader
         className="mb-0"
-        eyebrow="Tổng quan"
         title={`Xin chào, ${data?.student?.fullName ?? session?.name ?? "bạn"}`}
       />
 

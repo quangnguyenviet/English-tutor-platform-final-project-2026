@@ -708,7 +708,6 @@ export default function AvailableClasses() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
              <div className="shrink-0">
               <p className="text-sm font-bold text-slate-900 dark:text-white">Tìm lớp phù hợp</p>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Lọc theo nhu cầu giảng dạy</p>
             </div>
             <div className="relative flex-1">
               <Search

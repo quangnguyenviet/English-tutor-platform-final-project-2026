@@ -1081,7 +1081,7 @@ public class StudentPortalRepository {
 
     /**
      * Sinh thẻ ôn tập: snapshot nội dung câu hỏi vào review_cards (không giữ FK
-     * với quiz) và lên lịch ôn đầu tiên vào 00:00 ngày hôm sau (giờ Việt Nam). Dùng khi học sinh trả lời
+     * với quiz) và đến hạn ôn ngay để học sinh ôn lại ngay sau bài làm. Dùng khi học sinh trả lời
      * sai (auto) hoặc chủ động thêm câu (thủ công). Trùng nội dung (cùng học sinh
      * + câu + CEFR) thì bỏ qua — thẻ đã có lịch riêng.
      * @return id thẻ nếu chèn mới, null nếu thẻ đã tồn tại.
@@ -1207,7 +1207,7 @@ public class StudentPortalRepository {
 
     /**
      * Sinh thẻ ôn tập: snapshot nội dung câu hỏi vào review_cards (không giữ FK
-     * với quiz) và lên lịch ôn đầu tiên vào 00:00 ngày hôm sau (giờ Việt Nam). Dùng khi học sinh trả lời
+     * với quiz) và đến hạn ôn ngay để học sinh ôn lại ngay sau bài làm. Dùng khi học sinh trả lời
      * sai (auto, vào deck mặc định) hoặc chủ động thêm câu (thủ công, chọn deck).
      * Trùng nội dung trong cùng deck (cùng học sinh + câu + CEFR) thì bỏ qua —
      * thẻ đã có lịch riêng; cùng nội dung trong deck khác được phép, lịch độc lập.
@@ -1223,8 +1223,7 @@ public class StudentPortalRepository {
                         SELECT ? AS student_id, ? AS deck_id,
                                qq.question_text, qq.option_a, qq.option_b, qq.option_c, qq.option_d,
                                qq.correct_answer, qq.explanation, cs.name, qq.cefr_level,
-                               ((date_trunc('day', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh') + INTERVAL '1 day')
-                                   AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                               NOW()
                         FROM quiz_questions qq
                         LEFT JOIN class_skills cs ON cs.id = qq.class_skill_id
                         WHERE qq.id = ?
@@ -1247,6 +1246,20 @@ public class StudentPortalRepository {
                 .stream()
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** Bỏ lưu: xoá thẻ khớp nội dung câu hỏi này ở mọi deck của học sinh; trả số thẻ đã xoá. */
+    public int deleteReviewCardsForQuestion(Long studentId, Long questionId) {
+        return jdbc.update(
+                """
+                DELETE FROM review_cards c
+                USING quiz_questions qq
+                WHERE qq.id = ? AND c.student_id = ?
+                  AND c.question_text = qq.question_text
+                  AND c.cefr_level IS NOT DISTINCT FROM qq.cefr_level
+                """,
+                questionId,
+                studentId);
     }
 
     /** Thẻ ôn tập đã tồn tại cho câu hỏi này của học sinh ở BẤT KỲ deck nào. */

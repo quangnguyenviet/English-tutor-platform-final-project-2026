@@ -684,6 +684,16 @@ public class StudentPortalService {
         return new AddReviewCardResponse(cardId, true);
     }
 
+    /** Bỏ lưu một câu khỏi danh sách ôn (câu sai hay câu đúng đều được); không có thẻ thì bỏ qua. */
+    @Transactional
+    public void removeReviewCard(Long quizId, Long questionId) {
+        Long studentId = currentUserId();
+        requireOwnedQuiz(quizId, studentId);
+        repository.findQuestion(quizId, questionId)
+                .orElseThrow(() -> new AppException(ErrorCode.QUESTION_NOT_FOUND));
+        repository.deleteReviewCardsForQuestion(studentId, questionId);
+    }
+
     /**
      * Trả lời một thẻ đến hạn: chấm đúng/sai, suy ra điểm chất lượng q từ thời gian trả lời
      * rồi lên lịch kế tiếp theo SM-2 ngay trong một lần gọi. Không tác động kết quả quiz hoặc Elo.

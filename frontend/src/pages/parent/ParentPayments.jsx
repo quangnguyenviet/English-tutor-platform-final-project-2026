@@ -53,7 +53,6 @@ export default function ParentPayments() {
   return (
     <div className="mx-auto min-h-[100dvh] max-w-5xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Khu vực phụ huynh</p>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Học phí</h1>
       </div>
 

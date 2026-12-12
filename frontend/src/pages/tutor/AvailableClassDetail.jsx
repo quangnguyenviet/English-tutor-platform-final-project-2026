@@ -524,9 +524,7 @@ export default function AvailableClassDetail() {
       )}
 
       <PageHeader
-        eyebrow="Chi tiết lớp cần gia sư"
         title={clsData.subject || "Lớp cần gia sư"}
-        description={`Mã lớp ${clsData.code} · Đăng ${clsData.postedDate}`}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">

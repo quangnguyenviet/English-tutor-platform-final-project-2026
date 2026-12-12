@@ -633,4 +633,21 @@ class StudentPortalQuizServiceTest {
         assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE, ex.getErrorCode());
         verify(repository, never()).insertReviewCardSnapshot(anyLong(), anyLong(), anyLong());
     }
+
+    @Test
+    void removeReviewCard_deletesCardsOfOwnQuestion() {
+        service.removeReviewCard(QUIZ_ID, QUESTION_ID);
+
+        verify(repository).deleteReviewCardsForQuestion(STUDENT_ID, QUESTION_ID);
+    }
+
+    @Test
+    void removeReviewCard_otherStudentQuiz_isRejected() {
+        when(repository.findQuizAccess(QUIZ_ID)).thenReturn(Optional.of(quiz("ASSIGNED", 99L)));
+
+        AppException ex = assertThrows(AppException.class, () -> service.removeReviewCard(QUIZ_ID, QUESTION_ID));
+
+        assertEquals(ErrorCode.QUIZ_NOT_AVAILABLE, ex.getErrorCode());
+        verify(repository, never()).deleteReviewCardsForQuestion(anyLong(), anyLong());
+    }
 }

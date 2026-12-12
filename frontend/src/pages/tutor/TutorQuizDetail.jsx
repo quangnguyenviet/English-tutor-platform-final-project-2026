@@ -44,7 +44,6 @@ export default function TutorQuizDetail() {
       </div>
       <div>
         <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-slate-900 dark:text-white">{quiz.title}</h1><Badge tone={status.tone}>{status.label}</Badge></div>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Chi tiết quiz và nội dung câu hỏi ở chế độ chỉ đọc.</p>
       </div>
       <Card>
         <div className="grid gap-3 text-sm sm:grid-cols-3">

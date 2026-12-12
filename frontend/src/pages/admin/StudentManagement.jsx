@@ -241,7 +241,6 @@ export function StudentManagement() {
 
       <PageHeader
         title="Quản lý học sinh"
-        description="Duyệt đăng ký, tạo tài khoản và quản lý thông tin học sinh trong hệ thống."
       />
 
       {/* KPI Stats Row */}

@@ -31,7 +31,7 @@ function EmptyState({ children }) {
 }
 
 export default function ClassSkillManagement() {
-  const { token, classId, detail } = useOutletContext();
+  const { token, classId } = useOutletContext();
   const [classSkills, setClassSkills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -85,9 +85,6 @@ export default function ClassSkillManagement() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">Quản lý skill</h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Tạo và quản lý skill thuộc {detail?.className || "lớp học này"}.
-          </p>
         </div>
         <Button variant="outline" size="sm" onClick={loadSkills} disabled={loading}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Làm mới

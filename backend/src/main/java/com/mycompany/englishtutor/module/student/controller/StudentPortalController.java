@@ -300,6 +300,14 @@ public class StudentPortalController {
         return ok(service.addReviewCard(request));
     }
 
+    @DeleteMapping("/students/me/review-cards")
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(summary = "Bỏ lưu một câu khỏi danh sách ôn", security = @SecurityRequirement(name = "bearerAuth"))
+    public ApiResponse<Void> removeReviewCard(@RequestParam Long quizId, @RequestParam Long questionId) {
+        service.removeReviewCard(quizId, questionId);
+        return ApiResponse.<Void>builder().build();
+    }
+
     @GetMapping("/students/me/review-decks")
     @PreAuthorize("hasRole('STUDENT')")
     @Operation(summary = "Danh sách bộ thẻ ôn tập (deck) của học sinh", security = @SecurityRequirement(name = "bearerAuth"))

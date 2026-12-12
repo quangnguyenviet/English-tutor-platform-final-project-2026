@@ -59,6 +59,7 @@ export const apiSubmitConsultation = (payload, token) =>
   request("/api/v1/public/consultations", { method: "POST", body: payload, token }, "Không thể gửi yêu cầu tư vấn");
 export const apiGetMyChildren = (token) =>
   request("/api/v1/parent/children", { token }, "Không thể tải hồ sơ học sinh");
+export const apiGetChildrenProgress = (token) => request("/api/v1/parent/progress", { token }, "Không thể tải tiến độ học tập");
 export const apiGetMyPostings = (token) => request("/api/v1/parent/postings", { token }, "Không thể tải tin đăng");
 export const apiCreatePosting = (payload, token) =>
   request("/api/v1/parent/postings", { method: "POST", body: payload, token }, "Không thể đăng tin");
