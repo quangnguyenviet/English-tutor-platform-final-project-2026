@@ -1,5 +1,5 @@
 /**
- * API danh sách lớp học cho Lễ tân & Admin (menu "Quản lý lớp học").
+ * API danh sách lớp học cho Nhân viên hỗ trợ & Admin (menu "Quản lý lớp học").
  */
 import { bearerHeader } from "./authApi";
 

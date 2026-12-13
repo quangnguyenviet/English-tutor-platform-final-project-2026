@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Lễ tân từ chối đơn kèm lý do (không đủ điều kiện, ngoài quy định). */
+/** Nhân viên hỗ trợ từ chối đơn kèm lý do (không đủ điều kiện, ngoài quy định). */
 @Data
 @Builder
 @NoArgsConstructor

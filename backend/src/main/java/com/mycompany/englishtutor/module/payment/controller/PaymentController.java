@@ -68,7 +68,7 @@ public class PaymentController {
     }
 
     @GetMapping("/payments")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ACCOUNTANT', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Tìm khoản phí", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<PaymentResponse>>> search(
             @RequestParam(required = false) String keyword,
@@ -105,7 +105,7 @@ public class PaymentController {
     }
 
     @PostMapping("/payments/{id}/remind")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Nhắc người thanh toán đóng phí", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> remind(@PathVariable Long id) {
         paymentService.remind(id);
@@ -113,7 +113,7 @@ public class PaymentController {
     }
 
     @GetMapping("/payments/{id}")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ACCOUNTANT', 'ADMIN', 'TUTOR')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ACCOUNTANT', 'ADMIN', 'TUTOR')")
     @Operation(summary = "Xem chi tiết khoản phí", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PaymentResponse>> getDetail(@PathVariable Long id) {
         return ok(paymentService.getDetail(id));

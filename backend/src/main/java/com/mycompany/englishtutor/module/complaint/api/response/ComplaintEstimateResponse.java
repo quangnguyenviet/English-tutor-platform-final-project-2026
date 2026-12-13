@@ -12,7 +12,7 @@ import lombok.experimental.FieldDefaults;
 
 /**
  * Số buổi thực tế và các khoản tiền ước tính của một lớp theo vai trò người khiếu nại, hiện ngay khi tạo đơn
- * để Lễ tân trao đổi với người yêu cầu. Tính như tình huống thông thường, không phải gia sư bỏ dạy.
+ * để Nhân viên hỗ trợ trao đổi với người yêu cầu. Tính như tình huống thông thường, không phải gia sư bỏ dạy.
  */
 @Data
 @Builder

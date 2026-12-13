@@ -171,12 +171,12 @@ public class TrialReportTaskRepository {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    /** Người nhận gán hợp lệ: RECEPTIONIST/ADMIN đang ACTIVE (trả full_name, empty nếu không). */
+    /** Người nhận gán hợp lệ: SUPPORT_STAFF/ADMIN đang ACTIVE (trả full_name, empty nếu không). */
     public Optional<String> findAssignableStaffName(Long userId) {
         return jdbcTemplate.query(
                         """
                         SELECT full_name FROM users
-                        WHERE id = ? AND status = 'ACTIVE' AND role IN ('RECEPTIONIST', 'ADMIN')
+                        WHERE id = ? AND status = 'ACTIVE' AND role IN ('SUPPORT_STAFF', 'ADMIN')
                         """,
                         (ResultSet rs, int rowNum) -> rs.getString("full_name"),
                         userId)
@@ -187,8 +187,8 @@ public class TrialReportTaskRepository {
     // ----------------------------------------------------------------- WRITE
 
     /**
-     * Tạo việc xử lý và gán luôn cho lễ tân đang phụ trách đoạn chat của lớp (đoạn chat của đề xuất, không có thì
-     * đoạn chat của lượt ứng tuyển). Không có đoạn chat hoặc người phụ trách không còn là lễ tân hoạt động thì việc
+     * Tạo việc xử lý và gán luôn cho nhân viên hỗ trợ đang phụ trách đoạn chat của lớp (đoạn chat của đề xuất, không có thì
+     * đoạn chat của lượt ứng tuyển). Không có đoạn chat hoặc người phụ trách không còn là nhân viên hỗ trợ hoạt động thì việc
      * để trống chờ nhận. Lịch sử ghi người được gán là người thực hiện vì hệ thống tự gán.
      */
     public void insertTask(Long trialReportId) {
@@ -205,7 +205,7 @@ public class TrialReportTaskRepository {
                                       JOIN class_applications ca ON ca.id = ar.class_application_id
                                      WHERE ca.class_request_id = c.class_request_id AND ca.tutor_id = c.tutor_id))
                               JOIN users u ON u.id = r.assigned_staff_id
-                             WHERE c.id = tr.class_id AND u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE')
+                             WHERE c.id = tr.class_id AND u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE')
                       FROM trial_reports tr
                      WHERE tr.id = ?
                     RETURNING id, assigned_to

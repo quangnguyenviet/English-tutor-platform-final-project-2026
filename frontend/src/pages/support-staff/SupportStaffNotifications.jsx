@@ -5,8 +5,8 @@ import Button from "../../components/ui/Button";
 import NotificationList from "../../components/notifications/NotificationList";
 import { useNotifications } from "../../components/notifications/useNotifications";
 
-/** Trang thông báo của lễ tân (FR-36), cùng dữ liệu với chuông trên thanh đầu trang. */
-export default function ReceptionistNotifications() {
+/** Trang thông báo của nhân viên hỗ trợ (FR-36), cùng dữ liệu với chuông trên thanh đầu trang. */
+export default function SupportStaffNotifications() {
   const { items, error, unread, openItem, markAll } = useNotifications();
   return (
     <div className="mx-auto min-h-[100dvh] max-w-3xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">

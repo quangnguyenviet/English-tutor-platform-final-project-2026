@@ -4,8 +4,8 @@ import Button from "../ui/Button";
 import Pagination from "../ui/Pagination";
 import { apiGetAbnormals } from "../../lib/complaintApi";
 import { ABNORMAL_STATUS_META, formatReceived, formatVnd, metaOf } from "../../lib/complaintModel";
-import { EmptyState, PagerRow, TableSkeleton } from "../../pages/receptionist/people/shared";
-import { selectClass } from "../../pages/receptionist/people/utils";
+import { EmptyState, PagerRow, TableSkeleton } from "../../pages/support-staff/people/shared";
+import { selectClass } from "../../pages/support-staff/people/utils";
 import AbnormalDetailModal from "./AbnormalDetailModal";
 import MoneyRow from "../payment/MoneyRow";
 
@@ -19,7 +19,7 @@ const VERIFY_FILTERS = [
   { key: "REJECTED", label: "Đã từ chối", statuses: ["REJECTED"] },
 ];
 
-/** Danh sách đơn giao dịch bất thường, dùng cho Lễ tân (theo dõi) và Kế toán (xác minh). */
+/** Danh sách đơn giao dịch bất thường, dùng cho Nhân viên hỗ trợ (theo dõi) và Kế toán (xác minh). */
 export default function AbnormalList({ canVerify = false, canEdit = false, version = 0, counts, onChanged }) {
   const [filter, setFilter] = useState(canVerify ? "PENDING" : "");
   const [page, setPage] = useState(1);

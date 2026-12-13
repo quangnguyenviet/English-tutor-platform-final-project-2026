@@ -173,7 +173,7 @@ export function AvailabilitySectionEdit({ form, onChange }) {
 
       {availabilities.length === 0 && (
         <p className="mt-3 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
-          Chưa chọn khung giờ rảnh nào. Nên chọn ít nhất 1 khung giờ để lễ tân dễ ghép lớp.
+          Chưa chọn khung giờ rảnh nào. Nên chọn ít nhất 1 khung giờ để nhân viên hỗ trợ dễ ghép lớp.
         </p>
       )}
     </SectionCard>

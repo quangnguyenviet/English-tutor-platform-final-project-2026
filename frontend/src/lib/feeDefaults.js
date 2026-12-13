@@ -2,7 +2,7 @@
 export const defaultFee = (rates, durationType) => rates?.[durationType || "REGULAR"];
 
 /**
- * Giá trị điền sẵn vào form: mức lưu trên đơn nếu lễ tân đã chỉnh riêng, ngược lại theo chính sách.
+ * Giá trị điền sẵn vào form: mức lưu trên đơn nếu nhân viên hỗ trợ đã chỉnh riêng, ngược lại theo chính sách.
  * 40 (mặc định cũ) và 35 (mặc định mới) của cột trong database coi như chưa ai chỉnh.
  */
 export function initialFee(stored, rates, durationType) {

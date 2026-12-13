@@ -10,7 +10,7 @@ export function flagLevel(count) {
 export function blockedTextOf(event) {
   if (event.blockedText) return event.blockedText;
   try {
-    if (JSON.parse(event.detail || "{}").audience > 0) return "Tin riêng: chỉ lễ tân phụ trách và Quản trị viên xem được";
+    if (JSON.parse(event.detail || "{}").audience > 0) return "Tin riêng: chỉ nhân viên hỗ trợ phụ trách và Quản trị viên xem được";
   } catch {
     // detail hỏng thì coi như không lưu nội dung.
   }

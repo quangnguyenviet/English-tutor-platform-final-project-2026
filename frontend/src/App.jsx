@@ -91,12 +91,15 @@ import GuestFAQPage from "./pages/guest/GuestFAQPage";
 import GuestHowItWorksPage from "./pages/guest/GuestHowItWorksPage";
 import GuestContactPage from "./pages/guest/GuestContactPage";
 
-import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
-import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
-import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
-import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
+import SupportStaffClassRequests from "./pages/support-staff/SupportStaffClassRequests";
+import SupportStaffContracts from "./pages/support-staff/SupportStaffContracts";
+import SupportStaffPaymentApproval from "./pages/support-staff/SupportStaffPaymentApproval";
+import SupportStaffPeople from "./pages/support-staff/people/SupportStaffPeople";
+import SupportStaffTutors from "./pages/support-staff/people/SupportStaffTutors";
+import SupportStaffStudents from "./pages/support-staff/people/SupportStaffStudents";
+import SupportStaffNotifications from "./pages/support-staff/SupportStaffNotifications";
 import TutorNotifications from "./pages/tutor/TutorNotifications";
-import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
+import SupportStaffComplaints from "./pages/support-staff/SupportStaffComplaints";
 
 import AccountantDashboard from "./pages/accountant/AccountantDashboard";
 
@@ -207,27 +210,28 @@ export default function App() {
             <Route index element={<AdminDashboard />} />
             <Route path="tutors" element={<Navigate to="/admin/people" replace />} />
             <Route path="students" element={<Navigate to="/admin/people?tab=student" replace />} />
-            <Route path="people" element={<ReceptionistPeople />} />
-            <Route path="fees" element={<ReceptionistPaymentApproval />} />
+            <Route path="people" element={<SupportStaffPeople />} />
+            <Route path="fees" element={<SupportStaffPaymentApproval />} />
             <Route path="accounting" element={<AccountantDashboard />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
             <Route path="class-requests" element={<ClassRequestManagement />} />
             <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="chat/:roomId" element={<StaffChatPage />} />
+            <Route path="contracts" element={<SupportStaffContracts />} />
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
             <Route path="proposals" element={<AdminProposalStats />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
-            <Route path="receptionists" element={<StaffManagement />} />
+            <Route path="support-staff" element={<StaffManagement />} />
             <Route path="complaints" element={<ComplaintManagement />} />
             <Route path="refunds" element={<AccountantRefunds />} />
             <Route path="payouts" element={<TutorPayouts />} />
             <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
-            <Route path="notifications" element={<ReceptionistNotifications />} />
+            <Route path="notifications" element={<SupportStaffNotifications />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -333,41 +337,42 @@ export default function App() {
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
-          {/* Đổi mật khẩu lần đầu của nhân sự (Lễ tân, Kế toán) */}
+          {/* Đổi mật khẩu lần đầu của nhân sự (Nhân viên hỗ trợ, Kế toán) */}
           <Route
             path="/change-password"
             element={
-              <RequireRole role={["receptionist", "accountant"]}>
+              <RequireRole role={["support-staff", "accountant"]}>
                 <ChangePasswordPage />
               </RequireRole>
             }
           />
 
-          {/* Receptionist Routes */}
+          {/* SupportStaff Routes */}
           <Route
-            path="/receptionist"
+            path="/support-staff"
             element={
-              <RequireRole role="receptionist">
+              <RequireRole role="support-staff">
                 <AppShell />
               </RequireRole>
             }
           >
             <Route index element={<Navigate to="class-requests" replace />} />
             <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
-            <Route path="class-requests" element={<ReceptionistClassRequests />} />
-            <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
+            <Route path="class-requests" element={<SupportStaffClassRequests />} />
+            <Route path="class-requests/:tab" element={<Navigate to="/support-staff/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="chat/:roomId" element={<StaffChatPage />} />
-            <Route path="payments" element={<ReceptionistPaymentApproval />} />
-            <Route path="people" element={<ReceptionistPeople />} />
-            <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
-            <Route path="students" element={<Navigate to="/receptionist/people?tab=student" replace />} />
+            <Route path="contracts" element={<SupportStaffContracts />} />
+            <Route path="payments" element={<SupportStaffPaymentApproval />} />
+            <Route path="people" element={<Navigate to="/support-staff/tutors" replace />} />
+            <Route path="tutors" element={<SupportStaffTutors />} />
+            <Route path="students" element={<SupportStaffStudents />} />
             <Route path="lessons" element={<LessonOperations />} />
             <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />
             <Route path="trial-report-tasks" element={<TrialReportTasks />} />
-            <Route path="complaints" element={<ReceptionistComplaints />} />
-            <Route path="notifications" element={<ReceptionistNotifications />} />
+            <Route path="complaints" element={<SupportStaffComplaints />} />
+            <Route path="notifications" element={<SupportStaffNotifications />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 

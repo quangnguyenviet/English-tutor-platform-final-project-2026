@@ -8,7 +8,7 @@ import { apiCreateClassTuitionQr, apiGetClassTuition, apiRequestTuition, apiSync
 import { formatVnd } from "../../lib/paymentModel";
 
 /**
- * Học phí tháng đầu trong hộp thoại xác nhận ghép (lễ tân / admin).
+ * Học phí tháng đầu trong hộp thoại xác nhận ghép (nhân viên hỗ trợ / admin).
  * onLoaded nhận null khi lớp không thu học phí phụ huynh.
  */
 export default function TuitionRequestPanel({ classId, reportedSuccess, sessionsPerWeek, pricePerSession, onLoaded }) {

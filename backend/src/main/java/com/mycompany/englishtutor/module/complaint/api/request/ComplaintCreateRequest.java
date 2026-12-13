@@ -17,7 +17,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Lễ tân/Admin tạo đơn yêu cầu hủy lớp hoặc ghép lại gia sư tại quầy. */
+/** Nhân viên hỗ trợ/Admin tạo đơn yêu cầu hủy lớp hoặc ghép lại gia sư tại quầy. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -46,7 +46,7 @@ public class ComplaintCreateRequest {
     @NotBlank(message = "Vui lòng nhập lý do")
     String complaintContent;
 
-    @Schema(description = "Tình huống Lễ tân xác định khi nghe điện thoại; bỏ trống thì chọn khi xác nhận xử lý")
+    @Schema(description = "Tình huống Nhân viên hỗ trợ xác định khi nghe điện thoại; bỏ trống thì chọn khi xác nhận xử lý")
     ComplaintCaseType caseType;
 
     @Min(value = 0, message = "Số buổi đã học không được âm")

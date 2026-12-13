@@ -14,7 +14,7 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
-/** Danh sách lớp cho admin/lễ tân: lớp đang dạy thử, lớp học chính thức và lớp đã hủy. */
+/** Danh sách lớp cho admin/nhân viên hỗ trợ: lớp đang dạy thử, lớp học chính thức và lớp đã hủy. */
 @Service
 @RequiredArgsConstructor
 public class StaffClassService {

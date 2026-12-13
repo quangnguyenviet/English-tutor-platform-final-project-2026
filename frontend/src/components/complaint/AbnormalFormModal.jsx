@@ -128,7 +128,7 @@ function PhoneClassPicker({ value, onChange, error }) {
   );
 }
 
-/** Lễ tân tạo đơn giao dịch bất thường gửi Kế toán xác minh. */
+/** Nhân viên hỗ trợ tạo đơn giao dịch bất thường gửi Kế toán xác minh. */
 export default function AbnormalFormModal({ onClose, onSaved }) {
   const toast = useToast();
   const [cls, setCls] = useState(null);

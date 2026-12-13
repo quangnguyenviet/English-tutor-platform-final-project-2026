@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** API đơn giao dịch bất thường: Lễ tân gửi, Kế toán xác minh. */
+/** API đơn giao dịch bất thường: Nhân viên hỗ trợ gửi, Kế toán xác minh. */
 @RestController
 @RequestMapping("/api/v1/abnormal-transactions")
 @RequiredArgsConstructor
@@ -35,13 +35,13 @@ public class AbnormalTransactionController {
     private final AbnormalTransactionService service;
 
     @GetMapping("/classes")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<AbnormalClassResponse>>> classes(@RequestParam String phone) {
         return ok(service.findClasses(phone));
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<PageResponse<AbnormalResponse>>> search(
             @RequestParam(required = false) List<AbnormalStatus> status,
             @RequestParam(defaultValue = "0") int page,
@@ -50,25 +50,25 @@ public class AbnormalTransactionController {
     }
 
     @GetMapping("/counts")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<Map<String, Long>>> counts() {
         return ok(service.counts());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> getDetail(@PathVariable Long id) {
         return ok(service.getDetail(id));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> create(@Valid @RequestBody AbnormalCreateRequest request) {
         return ok(service.create(request));
     }
 
     @PutMapping("/{id}/transfer-info")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> transferInfo(
             @PathVariable Long id, @Valid @RequestBody TransferInfoRequest request) {
         return ok(service.updateTransferInfo(id, request));

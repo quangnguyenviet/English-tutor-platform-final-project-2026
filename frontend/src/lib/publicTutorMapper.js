@@ -26,7 +26,7 @@ function getInitials(fullName = "") {
 
 /**
  * Chuẩn hóa response công khai của backend về shape dùng bởi TutorCard và trang chi tiết.
- * Lưu ý: Học phí không công khai cho phụ huynh/khách (chỉ Lễ tân, Admin và chính Gia sư xem được).
+ * Lưu ý: Học phí không công khai cho phụ huynh/khách (chỉ Nhân viên hỗ trợ, Admin và chính Gia sư xem được).
  */
 export function mapPublicTutor(profile) {
   const serviceAreas = profile.serviceAreas || [];

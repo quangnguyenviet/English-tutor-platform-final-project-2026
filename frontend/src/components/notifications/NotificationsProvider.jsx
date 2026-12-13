@@ -5,7 +5,7 @@ import { NotificationsContext, NOTIFICATIONS_CHANGED, refreshNotifications } fro
 
 const POLL_MS = 20000;
 // Kế toán chưa dùng thông báo thật.
-const ROLES = ["admin", "parent", "tutor", "receptionist", "student"];
+const ROLES = ["admin", "parent", "tutor", "support-staff", "student"];
 
 /** Một vòng polling duy nhất cho chuông, menu và trang thông báo. */
 export default function NotificationsProvider({ children }) {

@@ -18,7 +18,7 @@ import {
  * Thẻ hợp đồng lớp học trong khung chat, trình bày theo phong cách văn bản hợp đồng (các điều khoản đánh số).
  * Dòng "Học sinh" nổi bật vì là điểm xác thực của phụ huynh trước khi bấm Ký hợp đồng.
  */
-function PartyStatus({ label, name, self, confirmed }) {
+function PartyStatus({ label, name, self, confirmed, ended }) {
   return (
     <div className={clsx(
       "min-w-0 rounded-xl border p-2.5",
@@ -34,7 +34,8 @@ function PartyStatus({ label, name, self, confirmed }) {
         "mt-1 flex items-center gap-1 text-xs font-medium",
         confirmed ? "text-emerald-700 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"
       )}>
-        {confirmed ? <Check size={12} /> : <Clock size={12} />} {confirmed ? "Đã xác nhận" : "Đang chờ"}
+        {confirmed ? <Check size={12} /> : ended ? <X size={12} /> : <Clock size={12} />}{" "}
+        {confirmed ? "Đã xác nhận" : ended ? "Chưa xác nhận" : "Đang chờ"}
       </p>
     </div>
   );
@@ -194,8 +195,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
 
       {!preview && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} />
-          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} />
+          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} ended={!pending} />
+          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} ended={!pending} />
         </div>
       )}
 
@@ -220,7 +221,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       {!preview && open && (
         <div className="mt-2 space-y-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <dl className="space-y-1.5">
-            {[["Lập hợp đồng lúc", new Date(proposal.createdAt).toLocaleString("vi-VN")],
+            {[["Người lập hợp đồng", proposal.authoredByStaff ? (proposal.staffName || "Nhân viên hỗ trợ") : (tutorName || "Gia sư")],
+              ["Lập hợp đồng lúc", new Date(proposal.createdAt).toLocaleString("vi-VN")],
               ["Hết hạn ký", new Date(proposal.expiresAt).toLocaleString("vi-VN")],
               ...(proposal.decidedAt ? [["Phản hồi lúc", new Date(proposal.decidedAt).toLocaleString("vi-VN")]] : [])].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3">

@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
-/** Học phí tháng đầu của một lớp Online. {@code token} chỉ trả cho lễ tân và phụ huynh của lớp. */
+/** Học phí tháng đầu của một lớp Online. {@code token} chỉ trả cho nhân viên hỗ trợ và phụ huynh của lớp. */
 @Getter
 @Builder(toBuilder = true)
 public class TuitionResponse {

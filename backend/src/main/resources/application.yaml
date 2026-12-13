@@ -33,7 +33,7 @@ spring.servlet.multipart:
 app:
   payment:
     default-fee-percentage: 35   # Tỷ lệ phí nhận lớp mặc định (%)
-    min-fee-percentage: 0        # Khoảng Lễ tân / Admin được chỉnh
+    min-fee-percentage: 0        # Khoảng Nhân viên hỗ trợ / Admin được chỉnh
     max-fee-percentage: 50
     proof-max-bytes: 5242880     # Biên lai tối đa 5 MB
     proof-allowed-types: image/jpeg,image/png,application/pdf
@@ -81,10 +81,10 @@ app:
     internal-hmac-secret: ${MESSAGING_INTERNAL_HMAC_SECRET:dev-only-change-me-hmac}
     jobs-enabled: ${MESSAGING_JOBS_ENABLED:true}
 
-  # Hộp thư lớp cần gia sư của lễ tân.
+  # Hộp thư lớp cần gia sư của nhân viên hỗ trợ.
   class-request:
-    # Số đơn Chờ xử lý + Đang xử lý tối đa một lễ tân được giữ (tự gán và tự nhận đều tuân theo).
-    max-active-per-receptionist: ${CLASS_REQUEST_MAX_ACTIVE:10}
+    # Số đơn Chờ xử lý + Đang xử lý tối đa một nhân viên hỗ trợ được giữ (tự gán và tự nhận đều tuân theo).
+    max-active-per-support-staff: ${CLASS_REQUEST_MAX_ACTIVE:10}
     # Đơn chưa gán quá số phút này thì nhắc Quản trị viên (một lần).
     unassigned-remind-minutes: ${CLASS_REQUEST_UNASSIGNED_REMIND_MINUTES:30}
 

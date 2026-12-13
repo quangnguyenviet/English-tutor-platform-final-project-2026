@@ -56,7 +56,7 @@ class ComplaintServiceTest {
     private static final Long REQUEST_ID = 5L;
     private static final Long CLASS_ID = 21L;
     private static final Long TUTOR_ID = 3L;
-    private static final Long RECEPTIONIST_ID = 7L;
+    private static final Long SUPPORT_STAFF_ID = 7L;
     private static final Long PARENT_PAYMENT_ID = 30L;
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -81,7 +81,7 @@ class ComplaintServiceTest {
                 settlementRepository, classRequestService, paymentService, storageService, fileProperties,
                 auditLogService, actorProvider, sessionCounter);
         lenient().when(actorProvider.current())
-                .thenReturn(new ActorProvider.Actor(RECEPTIONIST_ID, "Nguyễn Thu Hà", "RECEPTIONIST"));
+                .thenReturn(new ActorProvider.Actor(SUPPORT_STAFF_ID, "Nguyễn Thu Hà", "SUPPORT_STAFF"));
         lenient().when(queryRepository.findComplaint(anyLong()))
                 .thenReturn(Optional.of(ComplaintResponse.builder().id(COMPLAINT_ID).classId(CLASS_ID)
                         .complainantRole("PARENT").createdAt(OffsetDateTime.now()).build()));
@@ -333,9 +333,9 @@ class ComplaintServiceTest {
     }
 
     @Test
-    void reject_byReceptionistNotResponsible_throwsAndKeepsPending() {
+    void reject_bySupportStaffNotResponsible_throwsAndKeepsPending() {
         Complaint complaint = givenPending(RequestOutcome.CANCELLED);
-        givenResponsible(RECEPTIONIST_ID + 1);
+        givenResponsible(SUPPORT_STAFF_ID + 1);
 
         AppException ex = assertThrows(AppException.class, () -> service.reject(COMPLAINT_ID, "Không đủ căn cứ"));
 
@@ -346,7 +346,7 @@ class ComplaintServiceTest {
     @Test
     void reject_byAdminWhenAnotherIsResponsible_succeeds() {
         Complaint complaint = givenPending(RequestOutcome.CANCELLED);
-        givenResponsible(RECEPTIONIST_ID + 1);
+        givenResponsible(SUPPORT_STAFF_ID + 1);
         when(actorProvider.current()).thenReturn(new ActorProvider.Actor(99L, "Quản trị viên", "ADMIN"));
 
         service.reject(COMPLAINT_ID, "Không đủ căn cứ");
@@ -355,7 +355,7 @@ class ComplaintServiceTest {
     }
 
     @Test
-    void reject_whenClassHasNoResponsible_anyReceptionistCan() {
+    void reject_whenClassHasNoResponsible_anySupportStaffCan() {
         Complaint complaint = givenPending(RequestOutcome.CANCELLED);
 
         service.reject(COMPLAINT_ID, "Không đủ căn cứ");
@@ -364,10 +364,10 @@ class ComplaintServiceTest {
     }
 
     @Test
-    void resolve_byReceptionistNotResponsible_throwsBeforeChangingClass() {
+    void resolve_bySupportStaffNotResponsible_throwsBeforeChangingClass() {
         givenPending(RequestOutcome.CANCELLED);
         givenClass(online("ACTIVE", today().minusDays(10), true));
-        givenResponsible(RECEPTIONIST_ID + 1);
+        givenResponsible(SUPPORT_STAFF_ID + 1);
 
         AppException ex = assertThrows(AppException.class, () -> service.resolve(COMPLAINT_ID,
                 command(ComplaintCaseType.FIRST_MONTH_CANCEL, 2, RequestOutcome.CANCELLED, bank())));
@@ -409,7 +409,7 @@ class ComplaintServiceTest {
                 .desiredOutcome(outcome)
                 .complaintContent("Gia sư thường xuyên đến muộn")
                 .status(ComplaintStatus.PENDING)
-                .receivedBy(RECEPTIONIST_ID)
+                .receivedBy(SUPPORT_STAFF_ID)
                 .createdAt(OffsetDateTime.now(VN))
                 .build();
         lenient().when(complaintRepository.findByIdForUpdate(COMPLAINT_ID)).thenReturn(Optional.of(complaint));

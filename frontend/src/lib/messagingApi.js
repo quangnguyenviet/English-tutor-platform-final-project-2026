@@ -6,7 +6,7 @@ import { bearerHeader } from "./authApi";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
 
-/** Người nhận tin trong phòng chat: cả phòng, riêng phụ huynh hoặc riêng gia sư (lễ tân luôn thấy). */
+/** Người nhận tin trong phòng chat: cả phòng, riêng phụ huynh hoặc riêng gia sư (nhân viên hỗ trợ luôn thấy). */
 export const AUDIENCE = { ALL: 0, PARENT: 1, TUTOR: 2 };
 
 export class ApiError extends Error {
@@ -119,7 +119,7 @@ export const apiTutorConfirmProposal = (proposalId, token) =>
 export const apiTutorDeclineProposal = (proposalId, reason, token) =>
   request(`/api/v1/chat/proposals/${proposalId}/tutor-decline`, { method: "POST", body: { reason }, token }, "Không thể từ chối hợp đồng");
 
-// ---------------------------------------------------------------- Lễ tân / Admin
+// ---------------------------------------------------------------- Nhân viên hỗ trợ / Admin
 
 export const apiStaffGetPostings = (token, status) =>
   request(`/api/v1/staff/chat/postings${status ? `?status=${status}` : ""}`, { token }, "Không thể tải tin đăng");
@@ -135,12 +135,20 @@ export const apiStaffGetRooms = (token, { roomType, hasPending, flagged, search 
   if (search.trim()) query.set("search", search.trim());
   return request(`/api/v1/staff/chat/rooms?${query}`, { token }, "Không thể tải phòng chat");
 };
-export const apiStaffGetReceptionists = (token) =>
-  request("/api/v1/staff/chat/receptionists", { token }, "Không thể tải danh sách lễ tân");
+export const apiStaffGetContracts = (token, { status, search = "", page = 0, size = 20 } = {}) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (status) query.set("status", status);
+  if (search.trim()) query.set("search", search.trim());
+  return request(`/api/v1/staff/chat/contracts?${query}`, { token }, "Không thể tải danh sách hợp đồng");
+};
+export const apiStaffGetContractDetail = (id, token) =>
+  request(`/api/v1/staff/chat/contracts/${id}`, { token }, "Không thể tải chi tiết hợp đồng");
+export const apiStaffGetSupportStaffs = (token) =>
+  request("/api/v1/staff/chat/support-staff", { token }, "Không thể tải danh sách nhân viên hỗ trợ");
 export const apiStaffAssignRoom = (roomId, staffId, token) =>
-  request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể gán lễ tân");
+  request(`/api/v1/staff/chat/rooms/${roomId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể gán nhân viên hỗ trợ");
 export const apiStaffAssignPosting = (classRequestId, staffId, token) =>
-  request(`/api/v1/class-requests/${classRequestId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể đổi lễ tân phụ trách tin");
+  request(`/api/v1/class-requests/${classRequestId}/assign`, { method: "POST", body: { staffId }, token }, "Không thể đổi nhân viên hỗ trợ phụ trách tin");
 export const apiStaffDisableRoom = (roomId, reason, token) =>
   request(`/api/v1/staff/chat/rooms/${roomId}/disable`, { method: "POST", body: { reason }, token }, "Không thể vô hiệu đoạn chat");
 export const apiStaffEnableRoom = (roomId, token) =>
@@ -244,7 +252,7 @@ function parseSseBlock(block) {
 
 /** Mã lỗi backend khi đoạn chat đã bị trung tâm vô hiệu. */
 export const CHAT_ROOM_DISABLED = 1715;
-/** Phòng không tồn tại hoặc người xem không còn quyền truy cập (ví dụ lễ tân vừa bị chuyển đoạn chat đi). */
+/** Phòng không tồn tại hoặc người xem không còn quyền truy cập (ví dụ nhân viên hỗ trợ vừa bị chuyển đoạn chat đi). */
 export const CHAT_ROOM_NOT_FOUND = 1704;
 
 export const purposeLabel = (value) => value || "Chưa nhập";

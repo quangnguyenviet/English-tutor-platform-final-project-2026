@@ -47,7 +47,7 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * Luồng báo cáo kết quả dạy thử của gia sư (trial_report, V31):
  * guard sở hữu + lock, validate outcome/lý do, insert trial_reports,
- * kích hoạt lớp khi SUCCESS, fan-out thông báo lễ tân.
+ * kích hoạt lớp khi SUCCESS, fan-out thông báo nhân viên hỗ trợ.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -138,7 +138,7 @@ class TrialReportServiceTest {
 
     // ------------------------------------------------------------ TESTS
 
-    /** SUCCESS khi đủ phí: lớp kích hoạt ACTIVE + payment NOT_SUBMITTED + audit + thông báo lễ tân. */
+    /** SUCCESS khi đủ phí: lớp kích hoạt ACTIVE + payment NOT_SUBMITTED + audit + thông báo nhân viên hỗ trợ. */
     @Test
     void successWithFeeActivatesClass() {
         mockOwnedTrialClass();
@@ -153,7 +153,7 @@ class TrialReportServiceTest {
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("SUBMIT_TRIAL_REPORT"), eq("CLASS"), eq(CLASS_ID), any(), eq(httpRequest));
         verify(lifecycle)
-                .notifyReceptionists(
+                .notifySupportStaffs(
                         eq("Gia sư báo dạy thử thành công"), any(), eq("CLASS"), eq(CLASS_ID));
     }
 
@@ -281,8 +281,8 @@ class TrialReportServiceTest {
                         AppException.class,
                         () -> trialReportService.submit(CLASS_ID, request("SUCCESS", null), httpRequest));
         assertTrue(ex.getErrorCode() == ErrorCode.CLASS_FEE_INCOMPLETE);
-        // Thông báo lễ tân không gửi khi kích hoạt lỗi (transaction roll back)
-        verify(lifecycle, never()).notifyReceptionists(any(), any(), any(), any());
+        // Thông báo nhân viên hỗ trợ không gửi khi kích hoạt lỗi (transaction roll back)
+        verify(lifecycle, never()).notifySupportStaffs(any(), any(), any(), any());
     }
 
     /** Lớp không tồn tại → 404 CLASS_NOT_FOUND. */

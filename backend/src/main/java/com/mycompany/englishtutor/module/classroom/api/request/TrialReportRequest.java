@@ -14,7 +14,7 @@ import lombok.experimental.FieldDefaults;
  * Body báo cáo kết quả dạy thử của gia sư (trial_report, V31).
  *
  * <p>{@code outcome} = SUCCESS (kích hoạt lớp ACTIVE) hoặc FAILED (lưu lý do +
- * thông báo lễ tân, lớp giữ TRIAL). {@code note} bắt buộc khi FAILED.</p>
+ * thông báo nhân viên hỗ trợ, lớp giữ TRIAL). {@code note} bắt buộc khi FAILED.</p>
  */
 @Data
 @Builder

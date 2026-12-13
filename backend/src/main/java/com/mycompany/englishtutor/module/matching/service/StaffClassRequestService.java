@@ -44,9 +44,9 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghiệp vụ Lễ tân/Admin quản lý Lớp cần gia sư.
+ * Nghiệp vụ Nhân viên hỗ trợ/Admin quản lý Lớp cần gia sư.
  *
- * <p>Một lớp đi theo hai đường: có gia sư chỉ định thì Lễ tân xác nhận và chuyển dạy thử, không có thì
+ * <p>Một lớp đi theo hai đường: có gia sư chỉ định thì Nhân viên hỗ trợ xác nhận và chuyển dạy thử, không có thì
  * đăng tuyển rồi chọn từ danh sách ứng tuyển. Tài khoản học sinh chỉ được tạo khi vào dạy thử
  * ({@link #startTrial}); trước đó thông tin học sinh nằm ở {@code class_requests.student_*}.
  */
@@ -116,7 +116,7 @@ public class StaffClassRequestService {
                 queryRepository.getInboxCounts(me), assignmentService.activeLoad(me), assignmentService.maxActive());
     }
 
-    /** Lễ tân kiểm tra SĐT trong lúc nhập form: SĐT đã có của phụ huynh nào, họ tên có khớp không. */
+    /** Nhân viên hỗ trợ kiểm tra SĐT trong lúc nhập form: SĐT đã có của phụ huynh nào, họ tên có khớp không. */
     @Transactional(readOnly = true)
     public ParentCheckResponse checkParent(ParentCheckRequest request) {
         return parentResolver.findByPhone(PhoneNumbers.normalize(request.getPhone()))
@@ -144,7 +144,7 @@ public class StaffClassRequestService {
         // Phụ huynh chưa có tài khoản thì tạo luôn để đăng nhập bằng SĐT.
         parentAccountService.ensureParent(parent.fullName(), PhoneNumbers.normalize(request.getPhone()));
         Long currentUserId = getCurrentUserId();
-        // Lễ tân tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
+        // Nhân viên hỗ trợ tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
         Long ownerId = postingOwner.isAdminActor() ? null : currentUserId;
 
         Long classRequestId = jdbcTemplate.queryForObject(
@@ -280,7 +280,7 @@ public class StaffClassRequestService {
         Long currentUserId = getCurrentUserId();
         Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
         if (parentId == null) {
-            // Yêu cầu tư vấn: lễ tân đã gọi xác nhận SĐT, gắn vào hồ sơ sẵn có hoặc tạo tài khoản mới.
+            // Yêu cầu tư vấn: nhân viên hỗ trợ đã gọi xác nhận SĐT, gắn vào hồ sơ sẵn có hoặc tạo tài khoản mới.
             parentId = parentAccountService.ensureParent(
                     (String) row.get("contact_name"), (String) row.get("contact_phone"));
         }
@@ -355,7 +355,7 @@ public class StaffClassRequestService {
         return getClassRequest(id);
     }
 
-    /** Lớp tạo từ đề xuất (không có đơn): Lễ tân xác nhận sau dạy thử thành công. */
+    /** Lớp tạo từ đề xuất (không có đơn): Nhân viên hỗ trợ xác nhận sau dạy thử thành công. */
     @Transactional
     public void completeDirectClass(Long classId, CompleteMatchRequest body, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
@@ -405,7 +405,7 @@ public class StaffClassRequestService {
                 "CLASS", classId);
     }
 
-    /** Lớp thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ lễ tân duyệt và phụ huynh đóng. */
+    /** Lớp thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ nhân viên hỗ trợ duyệt và phụ huynh đóng. */
     public boolean requiresParentTuition(Long classId) {
         return !jdbcTemplate.queryForList(
                 "SELECT id FROM payments WHERE class_id = ? AND payer_type = 'PARENT' AND status <> 'CANCELLED'",
@@ -714,7 +714,7 @@ public class StaffClassRequestService {
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND));
     }
 
-    /** Lễ tân xem được mọi đơn (đơn người khác chỉ xem); thao tác bị chặn ở {@code requireOwnsRequest}. */
+    /** Nhân viên hỗ trợ xem được mọi đơn (đơn người khác chỉ xem); thao tác bị chặn ở {@code requireOwnsRequest}. */
     private ClassRequestDetailResponse loadVisibleDetail(Long id) {
         ClassRequestDetailResponse detail = loadDetail(id);
         return detail;
@@ -818,7 +818,7 @@ public class StaffClassRequestService {
     /** Kết quả tìm/tạo học sinh: {@code created} = true khi vừa tạo tài khoản mới. */
     /**
      * Mật khẩu mặc định của học sinh, chỉ khi học sinh chưa đổi mật khẩu.
-     * Cho Lễ tân xem lại khi lỡ đóng popup lúc tạo tài khoản.
+     * Cho Nhân viên hỗ trợ xem lại khi lỡ đóng popup lúc tạo tài khoản.
      */
     private String findUnchangedDefaultPassword(Long requestId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(

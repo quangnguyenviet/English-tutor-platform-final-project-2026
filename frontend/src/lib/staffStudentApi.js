@@ -1,5 +1,5 @@
 /**
- * API "Quản lý học sinh" cho lễ tân / admin — /api/v1/staff/students
+ * API "Quản lý học sinh" cho nhân viên hỗ trợ / admin — /api/v1/staff/students
  */
 import { bearerHeader } from "./authApi";
 

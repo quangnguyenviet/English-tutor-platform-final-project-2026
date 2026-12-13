@@ -40,7 +40,7 @@ function BankIcon({ bin }) {
 
 /**
  * Mã QR và thông tin chuyển khoản của một khoản học phí.
- * Có shareLink (lễ tân) thì thêm nút sao chép toàn bộ thông tin và tải ảnh QR để gửi phụ huynh.
+ * Có shareLink (nhân viên hỗ trợ) thì thêm nút sao chép toàn bộ thông tin và tải ảnh QR để gửi phụ huynh.
  */
 export default function BankTransferInfo({ qr, shareLink, onCancel }) {
   const [image, setImage] = useState("");

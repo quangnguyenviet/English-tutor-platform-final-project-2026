@@ -149,13 +149,13 @@ public class MatchingLifecycleSupport {
     }
 
     /**
-     * Fan-out thông báo đến toàn bộ lễ tân đang hoạt động (mẫu {@code ParentPostingService}):
-     * insert 1 dòng notifications cho mỗi user {@code RECEPTIONIST} + {@code ACTIVE}.
-     * Dùng khi cần thông báo sự kiện lớp dạy thử cho phía lễ tân mà không biết trước
-     * lễ tân cụ thể nào phụ trách.
+     * Fan-out thông báo đến toàn bộ nhân viên hỗ trợ đang hoạt động (mẫu {@code ParentPostingService}):
+     * insert 1 dòng notifications cho mỗi user {@code SUPPORT_STAFF} + {@code ACTIVE}.
+     * Dùng khi cần thông báo sự kiện lớp dạy thử cho phía nhân viên hỗ trợ mà không biết trước
+     * nhân viên hỗ trợ cụ thể nào phụ trách.
      */
-    public void notifyReceptionists(String title, String content, String entityType, Long entityId) {
-        notifyStaffByRoles(title, content, entityType, entityId, "RECEPTIONIST");
+    public void notifySupportStaffs(String title, String content, String entityType, Long entityId) {
+        notifyStaffByRoles(title, content, entityType, entityId, "SUPPORT_STAFF");
     }
 
     public void notifyAdmins(String title, String content, String entityType, Long entityId) {
@@ -164,7 +164,7 @@ public class MatchingLifecycleSupport {
 
     /** Fan-out thông báo tới nhân sự vận hành đang hoạt động. */
     public void notifyStaff(String title, String content, String entityType, Long entityId) {
-        notifyStaffByRoles(title, content, entityType, entityId, "RECEPTIONIST", "ADMIN");
+        notifyStaffByRoles(title, content, entityType, entityId, "SUPPORT_STAFF", "ADMIN");
     }
 
     private void notifyStaffByRoles(String title, String content, String entityType, Long entityId, String... roles) {

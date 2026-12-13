@@ -23,7 +23,7 @@ export function decodeJwt(token) {
  * Chuyển JWT scope (ROLE_TUTOR) → frontend role slug ("tutor").
  *
  * @param {string} scope - giá trị field scope trong JWT payload
- * @returns {"admin"|"tutor"|"student"|"parent"|"receptionist"|"accountant"|null}
+ * @returns {"admin"|"tutor"|"student"|"parent"|"support-staff"|"accountant"|null}
  */
 export function scopeToRole(scope) {
   const map = {
@@ -31,7 +31,7 @@ export function scopeToRole(scope) {
     ROLE_TUTOR: "tutor",
     ROLE_STUDENT: "student",
     ROLE_PARENT: "parent",
-    ROLE_RECEPTIONIST: "receptionist",
+    ROLE_SUPPORT_STAFF: "support-staff",
     ROLE_ACCOUNTANT: "accountant",
   };
   return map[scope] ?? null;

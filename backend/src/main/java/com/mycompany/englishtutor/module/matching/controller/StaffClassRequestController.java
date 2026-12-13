@@ -46,12 +46,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** API Lễ tân/Admin quản lý Lớp cần gia sư, gồm cả lớp có gia sư chỉ định và lớp đăng tuyển. */
+/** API Nhân viên hỗ trợ/Admin quản lý Lớp cần gia sư, gồm cả lớp có gia sư chỉ định và lớp đăng tuyển. */
 @RestController
 @RequestMapping({"/api/v1/class-requests", "/api/v1/admin/class-requests"})
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
-@Tag(name = "Staff Class Requests", description = "Quản lý Lớp cần gia sư dành cho Lễ tân và Admin")
+@PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
+@Tag(name = "Staff Class Requests", description = "Quản lý Lớp cần gia sư dành cho Nhân viên hỗ trợ và Admin")
 public class StaffClassRequestController {
 
     private final StaffClassRequestService classRequestService;
@@ -216,18 +216,18 @@ public class StaffClassRequestController {
 
     @PostMapping("/{id}/assign")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Admin đổi lễ tân phụ trách tin đăng, các đoạn chat của tin đi theo", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Admin đổi nhân viên hỗ trợ phụ trách tin đăng, các đoạn chat của tin đi theo", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> assign(
             @PathVariable Long id, @Valid @RequestBody AssignRoomRequest request, HttpServletRequest httpRequest) {
         postingOwnerService.transfer(id, request.staffId(), httpRequest);
         return ResponseEntity.ok(ApiResponse.<Void>builder()
-                .message("Đã đổi lễ tân phụ trách tin")
+                .message("Đã đổi nhân viên hỗ trợ phụ trách tin")
                 .build());
     }
 
     @PostMapping("/{id}/claim")
-    @PreAuthorize("hasRole('RECEPTIONIST')")
-    @Operation(summary = "Lễ tân tự nhận đơn chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
+    @PreAuthorize("hasRole('SUPPORT_STAFF')")
+    @Operation(summary = "Nhân viên hỗ trợ tự nhận đơn chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> claim(@PathVariable Long id, HttpServletRequest httpRequest) {
         assignmentService.claim(id, httpRequest);
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã nhận xử lý đơn").build());

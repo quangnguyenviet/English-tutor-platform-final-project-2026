@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Yêu cầu tư vấn từ trang công khai: tạo đơn NEW chờ lễ tân gọi lại. Không chặn theo SĐT đã có tài khoản và
+ * Yêu cầu tư vấn từ trang công khai: tạo đơn NEW chờ nhân viên hỗ trợ gọi lại. Không chặn theo SĐT đã có tài khoản và
  * không tạo hồ sơ phụ huynh; phụ huynh đang đăng nhập thì gắn đơn vào hồ sơ của họ.
  */
 @Service
@@ -60,7 +60,7 @@ public class ConsultationService {
         Long ownerId = assignment.autoAssign(id).orElse(null);
         String content = fullName + " (" + phone + ") cần được gọi lại tư vấn.";
         if (ownerId == null) {
-            lifecycle.notifyReceptionists("Yêu cầu tư vấn mới", content, "CLASS_REQUEST", id);
+            lifecycle.notifySupportStaffs("Yêu cầu tư vấn mới", content, "CLASS_REQUEST", id);
         } else {
             lifecycle.notifyUser(ownerId, "Yêu cầu tư vấn mới", content, "CLASS_REQUEST", id);
         }

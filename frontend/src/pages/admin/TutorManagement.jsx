@@ -366,7 +366,7 @@ export function TutorManagement() {
           value={counts.PENDING ?? 0}
           icon={Clock}
           tone="amber"
-          hint="Cần lễ tân/admin thẩm định"
+          hint="Cần nhân viên hỗ trợ/admin thẩm định"
         />
         <StatCard
           label="Đang hoạt động"

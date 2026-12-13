@@ -1,4 +1,4 @@
-/** Lựa chọn dùng chung cho tin tìm gia sư: wizard phụ huynh và màn xử lý đơn của lễ tân. */
+/** Lựa chọn dùng chung cho tin tìm gia sư: wizard phụ huynh và màn xử lý đơn của nhân viên hỗ trợ. */
 export const GENDER_OPTIONS = [
   { value: "ANY", label: "Không yêu cầu" },
   { value: "FEMALE", label: "Gia sư Nữ" },

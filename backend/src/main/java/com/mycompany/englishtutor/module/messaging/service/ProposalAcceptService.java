@@ -96,7 +96,7 @@ public class ProposalAcceptService {
         return finalize(proposalId, p, access, http);
     }
 
-    /** Gia sư xác nhận hợp đồng do lễ tân tạo. Phụ huynh đã ký trước đó thì tạo lớp dạy thử ngay. */
+    /** Gia sư xác nhận hợp đồng do nhân viên hỗ trợ tạo. Phụ huynh đã ký trước đó thì tạo lớp dạy thử ngay. */
     @Transactional(noRollbackFor = ExpiredOnAccept.class)
     public AcceptResult tutorConfirm(Long proposalId, HttpServletRequest http) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(

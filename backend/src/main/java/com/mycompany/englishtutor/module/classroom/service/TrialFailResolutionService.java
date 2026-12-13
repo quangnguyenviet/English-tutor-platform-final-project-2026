@@ -18,7 +18,7 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Hai cách lễ tân quyết định trên lớp {@code TRIAL_FAIL}: xác nhận hủy lớp, hoặc bác báo cáo của gia sư. */
+/** Hai cách nhân viên hỗ trợ quyết định trên lớp {@code TRIAL_FAIL}: xác nhận hủy lớp, hoặc bác báo cáo của gia sư. */
 @Service
 @RequiredArgsConstructor
 public class TrialFailResolutionService {

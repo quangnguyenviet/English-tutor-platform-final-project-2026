@@ -34,7 +34,7 @@ class ChatRoomDisableTest {
             jdbc, actor, mock(AuditLogService.class), null, null, mock(ChatOutboxService.class), rooms,
             mock(StaffAssignmentService.class), mock(PostingOwnerService.class));
 
-    // Phụ huynh user 6, gia sư user 4, lễ tân phụ trách user 9.
+    // Phụ huynh user 6, gia sư user 4, nhân viên hỗ trợ phụ trách user 9.
     private static Room room(String disabledAt) {
         return new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null, 9L, disabledAt);
     }
@@ -64,7 +64,7 @@ class ChatRoomDisableTest {
     }
 
     @Test
-    void unassignedReceptionist_cannotOpenRoomButAdminCan() {
+    void unassignedSupportStaff_cannotOpenRoomButAdminCan() {
         Room room = room(null);
         asUser(10L, room);
         when(actor.isStaff()).thenReturn(true);
@@ -81,7 +81,7 @@ class ChatRoomDisableTest {
     }
 
     @Test
-    void disable_byUnassignedReceptionist_isRejected() {
+    void disable_byUnassignedSupportStaff_isRejected() {
         asUser(10L, room(null));
 
         assertEquals(ErrorCode.CHAT_STAFF_NOT_ASSIGNED, errorOf(() -> staff.disableRoom(5L, "Vi phạm", null)));
@@ -89,7 +89,7 @@ class ChatRoomDisableTest {
     }
 
     @Test
-    void enable_adminDisabledRoom_isRejectedForAssignedReceptionist() {
+    void enable_adminDisabledRoom_isRejectedForAssignedSupportStaff() {
         asUser(9L, room("2026-12-02T08:00:00Z"));
         when(jdbc.queryForObject(contains("disabled_by"), eq(Boolean.class), eq(5L))).thenReturn(true);
 

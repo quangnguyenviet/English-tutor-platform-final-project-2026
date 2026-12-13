@@ -26,13 +26,13 @@ const routeMeta = {
     "/admin/notifications": { label: "Thông báo" },
     "/admin/settings": { label: "Cài đặt" },
   },
-  receptionist: {
-    "/receptionist/class-requests": { label: "Quản lý lớp cần gia sư" },
-    "/receptionist/class-management": { label: "Quản lý lớp học" },
-    "/receptionist/class-management/trial": { label: "Dạy thử" },
-    "/receptionist/class-management/active": { label: "Chính thức" },
-    "/receptionist/class-management/cancelled": { label: "Đã hủy" },
-    "/receptionist/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
+  "support-staff": {
+    "/support-staff/class-requests": { label: "Quản lý lớp cần gia sư" },
+    "/support-staff/class-management": { label: "Quản lý lớp học" },
+    "/support-staff/class-management/trial": { label: "Dạy thử" },
+    "/support-staff/class-management/active": { label: "Chính thức" },
+    "/support-staff/class-management/cancelled": { label: "Đã hủy" },
+    "/support-staff/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
   },
   tutor: {
     "/tutor": { label: "Tổng quan" },
@@ -77,8 +77,8 @@ function buildBreadcrumbs(pathname, classId) {
     crumbs.push({ label: "Gia sư", to: "/tutor" });
   } else if (pathname.startsWith("/student")) {
     crumbs.push({ label: "Học sinh", to: "/student" });
-  } else if (pathname.startsWith("/receptionist")) {
-    crumbs.push({ label: "Lễ tân", to: "/receptionist" });
+  } else if (pathname.startsWith("/support-staff")) {
+    crumbs.push({ label: "Nhân viên hỗ trợ", to: "/support-staff" });
   }
 
   if (classId && pathname.startsWith("/tutor/classes/")) {
@@ -93,7 +93,7 @@ function buildBreadcrumbs(pathname, classId) {
       crumbs.push({ label: classSubTabs[segments[segments.length - 2]] });
     }
   } else {
-    const role = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/tutor") ? "tutor" : pathname.startsWith("/receptionist") ? "receptionist" : "student";
+    const role = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/tutor") ? "tutor" : pathname.startsWith("/support-staff") ? "support-staff" : "student";
     const meta = routeMeta[role];
     if (meta) {
       if (meta[pathname]) {
@@ -174,7 +174,7 @@ export default function TopBar({ onMenuToggle }) {
         {isStudent && <ThemeSwitcher variant="icon" />}
 
         {/* Notification bell — students only (UC-ST-17) */}
-        {(isStudent || isTutor || session?.role === "receptionist" || session?.role === "admin") && <NotificationBell />}
+        {(isStudent || isTutor || session?.role === "support-staff" || session?.role === "admin") && <NotificationBell />}
 
         {/* Theme switcher */}
         {!isStudent && <ThemeSwitcher />}

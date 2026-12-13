@@ -69,7 +69,7 @@ export function ProofPicker({ file, onPick, disabled }) {
 }
 
 /**
- * Kế toán chuyển đúng số hệ thống đã tính kèm biên lai, hoặc trả lại Lễ tân kèm lý do.
+ * Kế toán chuyển đúng số hệ thống đã tính kèm biên lai, hoặc trả lại Nhân viên hỗ trợ kèm lý do.
  * Nếu đơn còn khoản chi công cho gia sư thì hiện luôn trong form để chuyển một lượt.
  */
 export default function RefundProcessModal({ refundId, currentUserId, onClose, onDone }) {
@@ -142,7 +142,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
 
   function submitReject() {
     if (!reason.trim()) {
-      setError("Vui lòng nhập lý do trả lại để Lễ tân bổ sung thông tin.");
+      setError("Vui lòng nhập lý do trả lại để Nhân viên hỗ trợ bổ sung thông tin.");
       return;
     }
     setError("");
@@ -169,7 +169,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
         toast.success(payout ? "Đã xác nhận chuyển khoản cho phụ huynh và gia sư." : "Đã xác nhận chuyển khoản.");
       } else {
         await apiRejectRefund(refundId, reason.trim());
-        toast.success("Đã trả lại cho Lễ tân, đơn chuyển sang Cần bổ sung.");
+        toast.success("Đã trả lại cho Nhân viên hỗ trợ, đơn chuyển sang Cần bổ sung.");
       }
       onDone?.();
     } catch (err) {
@@ -212,7 +212,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
         open
         busy={busy}
         title={refund ? `Khoản chuyển ${refund.complaintCode}` : "Khoản chuyển"}
-        subtitle={refund ? `Lễ tân ${refund.requestedByName} gửi lúc ${formatDateTime(refund.createdAt)}` : undefined}
+        subtitle={refund ? `Nhân viên hỗ trợ ${refund.requestedByName} gửi lúc ${formatDateTime(refund.createdAt)}` : undefined}
         onClose={onClose}
         footer={footer}
       >
@@ -279,7 +279,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
                     aside={<span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{formatVnd(payout.amount)}</span>}
                   >
                     <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-                      Tiền công các buổi đã dạy sau khi trừ phí. Tài khoản do Lễ tân nhập, bạn có thể sửa nếu gia sư báo khác.
+                      Tiền công các buổi đã dạy sau khi trừ phí. Tài khoản do Nhân viên hỗ trợ nhập, bạn có thể sửa nếu gia sư báo khác.
                     </p>
                     <BankFields value={payoutAccount} onChange={setPayoutAccount} />
                     <div className="mt-3">
@@ -320,8 +320,8 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
       />
       <ConfirmModal
         open={confirm === "reject"}
-        title="Trả lại cho Lễ tân"
-        message="Khoản chuyển bị trả lại và đơn chuyển sang Cần bổ sung để Lễ tân sửa thông tin. Bạn có chắc không?"
+        title="Trả lại cho Nhân viên hỗ trợ"
+        message="Khoản chuyển bị trả lại và đơn chuyển sang Cần bổ sung để Nhân viên hỗ trợ sửa thông tin. Bạn có chắc không?"
         confirmTone="rose"
         onConfirm={() => run("reject")}
         onCancel={() => setConfirm(null)}

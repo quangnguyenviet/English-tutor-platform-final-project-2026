@@ -28,7 +28,7 @@ import { ProofPicker } from "./RefundProcessModal";
 
 /**
  * Chi tiết đơn giao dịch bất thường. {@code canVerify}: Kế toán xác nhận hoặc từ chối khi đơn chờ xác minh.
- * {@code canEdit}: Lễ tân sửa tài khoản nhận khi Kế toán trả lại khoản hoàn.
+ * {@code canEdit}: Nhân viên hỗ trợ sửa tài khoản nhận khi Kế toán trả lại khoản hoàn.
  */
 export default function AbnormalDetailModal({ id, canVerify = false, canEdit = false, onClose, onChanged }) {
   const toast = useToast();

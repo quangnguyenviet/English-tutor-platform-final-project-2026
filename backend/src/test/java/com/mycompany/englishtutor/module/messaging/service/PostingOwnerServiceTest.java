@@ -38,7 +38,7 @@ class PostingOwnerServiceTest {
     }
 
     @Test
-    void otherReceptionist_cannotOperate() {
+    void otherSupportStaff_cannotOperate() {
         when(actor.currentUserId()).thenReturn(10L);
         ownerIs(9L);
 
@@ -62,7 +62,7 @@ class PostingOwnerServiceTest {
     }
 
     @Test
-    void unassignedRequest_needsClaimBeforeReceptionistCanOperate() {
+    void unassignedRequest_needsClaimBeforeSupportStaffCanOperate() {
         when(actor.currentUserId()).thenReturn(9L);
 
         ownerIs(null);
@@ -80,7 +80,7 @@ class PostingOwnerServiceTest {
     @Test
     void transfer_movesEveryRoomOfThePosting() {
         when(actor.currentUserId()).thenReturn(1L);
-        when(assignment.isActiveReceptionist(12L)).thenReturn(true);
+        when(assignment.isActiveSupportStaff(12L)).thenReturn(true);
         when(jdbc.queryForList(contains("assigned_staff_id FROM class_requests WHERE id = ? FOR UPDATE"), any(Object[].class)))
                 .thenReturn(List.of(Map.of("assigned_staff_id", 9L)));
         when(jdbc.queryForList(contains("FROM chat_rooms r"), any(Object[].class)))

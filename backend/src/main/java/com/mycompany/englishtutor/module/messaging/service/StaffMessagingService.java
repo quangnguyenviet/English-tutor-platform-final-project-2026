@@ -9,8 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomPage;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -22,13 +24,13 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Lễ tân/Admin: duyệt tin đăng, xem transcript chỉ đọc, log kiểm duyệt, lớp dạy thử từ chat. */
+/** Nhân viên hỗ trợ/Admin: duyệt tin đăng, xem transcript chỉ đọc, log kiểm duyệt, lớp dạy thử từ chat. */
 @Service
 @RequiredArgsConstructor
 public class StaffMessagingService {
 
     /** Lần vi phạm tính cờ: tin bị chặn do phụ huynh hoặc gia sư của phòng gửi (không tính nhân viên). */
-    /** Lễ tân chỉ thấy đoạn chat được gán cho mình; Quản trị viên thấy tất cả (tham số: là Admin, id người xem). */
+    /** Nhân viên hỗ trợ chỉ thấy đoạn chat được gán cho mình; Quản trị viên thấy tất cả (tham số: là Admin, id người xem). */
     private static final String SCOPE = "(? OR r.assigned_staff_id = ?)";
 
     private static final String VIOLATION = "e.type = 'PII_BLOCKED' AND e.user_id IN (p.user_id, r.tutor_id)";
@@ -158,6 +160,73 @@ public class StaffMessagingService {
         return new StaffRoomPage(response, pending, classes, flaggedRooms);
     }
 
+    // ------------------------------------------------------------ hợp đồng
+
+    /** Hợp đồng trong phạm vi nhân viên hỗ trợ phụ trách (Admin thấy tất cả), lọc theo trạng thái và từ khóa. */
+    @Transactional(readOnly = true)
+    public PageResponse<StaffContractItem> listContracts(String status, String search, int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        StringBuilder where = new StringBuilder(" WHERE " + SCOPE + " ");
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>(scopeArgs());
+        if (status != null && !status.isBlank()) {
+            where.append(" AND p.status = ? ");
+            args.add(status);
+        }
+        if (search != null && !search.isBlank()) {
+            where.append(" AND (LOWER(pu.full_name) LIKE LOWER(?) OR LOWER(tu.full_name) LIKE LOWER(?) "
+                    + "OR LOWER(COALESCE(su.full_name, p.student_name)) LIKE LOWER(?)) ");
+            String term = "%" + search.strip() + "%";
+            args.add(term);
+            args.add(term);
+            args.add(term);
+        }
+        String from = """
+                SELECT p.id, p.room_id, p.version, p.status, pu.full_name AS parent_name, tu.full_name AS tutor_name,
+                       COALESCE(su.full_name, p.student_name) AS student_name, p.class_type, p.price_per_session,
+                       p.start_date, (p.created_by = 'STAFF') AS authored_by_staff, p.created_at, p.decided_at
+                FROM contracts p
+                JOIN chat_rooms r ON r.id = p.room_id
+                JOIN parents par ON par.id = r.parent_id
+                JOIN users pu ON pu.id = par.user_id
+                JOIN users tu ON tu.id = r.tutor_id
+                LEFT JOIN students s ON s.id = p.student_id
+                LEFT JOIN users su ON su.id = s.id
+                """;
+        String countSql = "SELECT COUNT(*) FROM contracts p JOIN chat_rooms r ON r.id = p.room_id "
+                + "JOIN parents par ON par.id = r.parent_id JOIN users pu ON pu.id = par.user_id "
+                + "JOIN users tu ON tu.id = r.tutor_id LEFT JOIN students s ON s.id = p.student_id "
+                + "LEFT JOIN users su ON su.id = s.id" + where;
+        long total = jdbcTemplate.queryForObject(countSql, Long.class, args.toArray());
+        java.util.ArrayList<Object> listArgs = new java.util.ArrayList<>(args);
+        listArgs.add(safeSize);
+        listArgs.add(safePage * safeSize);
+        List<StaffContractItem> items = jdbcTemplate.query(
+                from + where + " ORDER BY p.created_at DESC LIMIT ? OFFSET ?",
+                (rs, i) -> mapContract(rs), listArgs.toArray());
+        return PageResponse.of(items, safePage, safeSize, total);
+    }
+
+    /** Chi tiết một hợp đồng (chỉ trong phạm vi nhân viên hỗ trợ phụ trách; Admin xem mọi hợp đồng). */
+    @Transactional(readOnly = true)
+    public ProposalItem contractDetail(Long id) {
+        List<Long> rows = jdbcTemplate.query(
+                "SELECT p.id FROM contracts p JOIN chat_rooms r ON r.id = p.room_id WHERE p.id = ? AND " + SCOPE,
+                (rs, i) -> rs.getLong("id"), withScope(id));
+        if (rows.isEmpty()) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+        }
+        return proposalReader.findById(id, ChatRoomService.Viewer.STAFF).orElseThrow(() -> new AppException(ErrorCode.PROPOSAL_NOT_FOUND));
+    }
+
+    private static StaffContractItem mapContract(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new StaffContractItem(rs.getLong("id"), rs.getLong("room_id"), rs.getInt("version"), rs.getString("status"),
+                rs.getString("parent_name"), rs.getString("tutor_name"), rs.getString("student_name"), rs.getString("class_type"),
+                rs.getBigDecimal("price_per_session"), rs.getString("start_date"), rs.getBoolean("authored_by_staff"),
+                rs.getTimestamp("created_at").toInstant().toString(),
+                rs.getTimestamp("decided_at") == null ? null : rs.getTimestamp("decided_at").toInstant().toString());
+    }
+
     @Transactional
     public Transcript transcript(Long roomId, String before, Integer limit) {
         StaffRoomItem room = jdbcTemplate
@@ -215,14 +284,14 @@ public class StaffMessagingService {
         publishStatus(room);
     }
 
-    /** Quản trị viên gán (hoặc chuyển) đoạn chat cho một lễ tân đang hoạt động. */
+    /** Quản trị viên gán (hoặc chuyển) đoạn chat cho một nhân viên hỗ trợ đang hoạt động. */
     @Transactional
     public void assignRoom(Long roomId, Long staffId, HttpServletRequest http) {
         Long adminId = actor.currentUserId();
         jdbcTemplate.queryForList("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
         ChatRoomService.Room room = rooms.find(roomId)
                 .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
-        if (!assignment.isActiveReceptionist(staffId)) {
+        if (!assignment.isActiveSupportStaff(staffId)) {
             throw new AppException(ErrorCode.CHAT_ASSIGN_STAFF_INVALID);
         }
         Long previous = room.assignedStaffId();
@@ -266,7 +335,7 @@ public class StaffMessagingService {
     public List<PiiEventItem> listPiiEvents(Long roomId, String type) {
         StringBuilder where = new StringBuilder(" WHERE TRUE ");
         java.util.ArrayList<Object> args = new java.util.ArrayList<>();
-        // Lễ tân chỉ thấy sự kiện của đoạn chat được gán cho mình.
+        // Nhân viên hỗ trợ chỉ thấy sự kiện của đoạn chat được gán cho mình.
         where.append(" AND " + SCOPE + " ");
         args.addAll(scopeArgs());
         if (roomId != null) {
@@ -310,7 +379,7 @@ public class StaffMessagingService {
 
     // ------------------------------------------------------------ lớp dạy thử tạo từ chat
 
-    /** Lớp {@code TRIAL} tạo từ đề xuất (cả hai luồng) để Lễ tân theo dõi và xác nhận sau dạy thử. */
+    /** Lớp {@code TRIAL} tạo từ đề xuất (cả hai luồng) để Nhân viên hỗ trợ theo dõi và xác nhận sau dạy thử. */
     @Transactional(readOnly = true)
     public List<TrialClassItem> listTrialClasses() {
         return jdbcTemplate.query(

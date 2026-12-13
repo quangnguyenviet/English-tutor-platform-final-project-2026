@@ -28,10 +28,10 @@ public class ComplaintTargetResponse {
     String teachingMode;
     boolean online;
     Long classRequestId;
-    /** Lễ tân phụ trách lớp (null khi chưa gán). */
+    /** Nhân viên hỗ trợ phụ trách lớp (null khi chưa gán). */
     Long responsibleStaffId;
     String responsibleStaffName;
-    /** Người đang xem có quyền giải quyết / từ chối đơn (lễ tân phụ trách hoặc Admin). */
+    /** Người đang xem có quyền giải quyết / từ chối đơn (nhân viên hỗ trợ phụ trách hoặc Admin). */
     boolean canHandle;
     /** Tài khoản nhận tiền gia sư đã lưu trong hồ sơ, dùng điền sẵn khi giải quyết (null khi chưa nhập). */
     String tutorAccountName;
@@ -54,7 +54,7 @@ public class ComplaintTargetResponse {
     BigDecimal feePercentage;
     /** Số buổi học trong tháng đầu: số buổi/tuần nhân 4. */
     Integer firstMonthSessions;
-    /** Số buổi đã ghi nhận trong nhật ký dạy, dùng gợi ý cho Lễ tân. */
+    /** Số buổi đã ghi nhận trong nhật ký dạy, dùng gợi ý cho Nhân viên hỗ trợ. */
     int loggedSessions;
     /** Trạng thái học phí phụ huynh: UNPAID, PAID, ... hoặc null khi không có. */
     String parentPaymentStatus;

@@ -28,13 +28,13 @@ import lombok.RequiredArgsConstructor;
  * Đọc "Lịch dạy" + "Bài giảng" (V16, đa vai trò): lattice tuần (ca cố định +
  * ngoại lệ + nhật ký + ca thử), nhật ký dạy học, danh sách/chi tiết bài giảng,
  * và link tải tài liệu bài giảng. Mở cho TUTOR (sở hữu lớp), STUDENT (sở hữu
- * lớp), RECEPTIONIST, ADMIN — tách riêng khỏi {@link TutorClassController}
+ * lớp), SUPPORT_STAFF, ADMIN — tách riêng khỏi {@link TutorClassController}
  * (viết, chỉ TUTOR) để không override {@code @PreAuthorize}.
  */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('TUTOR', 'STUDENT', 'RECEPTIONIST', 'ADMIN')")
+@PreAuthorize("hasAnyRole('TUTOR', 'STUDENT', 'SUPPORT_STAFF', 'ADMIN')")
 @Tag(name = "Class Occurrence (read)", description = "Lịch dạy, nhật ký & bài giảng (đọc đa vai trò)")
 public class ClassOccurrenceController {
 

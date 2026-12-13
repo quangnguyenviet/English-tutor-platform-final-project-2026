@@ -1,4 +1,4 @@
-/** Tiện ích cho trang "Phí nhận lớp" của lễ tân (trạng thái PayOS: UNPAID / PAID / CANCELLED). */
+/** Tiện ích cho trang "Phí nhận lớp" của nhân viên hỗ trợ (trạng thái PayOS: UNPAID / PAID / CANCELLED). */
 
 export const PAGE_SIZE = 10;
 

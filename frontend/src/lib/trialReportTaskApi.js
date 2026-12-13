@@ -1,5 +1,5 @@
 /**
- * API hàng đợi "Dạy thử thất bại cần xử lý" (V32) — dành cho Lễ tân & Admin.
+ * API hàng đợi "Dạy thử thất bại cần xử lý" (V32) — dành cho Nhân viên hỗ trợ & Admin.
  */
 import { bearerHeader } from "./authApi";
 

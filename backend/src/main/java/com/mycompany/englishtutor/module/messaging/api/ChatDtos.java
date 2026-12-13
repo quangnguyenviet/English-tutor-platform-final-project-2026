@@ -105,6 +105,7 @@ public final class ChatDtos {
             String learningAddress,
             String parentPhone,
             boolean authoredByStaff,
+            String staffName,
             boolean tutorConfirmed,
             boolean parentConfirmed) {}
 
@@ -164,7 +165,7 @@ public final class ChatDtos {
 
     /**
      * Kết quả xác nhận hợp đồng; mật khẩu chỉ có khi tài khoản học sinh vừa được tạo.
-     * {@code finalized}: false khi đây mới là bên xác nhận đầu tiên (hợp đồng do lễ tân tạo cần cả 2 bên) —
+     * {@code finalized}: false khi đây mới là bên xác nhận đầu tiên (hợp đồng do nhân viên hỗ trợ tạo cần cả 2 bên) —
      * lớp chưa được tạo nên các trường còn lại đều rỗng/null.
      */
     public record AcceptResult(

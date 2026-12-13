@@ -89,7 +89,7 @@ class StaffClassRequestControllerTest {
     }
 
     @Test
-    void getClassRequests_asReceptionist_shouldReturn200() throws Exception {
+    void getClassRequests_asSupportStaff_shouldReturn200() throws Exception {
         PageResponse<ClassRequestSummaryResponse> pageResponse = PageResponse.<ClassRequestSummaryResponse>builder()
                 .page(0)
                 .size(20)
@@ -101,7 +101,7 @@ class StaffClassRequestControllerTest {
         when(service.getClassRequests(any(), any(), any(), any(), any(), any(), any())).thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/v1/class-requests")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.items[0].requestCode").value("LOP-ENG-0001"))
                 .andExpect(jsonPath("$.result.items[0].parentName").value("Nguyễn Văn A"));
@@ -137,7 +137,7 @@ class StaffClassRequestControllerTest {
         when(service.create(any(), any())).thenReturn(detailItem());
 
         mockMvc.perform(post("/api/v1/class-requests")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -172,7 +172,7 @@ class StaffClassRequestControllerTest {
         when(service.update(eq(1L), any(), any())).thenReturn(detailItem());
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/class-requests/1")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"teachingMode\":\"ONLINE\",\"pricePerSession\":300000,\"feePercentage\":35}"))
                 .andExpect(status().isOk())
@@ -207,20 +207,20 @@ class StaffClassRequestControllerTest {
     @Test
     void rematch_withoutReason_shouldReturn400() throws Exception {
         mockMvc.perform(post("/api/v1/class-requests/1/rematch")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"\"}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void checkParent_asReceptionist_shouldReturn200() throws Exception {
+    void checkParent_asSupportStaff_shouldReturn200() throws Exception {
         when(service.checkParent(any())).thenReturn(
                 com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse.builder()
                         .exists(true).nameMatches(false).parentName("Phạm Công Minh").build());
 
         mockMvc.perform(post("/api/v1/class-requests/parent-check")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"phone\":\"0984453212\",\"parentName\":\"Lê Thị Hoa\"}"))
                 .andExpect(status().isOk())
@@ -230,7 +230,7 @@ class StaffClassRequestControllerTest {
     @Test
     void checkParent_invalidPhone_shouldReturn400() throws Exception {
         mockMvc.perform(post("/api/v1/class-requests/parent-check")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"phone\":\"123\",\"parentName\":\"Lê Thị Hoa\"}"))
                 .andExpect(status().isBadRequest());

@@ -163,7 +163,7 @@ class TutorClassRequestServiceTest {
     }
 
     @Test
-    void apply_success_insertsApplicationAndNotifiesReceptionists() {
+    void apply_success_insertsApplicationAndNotifiesSupportStaffs() {
         givenActiveTutor();
         when(applicationRepository.lockRequestStatus(REQUEST_ID)).thenReturn(List.of("OPEN"));
         when(applicationRepository.insert(REQUEST_ID, TUTOR_ID, "Em nhận lớp được")).thenReturn(10L);
@@ -174,7 +174,7 @@ class TutorClassRequestServiceTest {
         assertEquals(10L, response.getApplicationId());
         assertEquals("APPLIED", response.getStatus());
         assertEquals("Em nhận lớp được", response.getMessage());
-        verify(applicationRepository).notifyReceptionists(REQUEST_ID, "Phạm Ngọc Gia Sư");
+        verify(applicationRepository).notifySupportStaffs(REQUEST_ID, "Phạm Ngọc Gia Sư");
         verify(applicationRepository).notifyParentNewApplicant(REQUEST_ID, "Phạm Ngọc Gia Sư");
     }
 
@@ -189,7 +189,7 @@ class TutorClassRequestServiceTest {
                 () -> service.apply(REQUEST_ID, new ApplyClassRequest("Lời nhắn hợp lệ")));
 
         assertEquals(ErrorCode.CLASS_ALREADY_APPLIED, ex.getErrorCode());
-        verify(applicationRepository, never()).notifyReceptionists(anyLong(), any());
+        verify(applicationRepository, never()).notifySupportStaffs(anyLong(), any());
     }
 
     @Test
@@ -216,7 +216,7 @@ class TutorClassRequestServiceTest {
         TutorApplicationResponse response = service.apply(REQUEST_ID, new ApplyClassRequest("Em nhận lớp"));
 
         assertEquals(11L, response.getApplicationId());
-        verify(applicationRepository).notifyReceptionists(REQUEST_ID, "Phạm Ngọc Gia Sư");
+        verify(applicationRepository).notifySupportStaffs(REQUEST_ID, "Phạm Ngọc Gia Sư");
     }
 
 

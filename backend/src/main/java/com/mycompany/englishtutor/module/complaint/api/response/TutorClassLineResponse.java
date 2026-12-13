@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.experimental.FieldDefaults;
 
-/** Lớp khác của gia sư sắp bị khóa tài khoản, để Lễ tân biết trước hệ quả. */
+/** Lớp khác của gia sư sắp bị khóa tài khoản, để Nhân viên hỗ trợ biết trước hệ quả. */
 @Getter
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** DTO màn Lễ tân/Admin cho tính năng nhắn tin. */
+/** DTO màn Nhân viên hỗ trợ/Admin cho tính năng nhắn tin. */
 public final class StaffDtos {
 
     private StaffDtos() {}
@@ -34,12 +34,28 @@ public final class StaffDtos {
             boolean disabledByAdmin,
             String disabledReason) {}
 
-    /** Lễ tân có thể gán cho một đoạn chat, kèm số đoạn chat đang phụ trách. */
-    public record ReceptionistOption(Long id, String fullName, String avatarUrl, int assignedRooms, boolean online) {}
+    /** Nhân viên hỗ trợ có thể gán cho một đoạn chat, kèm số đoạn chat đang phụ trách. */
+    public record SupportStaffOption(Long id, String fullName, String avatarUrl, int assignedRooms, boolean online) {}
 
-    public record AssignRoomRequest(@NotNull(message = "Vui lòng chọn lễ tân") Long staffId) {}
+    public record AssignRoomRequest(@NotNull(message = "Vui lòng chọn nhân viên hỗ trợ") Long staffId) {}
 
     public record StaffRoomPage(PageResponse<StaffRoomItem> rooms, int pendingCount, int classCount, int blockedCount) {}
+
+    /** Một dòng trong danh sách hợp đồng cho Nhân viên hỗ trợ/Admin quản lý; roomId để mở lại cuộc trò chuyện. */
+    public record StaffContractItem(
+            Long id,
+            Long roomId,
+            int version,
+            String status,
+            String parentName,
+            String tutorName,
+            String studentName,
+            String classType,
+            java.math.BigDecimal pricePerSession,
+            String startDate,
+            boolean authoredByStaff,
+            String createdAt,
+            String decidedAt) {}
 
     public record PiiEventItem(
             Long id,

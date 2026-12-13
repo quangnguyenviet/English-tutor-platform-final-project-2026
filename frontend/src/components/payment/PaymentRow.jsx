@@ -5,7 +5,7 @@ import { formatVnd } from "../../lib/paymentModel";
 
 /**
  * Một khoản phí nhận lớp. `actions` là các nút thao tác theo từng vai trò.
- * `showTutor` bật hiển thị gia sư và SĐT phụ huynh cho Lễ tân/Kế toán.
+ * `showTutor` bật hiển thị gia sư và SĐT phụ huynh cho Nhân viên hỗ trợ/Kế toán.
  * `onOpen` (tuỳ chọn): làm cả dòng bấm được để mở trang chi tiết, kèm nhãn "Xem chi tiết".
  */
 /** "Hạn nộp 15/06/2026" hoặc "Quá hạn" cho khoản phí nhận lớp chưa nộp; null khi không áp dụng. */

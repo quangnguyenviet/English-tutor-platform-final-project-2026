@@ -62,10 +62,10 @@ class ComplaintControllerTest {
     }
 
     @Test
-    void counts_asReceptionist_returnsMap() throws Exception {
+    void counts_asSupportStaff_returnsMap() throws Exception {
         when(complaintService.counts()).thenReturn(Map.of("PENDING", 3L, "TOTAL", 5L));
 
-        mockMvc.perform(get("/api/v1/complaints/counts").with(jwt().authorities(role("RECEPTIONIST"))))
+        mockMvc.perform(get("/api/v1/complaints/counts").with(jwt().authorities(role("SUPPORT_STAFF"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.PENDING").value(3));
     }
@@ -98,7 +98,7 @@ class ComplaintControllerTest {
     @Test
     void create_missingFields_isBadRequest() throws Exception {
         mockMvc.perform(post("/api/v1/complaints")
-                        .with(jwt().authorities(role("RECEPTIONIST")))
+                        .with(jwt().authorities(role("SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"complainantName\":\"Lê Hoàng Nam\"}"))
                 .andExpect(status().isBadRequest());
@@ -115,7 +115,7 @@ class ComplaintControllerTest {
                         .param("sessionsTaught", "2")
                         .param("outcome", "REMATCH")
                         .param("resolution", "Đã xác nhận")
-                        .with(jwt().authorities(role("RECEPTIONIST"))))
+                        .with(jwt().authorities(role("SUPPORT_STAFF"))))
                 .andExpect(status().isOk());
         verify(complaintService).resolve(eq(5L), any());
     }
@@ -123,7 +123,7 @@ class ComplaintControllerTest {
     @Test
     void reject_withoutReason_isBadRequestOnComplaint() throws Exception {
         mockMvc.perform(post("/api/v1/complaints/5/reject")
-                        .with(jwt().authorities(role("RECEPTIONIST")))
+                        .with(jwt().authorities(role("SUPPORT_STAFF")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\" \"}"))
                 .andExpect(status().isBadRequest());
@@ -137,8 +137,8 @@ class ComplaintControllerTest {
     }
 
     @Test
-    void refunds_asReceptionist_isForbidden() throws Exception {
-        mockMvc.perform(get("/api/v1/refunds").with(jwt().authorities(role("RECEPTIONIST"))))
+    void refunds_asSupportStaff_isForbidden() throws Exception {
+        mockMvc.perform(get("/api/v1/refunds").with(jwt().authorities(role("SUPPORT_STAFF"))))
                 .andExpect(status().isForbidden());
     }
 

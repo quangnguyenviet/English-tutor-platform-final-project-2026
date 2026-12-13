@@ -65,7 +65,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Đơn yêu cầu hủy lớp / ghép lại gia sư trong tháng đầu: Lễ tân chọn tình huống, hệ thống tính tiền,
+ * Đơn yêu cầu hủy lớp / ghép lại gia sư trong tháng đầu: Nhân viên hỗ trợ chọn tình huống, hệ thống tính tiền,
  * Kế toán chỉ chuyển khoản. Mọi thao tác ghi audit trong cùng transaction.
  */
 @Slf4j
@@ -92,14 +92,14 @@ public class ComplaintService {
     ActorProvider actorProvider;
     SessionCounter sessionCounter;
 
-    /** Thông tin tài khoản nhận tiền Lễ tân nhập khi giải quyết. */
+    /** Thông tin tài khoản nhận tiền Nhân viên hỗ trợ nhập khi giải quyết. */
     public record BankInfo(String recipientName, String bankName, String bankAccountNumber) {
         boolean complete() {
             return notBlank(recipientName) && notBlank(bankName) && notBlank(bankAccountNumber);
         }
     }
 
-    /** Dữ liệu Lễ tân chọn khi giải quyết đơn. */
+    /** Dữ liệu Nhân viên hỗ trợ chọn khi giải quyết đơn. */
     public record ResolveCommand(
             ComplaintCaseType caseType, Integer sessionsTaught, RequestOutcome outcome, String resolution,
             BankInfo bank, BankInfo tutorBank, List<MultipartFile> files) {}
@@ -151,7 +151,7 @@ public class ComplaintService {
     }
 
     /**
-     * Ước tính số buổi và tiền theo lớp, vai trò người gọi và tình huống, dùng ngay khi tạo đơn để Lễ tân đọc cho
+     * Ước tính số buổi và tiền theo lớp, vai trò người gọi và tình huống, dùng ngay khi tạo đơn để Nhân viên hỗ trợ đọc cho
      * người gọi. {@code caseType} và {@code sessions} bỏ trống thì lấy tình huống đầu tiên được phép và số buổi hệ
      * thống đếm theo lịch học.
      */
@@ -209,7 +209,7 @@ public class ComplaintService {
                 ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), today()),
                 request.getDesiredOutcome());
 
-        // Số buổi: Lễ tân đã chốt khi tạo đơn, hoặc hệ thống đếm theo lịch học; còn xác nhận lại với bên kia trước khi chuyển Kế toán.
+        // Số buổi: Nhân viên hỗ trợ đã chốt khi tạo đơn, hoặc hệ thống đếm theo lịch học; còn xác nhận lại với bên kia trước khi chuyển Kế toán.
         int suggestedSessions = request.getSessionsTaught() != null ? request.getSessionsTaught()
                 : "ACTIVE".equalsIgnoreCase(cls.status())
                         ? sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE))
@@ -410,7 +410,7 @@ public class ComplaintService {
 
         if (awaitsAccountant) {
             queryRepository.notifyRole(UserRole.ACCOUNTANT.name(), "Có khoản cần chuyển theo khiếu nại",
-                    "Đơn " + ComplaintQueryRepository.complaintCode(id) + " đã được Lễ tân xử lý, cần Kế toán chuyển tiền.",
+                    "Đơn " + ComplaintQueryRepository.complaintCode(id) + " đã được Nhân viên hỗ trợ xử lý, cần Kế toán chuyển tiền.",
                     refund != null ? "REFUND" : "COMPLAINT", refund != null ? refund.getId() : id);
         }
         return getDetail(id);
@@ -449,7 +449,7 @@ public class ComplaintService {
         return getDetail(id);
     }
 
-    /** Lễ tân sửa thông tin nhận tiền khi Kế toán trả lại, đơn quay về Chờ kế toán. */
+    /** Nhân viên hỗ trợ sửa thông tin nhận tiền khi Kế toán trả lại, đơn quay về Chờ kế toán. */
     @Transactional
     public ComplaintDetailResponse updateTransferInfo(Long id, TransferInfoRequest request) {
         ActorProvider.Actor actor = actorProvider.current();
@@ -603,7 +603,7 @@ public class ComplaintService {
                 .build();
     }
 
-    /** Lễ tân phụ trách lớp hoặc Admin mới giải quyết / từ chối đơn; lớp chưa có người phụ trách thì ai cũng được. */
+    /** Nhân viên hỗ trợ phụ trách lớp hoặc Admin mới giải quyết / từ chối đơn; lớp chưa có người phụ trách thì ai cũng được. */
     private void requireResponsible(ActorProvider.Actor actor, Long classId) {
         if (!canHandle(actor, classId)) {
             throw new AppException(ErrorCode.COMPLAINT_NOT_RESPONSIBLE);

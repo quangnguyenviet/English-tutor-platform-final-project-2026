@@ -83,7 +83,7 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.TUTOR_NOT_OPEN_TO_TEACHING);
         }
 
-        // Khóa dòng đơn để không đua với Lễ tân đang publish/cancel/select (T7-A3).
+        // Khóa dòng đơn để không đua với Nhân viên hỗ trợ đang publish/cancel/select (T7-A3).
         List<String> statuses = applicationRepository.lockRequestStatus(classRequestId);
         if (statuses.isEmpty()) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
@@ -112,7 +112,7 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.CLASS_ALREADY_APPLIED);
         }
 
-        applicationRepository.notifyReceptionists(classRequestId, user.getFullName());
+        applicationRepository.notifySupportStaffs(classRequestId, user.getFullName());
         applicationRepository.notifyParentNewApplicant(classRequestId, user.getFullName());
         return TutorApplicationResponse.builder()
                 .applicationId(applicationId)

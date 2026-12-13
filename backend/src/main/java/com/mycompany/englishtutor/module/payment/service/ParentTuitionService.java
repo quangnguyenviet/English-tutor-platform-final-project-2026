@@ -57,7 +57,7 @@ public class ParentTuitionService {
     }
 
     /**
-     * Lễ tân xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh
+     * Nhân viên hỗ trợ xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh
      * đóng đủ ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
      */
     @Transactional
@@ -76,7 +76,7 @@ public class ParentTuitionService {
         if (payment.getStatus() == PaymentStatus.PAID)
             return findByPaymentId(payment.getId());
 
-        // Lễ tân chỉ duyệt thu tiền sau khi gia sư báo buổi dạy thử thành công.
+        // Nhân viên hỗ trợ chỉ duyệt thu tiền sau khi gia sư báo buổi dạy thử thành công.
         List<String> outcome = jdbcTemplate.queryForList(
                 "SELECT tr.outcome FROM trial_reports tr WHERE tr.class_id = ? AND" + TrialContactLock.notRejected("tr")
                         + "ORDER BY tr.created_at DESC, tr.id DESC LIMIT 1",
@@ -174,7 +174,7 @@ public class ParentTuitionService {
                 .findFirst().orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
     }
 
-    /** Phụ huynh chưa có tài khoản thì chỉ nhận link qua lễ tân. */
+    /** Phụ huynh chưa có tài khoản thì chỉ nhận link qua nhân viên hỗ trợ. */
     private void notifyParent(Long paymentId, String title, String content) {
         jdbcTemplate.update(
                 """

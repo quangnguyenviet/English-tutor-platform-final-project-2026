@@ -86,7 +86,7 @@ public class PaymentTransactionService {
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE);
         PaymentTransaction pending = findPending(payment.getId());
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        // Lễ tân tính lại học phí thì mã cũ sai số tiền, phải tạo mã mới.
+        // Nhân viên hỗ trợ tính lại học phí thì mã cũ sai số tiền, phải tạo mã mới.
         if (pending != null && pending.getExpiresAt() != null && pending.getExpiresAt().isAfter(now)
                 && pending.getRequestedAmount().compareTo(payment.getAmount()) == 0) {
             return toQrResponse(pending);
@@ -205,7 +205,7 @@ public class PaymentTransactionService {
             if (payment.getPayerType() == PayerType.PARENT) {
                 // Phụ huynh đóng đủ thì lớp dạy thử chuyển sang chính thức.
                 parentTuitionService.openClassAfterPaid(payment.getId());
-                paymentQueryRepository.notifyRole("RECEPTIONIST", "Phụ huynh đã đóng học phí",
+                paymentQueryRepository.notifyRole("SUPPORT_STAFF", "Phụ huynh đã đóng học phí",
                         "Học phí tháng đầu đã được thanh toán, lớp đã chuyển sang chính thức.", payment.getId());
             }
             locked.setPaidAt(OffsetDateTime.now(ZoneOffset.UTC));

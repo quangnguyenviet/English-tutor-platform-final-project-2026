@@ -181,7 +181,7 @@ public class ProposalService {
     }
 
     /**
-     * Lễ tân tạo hợp đồng cho một lượt ứng tuyển (chọn gia sư cho lớp cần gia sư). Khác {@link #create}: không
+     * Nhân viên hỗ trợ tạo hợp đồng cho một lượt ứng tuyển (chọn gia sư cho lớp cần gia sư). Khác {@link #create}: không
      * cần hội thoại hai chiều trước, và hợp đồng cần cả gia sư ({@link ProposalAcceptService#tutorConfirm}) và
      * phụ huynh ({@link ProposalAcceptService#accept}) cùng xác nhận mới tạo lớp dạy thử.
      */
@@ -326,7 +326,7 @@ public class ProposalService {
         return reader.findById(proposalId, access.viewer()).orElseThrow();
     }
 
-    /** Gia sư từ chối hợp đồng do lễ tân tạo (không "rút" được vì không phải người tạo). */
+    /** Gia sư từ chối hợp đồng do nhân viên hỗ trợ tạo (không "rút" được vì không phải người tạo). */
     @Transactional
     public ProposalItem tutorDecline(Long proposalId, String reason, HttpServletRequest http) {
         Locked locked = lockPending(proposalId);

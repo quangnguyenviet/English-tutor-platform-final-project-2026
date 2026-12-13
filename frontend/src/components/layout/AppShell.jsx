@@ -167,7 +167,7 @@ function AppShellInner() {
   const isTutor = session?.role === "tutor";
   const isStudent = session?.role === "student";
   const isAdmin = session?.role === "admin";
-  const isReceptionist = session?.role === "receptionist";
+  const isSupportStaff = session?.role === "support-staff";
   const isAccountant = session?.role === "accountant";
 
   const currentToken = token || session?.token || localStorage.getItem("gsa_access_token");
@@ -176,15 +176,15 @@ function AppShellInner() {
   const [classRequestCounts, setClassRequestCounts] = useState({});
 
   useEffect(() => {
-    if (!isAdmin && !isReceptionist) return;
+    if (!isAdmin && !isSupportStaff) return;
     let isMounted = true;
 
     async function loadCounts() {
       try {
         const summary = await apiGetInboxSummary(currentToken);
-        // Lễ tân thấy số đơn Chờ xử lý + Đang xử lý của mình; Quản trị viên thấy tổng đơn Chờ xử lý.
+        // Nhân viên hỗ trợ thấy số đơn Chờ xử lý + Đang xử lý của mình; Quản trị viên thấy tổng đơn Chờ xử lý.
         const c = summary?.counts || {};
-        const total = isReceptionist
+        const total = isSupportStaff
           ? (c["mine:NEW"] === undefined ? undefined : Number(c["mine:NEW"]) + Number(c["mine:WORKING"] || 0))
           : (c["all:NEW"] === undefined ? undefined : Number(c["all:NEW"]));
         if (isMounted && total !== undefined) setRealPendingMatchCount(total);
@@ -217,15 +217,15 @@ function AppShellInner() {
       clearInterval(interval);
       window.removeEventListener("class-requests-updated", handleUpdate);
     };
-  }, [isAdmin, isReceptionist, currentToken, location.pathname]);
+  }, [isAdmin, isSupportStaff, currentToken, location.pathname]);
 
-  // Số khiếu nại chờ xử lý (Lễ tân, Admin) và yêu cầu hoàn tiền chờ Kế toán (Kế toán, Admin).
+  // Số khiếu nại chờ xử lý (Nhân viên hỗ trợ, Admin) và yêu cầu hoàn tiền chờ Kế toán (Kế toán, Admin).
   const [pendingComplaintCount, setPendingComplaintCount] = useState(0);
   const [pendingRefundCount, setPendingRefundCount] = useState(0);
   const [pendingAbnormalCount, setPendingAbnormalCount] = useState(0);
 
   useEffect(() => {
-    const wantsComplaints = isAdmin || isReceptionist;
+    const wantsComplaints = isAdmin || isSupportStaff;
     const wantsRefunds = isAdmin || isAccountant;
     if (!wantsComplaints && !wantsRefunds) return undefined;
     let isMounted = true;
@@ -252,13 +252,13 @@ function AppShellInner() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [isAdmin, isReceptionist, isAccountant, location.pathname]);
+  }, [isAdmin, isSupportStaff, isAccountant, location.pathname]);
 
-  // Lễ tân và admin dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
-  const [receptionistUnread, setReceptionistUnread] = useState(0);
+  // Nhân viên hỗ trợ và admin dùng thông báo thật; vai trò khác vẫn theo dữ liệu mẫu.
+  const [supportStaffUnread, setSupportStaffUnread] = useState(0);
   useEffect(() => {
-    if (!isReceptionist && !isAdmin) return undefined;
-    const load = () => apiGetUnreadCount(currentToken).then((n) => setReceptionistUnread(Number(n) || 0)).catch(() => {});
+    if (!isSupportStaff && !isAdmin) return undefined;
+    const load = () => apiGetUnreadCount(currentToken).then((n) => setSupportStaffUnread(Number(n) || 0)).catch(() => {});
     load();
     const interval = setInterval(load, 20000);
     window.addEventListener("notifications-changed", load);
@@ -266,12 +266,12 @@ function AppShellInner() {
       clearInterval(interval);
       window.removeEventListener("notifications-changed", load);
     };
-  }, [isReceptionist, isAdmin, currentToken]);
+  }, [isSupportStaff, isAdmin, currentToken]);
 
-  // Lớp dạy thử cần lễ tân xử lý: chờ xác nhận báo cáo + báo cáo muộn (badge menu "Quản lý lớp học").
+  // Lớp dạy thử cần nhân viên hỗ trợ xử lý: chờ xác nhận báo cáo + báo cáo muộn (badge menu "Quản lý lớp học").
   const [openTrialTaskCount, setOpenTrialTaskCount] = useState(0);
   useEffect(() => {
-    if (!isReceptionist && !isAdmin) return undefined;
+    if (!isSupportStaff && !isAdmin) return undefined;
     const load = () => apiGetStaffClassCounts(currentToken)
       .then((c) => setOpenTrialTaskCount(Number(c?.TRIAL_AWAITING || 0) + Number(c?.TRIAL_LATE || 0)))
       .catch(() => {});
@@ -282,14 +282,14 @@ function AppShellInner() {
       clearInterval(interval);
       window.removeEventListener("trial-tasks-updated", load);
     };
-  }, [isReceptionist, isAdmin, currentToken, location.pathname]);
+  }, [isSupportStaff, isAdmin, currentToken, location.pathname]);
 
   // Build dynamic nav items
   const pendingMatchCount = realPendingMatchCount !== null
     ? realPendingMatchCount
     : (matchRequestList?.filter((r) => r.status === "pending").length || 0);
-  const unreadNotifCount = isReceptionist || isAdmin
-    ? receptionistUnread
+  const unreadNotifCount = isSupportStaff || isAdmin
+    ? supportStaffUnread
     : notificationList?.filter((n) => !n.read).length || 0;
   const { unreadChatRooms, unreadCountOf, markTypeRead } = useNotifications();
   const studentBadges = {
@@ -339,10 +339,12 @@ function AppShellInner() {
 
   // Các trang hội thoại dùng khung cố định; cuộn chỉ diễn ra trong danh sách.
   const isMessagesPage = location.pathname.startsWith("/tutor/messages");
-  const isStaffChatPage = ["/admin/chat", "/receptionist/chat"].includes(location.pathname);
+  const isStaffChatPage = ["/admin/chat", "/support-staff/chat"].some(
+    (p) => location.pathname === p || location.pathname.startsWith(`${p}/`)
+  );
   const isFixedChatPage = isMessagesPage || isStaffChatPage;
   // Trang "Lớp cần gia sư" tự dựng khung toàn màn hình như prototype, không cần top bar/khoảng đệm trang.
-  const isClassRequestsPage = ["/admin/class-requests", "/receptionist/class-requests"].includes(location.pathname);
+  const isClassRequestsPage = ["/admin/class-requests", "/support-staff/class-requests"].includes(location.pathname);
   const isFixedPage = isFixedChatPage || isClassRequestsPage;
 
   function handleLogout() {

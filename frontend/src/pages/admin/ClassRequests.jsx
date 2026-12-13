@@ -179,7 +179,7 @@ const ACCOUNT_STATUS = {
   NEW: { label: "Số điện thoại mới", tone: "blue" },
 };
 
-/** Cho lễ tân biết phụ huynh đã từng dùng dịch vụ chưa để xác nhận khi gọi lại. */
+/** Cho nhân viên hỗ trợ biết phụ huynh đã từng dùng dịch vụ chưa để xác nhận khi gọi lại. */
 function ParentAccountNotice({ detail }) {
   const meta = ACCOUNT_STATUS[detail.accountStatus];
   if (!meta) return null;
@@ -608,7 +608,7 @@ export function ClassRequestManagement() {
             ? "Lưu và chuyển dạy thử"
             : "Xác nhận cập nhật lớp",
       message: isCreate
-        ? "Bạn xác nhận tạo lớp này chứ? Lớp sẽ ở trạng thái Chờ xử lý để Lễ tân tiếp tục trao đổi."
+        ? "Bạn xác nhận tạo lớp này chứ? Lớp sẽ ở trạng thái Chờ xử lý để Nhân viên hỗ trợ tiếp tục trao đổi."
         : next === "publish"
           ? `Lưu thông tin và đăng lớp ${formModal.item.requestCode} lên trang gia sư chứ?`
           : next === "confirm"
@@ -991,7 +991,7 @@ export function ClassRequestManagement() {
     setConfirmModal({
       open: true,
       title: "Trả đơn về Chưa gán",
-      message: `Bạn trả đơn ${req.requestCode} về mục Chưa gán để lễ tân khác nhận chứ? Đơn sẽ về Chờ xử lý.`,
+      message: `Bạn trả đơn ${req.requestCode} về mục Chưa gán để nhân viên hỗ trợ khác nhận chứ? Đơn sẽ về Chờ xử lý.`,
       confirmLabel: "Đồng ý",
       confirmTone: "blue",
       onConfirm: () => {
@@ -1063,7 +1063,7 @@ export function ClassRequestManagement() {
               </div>
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">{req.assignedStaffName}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Lễ tân</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Nhân viên hỗ trợ</div>
               </div>
             </div>
           ) : (
@@ -1136,7 +1136,7 @@ export function ClassRequestManagement() {
 
         <SideSection title="Nguồn đơn">
           <Badge tone={req.source === "CONSULT" ? "violet" : "blue"}>
-            {req.source === "CONSULT" ? "Phụ huynh gửi đơn nhận tư vấn" : req.source === "POSTING" ? "Phụ huynh đăng tin tìm gia sư" : "Lễ tân tạo hộ phụ huynh"}
+            {req.source === "CONSULT" ? "Phụ huynh gửi đơn nhận tư vấn" : req.source === "POSTING" ? "Phụ huynh đăng tin tìm gia sư" : "Nhân viên hỗ trợ tạo hộ phụ huynh"}
           </Badge>
         </SideSection>
 
@@ -1164,7 +1164,7 @@ export function ClassRequestManagement() {
     );
   };
 
-  // Tab Tất cả: gom đơn theo lễ tân phụ trách; đơn chưa gán đứng riêng ở dưới, không gom.
+  // Tab Tất cả: gom đơn theo nhân viên hỗ trợ phụ trách; đơn chưa gán đứng riêng ở dưới, không gom.
   const groupedRequests = (() => {
     const unassigned = requests.filter((r) => !r.assignedStaffName);
     const byStaff = new Map();
@@ -2021,7 +2021,7 @@ export function ClassRequestManagement() {
                   <div className="relative">
                     {renderRequestForm()}
                     {formModal.readOnly && formModal.item.status === "NEW" && formModal.item.canOperate && (
-                      // Form đang khóa vì đơn còn Chờ xử lý: bấm vào đâu cũng nhắc lễ tân đổi trạng thái trước.
+                      // Form đang khóa vì đơn còn Chờ xử lý: bấm vào đâu cũng nhắc nhân viên hỗ trợ đổi trạng thái trước.
                       <div
                         role="button"
                         tabIndex={0}

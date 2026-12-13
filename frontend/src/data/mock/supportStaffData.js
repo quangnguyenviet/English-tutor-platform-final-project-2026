@@ -1,15 +1,15 @@
-export const receptionist = {
+export const supportStaff = {
   id: "r1",
   name: "Trần Thị Hồng Nhung",
   initials: "HN",
-  email: "nhung.receptionist@englishpath.vn",
+  email: "nhung.supportstaff@englishpath.vn",
 };
 
-export const receptionists = [
+export const supportStaffs = [
   {
     id: "r1",
     name: "Trần Thị Hồng Nhung",
-    email: "nhung.receptionist@englishpath.vn",
+    email: "nhung.supportstaff@englishpath.vn",
     initials: "HN",
     phone: "0901 234 567",
     status: "active",
@@ -19,7 +19,7 @@ export const receptionists = [
   {
     id: "r2",
     name: "Nguyễn Văn Đức",
-    email: "duc.receptionist@englishpath.vn",
+    email: "duc.supportstaff@englishpath.vn",
     initials: "VĐ",
     phone: "0912 345 678",
     status: "active",
@@ -29,7 +29,7 @@ export const receptionists = [
   {
     id: "r3",
     name: "Lê Thị Mai Anh",
-    email: "maianh.receptionist@englishpath.vn",
+    email: "maianh.supportstaff@englishpath.vn",
     initials: "MA",
     phone: "0923 456 789",
     status: "inactive",

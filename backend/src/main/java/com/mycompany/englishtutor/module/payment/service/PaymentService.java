@@ -74,7 +74,7 @@ public class PaymentService {
         if (!paymentQueryRepository.isOnlineClass(classId))
             return createForClassWithFeeInfo(classId, feePercentage, 1, pricePerSession);
         // Lớp Online: phụ huynh đóng tháng đầu cho trung tâm; gia sư không đóng phí riêng.
-        // Chưa có số tiền cho tới khi lễ tân yêu cầu đóng (sau dạy thử).
+        // Chưa có số tiền cho tới khi nhân viên hỗ trợ yêu cầu đóng (sau dạy thử).
         Payment payment = paymentRepository.saveAndFlush(Payment.builder().classId(classId).payerType(PayerType.PARENT)
                 .feePercentage(feePercentage == null ? properties.getDefaultFeePercentage() : feePercentage)
                 .status(PaymentStatus.UNPAID).build());
@@ -154,7 +154,7 @@ public class PaymentService {
         return paymentQueryRepository.sumAmount(keyword, status, paidFrom, paidTo);
     }
 
-    /** Lễ tân nhắc người thanh toán đóng khoản phí còn nợ qua thông báo trong ứng dụng. */
+    /** Nhân viên hỗ trợ nhắc người thanh toán đóng khoản phí còn nợ qua thông báo trong ứng dụng. */
     @Transactional
     public void remind(Long paymentId) {
         PaymentResponse payment = paymentQueryRepository.findDetail(paymentId)

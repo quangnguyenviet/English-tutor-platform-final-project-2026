@@ -4,7 +4,7 @@ const POLL_MS = 10_000;
 
 /**
  * Lấy mã QR học phí ngay khi còn phải thu và hỏi PayOS định kỳ.
- * Lễ tân và phụ huynh nhận cùng một mã chừng nào mã còn hạn.
+ * Nhân viên hỗ trợ và phụ huynh nhận cùng một mã chừng nào mã còn hạn.
  */
 export function useTuitionQr({ enabled, amount, createQr, sync, reload }) {
   const [qr, setQr] = useState(null);

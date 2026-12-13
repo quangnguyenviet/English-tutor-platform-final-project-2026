@@ -13,7 +13,7 @@ import com.mycompany.englishtutor.module.messaging.config.MessagingProperties;
 
 import lombok.extern.slf4j.Slf4j;
 
-/** Nhắc Quản trị viên (một lần mỗi đơn) khi đơn chưa có lễ tân nhận quá ngưỡng phút cấu hình. */
+/** Nhắc Quản trị viên (một lần mỗi đơn) khi đơn chưa có nhân viên hỗ trợ nhận quá ngưỡng phút cấu hình. */
 @Slf4j
 @Component
 public class UnassignedClassRequestReminderJob {
@@ -54,9 +54,9 @@ public class UnassignedClassRequestReminderJob {
         for (Map<String, Object> row : rows) {
             Long id = ((Number) row.get("id")).longValue();
             lifecycle.notifyAdmins(
-                    "Đơn chưa có lễ tân nhận",
+                    "Đơn chưa có nhân viên hỗ trợ nhận",
                     "Đơn của " + row.get("name") + " đã chờ quá " + remindMinutes
-                            + " phút mà chưa có lễ tân nhận xử lý. Hãy kiểm tra hoặc phân công.",
+                            + " phút mà chưa có nhân viên hỗ trợ nhận xử lý. Hãy kiểm tra hoặc phân công.",
                     "CLASS_REQUEST", id);
         }
         return rows.size();

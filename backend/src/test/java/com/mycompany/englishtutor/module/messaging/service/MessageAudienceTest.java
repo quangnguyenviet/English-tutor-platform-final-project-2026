@@ -26,7 +26,7 @@ import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewe
 
 class MessageAudienceTest {
 
-    // Phụ huynh là user 6, gia sư là user 4, lễ tân là user 9.
+    // Phụ huynh là user 6, gia sư là user 4, nhân viên hỗ trợ là user 9.
     private final Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null, 9L);
 
     private static RcMessage message(String sender, Boolean fromStaff, Integer audience) {

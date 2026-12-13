@@ -3,7 +3,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import AbnormalList from "../../components/complaint/AbnormalList";
 import { apiGetAbnormalCounts } from "../../lib/complaintApi";
 
-/** Xác minh đơn giao dịch bất thường do Lễ tân gửi, dùng chung cho Admin và Kế toán. */
+/** Xác minh đơn giao dịch bất thường do Nhân viên hỗ trợ gửi, dùng chung cho Admin và Kế toán. */
 export default function PaymentTransactions() {
   const [counts, setCounts] = useState(null);
   const [version, setVersion] = useState(0);

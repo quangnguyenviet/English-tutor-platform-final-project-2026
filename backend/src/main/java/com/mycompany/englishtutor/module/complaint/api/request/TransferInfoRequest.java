@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Lễ tân sửa thông tin nhận tiền sau khi Kế toán trả lại, rồi gửi lại cho Kế toán. */
+/** Nhân viên hỗ trợ sửa thông tin nhận tiền sau khi Kế toán trả lại, rồi gửi lại cho Kế toán. */
 @Data
 @Builder
 @NoArgsConstructor

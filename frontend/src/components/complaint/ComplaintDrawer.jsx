@@ -18,7 +18,7 @@ import {
   isEditable,
   metaOf,
 } from "../../lib/complaintModel";
-import { InfoList, SectionTitle, StatusBadge } from "../../pages/receptionist/people/shared";
+import { InfoList, SectionTitle, StatusBadge } from "../../pages/support-staff/people/shared";
 import { LockTutorConfirm, RejectComplaintModal, TransferInfoModal } from "./ComplaintActionModals";
 import ResolveComplaintModal from "./ResolveComplaintModal";
 import { Notice } from "./fields";
@@ -94,7 +94,7 @@ async function downloadProof(url, name) {
   }
 }
 
-/** Biên lai Kế toán đã nộp cho từng khoản chuyển của đơn, để Lễ tân xem và gửi lại cho người yêu cầu. */
+/** Biên lai Kế toán đã nộp cho từng khoản chuyển của đơn, để Nhân viên hỗ trợ xem và gửi lại cho người yêu cầu. */
 function proofItems(refunds, payouts) {
   return [
     ...refunds.map((r) => ({
@@ -166,7 +166,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
   const target = detail?.target;
   const refunds = detail?.refunds || [];
   const payouts = detail?.payouts || [];
-  // Chỉ lễ tân phụ trách lớp (hoặc Admin) mới chốt đơn: giải quyết hoặc từ chối.
+  // Chỉ nhân viên hỗ trợ phụ trách lớp (hoặc Admin) mới chốt đơn: giải quyết hoặc từ chối.
   const notResponsible = target?.canHandle === false;
   const pending = complaint && isEditable(complaint);
 
@@ -287,7 +287,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
             )}
             {notResponsible && pending && canManage && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Chỉ lễ tân phụ trách lớp{target.responsibleStaffName ? ` (${target.responsibleStaffName})` : ""} hoặc Quản trị viên được giải quyết hay từ chối đơn này.
+                Chỉ nhân viên hỗ trợ phụ trách lớp{target.responsibleStaffName ? ` (${target.responsibleStaffName})` : ""} hoặc Quản trị viên được giải quyết hay từ chối đơn này.
               </p>
             )}
           </>

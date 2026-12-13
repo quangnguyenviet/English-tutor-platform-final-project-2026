@@ -37,7 +37,7 @@ public class AccountStateFilter extends OncePerRequestFilter {
             "/api/v1/auth/logout",
             "/api/v1/auth/refresh");
     private static final Set<String> FORCED_PASSWORD_ROLES =
-            Set.of(UserRole.RECEPTIONIST.name(), UserRole.ACCOUNTANT.name());
+            Set.of(UserRole.SUPPORT_STAFF.name(), UserRole.ACCOUNTANT.name());
 
     private final UserRepository userRepository;
 

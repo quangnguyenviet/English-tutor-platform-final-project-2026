@@ -18,7 +18,7 @@ import {
 } from "../../lib/complaintModel";
 import { Field, Notice, inputClass, BankFields } from "./fields";
 
-/** Các khoản tiền hệ thống tính được, hiển thị cho Lễ tân đối chiếu trước khi xác nhận. */
+/** Các khoản tiền hệ thống tính được, hiển thị cho Nhân viên hỗ trợ đối chiếu trước khi xác nhận. */
 function PreviewBox({ preview, loading, error }) {
   if (error) return <Notice>{error}</Notice>;
   if (!preview) {
@@ -52,7 +52,7 @@ function PreviewBox({ preview, loading, error }) {
   );
 }
 
-/** Giải quyết đơn: chọn tình huống, nhập số buổi đã dạy, hệ thống tính tiền, Lễ tân xác nhận. */
+/** Giải quyết đơn: chọn tình huống, nhập số buổi đã dạy, hệ thống tính tiền, Nhân viên hỗ trợ xác nhận. */
 export default function ResolveComplaintModal({ open, detail, onClose, onResolved }) {
   const toast = useToast();
   const { complaint, target } = detail;
@@ -63,7 +63,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const outcome = REQUEST_OUTCOME.CANCELLED;
   const [resolution, setResolution] = useState("");
   const [bank, setBank] = useState({ recipientName: complaint.complainantName || "", bankName: "", bankAccountNumber: "" });
-  // Tài khoản gia sư lấy sẵn từ hồ sơ; chưa có thì Lễ tân hỏi và nhập tay.
+  // Tài khoản gia sư lấy sẵn từ hồ sơ; chưa có thì Nhân viên hỗ trợ hỏi và nhập tay.
   const tutorAccountSaved = Boolean(target?.tutorAccountNumber);
   const [tutorBank, setTutorBank] = useState({
     recipientName: target?.tutorAccountName || target?.tutorName || "",

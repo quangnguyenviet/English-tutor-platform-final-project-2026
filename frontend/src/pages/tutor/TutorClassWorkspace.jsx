@@ -177,7 +177,7 @@ export default function TutorClassWorkspace() {
         message:
           payload.outcome === "SUCCESS"
             ? "Đã gửi báo cáo dạy thử thành công cho trung tâm."
-            : "Đã gửi báo cáo dạy thử không thành công cho lễ tân. Bạn vẫn có thể báo cáo lại sau.",
+            : "Đã gửi báo cáo dạy thử không thành công cho nhân viên hỗ trợ. Bạn vẫn có thể báo cáo lại sau.",
       });
     } catch (err) {
       setReportError(err.message || "Không thể gửi báo cáo dạy thử.");

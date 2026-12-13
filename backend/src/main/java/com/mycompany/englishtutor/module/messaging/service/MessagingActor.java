@@ -60,7 +60,7 @@ public class MessagingActor {
     }
 
     public boolean isStaff() {
-        return hasRole("RECEPTIONIST") || hasRole("ADMIN");
+        return hasRole("SUPPORT_STAFF") || hasRole("ADMIN");
     }
 
     public ParentRef requireParent() {

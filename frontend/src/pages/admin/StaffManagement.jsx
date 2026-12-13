@@ -46,19 +46,18 @@ const statusTabs = [
 
 const roleFilters = [
   { value: "ALL", label: "Tất cả vai trò" },
-  { value: "RECEPTIONIST", label: "Lễ tân" },
+  { value: "SUPPORT_STAFF", label: "Nhân viên hỗ trợ" },
   { value: "ACCOUNTANT", label: "Kế toán" },
 ];
 
 const roleOptions = [
-  { value: "RECEPTIONIST", label: "Lễ tân" },
+  { value: "SUPPORT_STAFF", label: "Nhân viên hỗ trợ" },
   { value: "ACCOUNTANT", label: "Kế toán" },
 ];
 
 const workStatLabels = {
   handledClassRequests: "Lớp cần gia sư đã xử lý",
   receivedComplaints: "Khiếu nại đã tiếp nhận",
-  reviewedPayments: "Khoản phí đã duyệt",
   processedRefunds: "Hoàn tiền đã xử lý",
 };
 
@@ -102,7 +101,7 @@ export default function StaffManagement() {
 
   // Form thêm nhân sự
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ role: "RECEPTIONIST", fullName: "", email: "", phone: "", startDate: todayIso() });
+  const [form, setForm] = useState({ role: "SUPPORT_STAFF", fullName: "", email: "", phone: "", startDate: todayIso() });
   const [submitting, setSubmitting] = useState(false);
   const [createdInfo, setCreatedInfo] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -174,7 +173,7 @@ export default function StaffManagement() {
 
   // ---- Thêm nhân sự ----
   function openAddForm() {
-    setForm({ role: "RECEPTIONIST", fullName: "", email: "", phone: "", startDate: todayIso() });
+    setForm({ role: "SUPPORT_STAFF", fullName: "", email: "", phone: "", startDate: todayIso() });
     setShowForm(true);
   }
 
@@ -496,7 +495,7 @@ export default function StaffManagement() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Thêm nhân sự mới</h3>
-                  <p className="text-[11px] text-slate-400">Cấp tài khoản làm việc cho Lễ tân hoặc Kế toán</p>
+                  <p className="text-[11px] text-slate-400">Cấp tài khoản làm việc cho Nhân viên hỗ trợ hoặc Kế toán</p>
                 </div>
               </div>
               <button

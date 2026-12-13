@@ -38,7 +38,7 @@ const TOPICS = [
     title: "Quyền lợi của phụ huynh & học sinh",
     summary: "Cam kết về chất lượng giảng dạy và cách xử lý khi có sự cố.",
     paragraphs: [
-      "Hồ sơ gia sư được thẩm định trước khi nhận lớp. Khi có vấn đề về buổi học hay thái độ giảng dạy, bạn phản ánh cho trung tâm để được lễ tân tiếp nhận và xử lý theo quy trình khiếu nại.",
+      "Hồ sơ gia sư được thẩm định trước khi nhận lớp. Khi có vấn đề về buổi học hay thái độ giảng dạy, bạn phản ánh cho trung tâm để được nhân viên hỗ trợ tiếp nhận và xử lý theo quy trình khiếu nại.",
     ],
   },
   {

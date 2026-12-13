@@ -12,7 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Lễ tân gửi đơn giao dịch bất thường cho Kế toán. */
+/** Nhân viên hỗ trợ gửi đơn giao dịch bất thường cho Kế toán. */
 @Data
 @Builder
 @NoArgsConstructor

@@ -36,7 +36,7 @@ import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 /**
- * Unit test cho luồng duyệt / từ chối hồ sơ gia sư của lễ tân & quản trị viên.
+ * Unit test cho luồng duyệt / từ chối hồ sơ gia sư của nhân viên hỗ trợ & quản trị viên.
  */
 @ExtendWith(MockitoExtension.class)
 class AdminTutorServiceTest {
@@ -83,7 +83,7 @@ class AdminTutorServiceTest {
                 .id(REVIEWER_ID)
                 .username(REVIEWER_USERNAME)
                 .fullName("Lê Thị Lễ Tân")
-                .role("RECEPTIONIST")
+                .role("SUPPORT_STAFF")
                 .status("ACTIVE")
                 .build();
 

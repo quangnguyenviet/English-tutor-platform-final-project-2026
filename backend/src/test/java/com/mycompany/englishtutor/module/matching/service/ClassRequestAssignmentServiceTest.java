@@ -34,7 +34,7 @@ class ClassRequestAssignmentServiceTest {
     private final ClassRequestAssignmentService service =
             new ClassRequestAssignmentService(jdbc, presence, actor, mock(AuditLogService.class), MAX);
 
-    private void receptionists(Map<String, Object>... rows) {
+    private void supportStaffs(Map<String, Object>... rows) {
         when(jdbc.queryForList(contains("FROM users u"))).thenReturn(List.of(rows));
     }
 
@@ -57,9 +57,9 @@ class ClassRequestAssignmentServiceTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void autoAssign_picksOnlineReceptionistWithFewestRequests_skippingFullAndOffline() {
+    void autoAssign_picksOnlineSupportStaffWithFewestRequests_skippingFullAndOffline() {
         // Đã sắp theo số đơn tăng dần như câu SQL: 1 (offline), 3 (online), 10 (online nhưng đủ giới hạn).
-        receptionists(staff(1, 1), staff(2, 3), staff(3, MAX));
+        supportStaffs(staff(1, 1), staff(2, 3), staff(3, MAX));
         when(presence.isOnline(2L)).thenReturn(true);
         when(presence.isOnline(3L)).thenReturn(true);
 
@@ -72,7 +72,7 @@ class ClassRequestAssignmentServiceTest {
     @SuppressWarnings("unchecked")
     @Test
     void autoAssign_leavesRequestUnassigned_whenNobodyOnlineUnderTheLimit() {
-        receptionists(staff(1, 2), staff(2, MAX));
+        supportStaffs(staff(1, 2), staff(2, MAX));
         when(presence.isOnline(2L)).thenReturn(true);
 
         assertEquals(Optional.empty(), service.autoAssign(55L));
@@ -90,7 +90,7 @@ class ClassRequestAssignmentServiceTest {
     }
 
     @Test
-    void claim_letsAnotherReceptionistTakeOverAssignedRequest() {
+    void claim_letsAnotherSupportStaffTakeOverAssignedRequest() {
         when(actor.currentUserId()).thenReturn(7L);
         requestIs(9L, "WORKING");
         loadOf(MAX - 1);

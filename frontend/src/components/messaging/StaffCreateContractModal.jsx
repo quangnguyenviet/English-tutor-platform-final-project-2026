@@ -23,7 +23,7 @@ function formatTs(ts) {
   );
 }
 
-/** Cho lễ tân biết học sinh đã có hồ sơ hay là học sinh mới (khớp theo họ tên, như lúc tạo tài khoản). */
+/** Cho nhân viên hỗ trợ biết học sinh đã có hồ sơ hay là học sinh mới (khớp theo họ tên, như lúc tạo tài khoản). */
 function StudentRecordHint({ detail, name }) {
   const normalize = (value) => (value || "").trim().toLocaleLowerCase("vi");
   const children = detail?.accountChildNames || [];
@@ -38,8 +38,8 @@ function StudentRecordHint({ detail, name }) {
 }
 
 /**
- * Lễ tân chốt hợp đồng với 1 gia sư đã ứng tuyển cho 1 tin cần gia sư. Dùng chung giữa trang quản lý tin đăng và
- * trang chat của lễ tân. Hợp đồng gửi tới gia sư và phụ huynh để xác nhận; lớp dạy thử chỉ tạo khi cả hai bên đồng ý.
+ * Nhân viên hỗ trợ chốt hợp đồng với 1 gia sư đã ứng tuyển cho 1 tin cần gia sư. Dùng chung giữa trang quản lý tin đăng và
+ * trang chat của nhân viên hỗ trợ. Hợp đồng gửi tới gia sư và phụ huynh để xác nhận; lớp dạy thử chỉ tạo khi cả hai bên đồng ý.
  */
 export default function StaffCreateContractModal({
   requestId, applicationId, tutorName, tutorAvatarUrl, appliedAt, token, onClose, onCreated,

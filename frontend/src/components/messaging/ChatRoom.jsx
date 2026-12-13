@@ -35,14 +35,14 @@ const PRESENCE_REFRESH_MS = 30_000;
 const POLICY_NOTICE = "Tin này sẽ bị chặn theo chính sách bảo mật: không chia sẻ số điện thoại, email hoặc liên kết mạng xã hội.";
 const POLICY_NOTICE_MS = 3000;
 
-const ROLE_LABELS = { PARENT: "Phụ huynh", TUTOR: "Gia sư", STAFF: "Lễ tân" };
+const ROLE_LABELS = { PARENT: "Phụ huynh", TUTOR: "Gia sư", STAFF: "Nhân viên hỗ trợ" };
 
 /** Nhãn vai trò của người đang xem, dùng trong danh sách người tham gia. */
 function viewerSelfRole(viewer) {
   return viewer === "TUTOR" ? "Gia sư (Bạn)" : viewer === "STAFF" ? "Nhân viên (Bạn)" : "Phụ huynh (Bạn)";
 }
 
-/** Modal thông tin cuộc trò chuyện: người tham gia, kết nối 3 bên (nếu có lễ tân) và trạng thái phòng. */
+/** Modal thông tin cuộc trò chuyện: người tham gia, kết nối 3 bên (nếu có nhân viên hỗ trợ) và trạng thái phòng. */
 function ParticipantsPanel({ detail, participants, viewer, onClose }) {
   const room = detail?.room;
   const counterpart = room?.counterpart;
@@ -206,7 +206,7 @@ function highlight(text, violations) {
 /**
  * Phòng chat dùng chung cho phụ huynh, gia sư và nhân viên. Nơi dùng phải đặt `key={roomId}` để bản nháp và
  * người nhận không mang sang phòng khác. Nhân viên chỉ nhắn được khi `canPost`
- * (lễ tân phụ trách hoặc Quản trị viên). `refreshTick` tăng mỗi khi backend báo có thay đổi trong phòng này.
+ * (nhân viên hỗ trợ phụ trách hoặc Quản trị viên). `refreshTick` tăng mỗi khi backend báo có thay đổi trong phòng này.
  * `focusMessage` ({ messageId, nonce }, chỉ nhân viên): mở lại đúng tin đó, thường là tin bị chặn.
  */
 export default function ChatRoom({ roomId, viewer, token, canPost = false, refreshTick = 0, onChanged, onUnavailable, onDelete, focusMessage = null }) {
@@ -292,7 +292,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     loadAll();
   }, [loadAll]);
 
-  // Trạng thái online của ba người: tải lại định kỳ và khi phòng có thay đổi (ví dụ vừa được gán lễ tân).
+  // Trạng thái online của ba người: tải lại định kỳ và khi phòng có thay đổi (ví dụ vừa được gán nhân viên hỗ trợ).
   useEffect(() => {
     let active = true;
     const load = () => apiGetParticipants(roomId, token)
@@ -322,7 +322,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       })
       .catch((e) => {
         if (e.code === CHAT_ROOM_DISABLED) loadAll();
-        // Lễ tân vừa bị chuyển đoạn chat đi: báo cho trang cha đóng phòng này.
+        // Nhân viên hỗ trợ vừa bị chuyển đoạn chat đi: báo cho trang cha đóng phòng này.
         if (e.code === CHAT_ROOM_NOT_FOUND) onUnavailableRef.current?.();
       });
     // Chỉ chạy khi có sự kiện mới; disabledNotice đổi thì không cần tải lại.
@@ -405,7 +405,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
 
   async function send(e) {
     e.preventDefault();
-    // Tin chứa thông tin liên hệ vẫn gửi được: backend ẩn với bên kia (người gửi thấy "đã bị xóa") và báo lễ tân.
+    // Tin chứa thông tin liên hệ vẫn gửi được: backend ẩn với bên kia (người gửi thấy "đã bị xóa") và báo nhân viên hỗ trợ.
     // Nhân viên nhắn tin vi phạm thì vẫn bị chặn (422).
     if (!draft.trim() || sending) return;
     setSending(true);
@@ -511,7 +511,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     <div className="relative flex h-full min-h-0 flex-col">
       <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
         onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete}
-        onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants} />
+        onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants}
+        hideParentInfo={viewer === "STAFF"} />
 
       {showParticipants && <ParticipantsPanel detail={detail} participants={participants} viewer={viewer} onClose={() => setShowParticipants(false)} />}
 
@@ -674,8 +675,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
       {viewer === "STAFF" && !room.disabled && !canPost && (
         <p className="shrink-0 border-t border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           {room.assignedStaffId
-            ? "Chỉ lễ tân phụ trách hoặc Quản trị viên được nhắn và xem tin riêng trong đoạn chat này."
-            : "Đoạn chat chưa có lễ tân phụ trách. Hệ thống sẽ tự gán trong vòng một phút."}
+            ? "Chỉ nhân viên hỗ trợ phụ trách hoặc Quản trị viên được nhắn và xem tin riêng trong đoạn chat này."
+            : "Đoạn chat chưa có nhân viên hỗ trợ phụ trách. Hệ thống sẽ tự gán trong vòng một phút."}
         </p>
       )}
 

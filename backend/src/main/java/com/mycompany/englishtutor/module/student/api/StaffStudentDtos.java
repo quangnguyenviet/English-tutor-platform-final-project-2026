@@ -7,7 +7,7 @@ import java.util.List;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
-/** DTO cho trang "Quản lý học sinh" của lễ tân / admin. */
+/** DTO cho trang "Quản lý học sinh" của nhân viên hỗ trợ / admin. */
 public final class StaffStudentDtos {
 
     private StaffStudentDtos() {}

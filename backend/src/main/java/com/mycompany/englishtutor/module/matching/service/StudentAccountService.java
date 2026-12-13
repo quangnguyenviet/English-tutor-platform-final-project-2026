@@ -18,7 +18,7 @@ import lombok.experimental.FieldDefaults;
 
 /**
  * Tạo hoặc dùng lại tài khoản học sinh của một phụ huynh. Một học sinh (users + students) được tạo một lần
- * và có thể học nhiều lớp; dùng chung cho luồng Lễ tân và luồng đề xuất trong chat.
+ * và có thể học nhiều lớp; dùng chung cho luồng Nhân viên hỗ trợ và luồng đề xuất trong chat.
  */
 @Service
 @RequiredArgsConstructor

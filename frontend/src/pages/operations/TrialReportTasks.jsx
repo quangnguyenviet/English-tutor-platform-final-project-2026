@@ -61,7 +61,7 @@ function DetailModal({ detail, onClose, onRefresh }) {
   const [error, setError] = useState("");
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
-  // Quản trị viên điều phối (gán, đổi trạng thái); lễ tân ra quyết định trên lớp.
+  // Quản trị viên điều phối (gán, đổi trạng thái); nhân viên hỗ trợ ra quyết định trên lớp.
   const isAdmin = session?.role === "admin";
   const isOpen = task?.status !== "RESOLVED";
 
@@ -200,7 +200,7 @@ function DetailModal({ detail, onClose, onRefresh }) {
 /** {@code embedded}: nằm trong trang "Quản lý lớp học" đã có tiêu đề nên không vẽ tiêu đề lần nữa. */
 export default function TrialReportTasks({ embedded = false }) {
   const { token, session } = useAuth();
-  // Lễ tân chỉ nhận việc của mình nên không cần lọc theo người phụ trách.
+  // Nhân viên hỗ trợ chỉ nhận việc của mình nên không cần lọc theo người phụ trách.
   const isAdmin = session?.role === "admin";
   const currentToken = token || session?.token;
   const [status, setStatus] = useState("");

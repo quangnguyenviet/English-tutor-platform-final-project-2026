@@ -4,7 +4,7 @@ export const ROLE_ROUTES = {
   tutor: "/tutor",
   student: "/student",
   parent: "/parent",
-  receptionist: "/receptionist",
+  "support-staff": "/support-staff",
   accountant: "/accountant",
 };
 
@@ -14,7 +14,7 @@ export const ROLE_LABELS = {
   tutor: "Gia sư",
   student: "Học sinh",
   parent: "Phụ huynh",
-  receptionist: "Lễ tân",
+  "support-staff": "Nhân viên hỗ trợ",
   accountant: "Kế toán",
 };
 
@@ -25,6 +25,6 @@ export const ROLE_LABELS = {
 export const FORCE_PASSWORD_PATHS = {
   student: "/student/change-password",
   parent: "/parent/change-password",
-  receptionist: "/change-password",
+  "support-staff": "/change-password",
   accountant: "/change-password",
 };

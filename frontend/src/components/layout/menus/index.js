@@ -1,6 +1,6 @@
 import { getAdminMenu } from "./adminMenu";
 import { getAccountantMenu } from "./accountantMenu";
-import { getReceptionistMenu } from "./receptionistMenu";
+import { getSupportStaffMenu } from "./supportStaffMenu";
 import { getStudentMenu } from "./studentMenu";
 import { getTutorMenu } from "./tutorMenu";
 
@@ -8,8 +8,8 @@ export function buildNavItems(role, context) {
   switch (role) {
     case "admin":
       return getAdminMenu(context);
-    case "receptionist":
-      return getReceptionistMenu(context);
+    case "support-staff":
+      return getSupportStaffMenu(context);
     case "accountant":
       return getAccountantMenu(context);
     case "tutor":

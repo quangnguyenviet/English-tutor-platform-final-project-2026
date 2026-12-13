@@ -106,12 +106,12 @@ export const apiCreatePayosQr = (paymentId) =>
 export const apiGetPaymentTransactions = (paymentId, { page = 0, size = 20 } = {}) =>
   request(`/tutor/payments/${paymentId}/transactions`, { query: { page, size } });
 
-/** Gia sư: các khoản phí của mình theo tab trạng thái (API minh chứng cũ, giữ cho màn hình lễ tân). */
+/** Gia sư: các khoản phí của mình theo tab trạng thái (API minh chứng cũ, giữ cho màn hình nhân viên hỗ trợ). */
 export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
   request("/tutors/me/payments", { query: { tab, page, size } });
 
 /**
- * Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh.
+ * Nhân viên hỗ trợ / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh.
  * payerType = TUTOR | PARENT; overdue = true chỉ lấy khoản chưa thanh toán đã qua hạn.
  */
 export const apiSearchPayments = ({ keyword, status, month, tutorId, payerType, overdue, paidFrom, paidTo, byPayer, page = 0, size = 20 } = {}) =>
@@ -127,7 +127,7 @@ export const apiGetPaymentTransfers = (paymentIds) =>
 export const apiGetPaymentTotal = ({ keyword, status, paidFrom, paidTo } = {}) =>
   request("/payments/total", { query: { keyword: keyword?.trim(), status, paidFrom, paidTo } });
 
-/** Lễ tân / Admin: gửi thông báo nhắc người thanh toán đóng khoản phí còn nợ. */
+/** Nhân viên hỗ trợ / Admin: gửi thông báo nhắc người thanh toán đóng khoản phí còn nợ. */
 export const apiRemindPayment = (id) => request(`/payments/${id}/remind`, { method: "POST" });
 
 /** Admin / Kế toán: giao dịch thanh toán bất thường (ORPHAN + ANOMALY). */
@@ -153,11 +153,11 @@ export const apiGetPayment = (id) => request(`/payments/${id}`);
 export const apiSubmitProof = (id, file, onProgress, paymentMethod) =>
   upload(`/payments/${id}/proof`, file, paymentMethod, onProgress);
 
-/** Lễ tân / Admin thu hộ tại quầy. */
+/** Nhân viên hỗ trợ / Admin thu hộ tại quầy. */
 export const apiCollectProof = (id, file, paymentMethod, onProgress) =>
   upload(`/payments/${id}/collect-proof`, file, paymentMethod, onProgress);
 
-/** Lễ tân / Admin chỉnh tỷ lệ phí (0-50%) khi chưa có minh chứng. */
+/** Nhân viên hỗ trợ / Admin chỉnh tỷ lệ phí (0-50%) khi chưa có minh chứng. */
 export const apiUpdateFeePercentage = (id, feePercentage) =>
   request(`/payments/${id}/fee-percentage`, { method: "PATCH", json: { feePercentage } });
 
@@ -169,7 +169,7 @@ export const apiApprovePayment = (id, receivedAmount) =>
 export const apiRequestResubmit = (id, reason) =>
   request(`/payments/${id}/request-resubmit`, { method: "POST", json: { reason } });
 
-/** Học phí tháng đầu (lớp Online). Lễ tân / Admin: null khi lớp không thu. */
+/** Học phí tháng đầu (lớp Online). Nhân viên hỗ trợ / Admin: null khi lớp không thu. */
 export const apiGetClassTuition = (classId) =>
   request(`/staff/classes/${classId}/tuition`).then((result) => result ?? null);
 
@@ -183,7 +183,7 @@ export const apiCreateClassTuitionQr = (classId) =>
 export const apiGetMyTuition = () => request("/parent/tuition");
 export const apiCreateTuitionQr = (paymentId) => request(`/parent/tuition/${paymentId}/payos-qr`, { method: "POST" });
 
-/** Link công khai lễ tân gửi qua Zalo. */
+/** Link công khai nhân viên hỗ trợ gửi qua Zalo. */
 export const apiGetPublicTuition = (token) =>
   request(`/public/payments/${encodeURIComponent(token)}`, { anonymous: true });
 export const apiCreatePublicTuitionQr = (token) =>

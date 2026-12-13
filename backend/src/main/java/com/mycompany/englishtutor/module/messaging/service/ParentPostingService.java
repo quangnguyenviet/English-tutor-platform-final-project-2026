@@ -91,13 +91,13 @@ public class ParentPostingService {
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
                 studentName, studentGrade, purpose, request.studentId());
-        // Chỉ lễ tân đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
+        // Chỉ nhân viên hỗ trợ đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
         Long ownerId = classRequestAssignment.autoAssign(id).orElse(null);
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
                 SELECT id, 'Tin đăng tìm gia sư mới', ?, 'CLASS_REQUEST', ?
-                FROM users WHERE role = 'RECEPTIONIST' AND status = 'ACTIVE' AND id = COALESCE(?::bigint, id)
+                FROM users WHERE role = 'SUPPORT_STAFF' AND status = 'ACTIVE' AND id = COALESCE(?::bigint, id)
                 """,
                 "Phụ huynh " + parent.fullName() + " vừa đăng tin tìm gia sư, cần duyệt.", id, ownerId);
         auditLogService.log(parent.userId(), "CREATE_POSTING", "CLASS_REQUEST", id, Map.of("purpose", String.valueOf(purpose)), http);
@@ -198,7 +198,7 @@ public class ParentPostingService {
         auditLogService.log(parent.userId(), "DELETE_POSTING", "CLASS_REQUEST", postingId, null, http);
     }
 
-    /** Phụ huynh chỉ biết "chờ duyệt"; Đang xử lý là bước nội bộ của lễ tân. */
+    /** Phụ huynh chỉ biết "chờ duyệt"; Đang xử lý là bước nội bộ của nhân viên hỗ trợ. */
     private static String parentVisibleStatus(String status) {
         return "WORKING".equals(status) ? "NEW" : status;
     }

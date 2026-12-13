@@ -36,7 +36,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Đơn giao dịch bất thường: Lễ tân gửi, Kế toán xác minh kèm ảnh hoặc từ chối.
+ * Đơn giao dịch bất thường: Nhân viên hỗ trợ gửi, Kế toán xác minh kèm ảnh hoặc từ chối.
  * Xác nhận thì sinh khoản {@code ABNORMAL_REFUND} để Kế toán chuyển ở trang Hoàn tiền.
  */
 @Slf4j
@@ -158,7 +158,7 @@ public class AbnormalTransactionService {
         return getDetail(id);
     }
 
-    /** Lễ tân sửa tài khoản nhận sau khi khoản hoàn bị trả lại, rồi gửi lại: {@code NEEDS_INFO → AWAITING_REFUND}. */
+    /** Nhân viên hỗ trợ sửa tài khoản nhận sau khi khoản hoàn bị trả lại, rồi gửi lại: {@code NEEDS_INFO → AWAITING_REFUND}. */
     @Transactional
     public AbnormalResponse updateTransferInfo(Long id, TransferInfoRequest request) {
         ActorProvider.Actor actor = actorProvider.current();

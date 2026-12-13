@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Tài khoản phụ huynh do hệ thống tự tạo khi lễ tân tạo đơn hoặc đăng lớp từ yêu cầu tư vấn. SĐT đã có
+ * Tài khoản phụ huynh do hệ thống tự tạo khi nhân viên hỗ trợ tạo đơn hoặc đăng lớp từ yêu cầu tư vấn. SĐT đã có
  * hồ sơ thì dùng lại, chỉ tạo thêm tài khoản khi hồ sơ chưa có.
  */
 @Service
@@ -102,7 +102,7 @@ public class ParentAccountService {
                 .build());
     }
 
-    /** Mật khẩu mặc định của tài khoản hệ thống tạo, khi phụ huynh chưa đổi; để lễ tân đọc lại. */
+    /** Mật khẩu mặc định của tài khoản hệ thống tạo, khi phụ huynh chưa đổi; để nhân viên hỗ trợ đọc lại. */
     public String unchangedDefaultPassword(Long parentId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """

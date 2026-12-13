@@ -143,7 +143,7 @@ public class ChatRoomService {
             return existing.get();
         }
         return createRoom("DIRECT", parent, tutorId, null, "ep-direct-" + parent.parentId() + "-" + tutorId,
-                assignment.pickReceptionist());
+                assignment.pickSupportStaff());
     }
 
     @Transactional
@@ -183,15 +183,15 @@ public class ChatRoomService {
         requireActiveTutor(tutorId);
         // Đoạn chat của tin thuộc về người phụ trách tin; tin chưa có người phụ trách thì chọn như chat trực tiếp.
         Number owner = (Number) row.get("assigned_staff_id");
-        Optional<Long> staffId = owner != null && assignment.isActiveReceptionist(owner.longValue())
+        Optional<Long> staffId = owner != null && assignment.isActiveSupportStaff(owner.longValue())
                 ? Optional.of(owner.longValue())
-                : assignment.pickReceptionist();
+                : assignment.pickSupportStaff();
         return createRoom("APPLICATION", parent, tutorId, applicationId, "ep-app-" + applicationId, staffId);
     }
 
     /**
-     * Lễ tân tạo hợp đồng cho một lượt ứng tuyển: đảm bảo có phòng APPLICATION giữa phụ huynh và gia sư
-     * ứng tuyển (tạo mới nếu chưa có), với chính lễ tân này làm người phụ trách phòng.
+     * Nhân viên hỗ trợ tạo hợp đồng cho một lượt ứng tuyển: đảm bảo có phòng APPLICATION giữa phụ huynh và gia sư
+     * ứng tuyển (tạo mới nếu chưa có), với chính nhân viên hỗ trợ này làm người phụ trách phòng.
      */
     @Transactional
     public Long ensureApplicationRoomForStaff(Long applicationId, Long staffId) {
@@ -268,7 +268,7 @@ public class ChatRoomService {
     // ------------------------------------------------------------ truy cập
 
     /**
-     * Người tham gia (phụ huynh/gia sư), lễ tân được gán hoặc Quản trị viên mới truy cập được phòng. Phòng bị vô
+     * Người tham gia (phụ huynh/gia sư), nhân viên hỗ trợ được gán hoặc Quản trị viên mới truy cập được phòng. Phòng bị vô
      * hiệu thì hai bên không mở được, chỉ nhân viên còn xem.
      */
     @Transactional(readOnly = true)
@@ -283,7 +283,7 @@ public class ChatRoomService {
             return new Access(room, parent ? Viewer.PARENT : Viewer.TUTOR, userId);
         }
         if (allowStaff && actor.isStaff()) {
-            // Lễ tân chỉ vào được đoạn chat được gán cho mình; Quản trị viên vào được mọi đoạn.
+            // Nhân viên hỗ trợ chỉ vào được đoạn chat được gán cho mình; Quản trị viên vào được mọi đoạn.
             if (!canManage(room, userId)) {
                 throw new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND);
             }
@@ -296,7 +296,7 @@ public class ChatRoomService {
         return jdbcTemplate.query(ROOM_SELECT + " WHERE r.id = ?", this::mapRoom, roomId).stream().findFirst();
     }
 
-    /** Quản trị viên thao tác được mọi phòng; lễ tân chỉ phòng mình được gán. */
+    /** Quản trị viên thao tác được mọi phòng; nhân viên hỗ trợ chỉ phòng mình được gán. */
     public boolean canManage(Room room, Long userId) {
         return actor.hasRole("ADMIN") || userId.equals(room.assignedStaffId());
     }
@@ -320,7 +320,7 @@ public class ChatRoomService {
 
     // ------------------------------------------------------------ danh sách / chi tiết
 
-    /** Phụ huynh xóa đoạn chat: chỉ ẩn khỏi danh sách của họ, dữ liệu và phía gia sư, lễ tân không đổi. */
+    /** Phụ huynh xóa đoạn chat: chỉ ẩn khỏi danh sách của họ, dữ liệu và phía gia sư, nhân viên hỗ trợ không đổi. */
     @Transactional
     public void hideForParent(Long roomId) {
         ParentRef parent = actor.requireParent();
@@ -368,7 +368,7 @@ public class ChatRoomService {
         return new RoomDetail(summary, parentInfo(room, access.viewer()), null, classInfo(room.classRequestId()));
     }
 
-    /** Phụ huynh, gia sư và lễ tân phụ trách (nếu đã gán) kèm trạng thái online. */
+    /** Phụ huynh, gia sư và nhân viên hỗ trợ phụ trách (nếu đã gán) kèm trạng thái online. */
     @Transactional(readOnly = true)
     public List<Participant> participants(Long roomId) {
         Room room = requireAccess(roomId, true).room();

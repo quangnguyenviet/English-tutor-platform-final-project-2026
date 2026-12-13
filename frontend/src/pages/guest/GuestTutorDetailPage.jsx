@@ -169,6 +169,9 @@ export function GuestTutorDetailPage({ studentView = false }) {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                   {currentTutor.name}
                 </h1>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
+                  Mã gia sư: GS{currentTutor.id.padStart(4, "0")}
+                </span>
                 {currentTutor.gender && (
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-foreground border border-border">
                     {currentTutor.gender}

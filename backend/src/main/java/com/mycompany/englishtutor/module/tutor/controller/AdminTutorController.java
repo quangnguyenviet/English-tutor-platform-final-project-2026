@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * API quản lý và duyệt hồ sơ gia sư dành cho Lễ tân và Quản trị viên (FR-31, FR-32, UC-REC-08, UC-REC-09, UC-ADM-07, UC-ADM-08).
+ * API quản lý và duyệt hồ sơ gia sư dành cho Nhân viên hỗ trợ và Quản trị viên (FR-31, FR-32, UC-REC-08, UC-REC-09, UC-ADM-07, UC-ADM-08).
  * Chuẩn endpoint thống nhất: /api/v1/tutors (đồng thời hỗ trợ /api/v1/admin/tutors).
  */
 @Slf4j
@@ -42,7 +42,7 @@ public class AdminTutorController {
     private final AdminTutorService adminTutorService;
 
     @GetMapping
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Lấy danh sách gia sư có phân trang và bộ lọc",
             description = "Hỗ trợ lọc theo trạng thái (status) và tìm kiếm từ khóa (keyword theo tên, email, SĐT, trường đại học).",
@@ -66,7 +66,7 @@ public class AdminTutorController {
     }
 
     @GetMapping("/counts")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Lấy số lượng gia sư theo từng trạng thái để làm badge đếm",
             security = @SecurityRequirement(name = "bearerAuth"))
@@ -77,7 +77,7 @@ public class AdminTutorController {
     }
 
     @GetMapping("/pending")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Lấy danh sách hồ sơ gia sư đang chờ duyệt (Rút gọn)",
             security = @SecurityRequirement(name = "bearerAuth"))
@@ -90,7 +90,7 @@ public class AdminTutorController {
     }
 
     @GetMapping("/{tutorId:\\d+}")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Lấy chi tiết hồ sơ gia sư",
             description = "Trả về hồ sơ đầy đủ (kèm khu vực dạy, chuyên môn, học phí, lịch rảnh, chứng chỉ kèm link ảnh) để review trước khi duyệt/từ chối.",
@@ -98,7 +98,7 @@ public class AdminTutorController {
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Lấy chi tiết thành công"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Chưa xác thực"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không có quyền RECEPTIONIST hoặc ADMIN"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không có quyền SUPPORT_STAFF hoặc ADMIN"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Không tìm thấy hồ sơ gia sư")
     })
     public ResponseEntity<ApiResponse<TutorProfileResponse>> getProfileDetail(
@@ -112,7 +112,7 @@ public class AdminTutorController {
     }
 
     @PostMapping("/{tutorId:\\d+}/approve")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(summary = "Duyệt hồ sơ gia sư (PENDING -> ACTIVE)", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Duyệt thành công, chuyển sang ACTIVE"),
@@ -132,7 +132,7 @@ public class AdminTutorController {
     }
 
     @PostMapping("/{tutorId:\\d+}/reject")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(summary = "Từ chối hồ sơ gia sư (PENDING -> REJECTED)", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Từ chối thành công, chuyển sang REJECTED"),
@@ -154,7 +154,7 @@ public class AdminTutorController {
     }
 
     @PatchMapping("/{tutorId:\\d+}/status")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(summary = "Đổi trạng thái hoạt động (ACTIVE <-> INACTIVE)", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Đổi trạng thái thành công"),
@@ -173,7 +173,7 @@ public class AdminTutorController {
     }
 
     @PatchMapping("/{tutorId:\\d+}")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(summary = "Quản trị viên cập nhật thông tin hồ sơ gia sư", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<TutorProfileResponse>> updateProfile(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId,
@@ -187,7 +187,7 @@ public class AdminTutorController {
     }
 
     @GetMapping("/{tutorId:\\d+}/storage-subscriptions")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Lịch sử thuê bao gói lưu trữ (V30) của gia sư",
             description = "Danh sách các lần cấp/gia hạn gói trả phí (mới nhất trước).",
@@ -203,7 +203,7 @@ public class AdminTutorController {
     }
 
     @GetMapping("/{tutorId:\\d+}/classes")
-    @PreAuthorize("hasRole('RECEPTIONIST') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(
             summary = "Các lớp đang dạy thử / dạy chính thức của gia sư",
             security = @SecurityRequirement(name = "bearerAuth"))

@@ -23,7 +23,7 @@ public final class SettlementCalculator {
 
     /**
      * @param online          lớp Online (phụ huynh trả học phí) hay Offline (gia sư trả phí nhận lớp)
-     * @param sessionsTaught  số buổi thực tế đã dạy, Lễ tân chốt
+     * @param sessionsTaught  số buổi thực tế đã dạy, Nhân viên hỗ trợ chốt
      * @param pricePerSession học phí mỗi buổi
      * @param feePercentage   tỷ lệ phí nhận lớp, 0 đến 100
      * @param paymentAmount   số tiền khoản thu đã phát hành ({@code P}); null nếu lớp chưa có khoản thu

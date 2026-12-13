@@ -17,7 +17,7 @@ import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Lễ tân / Admin phản hồi báo cáo dạy thử thành công của lớp đang chờ duyệt. */
+/** Nhân viên hỗ trợ / Admin phản hồi báo cáo dạy thử thành công của lớp đang chờ duyệt. */
 @Service
 @RequiredArgsConstructor
 public class TrialReportReviewService {
@@ -26,7 +26,7 @@ public class TrialReportReviewService {
     private final MessagingActor actor;
     private final AuditLogService auditLogService;
 
-    /** Lớp có đơn thì chỉ lễ tân phụ trách đơn hoặc Quản trị viên được phản hồi. */
+    /** Lớp có đơn thì chỉ nhân viên hỗ trợ phụ trách đơn hoặc Quản trị viên được phản hồi. */
     @Transactional(readOnly = true)
     public void requireOperator(Long classId) {
         List<Map<String, Object>> rows =

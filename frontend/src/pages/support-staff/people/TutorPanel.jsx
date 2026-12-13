@@ -98,7 +98,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
   const setActive = (items, target) =>
     withBusy(items, async () => {
       const res = await runEach(items, (t) =>
-        apiUpdateTutorStatus(t.tutorId, { status: target, note: "Lễ tân điều chỉnh" }, token)
+        apiUpdateTutorStatus(t.tutorId, { status: target, note: "Nhân viên hỗ trợ điều chỉnh" }, token)
       );
       report(res, (n) => (target === "ACTIVE" ? `Đã kích hoạt lại ${n} gia sư` : `Đã ngưng hoạt động ${n} gia sư`));
       await afterChange(items.map((t) => t.tutorId), target);

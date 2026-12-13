@@ -26,10 +26,10 @@ public class ClassRequestDetailResponse {
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
-    @Schema(description = "Lễ tân phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    @Schema(description = "Nhân viên hỗ trợ phụ trách tin đăng (trống: không giới hạn người thao tác)")
     Long assignedStaffId;
 
-    @Schema(description = "Họ tên lễ tân phụ trách tin")
+    @Schema(description = "Họ tên nhân viên hỗ trợ phụ trách tin")
     String assignedStaffName;
 
     @Schema(description = "Người đang xem có được thao tác trên tin không")

@@ -46,7 +46,7 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Hàng đợi xử lý report dạy thử thất bại cho admin/lễ tân (V32):
+ * Hàng đợi xử lý report dạy thử thất bại cho admin/nhân viên hỗ trợ (V32):
  * danh sách/đếm/chi tiết, gán cho mình (409 khi đã gán), gán/bỏ gán,
  * ghép lại (idempotent, 404 khi không có request), chuyển trạng thái dropdown.
  */
@@ -90,8 +90,8 @@ class TrialReportTaskServiceTest {
                 .thenReturn(Optional.of(User.builder()
                         .id(STAFF_ID)
                         .username("staff1")
-                        .fullName("Lễ tân A")
-                        .role(UserRole.RECEPTIONIST.name())
+                        .fullName("Nhân viên hỗ trợ A")
+                        .role(UserRole.SUPPORT_STAFF.name())
                         .build()));
         httpRequest = new MockHttpServletRequest(HttpMethod.POST.name(), "/api/v1/trial-report-tasks/100");
     }
@@ -154,7 +154,7 @@ class TrialReportTaskServiceTest {
         assertEquals(0, page.getPage());
         assertEquals(20, page.getSize());
         assertEquals(1, page.getItems().size());
-        // Lễ tân luôn bị lọc theo việc được gán cho mình.
+        // Nhân viên hỗ trợ luôn bị lọc theo việc được gán cho mình.
         verify(taskRepository).findQueue("PENDING", STAFF_ID, 0, 20);
 
         AppException ex = assertThrows(
@@ -222,14 +222,14 @@ class TrialReportTaskServiceTest {
         assertTrue(notStaff.getErrorCode() == ErrorCode.USER_NOT_EXISTED);
         verify(taskRepository, never()).assignTo(anyLong(), anyLong());
 
-        when(taskRepository.findAssignableStaffName(TARGET_STAFF_ID)).thenReturn(Optional.of("Lễ tân B"));
+        when(taskRepository.findAssignableStaffName(TARGET_STAFF_ID)).thenReturn(Optional.of("Nhân viên hỗ trợ B"));
         service.assign(TASK_ID, TARGET_STAFF_ID);
         verify(taskRepository).assignTo(TASK_ID, TARGET_STAFF_ID);
         verify(taskRepository).insertHistory(eq(TASK_ID), eq(STAFF_ID), eq("ASSIGN_OTHER"), any());
     }
 
     @Test
-    void receptionistCannotTouchTaskOfAnotherPerson() {
+    void supportStaffCannotTouchTaskOfAnotherPerson() {
         TrialReportTaskDetailResponse other = detail("PENDING");
         other.getTask().setAssignedToId(STAFF_ID + 1000);
         when(taskRepository.lockTask(TASK_ID)).thenReturn(Optional.of(other));

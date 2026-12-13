@@ -6,7 +6,7 @@ import NotificationList from "./NotificationList";
 import CountBadge from "./CountBadge";
 import { useNotifications } from "./useNotifications";
 
-/** Chuông thông báo của học viên, phụ huynh, lễ tân và gia sư; hiện số thông báo chưa xem.
+/** Chuông thông báo của học viên, phụ huynh, nhân viên hỗ trợ và gia sư; hiện số thông báo chưa xem.
  * variant="menu": hiện thành một dòng trong danh sách menu (dùng cho sidebar gia sư), dẫn tới trang thông báo riêng thay vì mở dropdown. */
 export default function NotificationBell({ variant = "icon", to = "/tutor/notifications" }) {
   const { items, error, unread, openItem, markAll } = useNotifications();

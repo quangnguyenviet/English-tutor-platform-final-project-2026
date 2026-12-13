@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Tóm tắt một lớp cần gia sư cho danh sách phân trang của Lễ tân/Admin (UC-REC-02).
+ * Tóm tắt một lớp cần gia sư cho danh sách phân trang của Nhân viên hỗ trợ/Admin (UC-REC-02).
  */
 @Data
 @Builder
@@ -22,10 +22,10 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ClassRequestSummaryResponse {
 
-    @Schema(description = "Lễ tân phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    @Schema(description = "Nhân viên hỗ trợ phụ trách tin đăng (trống: không giới hạn người thao tác)")
     Long assignedStaffId;
 
-    @Schema(description = "Họ tên lễ tân phụ trách tin")
+    @Schema(description = "Họ tên nhân viên hỗ trợ phụ trách tin")
     String assignedStaffName;
 
     @Schema(description = "Người đang xem có được thao tác trên tin không")
