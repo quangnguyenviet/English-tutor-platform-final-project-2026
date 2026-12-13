@@ -378,6 +378,7 @@ public enum ErrorCode {
             1755, "Tài khoản đăng nhập bằng số điện thoại nên không thể xóa số điện thoại", HttpStatus.BAD_REQUEST),
     PII_REVIEW_NOT_FOUND(1760, "Không tìm thấy bản ghi kiểm duyệt", HttpStatus.NOT_FOUND),
     INTERNAL_SIGNATURE_INVALID(1761, "Chữ ký yêu cầu nội bộ không hợp lệ", HttpStatus.UNAUTHORIZED),
+    CONTRACT_POLICY_NOT_FOUND(1762, "Chưa cấu hình chính sách hợp đồng", HttpStatus.INTERNAL_SERVER_ERROR),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

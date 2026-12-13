@@ -1,6 +1,7 @@
 import {
   Bell,
   ChartPie,
+  FileSignature,
   IdCard,
   LayoutDashboard,
   Settings,
@@ -35,6 +36,7 @@ export function getAdminMenu(context) {
     ...section("Quản trị", [
       { to: "/admin/staff", label: "Quản lý nhân sự", icon: IdCard },
       { to: "/admin/contracts", label: "Thống kê hợp đồng", icon: ChartPie },
+      { to: "/admin/contract-policy", label: "Chính sách hợp đồng", icon: FileSignature },
       { to: "/admin/notifications", label: "Thông báo", icon: Bell, badge: context.unreadNotifCount },
       { to: "/admin/settings", label: "Cài đặt", icon: Settings },
     ]),

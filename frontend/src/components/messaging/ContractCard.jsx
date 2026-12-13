@@ -9,11 +9,13 @@ import {
   DAY_LABEL,
   CONTRACT_STATUS,
   apiGetStudentAccount,
+  apiGetContractPolicyPreview,
   formatSessionDate,
   formatTime,
   formatVnd,
 } from "../../lib/messagingApi";
-import { localPolicySnapshot, standardContractTerms } from "../../lib/contractPolicy";
+
+const EMPTY_POLICY = { serviceFee: [], trialSession: [], standardTerms: [] };
 
 /** `**chữ**` in đậm; dùng cho các đoạn điều khoản chính sách (snapshot từ backend hoặc bản xem trước). */
 function PolicyText({ text }) {
@@ -68,6 +70,7 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(null); // "reject" | "withdraw" | "decline"
   const [reason, setReason] = useState("");
+  const [previewPolicy, setPreviewPolicy] = useState(null);
   const status = preview ? { label: "Bản xem trước", tone: "neutral" } : (CONTRACT_STATUS[contract.status] || { label: contract.status, tone: "neutral" });
   const student = contract.student;
   const pending = contract.status === "PENDING";
@@ -90,8 +93,18 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
 
   const toggleDetails = () => setOpen((value) => !value);
 
-  // Hợp đồng đã tạo dùng đúng nội dung đã chốt (policySnapshot); bản xem trước (chưa tạo) mới cần dựng tạm.
-  const policy = contract.policySnapshot || localPolicySnapshot(contract.classMode, contract.feePercentage);
+  // Hợp đồng đã tạo dùng đúng nội dung đã chốt (policySnapshot), bất biến; bản xem trước (chưa tạo hợp đồng) thì
+  // lấy chính sách hiện hành từ backend để không phải lặp lại nội dung điều khoản ở frontend.
+  useEffect(() => {
+    if (!preview || contract.policySnapshot) return;
+    let active = true;
+    apiGetContractPolicyPreview(contract.classMode, contract.feePercentage, token)
+      .then((data) => active && setPreviewPolicy(data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, [preview, contract.policySnapshot, contract.classMode, contract.feePercentage, token]);
+
+  const policy = contract.policySnapshot || previewPolicy || EMPTY_POLICY;
   // Thông tin đã điền ở form tạo hợp đồng, hiển thị ở phần đầu.
   const infoItems = [
     {
@@ -175,8 +188,7 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
       title: "Chính sách buổi học thử",
       body: <PolicySegments segments={policy.trialSession} />,
     },
-    // Hợp đồng đã tạo dùng standardTerms đã chốt trong policySnapshot; bản xem trước mới cần dựng tạm.
-    ...(contract.policySnapshot?.standardTerms || standardContractTerms(contract.classMode)).map((clause) => ({
+    ...policy.standardTerms.map((clause) => ({
       title: clause.title,
       body: <PolicySegments segments={clause.segments} />,
     })),

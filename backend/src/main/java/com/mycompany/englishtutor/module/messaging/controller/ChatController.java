@@ -38,6 +38,7 @@ import com.mycompany.englishtutor.module.messaging.service.ChatRoomService;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor;
 import com.mycompany.englishtutor.module.messaging.service.PiiBlockedException;
 import com.mycompany.englishtutor.module.messaging.service.ContractAcceptService;
+import com.mycompany.englishtutor.module.messaging.service.ContractPolicyService;
 import com.mycompany.englishtutor.module.messaging.service.ContractService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
@@ -62,6 +63,7 @@ public class ChatController {
     private final ChatMessageService messageService;
     private final ContractService contractService;
     private final ContractAcceptService acceptService;
+    private final ContractPolicyService contractPolicyService;
     private final ChatEventHub hub;
     private final MessagingActor actor;
 
@@ -156,6 +158,17 @@ public class ChatController {
     @Operation(summary = "Tất cả hợp đồng của phụ huynh đang đăng nhập", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<List<ContractItem>> myContracts() {
         return ApiResponse.<List<ContractItem>>builder().result(contractService.listMine()).build();
+    }
+
+    @GetMapping("/contract-policy/preview")
+    @PreAuthorize("hasAnyRole('TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
+    @Operation(summary = "Xem trước điều khoản hợp đồng theo hình thức học và tỷ lệ phí (trước khi tạo hợp đồng)",
+            security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<java.util.Map<String, Object>> contractPolicyPreview(
+            @RequestParam String classMode, @RequestParam(required = false) java.math.BigDecimal feePercentage) {
+        var policy = contractPolicyService.current();
+        return ApiResponse.<java.util.Map<String, Object>>builder()
+                .result(contractPolicyService.render(policy.content(), classMode, feePercentage)).build();
     }
 
     @GetMapping("/contracts/{contractId}/student-account")

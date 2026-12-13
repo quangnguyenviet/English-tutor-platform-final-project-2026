@@ -30,6 +30,7 @@ import TutorPayments from "./pages/tutor/TutorPayments";
 import TutorPaymentDetail from "./pages/tutor/TutorPaymentDetail";
 import StaffManagement from "./pages/admin/StaffManagement";
 import AdminContractStats from "./pages/admin/AdminContractStats";
+import ContractPolicySettings from "./pages/admin/ContractPolicySettings";
 import ComplaintManagement from "./pages/admin/ComplaintManagement";
 import TutorDashboard from "./pages/tutor/TutorDashboard";
 import TutorClassMessages from "./pages/tutor/TutorClassMessages";
@@ -223,6 +224,7 @@ export default function App() {
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
             <Route path="contracts" element={<AdminContractStats />} />
+            <Route path="contract-policy" element={<ContractPolicySettings />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
             <Route path="support-staff" element={<StaffManagement />} />
             <Route path="complaints" element={<ComplaintManagement />} />

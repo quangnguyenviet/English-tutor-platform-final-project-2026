@@ -49,6 +49,7 @@ public class ContractService {
     private final RocketChatAccountService accounts;
     private final RocketChatClient client;
     private final FeePolicyService feePolicies;
+    private final ContractPolicyService contractPolicy;
     private final ContractReader reader;
     private final ChatOutboxService outbox;
     private final PiiDetector piiDetector;
@@ -136,6 +137,7 @@ public class ContractService {
                     "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác");
         }
         BigDecimal fee = feePolicies.currentPercentage(request.classType());
+        ContractPolicyService.PolicyVersion policy = contractPolicy.current();
 
         jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
         Integer version = jdbcTemplate.queryForObject(
@@ -159,7 +161,7 @@ public class ContractService {
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
                     request.classMode(), learningAddress, trim(request.note()), String.valueOf(properties.getContractExpireDays()),
-                    ContractPolicy.CURRENT_VERSION, policySnapshotJson(request.classMode(), fee));
+                    policy.version(), policySnapshotJson(policy, request.classMode(), fee));
         } catch (DuplicateKeyException e) {
             throw new AppException(ErrorCode.CONTRACT_DUPLICATE_PENDING);
         }
@@ -230,6 +232,7 @@ public class ContractService {
                     "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác");
         }
         BigDecimal fee = feePolicies.currentPercentage(request.classType());
+        ContractPolicyService.PolicyVersion policy = contractPolicy.current();
 
         jdbcTemplate.queryForObject("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
         Integer version = jdbcTemplate.queryForObject(
@@ -253,8 +256,8 @@ public class ContractService {
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
                     request.classMode(), learningAddress, trim(request.note()),
-                    String.valueOf(properties.getContractExpireDays()), staffId, ContractPolicy.CURRENT_VERSION,
-                    policySnapshotJson(request.classMode(), fee));
+                    String.valueOf(properties.getContractExpireDays()), staffId, policy.version(),
+                    policySnapshotJson(policy, request.classMode(), fee));
         } catch (DuplicateKeyException e) {
             throw new AppException(ErrorCode.CONTRACT_DUPLICATE_PENDING);
         }
@@ -527,9 +530,9 @@ public class ContractService {
         return s == null || s.isBlank() ? null : s.strip();
     }
 
-    private String policySnapshotJson(String classMode, BigDecimal fee) {
+    private String policySnapshotJson(ContractPolicyService.PolicyVersion policy, String classMode, BigDecimal fee) {
         try {
-            return objectMapper.writeValueAsString(ContractPolicy.snapshot(classMode, fee));
+            return objectMapper.writeValueAsString(contractPolicy.render(policy.content(), classMode, fee));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

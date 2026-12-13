@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class ContractServiceTest {
     private final ChatRoomService rooms = mock(ChatRoomService.class);
     private final ChatMessageService messages = mock(ChatMessageService.class);
     private final FeePolicyService fees = mock(FeePolicyService.class);
+    private final ContractPolicyService contractPolicy = mock(ContractPolicyService.class);
     private final ChatOutboxService outbox = mock(ChatOutboxService.class);
     private final ContractConflictChecker conflicts = mock(ContractConflictChecker.class);
     private ContractService service;
@@ -53,7 +55,7 @@ class ContractServiceTest {
     @BeforeEach
     void setUp() {
         service = new ContractService(jdbc, actor, rooms, messages, mock(RocketChatAccountService.class),
-                mock(RocketChatClient.class), fees, mock(ContractReader.class), outbox, new PiiDetector(),
+                mock(RocketChatClient.class), fees, contractPolicy, mock(ContractReader.class), outbox, new PiiDetector(),
                 mock(AuditLogService.class), new MessagingProperties(), conflicts, new ObjectMapper());
         Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
         access = new Access(room, Viewer.TUTOR, 4L);
@@ -61,6 +63,8 @@ class ContractServiceTest {
         when(rooms.requireAccess(5L, false)).thenReturn(access);
         when(messages.hasTwoWayConversation(access)).thenReturn(true);
         when(fees.currentPercentage("SHORT_TERM")).thenReturn(new BigDecimal("25"));
+        when(contractPolicy.current()).thenReturn(
+                new ContractPolicyService.PolicyVersion(1L, 2, Map.of("clauses", List.of()), null, null, "2026-01-01T00:00:00Z"));
     }
 
     private ContractRequest request(String note) {
