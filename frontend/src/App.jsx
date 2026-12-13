@@ -218,6 +218,7 @@ export default function App() {
             <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="chat/:roomId" element={<StaffChatPage />} />
+            <Route path="contracts" element={<ReceptionistContracts />} />
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />

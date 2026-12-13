@@ -18,7 +18,7 @@ import {
  * Thẻ hợp đồng lớp học trong khung chat, trình bày theo phong cách văn bản hợp đồng (các điều khoản đánh số).
  * Dòng "Học sinh" nổi bật vì là điểm xác thực của phụ huynh trước khi bấm Ký hợp đồng.
  */
-function PartyStatus({ label, name, self, confirmed }) {
+function PartyStatus({ label, name, self, confirmed, ended }) {
   return (
     <div className={clsx(
       "min-w-0 rounded-xl border p-2.5",
@@ -34,7 +34,8 @@ function PartyStatus({ label, name, self, confirmed }) {
         "mt-1 flex items-center gap-1 text-xs font-medium",
         confirmed ? "text-emerald-700 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"
       )}>
-        {confirmed ? <Check size={12} /> : <Clock size={12} />} {confirmed ? "Đã xác nhận" : "Đang chờ"}
+        {confirmed ? <Check size={12} /> : ended ? <X size={12} /> : <Clock size={12} />}{" "}
+        {confirmed ? "Đã xác nhận" : ended ? "Chưa xác nhận" : "Đang chờ"}
       </p>
     </div>
   );
@@ -194,8 +195,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
 
       {!preview && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} />
-          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} />
+          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} ended={!pending} />
+          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} ended={!pending} />
         </div>
       )}
 
