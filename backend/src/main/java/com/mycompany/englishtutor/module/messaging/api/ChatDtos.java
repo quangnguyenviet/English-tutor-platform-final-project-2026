@@ -105,6 +105,7 @@ public final class ChatDtos {
             String learningAddress,
             String parentPhone,
             boolean authoredByStaff,
+            String staffName,
             boolean tutorConfirmed,
             boolean parentConfirmed) {}
 

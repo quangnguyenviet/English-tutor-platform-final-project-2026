@@ -43,6 +43,7 @@ public class ProposalReader {
                     AS contact_locked,
                    p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
                    (p.created_by = 'STAFF') AS authored_by_staff,
+                   staff.full_name AS staff_name,
                    (p.tutor_confirmed_at IS NOT NULL) AS tutor_confirmed,
                    (p.parent_confirmed_at IS NOT NULL) AS parent_confirmed,
                    CASE WHEN p.status = 'ACCEPTED' THEN par.phone END AS parent_phone,
@@ -59,6 +60,7 @@ public class ProposalReader {
             LEFT JOIN students s ON s.id = p.student_id
             LEFT JOIN users su ON su.id = s.id
             LEFT JOIN classes tc ON tc.contract_id = p.id
+            LEFT JOIN users staff ON staff.id = p.staff_id
             LEFT JOIN class_applications lca ON lca.id = cr.class_application_id
             LEFT JOIN class_requests lr ON lr.id = lca.class_request_id
             """;
@@ -128,6 +130,7 @@ public class ProposalReader {
                 visibleAddress(rs, viewer),
                 viewer == Viewer.TUTOR && rs.getBoolean("contact_locked") ? null : rs.getString("parent_phone"),
                 rs.getBoolean("authored_by_staff"),
+                rs.getString("staff_name"),
                 rs.getBoolean("tutor_confirmed"),
                 rs.getBoolean("parent_confirmed"));
     }
