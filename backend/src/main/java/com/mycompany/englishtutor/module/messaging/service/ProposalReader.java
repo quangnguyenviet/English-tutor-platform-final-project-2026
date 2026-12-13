@@ -5,12 +5,15 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ScheduleSlot;
@@ -30,7 +33,8 @@ public class ProposalReader {
                    COALESCE(s.grade, p.student_grade) AS student_grade,
                    s.school AS student_school,
                    COALESCE(s.learning_goal, p.student_learning_goal) AS student_goal,
-                   p.class_type, p.fee_percentage, p.price_per_session, p.start_date,
+                   p.class_type, p.fee_percentage, p.price_per_session, p.start_date, p.policy_version,
+                   p.policy_snapshot::text AS policy_snapshot,
                    ARRAY(SELECT day_of_week::text || ',' || to_char(start_time, 'HH24:MI') || ',' || to_char(end_time, 'HH24:MI')
                          FROM contract_schedule_slots WHERE contract_id = p.id ORDER BY day_of_week) AS schedule_slots,
                    COALESCE(tc.trial_date, p.trial_date) AS trial_date,
@@ -66,6 +70,7 @@ public class ProposalReader {
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper;
 
     public Optional<ProposalItem> findById(Long id, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.id = ?", mapper(viewer), id).stream().findFirst();
@@ -115,6 +120,8 @@ public class ProposalReader {
                 rs.getBigDecimal("fee_percentage"),
                 rs.getBigDecimal("price_per_session"),
                 rs.getString("start_date"),
+                rs.getInt("policy_version"),
+                policySnapshot(rs),
                 scheduleSlots(rs),
                 rs.getString("trial_date"),
                 rs.getString("trial_time_from"),
@@ -133,6 +140,14 @@ public class ProposalReader {
                 rs.getString("staff_name"),
                 rs.getBoolean("tutor_confirmed"),
                 rs.getBoolean("parent_confirmed"));
+    }
+
+    private Map<String, Object> policySnapshot(ResultSet rs) throws SQLException {
+        try {
+            return objectMapper.readValue(rs.getString("policy_snapshot"), Map.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Mỗi phần tử mảng có dạng {@code thứ,HH:mm,HH:mm}. */

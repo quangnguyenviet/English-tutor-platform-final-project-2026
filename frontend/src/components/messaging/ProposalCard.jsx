@@ -13,6 +13,26 @@ import {
   formatTime,
   formatVnd,
 } from "../../lib/messagingApi";
+import { localPolicySnapshot } from "../../lib/contractPolicy";
+
+/** `**chữ**` in đậm; dùng cho các đoạn điều khoản chính sách (snapshot từ backend hoặc bản xem trước). */
+function PolicyText({ text }) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
+    i % 2 === 1 ? <span key={i} className="font-semibold text-slate-900 dark:text-white">{part}</span> : part
+  );
+}
+
+function PolicySegments({ segments, small = false }) {
+  return (
+    <div className={clsx("space-y-1.5", small && "text-xs text-slate-500 dark:text-slate-400")}>
+      {segments.map((seg, i) => (
+        <p key={i} className={seg.tone === "warning" ? "text-amber-700 dark:text-amber-400" : undefined}>
+          <PolicyText text={seg.text} />
+        </p>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Thẻ hợp đồng lớp học trong khung chat, trình bày theo phong cách văn bản hợp đồng (các điều khoản đánh số).
@@ -70,8 +90,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
 
   const toggleDetails = () => setOpen((value) => !value);
 
-  const feePercentPretty = proposal.feePercentage != null ? Number(proposal.feePercentage) : null;
-  const feePercentText = feePercentPretty != null ? `${feePercentPretty}%` : "theo tỷ lệ phí hiện hành của trung tâm";
+  // Hợp đồng đã tạo dùng đúng nội dung đã chốt (policySnapshot); bản xem trước (chưa tạo) mới cần dựng tạm.
+  const policy = proposal.policySnapshot || localPolicySnapshot(proposal.classMode, proposal.feePercentage);
   const clauses = [
     {
       title: "Thông tin học sinh",
@@ -92,24 +112,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
     },
     {
       title: proposal.classMode === "ONLINE" ? "Phí dịch vụ trung tâm (lớp online)" : "Phí dịch vụ trung tâm (lớp tại nhà)",
-      body: proposal.classMode === "ONLINE" ? (
-        <div className="space-y-1.5">
-          <p>
-            Tháng đầu tiên, trung tâm đứng ra thu học phí; gia sư không tự nhận học phí từ phụ huynh trong tháng này.
-          </p>
-          <p>Dạy xong buổi đầu, gia sư có trách nhiệm báo lại cho trung tâm để trung tâm liên hệ thu học phí 1 tháng.</p>
-          <p className="text-amber-700 dark:text-amber-400">
-            Lưu ý: nếu gia sư không báo lại sau buổi đầu, gia sư chịu toàn bộ rủi ro nếu sau đó phụ huynh không thanh toán.
-          </p>
-          <p>
-            Khi dạy đủ số buổi của 1 tháng (số buổi/tuần × 4 tuần), gia sư liên hệ trung tâm để nhận lương, đã trừ <span className="font-semibold text-slate-900 dark:text-white">{feePercentText}</span> phí dịch vụ.
-          </p>
-        </div>
-      ) : (
-        <p>
-          Phụ huynh thanh toán học phí trực tiếp cho gia sư; gia sư đóng lại <span className="font-semibold text-slate-900 dark:text-white">{feePercentText}</span> học phí mỗi buổi dạy cho trung tâm làm phí dịch vụ.
-        </p>
-      ),
+      body: <PolicySegments segments={policy.serviceFee} />,
     },
     {
       title: "Lịch học cố định",
@@ -134,9 +137,9 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
           <p className="mt-0.5 flex items-center gap-1.5">
             <CalendarDays size={14} className="shrink-0 text-slate-400" /> Buổi học thử: {trialLabel}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Buổi học thử miễn phí nếu học sinh không hiểu bài và không học tiếp. Nếu học sinh đồng ý học tiếp, buổi này vẫn được tính lương như bình thường.
-          </p>
+          <div className="mt-0.5">
+            <PolicySegments segments={policy.trialSession} small />
+          </div>
         </>
       ),
     },
@@ -224,7 +227,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
             {[["Người lập hợp đồng", proposal.authoredByStaff ? (proposal.staffName || "Nhân viên hỗ trợ") : (tutorName || "Gia sư")],
               ["Lập hợp đồng lúc", new Date(proposal.createdAt).toLocaleString("vi-VN")],
               ["Hết hạn ký", new Date(proposal.expiresAt).toLocaleString("vi-VN")],
-              ...(proposal.decidedAt ? [["Phản hồi lúc", new Date(proposal.decidedAt).toLocaleString("vi-VN")]] : [])].map(([k, v]) => (
+              ...(proposal.decidedAt ? [["Phản hồi lúc", new Date(proposal.decidedAt).toLocaleString("vi-VN")]] : []),
+              ...(proposal.policyVersion ? [["Phiên bản điều khoản", `v${proposal.policyVersion}`]] : [])].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
                 <dd className="text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>

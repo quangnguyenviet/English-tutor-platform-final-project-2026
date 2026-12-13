@@ -17,6 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
@@ -53,6 +55,7 @@ public class ProposalService {
     private final AuditLogService auditLogService;
     private final MessagingProperties properties;
     private final ProposalConflictChecker conflicts;
+    private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
     public List<ProposalItem> listByRoom(Long roomId) {
@@ -145,9 +148,9 @@ public class ProposalService {
                         room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
                         trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
-                        created_by, tutor_confirmed_at
+                        created_by, tutor_confirmed_at, policy_version, policy_snapshot
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                              NOW() + (? || ' days')::interval, 'TUTOR', NOW()) RETURNING id
+                              NOW() + (? || ' days')::interval, 'TUTOR', NOW(), ?, ?::jsonb) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
                     request.studentId() == null ? trim(request.studentName()) : null,
@@ -155,7 +158,8 @@ public class ProposalService {
                     request.studentId() == null ? trim(request.studentLearningGoal()) : null,
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
-                    request.classMode(), learningAddress, trim(request.note()), String.valueOf(properties.getProposalExpireDays()));
+                    request.classMode(), learningAddress, trim(request.note()), String.valueOf(properties.getProposalExpireDays()),
+                    ContractPolicy.CURRENT_VERSION, policySnapshotJson(request.classMode(), fee));
         } catch (DuplicateKeyException e) {
             throw new AppException(ErrorCode.PROPOSAL_DUPLICATE_PENDING);
         }
@@ -238,9 +242,9 @@ public class ProposalService {
                         room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
                         trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
-                        created_by, staff_id
+                        created_by, staff_id, policy_version, policy_snapshot
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                              NOW() + (? || ' days')::interval, 'STAFF', ?) RETURNING id
+                              NOW() + (? || ' days')::interval, 'STAFF', ?, ?, ?::jsonb) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
                     request.studentId() == null ? trim(request.studentName()) : null,
@@ -249,7 +253,8 @@ public class ProposalService {
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
                     request.classMode(), learningAddress, trim(request.note()),
-                    String.valueOf(properties.getProposalExpireDays()), staffId);
+                    String.valueOf(properties.getProposalExpireDays()), staffId, ContractPolicy.CURRENT_VERSION,
+                    policySnapshotJson(request.classMode(), fee));
         } catch (DuplicateKeyException e) {
             throw new AppException(ErrorCode.PROPOSAL_DUPLICATE_PENDING);
         }
@@ -520,5 +525,13 @@ public class ProposalService {
 
     private static String trim(String s) {
         return s == null || s.isBlank() ? null : s.strip();
+    }
+
+    private String policySnapshotJson(String classMode, BigDecimal fee) {
+        try {
+            return objectMapper.writeValueAsString(ContractPolicy.snapshot(classMode, fee));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

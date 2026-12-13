@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.messaging.api;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -90,6 +91,8 @@ public final class ChatDtos {
             BigDecimal feePercentage,
             BigDecimal pricePerSession,
             String startDate,
+            int policyVersion,
+            Map<String, Object> policySnapshot,
             List<ScheduleSlot> scheduleSlots,
             String trialDate,
             String trialTimeFrom,
