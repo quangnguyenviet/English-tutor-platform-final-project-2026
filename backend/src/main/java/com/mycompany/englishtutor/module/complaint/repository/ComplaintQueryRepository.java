@@ -222,7 +222,7 @@ public class ComplaintQueryRepository {
                 .stream().findFirst();
     }
 
-    /** Lễ tân phụ trách lớp: theo đơn "Lớp cần gia sư", hoặc theo phòng chat nếu lớp tạo từ nhắn tin. */
+    /** Nhân viên hỗ trợ phụ trách lớp: theo đơn "Lớp cần gia sư", hoặc theo phòng chat nếu lớp tạo từ nhắn tin. */
     public record ResponsibleStaff(Long id, String fullName) {}
 
     public Optional<ResponsibleStaff> findResponsibleStaff(Long classId) {
@@ -273,7 +273,7 @@ public class ComplaintQueryRepository {
                 .stream().findFirst();
     }
 
-    /** Lớp đang dạy thử hoặc còn trong tháng đầu học chính thức, để Lễ tân chọn khi tạo đơn. */
+    /** Lớp đang dạy thử hoặc còn trong tháng đầu học chính thức, để Nhân viên hỗ trợ chọn khi tạo đơn. */
     public List<EligibleClassResponse> findEligibleClasses(String keyword, LocalDate today) {
         List<Object> params = new ArrayList<>();
         params.add(today);

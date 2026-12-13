@@ -45,7 +45,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghiệp vụ duyệt hồ sơ gia sư, quản lý trạng thái và audit logs dành cho Lễ tân / Quản trị viên.
+ * Nghiệp vụ duyệt hồ sơ gia sư, quản lý trạng thái và audit logs dành cho Nhân viên hỗ trợ / Quản trị viên.
  * Tuân thủ máy trạng thái tại API_DESIGN.md Mục 2.5 và Use Case UC-REC-08, UC-REC-09, UC-ADM-07, UC-ADM-08.
  */
 @Slf4j
@@ -67,7 +67,7 @@ public class AdminTutorService {
     /** "Đã duyệt" = đang hoạt động + ngưng hoạt động. */
     static final List<String> APPROVED_STATUSES =
             List.of(ProfileStatus.ACTIVE.name(), ProfileStatus.INACTIVE.name());
-    /** "Đã gửi hồ sơ" = mọi trạng thái trừ INCOMPLETE (dùng cho "Tất cả" ở trang lễ tân). */
+    /** "Đã gửi hồ sơ" = mọi trạng thái trừ INCOMPLETE (dùng cho "Tất cả" ở trang nhân viên hỗ trợ). */
     static final List<String> SUBMITTED_STATUSES = List.of(
             ProfileStatus.PENDING.name(), ProfileStatus.ACTIVE.name(),
             ProfileStatus.INACTIVE.name(), ProfileStatus.REJECTED.name());
@@ -191,7 +191,7 @@ public class AdminTutorService {
     }
 
     /**
-     * Lấy hồ sơ chi tiết của một gia sư (kèm 5 nhóm dữ liệu con) để admin / lễ tân review.
+     * Lấy hồ sơ chi tiết của một gia sư (kèm 5 nhóm dữ liệu con) để admin / nhân viên hỗ trợ review.
      */
     @Transactional(readOnly = true)
     public TutorProfileResponse getProfileDetail(Long tutorId) {
@@ -205,7 +205,7 @@ public class AdminTutorService {
 
     /**
      * Lịch sử thuê bao gói lưu trữ (V30) của 1 gia sư, mới nhất trước.
-     * Dùng cho admin/lễ tân truy vết các lần cấp/gia hạn gói trả phí.
+     * Dùng cho admin/nhân viên hỗ trợ truy vết các lần cấp/gia hạn gói trả phí.
      */
     @Transactional(readOnly = true)
     public List<StorageSubscriptionItem> getStorageSubscriptions(Long tutorId) {
@@ -393,7 +393,7 @@ public class AdminTutorService {
         if (request.getVideoUrl() != null) tutor.setVideoUrl(request.getVideoUrl().trim());
 
         // Gói lưu trữ tài liệu buổi học (V30): đổi gói (catalog storage_tiers) + thời hạn theo
-        // tháng (lễ tân gán). Request truyền mã gói (FREE/PRO/PREMIUM) — tra catalog lấy quota/thuộc tính.
+        // tháng (nhân viên hỗ trợ gán). Request truyền mã gói (FREE/PRO/PREMIUM) — tra catalog lấy quota/thuộc tính.
         java.time.OffsetDateTime oldExpiresAt = tutor.getStorageTierExpiresAt();
         String oldTier = storageTierRepository.findById(tutor.getStorageTierId())
                 .map(StorageTier::getCode)

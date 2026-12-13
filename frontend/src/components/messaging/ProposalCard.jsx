@@ -221,7 +221,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       {!preview && open && (
         <div className="mt-2 space-y-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <dl className="space-y-1.5">
-            {[["Người lập hợp đồng", proposal.authoredByStaff ? (proposal.staffName || "Lễ tân") : (tutorName || "Gia sư")],
+            {[["Người lập hợp đồng", proposal.authoredByStaff ? (proposal.staffName || "Nhân viên hỗ trợ") : (tutorName || "Gia sư")],
               ["Lập hợp đồng lúc", new Date(proposal.createdAt).toLocaleString("vi-VN")],
               ["Hết hạn ký", new Date(proposal.expiresAt).toLocaleString("vi-VN")],
               ...(proposal.decidedAt ? [["Phản hồi lúc", new Date(proposal.decidedAt).toLocaleString("vi-VN")]] : [])].map(([k, v]) => (

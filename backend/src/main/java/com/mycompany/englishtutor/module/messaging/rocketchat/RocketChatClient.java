@@ -129,7 +129,7 @@ public class RocketChatClient {
         return node.path("message").path("_id").asText();
     }
 
-    /** Đọc lịch sử bằng quyền admin (transcript read-only cho Lễ tân). */
+    /** Đọc lịch sử bằng quyền admin (transcript read-only cho Nhân viên hỗ trợ). */
     public List<RcMessage> adminHistory(String roomId, int count, String latest) {
         return parseMessages(callAdmin("GET", historyPath(roomId, count, latest), null, true, false));
     }

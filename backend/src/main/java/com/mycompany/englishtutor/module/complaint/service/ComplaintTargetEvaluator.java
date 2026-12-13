@@ -67,7 +67,7 @@ public final class ComplaintTargetEvaluator {
         }
     }
 
-    /** Kiểm tra tình huống và hướng xử lý Lễ tân chọn khi giải quyết, ném mã lỗi tương ứng khi không hợp lệ. */
+    /** Kiểm tra tình huống và hướng xử lý Nhân viên hỗ trợ chọn khi giải quyết, ném mã lỗi tương ứng khi không hợp lệ. */
     public static void require(Evaluation evaluation, ComplaintCaseType caseType, RequestOutcome outcome) {
         requireEligible(evaluation, outcome);
         if (!evaluation.allowedCases().contains(caseType)) {

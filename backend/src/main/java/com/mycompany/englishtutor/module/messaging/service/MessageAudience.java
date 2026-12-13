@@ -6,14 +6,14 @@ import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewe
 
 /**
  * Ai được thấy một tin nhắn. Phụ huynh và gia sư cùng là thành viên phòng Rocket.Chat nên backend là nơi duy nhất
- * lọc tin riêng; mọi đường đọc tin phải đi qua lớp này. Tin riêng ngoài người trong cuộc chỉ dành cho lễ tân phụ
- * trách và Quản trị viên (lễ tân khác không vào được đoạn chat, xem {@code ChatRoomService.requireAccess}).
+ * lọc tin riêng; mọi đường đọc tin phải đi qua lớp này. Tin riêng ngoài người trong cuộc chỉ dành cho nhân viên hỗ trợ phụ
+ * trách và Quản trị viên (nhân viên hỗ trợ khác không vào được đoạn chat, xem {@code ChatRoomService.requireAccess}).
  */
 public final class MessageAudience {
 
     /** Cả phụ huynh và gia sư. */
     public static final int ALL = 0;
-    /** Riêng phụ huynh (lễ tân nhắn riêng, hoặc phụ huynh trả lời riêng). */
+    /** Riêng phụ huynh (nhân viên hỗ trợ nhắn riêng, hoặc phụ huynh trả lời riêng). */
     public static final int PARENT = 1;
     /** Riêng gia sư (tương tự). */
     public static final int TUTOR = 2;

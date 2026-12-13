@@ -23,7 +23,7 @@ const CHOICES = [
 ];
 
 /**
- * Lễ tân xử lý báo cáo dạy thử thất bại của lớp (việc mở `item.openTaskId`).
+ * Nhân viên hỗ trợ xử lý báo cáo dạy thử thất bại của lớp (việc mở `item.openTaskId`).
  * mode = "confirm": xác nhận thất bại rồi chọn Ghép lại / Hủy lớp; mode = "reject": yêu cầu gia sư báo cáo lại.
  */
 export default function TrialFailModal({ mode, item, token, onClose, onDone }) {

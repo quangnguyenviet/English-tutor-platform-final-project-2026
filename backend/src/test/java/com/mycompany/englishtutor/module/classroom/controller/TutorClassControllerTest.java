@@ -335,7 +335,7 @@ class TutorClassControllerTest {
     }
 
     @Test
-    void createException_asReceptionist_shouldReturn403() throws Exception {
+    void createException_asSupportStaff_shouldReturn403() throws Exception {
         com.mycompany.englishtutor.module.classroom.api.request.CreateExceptionRequest body =
                 com.mycompany.englishtutor.module.classroom.api.request.CreateExceptionRequest.builder()
                         .scheduleId(3L)
@@ -346,7 +346,7 @@ class TutorClassControllerTest {
         mockMvc.perform(post("/api/v1/classes/1/exceptions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body))
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF"))))
                 .andExpect(status().isForbidden());
     }
 
@@ -395,7 +395,7 @@ class TutorClassControllerTest {
     }
 
     @Test
-    void saveLog_asReceptionist_shouldReturn403() throws Exception {
+    void saveLog_asSupportStaff_shouldReturn403() throws Exception {
         com.mycompany.englishtutor.module.classroom.api.request.SaveTeachingLogRequest body =
                 com.mycompany.englishtutor.module.classroom.api.request.SaveTeachingLogRequest.builder()
                         .logDate(LocalDate.of(2026, 11, 6))
@@ -407,7 +407,7 @@ class TutorClassControllerTest {
         mockMvc.perform(post("/api/v1/classes/1/logs")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(body))
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF"))))
                 .andExpect(status().isForbidden());
     }
 

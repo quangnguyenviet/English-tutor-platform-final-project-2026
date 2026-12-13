@@ -79,7 +79,7 @@ export function lateLabel(c) {
   return `Trễ ${d ? `${d} ngày ` : ""}${h % 24} giờ`;
 }
 
-/** Lớp đang chờ lễ tân: chờ xác nhận báo cáo, hoặc đã đóng học phí chờ chuyển chính thức. */
+/** Lớp đang chờ nhân viên hỗ trợ: chờ xác nhận báo cáo, hoặc đã đóng học phí chờ chuyển chính thức. */
 export const needsAction = (c) =>
   c.status !== "ACTIVE" && c.status !== "CANCELLED" &&
   (c.trialState === "AWAITING" || (c.trialState === "TUITION" && c.tuitionStatus === "PAID"));
@@ -91,7 +91,7 @@ const TUITION_LABEL = {
 };
 
 /**
- * Tiến trình xuyên suốt của một lớp. Đường thành công: Đặt lịch → Gia sư báo cáo → Lễ tân xác nhận →
+ * Tiến trình xuyên suốt của một lớp. Đường thành công: Đặt lịch → Gia sư báo cáo → Nhân viên hỗ trợ xác nhận →
  * (Phụ huynh đóng học phí) → Học chính thức; nhánh thất bại rẽ sang Ghép lại / Hủy lớp.
  * Mỗi bước: { label, state: "" | "cur" | "done" | "bad", sub, late }.
  */
@@ -107,7 +107,7 @@ export function buildProgress(c) {
     : wasActive ? step("Gia sư báo thành công", "done") : step("Gia sư báo cáo");
 
   if (wasActive) {
-    const list = [book, report, step("Lễ tân xác nhận", "done")];
+    const list = [book, report, step("Nhân viên hỗ trợ xác nhận", "done")];
     if (hasTuition) list.push(step("Phụ huynh đóng học phí", "done"));
     list.push(step("Học chính thức", c.status === "ACTIVE" ? "cur" : "done", c.activeFrom ? `Từ ${fmtDate(c.activeFrom)}` : ""));
     if (c.status === "CANCELLED") list.push(step("Đã hủy lớp", "bad", fmtDateTime(c.cancelledAt)));
@@ -122,7 +122,7 @@ export function buildProgress(c) {
     report.sub = c.trialState === "LATE" ? lateLabel(c) : "Chờ gia sư báo cáo sau buổi dạy thử";
     report.late = c.trialState === "LATE";
   }
-  const confirm = step("Lễ tân xác nhận",
+  const confirm = step("Nhân viên hỗ trợ xác nhận",
     c.trialState === "AWAITING" ? "cur" : c.trialState === "TUITION" ? "done" : "",
     c.trialState === "AWAITING" ? "Đang chờ xác nhận" : "");
   if (failed) return [book, report, confirm, step("Ghép lại gia sư hoặc hủy lớp")];
@@ -131,6 +131,6 @@ export function buildProgress(c) {
     book, report, confirm,
     step("Phụ huynh đóng học phí", c.trialState !== "TUITION" ? "" : paid ? "done" : "cur",
       c.trialState === "TUITION" ? TUITION_LABEL[c.tuitionStatus] || "" : ""),
-    step("Học chính thức", paid ? "cur" : "", paid ? "Chờ lễ tân chuyển sang chính thức" : ""),
+    step("Học chính thức", paid ? "cur" : "", paid ? "Chờ nhân viên hỗ trợ chuyển sang chính thức" : ""),
   ];
 }

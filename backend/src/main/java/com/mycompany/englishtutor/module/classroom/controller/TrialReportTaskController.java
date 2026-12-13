@@ -27,11 +27,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** API hàng đợi dạy thử thất bại dành cho admin/lễ tân (V32). */
+/** API hàng đợi dạy thử thất bại dành cho admin/nhân viên hỗ trợ (V32). */
 @RestController
 @RequestMapping("/api/v1/trial-report-tasks")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
 public class TrialReportTaskController {
 
     private final TrialReportTaskService taskService;

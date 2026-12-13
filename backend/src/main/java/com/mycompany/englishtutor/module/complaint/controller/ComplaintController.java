@@ -48,7 +48,7 @@ public class ComplaintController {
     private final ComplaintService complaintService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     @Operation(summary = "Danh sách đơn theo trạng thái và từ khóa",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<ComplaintResponse>>> search(
@@ -62,7 +62,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/counts")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     @Operation(summary = "Số đơn theo trạng thái (badge, Dashboard)",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Map<String, Long>>> counts() {
@@ -70,7 +70,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/eligible-classes")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Lớp đang dạy thử hoặc trong tháng đầu, để chọn khi tạo đơn",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<EligibleClassResponse>>> eligibleClasses(
@@ -79,7 +79,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/estimate")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Ước tính số buổi thực tế và tiền theo lớp và vai trò người khiếu nại, dùng khi tạo đơn",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintEstimateResponse>> estimate(
@@ -90,7 +90,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     @Operation(summary = "Chi tiết đơn, lớp bị khiếu nại và lựa chọn xử lý hợp lệ",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> getDetail(@PathVariable Long id) {
@@ -98,7 +98,7 @@ public class ComplaintController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Tạo đơn (Chờ xử lý)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> create(
             @Valid @RequestBody ComplaintCreateRequest request) {
@@ -106,7 +106,7 @@ public class ComplaintController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Sửa thông tin người yêu cầu, mong muốn và lý do khi đơn còn Chờ xử lý",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> update(
@@ -115,7 +115,7 @@ public class ComplaintController {
     }
 
     @PostMapping("/{id}/preview")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Xem trước số tiền theo tình huống và số buổi đã dạy",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<SettlementPreviewResponse>> preview(
@@ -124,7 +124,7 @@ public class ComplaintController {
     }
 
     @PostMapping(value = "/{id}/resolve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Giải quyết đơn: hủy lớp hoặc ghép lại, hệ thống tính tiền theo tình huống",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> resolve(
@@ -147,7 +147,7 @@ public class ComplaintController {
     }
 
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Từ chối đơn không đủ điều kiện, kèm lý do",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> reject(
@@ -156,21 +156,21 @@ public class ComplaintController {
     }
 
     @GetMapping("/{id}/tutor-classes")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Lớp khác của gia sư sắp bị khóa", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<TutorClassLineResponse>>> tutorClasses(@PathVariable Long id) {
         return ok(complaintService.tutorOtherClasses(id));
     }
 
     @PostMapping("/{id}/lock-tutor")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Khóa tài khoản gia sư bỏ lớp", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> lockTutor(@PathVariable Long id) {
         return ok(complaintService.lockTutor(id));
     }
 
     @PutMapping("/{id}/transfer-info")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Sửa thông tin nhận tiền khi Kế toán trả lại (Cần bổ sung)",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> transferInfo(
@@ -179,7 +179,7 @@ public class ComplaintController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Rút đơn khi còn Chờ xử lý, lớp giữ nguyên",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ComplaintDetailResponse>> cancel(@PathVariable Long id) {

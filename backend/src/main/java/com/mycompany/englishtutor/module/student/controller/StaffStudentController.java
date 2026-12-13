@@ -24,11 +24,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** Quản lý học sinh cho lễ tân / admin (UC-REC-11). */
+/** Quản lý học sinh cho nhân viên hỗ trợ / admin (UC-REC-11). */
 @RestController
 @RequestMapping("/api/v1/staff/students")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
 @Tag(name = "Staff - Student Management", description = "Danh sách, chi tiết, khóa/mở tài khoản học sinh")
 public class StaffStudentController {
 

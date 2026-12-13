@@ -9,7 +9,7 @@ const STAFF_OPTIONS = [
 ];
 
 /**
- * Chọn người nhận tin. Lễ tân chọn một trong ba; phụ huynh/gia sư chọn gửi cả phòng hoặc trả lời riêng lễ tân.
+ * Chọn người nhận tin. Nhân viên hỗ trợ chọn một trong ba; phụ huynh/gia sư chọn gửi cả phòng hoặc trả lời riêng nhân viên hỗ trợ.
  * Lựa chọn được giữ nguyên sau khi gửi để tin tiếp theo không vô tình gửi cho cả phòng.
  */
 export default function AudiencePicker({ viewer, value, onChange }) {
@@ -17,7 +17,7 @@ export default function AudiencePicker({ viewer, value, onChange }) {
     ? STAFF_OPTIONS
     : [
         { value: AUDIENCE.ALL, label: "Cả phòng" },
-        { value: viewer === "PARENT" ? AUDIENCE.PARENT : AUDIENCE.TUTOR, label: "Trả lời riêng lễ tân" },
+        { value: viewer === "PARENT" ? AUDIENCE.PARENT : AUDIENCE.TUTOR, label: "Trả lời riêng nhân viên hỗ trợ" },
       ];
 
   return (

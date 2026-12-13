@@ -21,9 +21,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Truy vấn danh sách lớp cho admin/lễ tân (không giới hạn theo gia sư), chia 3 nhóm:
+ * Truy vấn danh sách lớp cho admin/nhân viên hỗ trợ (không giới hạn theo gia sư), chia 3 nhóm:
  * <ul>
- *   <li>{@code TRIAL}: lớp đang dạy thử, gồm cả lớp {@code TRIAL_FAIL} còn việc chờ lễ tân xử lý;</li>
+ *   <li>{@code TRIAL}: lớp đang dạy thử, gồm cả lớp {@code TRIAL_FAIL} còn việc chờ nhân viên hỗ trợ xử lý;</li>
  *   <li>{@code ACTIVE}: lớp học chính thức;</li>
  *   <li>{@code CANCELLED}: lớp bị hủy thật (bỏ qua lớp cũ bị đóng do ghép lại gia sư khác).</li>
  * </ul>
@@ -103,7 +103,7 @@ public class StaffClassRepository {
 
     /**
      * Trạng thái con của lớp dạy thử. Báo thất bại (TRIAL_FAIL) và báo thành công chưa duyệt học phí đều
-     * chờ lễ tân xác nhận; quá 24 giờ sau khi kết thúc buổi dạy thử mà chưa báo cáo là báo cáo muộn.
+     * chờ nhân viên hỗ trợ xác nhận; quá 24 giờ sau khi kết thúc buổi dạy thử mà chưa báo cáo là báo cáo muộn.
      */
     private static final String TRIAL_STATE = """
             CASE WHEN b.status NOT IN ('TRIAL', 'TRIAL_FAIL') THEN NULL

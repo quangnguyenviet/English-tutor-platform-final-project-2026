@@ -28,7 +28,7 @@ public class ComplaintResponse {
     String complaintContent;
     /** Mong muốn lúc tạo đơn; null ở đơn theo luồng cũ (chỉ xem). */
     String desiredOutcome;
-    /** Tình huống Lễ tân xác minh khi giải quyết. */
+    /** Tình huống Nhân viên hỗ trợ xác minh khi giải quyết. */
     String caseType;
     Integer sessionsTaught;
     String resolution;

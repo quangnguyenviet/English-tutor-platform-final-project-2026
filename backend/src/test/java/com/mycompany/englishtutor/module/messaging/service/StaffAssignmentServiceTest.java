@@ -27,31 +27,31 @@ class StaffAssignmentServiceTest {
     private final StaffAssignmentService service = new StaffAssignmentService(jdbc, presence, accounts, client);
 
     /** Danh sách trả về đã sắp theo số phòng đang giữ tăng dần. */
-    private void receptionists(Long... ids) {
+    private void supportStaffs(Long... ids) {
         when(jdbc.queryForList(anyString(), eq(Long.class))).thenReturn(List.of(ids));
     }
 
     @Test
     void pick_prefersLeastLoadedAmongOnline() {
-        receptionists(10L, 11L, 12L);
+        supportStaffs(10L, 11L, 12L);
         when(presence.isOnline(11L)).thenReturn(true);
         when(presence.isOnline(12L)).thenReturn(true);
 
-        assertEquals(11L, service.pickReceptionist().orElseThrow());
+        assertEquals(11L, service.pickSupportStaff().orElseThrow());
     }
 
     @Test
     void pick_fallsBackToLeastLoadedWhenNobodyOnline() {
-        receptionists(10L, 11L);
+        supportStaffs(10L, 11L);
 
-        assertEquals(10L, service.pickReceptionist().orElseThrow());
+        assertEquals(10L, service.pickSupportStaff().orElseThrow());
     }
 
     @Test
-    void pick_emptyWhenNoReceptionist() {
-        receptionists();
+    void pick_emptyWhenNoSupportStaff() {
+        supportStaffs();
 
-        assertTrue(service.pickReceptionist().isEmpty());
+        assertTrue(service.pickSupportStaff().isEmpty());
     }
 
     @Test
@@ -68,7 +68,7 @@ class StaffAssignmentServiceTest {
     void ensureAssigned_replacesLockedStaffAndInvitesNewOne() {
         when(jdbc.queryForMap(anyString(), eq(5L))).thenReturn(Map.of("assigned_staff_id", 10L, "rocket_room_id", "rc5"));
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq(10L))).thenReturn(false);
-        receptionists(11L);
+        supportStaffs(11L);
         when(accounts.ensureAccount(11L)).thenReturn(new RocketChatAccountService.RocketAccount("rc-11", "ep_u11"));
 
         service.ensureAssigned(5L);

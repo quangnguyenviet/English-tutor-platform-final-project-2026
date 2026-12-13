@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { apiGetComplaintCounts, apiGetComplaints } from "../../lib/complaintApi";
 
 /**
- * Số khiếu nại theo trạng thái và vài đơn mới nhất, dùng cho Dashboard Lễ tân và Admin.
+ * Số khiếu nại theo trạng thái và vài đơn mới nhất, dùng cho Dashboard Nhân viên hỗ trợ và Admin.
  * Lỗi mạng không chặn Dashboard: giữ giá trị 0 và danh sách rỗng.
  */
 export function useComplaintSummary(recentSize = 3) {

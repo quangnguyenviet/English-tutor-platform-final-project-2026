@@ -9,6 +9,6 @@ test("đơn chưa chỉnh phí thì lấy theo loại lớp", () => {
   assert.equal(initialFee(null, rates, null), 35);
 });
 
-test("phí lễ tân đã chỉnh riêng được giữ", () => {
+test("phí nhân viên hỗ trợ đã chỉnh riêng được giữ", () => {
   assert.equal(initialFee(30, rates, "REGULAR"), 30);
 });

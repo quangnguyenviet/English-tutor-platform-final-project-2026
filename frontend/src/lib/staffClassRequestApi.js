@@ -1,5 +1,5 @@
 /**
- * Staff Class Requests API service — Quản lý Lớp cần gia sư dành cho Lễ tân & Admin.
+ * Staff Class Requests API service — Quản lý Lớp cần gia sư dành cho Nhân viên hỗ trợ & Admin.
  * Base URL lấy từ biến môi trường VITE_API_BASE_URL.
  */
 import { bearerHeader } from "./authApi";
@@ -56,7 +56,7 @@ export async function apiGetInboxSummary(token) {
   return request(`/api/v1/class-requests/inbox-summary`, { token }, "Không thể lấy số lượng đơn");
 }
 
-/** Lễ tân tự nhận đơn chưa gán — POST /api/v1/class-requests/{id}/claim */
+/** Nhân viên hỗ trợ tự nhận đơn chưa gán — POST /api/v1/class-requests/{id}/claim */
 export async function apiClaimClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/claim`, { method: "POST", token }, "Không thể nhận xử lý đơn");
 }

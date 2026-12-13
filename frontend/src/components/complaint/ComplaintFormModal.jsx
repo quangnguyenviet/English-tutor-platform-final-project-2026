@@ -7,7 +7,7 @@ import ModalShell from "../payment/ModalShell";
 import { useToast } from "../../hooks/useToast";
 import { apiCreateComplaint, apiEstimateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
 import { CASE_META, REQUEST_OUTCOME, ROLE_LABEL, classEligibility, estimateRows } from "../../lib/complaintModel";
-import { InfoList } from "../../pages/receptionist/people/shared";
+import { InfoList } from "../../pages/support-staff/people/shared";
 import ClassPicker from "./ClassPicker";
 import { Field, Notice, inputClass } from "./fields";
 
@@ -43,7 +43,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
   const [sessionsEdited, setSessionsEdited] = useState(false);
 
   // Tạo đơn là bước xử lý: chọn lớp, vai trò, tình huống hoặc sửa số buổi thì tính lại ngay số buổi thực tế và các
-  // khoản tiền để Lễ tân đọc cho người gọi. Đơn lưu ở Chờ xử lý, Lễ tân còn xác nhận với bên kia trước khi chuyển Kế toán.
+  // khoản tiền để Nhân viên hỗ trợ đọc cho người gọi. Đơn lưu ở Chờ xử lý, Nhân viên hỗ trợ còn xác nhận với bên kia trước khi chuyển Kế toán.
   const classId = cls?.classId;
   const role = form.complainantRole;
   useEffect(() => {

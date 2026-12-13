@@ -25,11 +25,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
-/** API danh sách lớp học dành cho admin/lễ tân (menu "Quản lý lớp học"). */
+/** API danh sách lớp học dành cho admin/nhân viên hỗ trợ (menu "Quản lý lớp học"). */
 @RestController
 @RequestMapping("/api/v1/staff/classes")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+@PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
 public class StaffClassController {
 
     private final StaffClassService staffClassService;

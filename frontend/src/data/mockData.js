@@ -6,7 +6,7 @@ export * from "./mock/studentsData.js";
 export * from "./mock/requestsData.js";
 export * from "./mock/libraryData.js";
 export * from "./mock/adminData.js";
-export * from "./mock/receptionistData.js";
+export * from "./mock/supportStaffData.js";
 export * from "./mock/guestData.js";
 
 import { students } from "./mock/studentsData.js";

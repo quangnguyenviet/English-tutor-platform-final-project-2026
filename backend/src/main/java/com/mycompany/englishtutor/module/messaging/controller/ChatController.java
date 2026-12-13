@@ -90,28 +90,28 @@ public class ChatController {
 
     @DeleteMapping("/rooms/{roomId}")
     @PreAuthorize("hasRole('PARENT')")
-    @Operation(summary = "Xóa đoạn chat khỏi danh sách của phụ huynh (gia sư và lễ tân vẫn giữ lịch sử)", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Xóa đoạn chat khỏi danh sách của phụ huynh (gia sư và nhân viên hỗ trợ vẫn giữ lịch sử)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<Void> hide(@PathVariable Long roomId) {
         roomService.hideForParent(roomId);
         return ApiResponse.<Void>builder().message("Đã xóa đoạn chat").build();
     }
 
     @GetMapping("/rooms/{roomId}")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Chi tiết phòng; SĐT phụ huynh chỉ có sau khi đề xuất được đồng ý", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<RoomDetail> room(@PathVariable Long roomId) {
         return ApiResponse.<RoomDetail>builder().result(roomService.getDetail(roomId)).build();
     }
 
     @GetMapping("/rooms/{roomId}/participants")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
-    @Operation(summary = "Thành viên phòng (phụ huynh, gia sư, lễ tân phụ trách) kèm trạng thái online", security = @SecurityRequirement(name = BEARER))
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
+    @Operation(summary = "Thành viên phòng (phụ huynh, gia sư, nhân viên hỗ trợ phụ trách) kèm trạng thái online", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<List<Participant>> participants(@PathVariable Long roomId) {
         return ApiResponse.<List<Participant>>builder().result(roomService.participants(roomId)).build();
     }
 
     @GetMapping("/rooms/{roomId}/messages")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Lịch sử tin nhắn theo cursor (before = mốc thời gian của tin cũ nhất đã có; around = id tin cần xem, chỉ nhân viên)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<MessagePage> history(
             @PathVariable Long roomId, @RequestParam(required = false) String before, @RequestParam(required = false) Integer limit,
@@ -123,14 +123,14 @@ public class ChatController {
     }
 
     @PostMapping("/rooms/{roomId}/messages")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Gửi tin nhắn văn bản (kiểm duyệt PII, tối đa 2.000 ký tự, 10 tin/phút)", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<MessageItem> send(@PathVariable Long roomId, @Valid @RequestBody SendMessageRequest request) {
         return ApiResponse.<MessageItem>builder().result(messageService.send(roomId, request.text(), request.audience())).build();
     }
 
     @PostMapping("/rooms/{roomId}/messages/check")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Kiểm tra trước khi gửi, trả vị trí vi phạm để tô đỏ", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<PreCheckResponse> check(@PathVariable Long roomId, @RequestBody SendMessageRequest request) {
         return ApiResponse.<PreCheckResponse>builder().result(messageService.preCheck(roomId, request.text())).build();
@@ -145,7 +145,7 @@ public class ChatController {
     }
 
     @GetMapping("/rooms/{roomId}/proposals")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Các đề xuất trong phòng", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<List<ProposalItem>> proposals(@PathVariable Long roomId) {
         return ApiResponse.<List<ProposalItem>>builder().result(proposalService.listByRoom(roomId)).build();
@@ -203,14 +203,14 @@ public class ChatController {
 
     @PostMapping("/proposals/{proposalId}/tutor-confirm")
     @PreAuthorize("hasRole('TUTOR')")
-    @Operation(summary = "Gia sư xác nhận hợp đồng do lễ tân tạo", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Gia sư xác nhận hợp đồng do nhân viên hỗ trợ tạo", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<AcceptResult> tutorConfirm(@PathVariable Long proposalId, HttpServletRequest http) {
         return ApiResponse.<AcceptResult>builder().result(acceptService.tutorConfirm(proposalId, http)).build();
     }
 
     @PostMapping("/proposals/{proposalId}/tutor-decline")
     @PreAuthorize("hasRole('TUTOR')")
-    @Operation(summary = "Gia sư từ chối hợp đồng do lễ tân tạo", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Gia sư từ chối hợp đồng do nhân viên hỗ trợ tạo", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<ProposalItem> tutorDecline(
             @PathVariable Long proposalId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
         return ApiResponse.<ProposalItem>builder()
@@ -219,7 +219,7 @@ public class ChatController {
 
     /** Kênh realtime một chiều. Client dùng fetch có header Authorization (EventSource không gửi được header). */
     @GetMapping("/stream")
-    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "SSE nhận tin nhắn/đề xuất mới", security = @SecurityRequirement(name = BEARER))
     public SseEmitter stream() {
         return hub.subscribe(actor.currentUserId());

@@ -416,9 +416,9 @@ class ClassOccurrenceServiceTest {
     }
 
     @Test
-    void listOccurrences_receptionistNotOwner_shouldThrow403() {
+    void listOccurrences_supportStaffNotOwner_shouldThrow403() {
         mockOwnedLatticeReads();
-        stubReceptionistContext();
+        stubSupportStaffContext();
 
         assertErrorCode(
                 () -> classOccurrenceService.listOccurrences(CLASS_ID, WEEK_START),
@@ -780,7 +780,7 @@ class ClassOccurrenceServiceTest {
     @Test
     void getLesson_otherUser_shouldThrow403() {
         when(classroomRepository.findLessonDetail(42L)).thenReturn(Optional.of(lessonRow()));
-        stubReceptionistContext();
+        stubSupportStaffContext();
 
         assertErrorCode(
                 () -> classOccurrenceService.getLesson(42L),
@@ -1091,7 +1091,7 @@ class ClassOccurrenceServiceTest {
                         .build()));
     }
 
-    private void stubReceptionistContext() {
+    private void stubSupportStaffContext() {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("lt_01", "x", List.of()));
         when(userRepository.findByUsername("lt_01"))
@@ -1099,7 +1099,7 @@ class ClassOccurrenceServiceTest {
                         .id(50L)
                         .username("lt_01")
                         .fullName("Lễ Tân Một")
-                        .role(UserRole.RECEPTIONIST.name())
+                        .role(UserRole.SUPPORT_STAFF.name())
                         .build()));
     }
 

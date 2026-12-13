@@ -18,8 +18,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Lễ tân phụ trách tin đăng: quyền thao tác trên tin và việc Quản trị viên đổi người phụ trách.
- * Tin không có người phụ trách thì mọi lễ tân thao tác như trước.
+ * Nhân viên hỗ trợ phụ trách tin đăng: quyền thao tác trên tin và việc Quản trị viên đổi người phụ trách.
+ * Tin không có người phụ trách thì mọi nhân viên hỗ trợ thao tác như trước.
  */
 @Service
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class PostingOwnerService {
     private final AuditLogService auditLogService;
     private final ClassRequestAssignmentService classRequestAssignment;
 
-    /** Id lễ tân đang xem để lọc quyền; {@code null} là Quản trị viên (không bị giới hạn). */
+    /** Id nhân viên hỗ trợ đang xem để lọc quyền; {@code null} là Quản trị viên (không bị giới hạn). */
     public Long restrictedViewerId() {
         return actor.hasRole("ADMIN") ? null : actor.currentUserId();
     }
@@ -47,7 +47,7 @@ public class PostingOwnerService {
     }
 
     /**
-     * Quyền thao tác trên đơn trong hộp thư lớp cần gia sư: chỉ lễ tân đang phụ trách hoặc Quản trị viên.
+     * Quyền thao tác trên đơn trong hộp thư lớp cần gia sư: chỉ nhân viên hỗ trợ đang phụ trách hoặc Quản trị viên.
      * Đơn Chưa gán phải được nhận trước, nên khác {@link #canOperate} (cho phép khi chưa có người phụ trách).
      */
     public boolean canOperateRequest(Long ownerId) {
@@ -86,7 +86,7 @@ public class PostingOwnerService {
         if (rows.isEmpty()) {
             throw new AppException(ErrorCode.POSTING_NOT_FOUND);
         }
-        if (!assignment.isActiveReceptionist(staffId)) {
+        if (!assignment.isActiveSupportStaff(staffId)) {
             throw new AppException(ErrorCode.CHAT_ASSIGN_STAFF_INVALID);
         }
         Number previous = (Number) rows.get(0).get("assigned_staff_id");

@@ -20,8 +20,8 @@ const TUTOR_COLUMNS = [
   { label: "Trạng thái", value: (t) => TUTOR_STATUS[t.profileStatus]?.label || t.profileStatus },
 ];
 
-/** Trang "Quản lý gia sư" của lễ tân (UC-REC-08, UC-REC-09). */
-export default function ReceptionistTutors() {
+/** Trang "Quản lý gia sư" của nhân viên hỗ trợ (UC-REC-08, UC-REC-09). */
+export default function SupportStaffTutors() {
   const { token } = useAuth();
   const toast = useToast();
   const [counts, setCounts] = useState(null);

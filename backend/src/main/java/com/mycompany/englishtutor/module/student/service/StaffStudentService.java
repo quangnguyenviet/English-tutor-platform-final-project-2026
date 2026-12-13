@@ -27,7 +27,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Danh sách / chi tiết / khóa-mở tài khoản học sinh cho lễ tân và admin.
+ * Danh sách / chi tiết / khóa-mở tài khoản học sinh cho nhân viên hỗ trợ và admin.
  * Tài khoản học sinh do hệ thống tạo ({@code StudentAccountService}); ở đây chỉ đổi {@code users.status}.
  */
 @Service

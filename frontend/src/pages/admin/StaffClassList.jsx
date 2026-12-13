@@ -11,8 +11,8 @@ import {
   SearchBox,
   StatusBadge,
   TableSkeleton,
-} from "../receptionist/people/shared";
-import { selectClass, useDebounced } from "../receptionist/people/utils";
+} from "../support-staff/people/shared";
+import { selectClass, useDebounced } from "../support-staff/people/utils";
 import ClassDrawer from "./classes/ClassDrawer";
 import TrialFailModal from "./classes/TrialFailModal";
 import { PAGE_SIZE, SECTIONS, fmtDate, lateLabel, needsAction, scheduleLines, statusMeta } from "./classes/classMeta";
@@ -91,7 +91,7 @@ function mobileLine(section, c) {
   return <span className="text-xs text-slate-500 dark:text-slate-400">Hủy khi {c.cancelStage === "ACTIVE" ? "đang học" : "dạy thử"} · <span className="font-mono">{fmtDate(c.cancelledAt)}</span></span>;
 }
 
-/** Danh sách lớp cho lễ tân / admin theo submenu: "trial" | "active" | "cancelled". */
+/** Danh sách lớp cho nhân viên hỗ trợ / admin theo submenu: "trial" | "active" | "cancelled". */
 export default function StaffClassList({ section }) {
   const { token, session } = useAuth();
   const currentToken = token || session?.token;

@@ -3,7 +3,7 @@ import { Flag } from "lucide-react";
 import Badge from "../ui/Badge";
 import { flagLevel } from "../../lib/chatFlag";
 
-/** Cờ vi phạm (chỉ hiển thị cho lễ tân và Quản trị viên). */
+/** Cờ vi phạm (chỉ hiển thị cho nhân viên hỗ trợ và Quản trị viên). */
 export default function FlagBadge({ count }) {
   const level = flagLevel(count);
   if (!level) return null;

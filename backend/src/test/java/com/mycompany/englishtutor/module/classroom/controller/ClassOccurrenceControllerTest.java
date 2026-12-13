@@ -70,12 +70,12 @@ class ClassOccurrenceControllerTest {
     }
 
     @Test
-    void getClassSchedule_asReceptionist_shouldReturn200() throws Exception {
+    void getClassSchedule_asSupportStaff_shouldReturn200() throws Exception {
         when(classOccurrenceService.listOccurrences(eq(1L), any())).thenReturn(scheduleResponse());
 
         mockMvc.perform(get("/api/v1/classes/1/schedule")
                         .param("weekStart", "2026-11-02")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_RECEPTIONIST"))))
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPORT_STAFF"))))
                 .andExpect(status().isOk());
     }
 

@@ -52,7 +52,7 @@ public class ClassDetailResponse {
     OffsetDateTime trialReportAt;
 
     /** Thông tin phụ huynh của học sinh (students.parent_id → parents); không lấy địa chỉ trong hồ sơ. */
-    /** Dạy thử thất bại đã được lễ tân xác nhận: SĐT và địa chỉ bị khóa với gia sư. */
+    /** Dạy thử thất bại đã được nhân viên hỗ trợ xác nhận: SĐT và địa chỉ bị khóa với gia sư. */
     boolean contactLocked;
     String parentName;
     String parentPhone;

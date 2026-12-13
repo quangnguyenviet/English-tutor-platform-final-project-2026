@@ -49,7 +49,7 @@ class RefundServiceTest {
     private static final Long REFUND_ID = 40L;
     private static final Long COMPLAINT_ID = 12L;
     private static final Long PAYMENT_ID = 30L;
-    private static final Long RECEPTIONIST_ID = 7L;
+    private static final Long SUPPORT_STAFF_ID = 7L;
     private static final Long ACCOUNTANT_ID = 9L;
 
     @Mock RefundRepository refundRepository;
@@ -82,7 +82,7 @@ class RefundServiceTest {
                 .bankName("Vietcombank")
                 .bankAccountNumber("0123456789")
                 .status(RefundStatus.PENDING)
-                .requestedBy(RECEPTIONIST_ID)
+                .requestedBy(SUPPORT_STAFF_ID)
                 .build();
         complaint = Complaint.builder()
                 .id(COMPLAINT_ID)
@@ -90,7 +90,7 @@ class RefundServiceTest {
                 .complaintType(ComplaintType.REFUND)
                 .complainantRole(ComplainantRole.PARENT)
                 .status(ComplaintStatus.PROCESSING)
-                .receivedBy(RECEPTIONIST_ID)
+                .receivedBy(SUPPORT_STAFF_ID)
                 .build();
         lenient().when(refundRepository.findByIdForUpdate(REFUND_ID)).thenReturn(Optional.of(refund));
         lenient().when(complaintRepository.findByIdForUpdate(COMPLAINT_ID)).thenReturn(Optional.of(complaint));
@@ -137,7 +137,7 @@ class RefundServiceTest {
 
     @Test
     void pay_byRequester_throwsSameActor() {
-        when(actorProvider.current()).thenReturn(new ActorProvider.Actor(RECEPTIONIST_ID, "Admin", "ADMIN"));
+        when(actorProvider.current()).thenReturn(new ActorProvider.Actor(SUPPORT_STAFF_ID, "Admin", "ADMIN"));
 
         AppException ex = assertThrows(AppException.class,
                 () -> service.pay(REFUND_ID, proof()));
@@ -162,7 +162,7 @@ class RefundServiceTest {
         assertEquals(RefundStatus.REJECTED, refund.getStatus());
         assertEquals("Sai số tài khoản", refund.getRejectReason());
         assertEquals(ComplaintStatus.NEEDS_INFO, complaint.getStatus());
-        verify(queryRepository).notifyUser(eq(RECEPTIONIST_ID), anyString(), anyString(), eq("COMPLAINT"),
+        verify(queryRepository).notifyUser(eq(SUPPORT_STAFF_ID), anyString(), anyString(), eq("COMPLAINT"),
                 eq(COMPLAINT_ID));
     }
 
@@ -183,7 +183,7 @@ class RefundServiceTest {
         refund.setPaymentId(null);
         refund.setAbnormalTransactionId(5L);
         var item = com.mycompany.englishtutor.module.complaint.domain.AbnormalTransaction.builder()
-                .id(5L).createdBy(RECEPTIONIST_ID).build();
+                .id(5L).createdBy(SUPPORT_STAFF_ID).build();
         when(refundRepository.findByIdForUpdate(REFUND_ID)).thenReturn(Optional.of(refund));
         when(abnormalRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(item));
         when(queryRepository.findRefund(REFUND_ID)).thenReturn(Optional.of(new RefundResponse()));

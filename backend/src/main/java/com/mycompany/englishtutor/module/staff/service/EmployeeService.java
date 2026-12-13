@@ -42,7 +42,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghiệp vụ quản lý nhân sự Lễ tân / Kế toán cho Admin (UC-ADM-11, UC-ADM-12 / Luồng 25, 26).
+ * Nghiệp vụ quản lý nhân sự Nhân viên hỗ trợ / Kế toán cho Admin (UC-ADM-11, UC-ADM-12 / Luồng 25, 26).
  * Mọi thao tác chỉ dành cho vai trò ADMIN, ghi audit log và áp dụng máy trạng thái ACTIVE ↔ INACTIVE.
  */
 @Service
@@ -52,7 +52,7 @@ import lombok.extern.slf4j.Slf4j;
 public class EmployeeService {
 
     /** Vai trò nhân sự được phép quản lý qua màn hình này. */
-    static final List<String> MANAGED_ROLES = List.of(UserRole.RECEPTIONIST.name(), UserRole.ACCOUNTANT.name());
+    static final List<String> MANAGED_ROLES = List.of(UserRole.SUPPORT_STAFF.name(), UserRole.ACCOUNTANT.name());
 
     /** Mật khẩu mặc định dùng một lần, thống nhất với quy tắc tạo tài khoản học sinh (QT-2). */
     static final String DEFAULT_PASSWORD = "EnglishPath@123";
@@ -100,7 +100,7 @@ public class EmployeeService {
     }
 
     /**
-     * Tạo mới tài khoản nhân sự (Lễ tân / Kế toán) — UC-ADM-12.
+     * Tạo mới tài khoản nhân sự (Nhân viên hỗ trợ / Kế toán) — UC-ADM-12.
      */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
@@ -254,7 +254,7 @@ public class EmployeeService {
     private Map<String, Long> buildWorkStats(Employee employee) {
         Long userId = employee.getId();
         Map<String, Long> stats = new LinkedHashMap<>();
-        if (UserRole.RECEPTIONIST.name().equals(employee.getUser().getRole())) {
+        if (UserRole.SUPPORT_STAFF.name().equals(employee.getUser().getRole())) {
             stats.put("handledClassRequests", employeeRepository.countHandledClassRequests(userId));
             stats.put("receivedComplaints", employeeRepository.countReceivedComplaints(userId));
         } else {
@@ -264,11 +264,11 @@ public class EmployeeService {
     }
 
     /**
-     * Sinh username theo quy tắc giống học sinh ({@code hs_<sđt>}): {@code lt_<sđt>} cho Lễ tân,
+     * Sinh username theo quy tắc giống học sinh ({@code hs_<sđt>}): {@code lt_<sđt>} cho Nhân viên hỗ trợ,
      * {@code kt_<sđt>} cho Kế toán; thêm hậu tố số nếu trùng.
      */
     private String generateUsername(String role, String phone) {
-        String prefix = UserRole.RECEPTIONIST.name().equals(role) ? "lt_" : "kt_";
+        String prefix = UserRole.SUPPORT_STAFF.name().equals(role) ? "lt_" : "kt_";
         String base = prefix + phone.replaceAll("[^0-9]", "");
         String username = base;
         int suffix = 1;

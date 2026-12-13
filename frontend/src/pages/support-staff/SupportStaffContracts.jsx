@@ -24,8 +24,8 @@ const selectClass =
   "h-10 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:focus:ring-blue-950";
 const activeSelect = "border-slate-900 dark:border-slate-300";
 
-/** Trang "Hợp đồng" của lễ tân: toàn bộ hợp đồng trong các đoạn chat mình phụ trách (Admin thấy tất cả). */
-export default function ReceptionistContracts() {
+/** Trang "Hợp đồng" của nhân viên hỗ trợ: toàn bộ hợp đồng trong các đoạn chat mình phụ trách (Admin thấy tất cả). */
+export default function SupportStaffContracts() {
   const { token, session } = useAuth();
   const authToken = token || session?.token;
   const [status, setStatus] = useState("");
@@ -102,7 +102,7 @@ function ContractTable({ items, loading, openId, onOpen }) {
                 <td className="max-w-[220px] px-4 py-3">
                   <p className="truncate font-semibold text-slate-900 dark:text-white">{c.studentName || "Chưa rõ"}</p>
                   <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                    Hợp đồng #{c.version}{c.authoredByStaff && " · Lễ tân tạo"}
+                    Hợp đồng #{c.version}{c.authoredByStaff && " · Nhân viên hỗ trợ tạo"}
                   </p>
                 </td>
                 <td className="px-4 py-3">

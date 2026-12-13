@@ -38,8 +38,8 @@ const STUDENT_COLUMNS = [
   { label: "Trạng thái", value: (s) => STUDENT_STATUS[s.status]?.label || s.status },
 ];
 
-/** Trang "Quản lý gia sư & học sinh" của lễ tân (UC-REC-08, UC-REC-09, UC-REC-11). */
-export default function ReceptionistPeople() {
+/** Trang "Quản lý gia sư & học sinh" của nhân viên hỗ trợ (UC-REC-08, UC-REC-09, UC-REC-11). */
+export default function SupportStaffPeople() {
   const { token } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();

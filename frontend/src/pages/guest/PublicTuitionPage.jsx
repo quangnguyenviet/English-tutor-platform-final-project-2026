@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import TuitionCard from "../../components/payment/TuitionCard";
 import { apiCreatePublicTuitionQr, apiGetPublicTuition, apiSyncPublicTuition } from "../../lib/paymentApi";
 
-/** Trang thanh toán mở từ link lễ tân gửi qua Zalo, không cần đăng nhập. */
+/** Trang thanh toán mở từ link nhân viên hỗ trợ gửi qua Zalo, không cần đăng nhập. */
 export default function PublicTuitionPage() {
   const { token } = useParams();
   const [tuition, setTuition] = useState(null);

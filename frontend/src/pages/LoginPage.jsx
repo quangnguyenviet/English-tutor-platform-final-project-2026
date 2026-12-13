@@ -9,7 +9,7 @@ const ACCOUNT_TYPES = [
   { key: "parent", label: "Phụ huynh", icon: Users, roles: ["parent"] },
   { key: "student", label: "Học sinh", icon: BookOpen, roles: ["student"] },
   { key: "tutor", label: "Gia sư", icon: GraduationCap, roles: ["tutor"] },
-  { key: "staff", label: "Nhân viên", icon: Briefcase, roles: ["admin", "receptionist", "accountant"] },
+  { key: "staff", label: "Nhân viên", icon: Briefcase, roles: ["admin", "support-staff", "accountant"] },
 ];
 
 const TUTOR_PROFILE_ACTIONABLE = ["INCOMPLETE", "REJECTED"];

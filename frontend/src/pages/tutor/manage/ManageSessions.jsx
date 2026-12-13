@@ -300,7 +300,7 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
   // ---------------- Tài liệu bài giảng (upload / tải / gỡ)
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  // V30: gói lưu trữ hết hạn mức (1603) hoặc hết thời hạn tháng (1604) → hiện CTA liên hệ lễ tân.
+  // V30: gói lưu trữ hết hạn mức (1603) hoặc hết thời hạn tháng (1604) → hiện CTA liên hệ nhân viên hỗ trợ.
   const [showStorageUpgradeHint, setShowStorageUpgradeHint] = useState(false);
   const [confirmDeleteMaterial, setConfirmDeleteMaterial] = useState(null);
   const [viewingMaterial, setViewingMaterial] = useState(null); // tài liệu đang mở trong trình xem
@@ -704,7 +704,7 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
                   <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
                     <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-500" />
                     <div className="flex-1">
-                      Bạn đã dùng hết dung lượng của gói hiện tại. Vui lòng liên hệ lễ tân để
+                      Bạn đã dùng hết dung lượng của gói hiện tại. Vui lòng liên hệ nhân viên hỗ trợ để
                       nâng gói lưu trữ hoặc gia hạn thời hạn gói.
                     </div>
                   </div>

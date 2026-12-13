@@ -50,7 +50,7 @@ class ConsultationServiceTest {
     }
 
     @Test
-    void submit_newPhone_createsRequestAndNotifiesReceptionists() {
+    void submit_newPhone_createsRequestAndNotifiesSupportStaffs() {
         when(rateLimiter.tryAcquire("0987654321")).thenReturn(true);
         when(jdbcTemplate.queryForObject(contains("COUNT(*)"), eq(Integer.class), eq("0987654321"))).thenReturn(0);
         when(jdbcTemplate.queryForObject(
@@ -61,12 +61,12 @@ class ConsultationServiceTest {
 
         service.submit(new ConsultationRequest(" Trần Thị Lan ", "0987 654 321"));
 
-        // Không lễ tân nào đủ điều kiện: đơn Chưa gán, báo mọi lễ tân.
-        verify(lifecycle).notifyReceptionists(anyString(), anyString(), eq("CLASS_REQUEST"), eq(9L));
+        // Không nhân viên hỗ trợ nào đủ điều kiện: đơn Chưa gán, báo mọi nhân viên hỗ trợ.
+        verify(lifecycle).notifySupportStaffs(anyString(), anyString(), eq("CLASS_REQUEST"), eq(9L));
     }
 
     @Test
-    void submit_assignedReceptionist_isTheOnlyOneNotified() {
+    void submit_assignedSupportStaff_isTheOnlyOneNotified() {
         when(rateLimiter.tryAcquire("0987654321")).thenReturn(true);
         when(jdbcTemplate.queryForObject(contains("COUNT(*)"), eq(Integer.class), eq("0987654321"))).thenReturn(0);
         when(jdbcTemplate.queryForObject(
@@ -77,7 +77,7 @@ class ConsultationServiceTest {
         service.submit(new ConsultationRequest("Trần Thị Lan", "0987654321"));
 
         verify(lifecycle).notifyUser(eq(4L), anyString(), anyString(), eq("CLASS_REQUEST"), eq(9L));
-        verify(lifecycle, org.mockito.Mockito.never()).notifyReceptionists(anyString(), anyString(), anyString(), any());
+        verify(lifecycle, org.mockito.Mockito.never()).notifySupportStaffs(anyString(), anyString(), anyString(), any());
     }
 
     @Test

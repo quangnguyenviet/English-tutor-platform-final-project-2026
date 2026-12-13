@@ -12,7 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/** Một lớp trong danh sách "Quản lý lớp học" của admin/lễ tân. */
+/** Một lớp trong danh sách "Quản lý lớp học" của admin/nhân viên hỗ trợ. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -51,7 +51,7 @@ public class StaffClassListItemResponse {
 
     /**
      * Trạng thái con của lớp đang dạy thử: NOT_REPORTED (chưa báo cáo), LATE (quá 24 giờ sau buổi dạy thử
-     * chưa báo cáo), AWAITING (chờ lễ tân xác nhận báo cáo), TUITION (chờ phụ huynh đóng học phí).
+     * chưa báo cáo), AWAITING (chờ nhân viên hỗ trợ xác nhận báo cáo), TUITION (chờ phụ huynh đóng học phí).
      */
     String trialState;
     String trialReportNote;

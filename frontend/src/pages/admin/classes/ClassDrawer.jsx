@@ -2,7 +2,7 @@ import { Check, Undo2 } from "lucide-react";
 import Drawer from "../../../components/ui/Drawer";
 import Button from "../../../components/ui/Button";
 import TrialReportReview from "../../../components/payment/TrialReportReview";
-import { InfoList, SectionTitle, StatusBadge } from "../../receptionist/people/shared";
+import { InfoList, SectionTitle, StatusBadge } from "../../support-staff/people/shared";
 import ClassProgress from "./ClassProgress";
 import { fmtMoney, modeLabel, scheduleLines, statusMeta, trialSlot } from "./classMeta";
 

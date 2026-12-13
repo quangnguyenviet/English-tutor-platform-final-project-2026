@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Nghiệp vụ hàng đợi xử lý report dạy thử thất bại cho admin/lễ tân (V32). Lễ tân chỉ thấy và xử lý việc được gán
+ * Nghiệp vụ hàng đợi xử lý report dạy thử thất bại cho admin/nhân viên hỗ trợ (V32). Nhân viên hỗ trợ chỉ thấy và xử lý việc được gán
  * cho mình; việc chưa gán chỉ Quản trị viên thấy để gán.
  */
 @Service
@@ -117,7 +117,7 @@ public class TrialReportTaskService {
         history(taskId, actorId, "REMATCH", Map.of("classRequestId", request.getId()));
     }
 
-    /** Lễ tân xác nhận dạy thử thất bại: hủy lớp và đơn tìm gia sư. */
+    /** Nhân viên hỗ trợ xác nhận dạy thử thất bại: hủy lớp và đơn tìm gia sư. */
     @Transactional
     public void cancelClass(Long taskId, HttpServletRequest httpRequest) {
         Long actorId = currentUserId();
@@ -177,7 +177,7 @@ public class TrialReportTaskService {
         }
     }
 
-    /** Id lễ tân đang đăng nhập để lọc việc; {@code null} là Quản trị viên (xem tất cả). */
+    /** Id nhân viên hỗ trợ đang đăng nhập để lọc việc; {@code null} là Quản trị viên (xem tất cả). */
     private Long restrictedViewerId() {
         User user = currentUser();
         return "ADMIN".equals(user.getRole()) ? null : user.getId();

@@ -18,13 +18,13 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Phân công lễ tân cho đơn lớp cần gia sư: tự gán khi đơn mới vào, lễ tân tự nhận, trả lại, bắt đầu xử lý.
- * Mỗi lễ tân giữ tối đa {@code max-active-per-receptionist} đơn ở trạng thái Chờ xử lý + Đang xử lý.
+ * Phân công nhân viên hỗ trợ cho đơn lớp cần gia sư: tự gán khi đơn mới vào, nhân viên hỗ trợ tự nhận, trả lại, bắt đầu xử lý.
+ * Mỗi nhân viên hỗ trợ giữ tối đa {@code max-active-per-support-staff} đơn ở trạng thái Chờ xử lý + Đang xử lý.
  */
 @Service
 public class ClassRequestAssignmentService {
 
-    /** Khóa tư vấn Postgres để hai thao tác gán/nhận cùng lúc không làm một lễ tân vượt giới hạn. */
+    /** Khóa tư vấn Postgres để hai thao tác gán/nhận cùng lúc không làm một nhân viên hỗ trợ vượt giới hạn. */
     private static final long ASSIGN_LOCK_KEY = 71_001L;
 
     private final JdbcTemplate jdbcTemplate;
@@ -38,7 +38,7 @@ public class ClassRequestAssignmentService {
             PresenceService presence,
             MessagingActor actor,
             AuditLogService auditLogService,
-            @Value("${app.class-request.max-active-per-receptionist:10}") int maxActive) {
+            @Value("${app.class-request.max-active-per-support-staff:10}") int maxActive) {
         this.jdbcTemplate = jdbcTemplate;
         this.presence = presence;
         this.actor = actor;
@@ -50,7 +50,7 @@ public class ClassRequestAssignmentService {
         return maxActive;
     }
 
-    /** Số đơn đang giữ (Chờ xử lý + Đang xử lý) của một lễ tân. */
+    /** Số đơn đang giữ (Chờ xử lý + Đang xử lý) của một nhân viên hỗ trợ. */
     public int activeLoad(Long staffId) {
         Integer n = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM class_requests WHERE assigned_staff_id = ? AND status IN ('NEW', 'WORKING')",
@@ -59,7 +59,7 @@ public class ClassRequestAssignmentService {
     }
 
     /**
-     * Gán đơn mới cho lễ tân đang đăng nhập (mở web) và còn dưới giới hạn, ưu tiên người đang giữ ít đơn nhất.
+     * Gán đơn mới cho nhân viên hỗ trợ đang đăng nhập (mở web) và còn dưới giới hạn, ưu tiên người đang giữ ít đơn nhất.
      * Không ai đủ điều kiện thì để đơn Chưa gán.
      */
     @Transactional
@@ -71,7 +71,7 @@ public class ClassRequestAssignmentService {
                        (SELECT COUNT(*) FROM class_requests cr
                         WHERE cr.assigned_staff_id = u.id AND cr.status IN ('NEW', 'WORKING')) AS load
                 FROM users u
-                WHERE u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                WHERE u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE'
                 ORDER BY load, u.id
                 """);
         Optional<Long> picked = rows.stream()
@@ -88,7 +88,7 @@ public class ClassRequestAssignmentService {
         return picked;
     }
 
-    /** Lễ tân tự nhận đơn Chưa gán, hoặc nhận lại đơn đang do lễ tân khác giữ (chưa đăng lớp).
+    /** Nhân viên hỗ trợ tự nhận đơn Chưa gán, hoặc nhận lại đơn đang do nhân viên hỗ trợ khác giữ (chưa đăng lớp).
      * Không bị giới hạn số đơn: giới hạn chỉ áp dụng cho việc hệ thống tự gán. */
     @Transactional
     public void claim(Long classRequestId, HttpServletRequest http) {

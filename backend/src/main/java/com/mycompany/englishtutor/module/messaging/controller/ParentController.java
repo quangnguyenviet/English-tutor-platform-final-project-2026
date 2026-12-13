@@ -75,7 +75,7 @@ public class ParentController {
     }
 
     @PostMapping("/parent/postings")
-    @Operation(summary = "Đăng tin tìm gia sư (chờ Lễ tân duyệt)", security = @SecurityRequirement(name = BEARER))
+    @Operation(summary = "Đăng tin tìm gia sư (chờ Nhân viên hỗ trợ duyệt)", security = @SecurityRequirement(name = BEARER))
     public ResponseEntity<ApiResponse<PostingItem>> createPosting(
             @Valid @RequestBody CreatePostingRequest request, HttpServletRequest http) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<PostingItem>builder()

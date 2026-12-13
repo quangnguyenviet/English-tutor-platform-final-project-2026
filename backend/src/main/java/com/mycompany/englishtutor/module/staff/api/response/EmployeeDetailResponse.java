@@ -27,6 +27,6 @@ public class EmployeeDetailResponse {
     String status;
     String statusLabel;
     OffsetDateTime createdAt;
-    /** Số liệu công việc theo vai trò (FR-38), khóa khác nhau giữa Lễ tân và Kế toán. */
+    /** Số liệu công việc theo vai trò (FR-38), khóa khác nhau giữa Nhân viên hỗ trợ và Kế toán. */
     Map<String, Long> workStats;
 }

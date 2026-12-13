@@ -56,7 +56,7 @@ public class ChatMessageService {
     private final ObjectMapper objectMapper;
     private final StaffAssignmentService assignment;
     private static final int MAX_HISTORY_ROUNDS = 5;
-    /** Chữ thay thế cho người gửi tin bị chặn; nguyên văn chỉ dành cho lễ tân và Admin. */
+    /** Chữ thay thế cho người gửi tin bị chặn; nguyên văn chỉ dành cho nhân viên hỗ trợ và Admin. */
     static final String BLOCKED_TEXT = "Tin nhắn đã bị xóa";
     static final String NEW_MESSAGE_TITLE = "Tin nhắn mới";
     private final Map<Long, Deque<Long>> recentSends = new ConcurrentHashMap<>();
@@ -139,7 +139,7 @@ public class ChatMessageService {
     }
 
     /**
-     * Trang tin kết thúc ở khoảng ngay sau một tin cụ thể (để lễ tân/Admin xem lại tin bị chặn trong đoạn chat);
+     * Trang tin kết thúc ở khoảng ngay sau một tin cụ thể (để nhân viên hỗ trợ/Admin xem lại tin bị chặn trong đoạn chat);
      * kéo lùi tiếp bằng {@code nextCursor}. Tin mới hơn không nằm trong trang, frontend tải lại từ đầu khi cần.
      */
     public MessagePage historyAround(Long roomId, String messageId) {
@@ -174,7 +174,7 @@ public class ChatMessageService {
                     ? client.adminHistory(rocketRoomId, size, latest)
                     : accounts.withUserAuth(access.userId(), auth -> client.history(auth, rocketRoomId, size, latest));
             raw.stream()
-                    // Bỏ sự kiện thành viên của Rocket.Chat (ví dụ mời lễ tân vào phòng).
+                    // Bỏ sự kiện thành viên của Rocket.Chat (ví dụ mời nhân viên hỗ trợ vào phòng).
                     .filter(m -> !m.system() && MessageAudience.visibleTo(access.viewer(), access.room(), m))
                     .forEach(visible::add);
             nextCursor = raw.size() >= size ? raw.get(raw.size() - 1).timestamp() : null;
@@ -218,7 +218,7 @@ public class ChatMessageService {
         boolean tutorSpoke = false;
         for (RcMessage m : raw) {
             Long sender = RocketChatAccountService.userIdOf(m.username());
-            // Trả lời riêng lễ tân không tính là hai bên đã trò chuyện.
+            // Trả lời riêng nhân viên hỗ trợ không tính là hai bên đã trò chuyện.
             if (sender == null || m.system() || !MessageAudience.isPublic(access.room(), m)) {
                 continue;
             }
@@ -236,12 +236,12 @@ public class ChatMessageService {
         }
     }
 
-    /** Tin đã gửi xong nên lỗi khi gán lễ tân chỉ ghi log, lần gửi sau thử lại. */
+    /** Tin đã gửi xong nên lỗi khi gán nhân viên hỗ trợ chỉ ghi log, lần gửi sau thử lại. */
     private void assignIfMissing(Long roomId) {
         try {
             assignment.ensureAssigned(roomId);
         } catch (RuntimeException e) {
-            log.warn("Chưa gán được lễ tân cho phòng {}: {}", roomId, e.getMessage());
+            log.warn("Chưa gán được nhân viên hỗ trợ cho phòng {}: {}", roomId, e.getMessage());
         }
     }
 
@@ -349,7 +349,7 @@ public class ChatMessageService {
                     """,
                     access.room().id(), access.userId(), detail, text, rcMessageId);
             if (access.viewer() != Viewer.STAFF) {
-                // Cờ chỉ dành cho lễ tân phụ trách và Admin: không phát cho phụ huynh, gia sư.
+                // Cờ chỉ dành cho nhân viên hỗ trợ phụ trách và Admin: không phát cho phụ huynh, gia sư.
                 hub.publish(assignment.supervisorsOf(access.room().id()), "room_flagged", Map.of("roomId", access.room().id()));
             }
         } catch (JsonProcessingException e) {

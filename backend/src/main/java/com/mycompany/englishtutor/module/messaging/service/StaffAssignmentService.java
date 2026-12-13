@@ -8,13 +8,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReceptionistOption;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.SupportStaffOption;
 import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient;
 
 import lombok.RequiredArgsConstructor;
 
 /**
- * Tự động gán lễ tân phụ trách cho từng phòng chat: ưu tiên lễ tân đang online, trong đó chọn người đang giữ ít
+ * Tự động gán nhân viên hỗ trợ phụ trách cho từng phòng chat: ưu tiên nhân viên hỗ trợ đang online, trong đó chọn người đang giữ ít
  * phòng nhất. Quản trị viên không được gán tự động (đã có toàn quyền trên mọi phòng).
  */
 @Service
@@ -26,18 +26,18 @@ public class StaffAssignmentService {
     private final RocketChatAccountService accounts;
     private final RocketChatClient client;
 
-    public Optional<Long> pickReceptionist() {
+    public Optional<Long> pickSupportStaff() {
         List<Long> byLoad = jdbcTemplate.queryForList(
                 """
                 SELECT u.id FROM users u
-                WHERE u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                WHERE u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE'
                 ORDER BY (SELECT COUNT(*) FROM chat_rooms r WHERE r.assigned_staff_id = u.id AND r.status = 'ACTIVE' AND r.disabled_at IS NULL), u.id
                 """,
                 Long.class);
         return byLoad.stream().filter(presence::isOnline).findFirst().or(() -> byLoad.stream().findFirst());
     }
 
-    /** Người phụ trách tin của đoạn chat, chỉ khi còn là lễ tân đang hoạt động. */
+    /** Người phụ trách tin của đoạn chat, chỉ khi còn là nhân viên hỗ trợ đang hoạt động. */
     private Optional<Long> postingOwnerOfRoom(Long roomId) {
         return jdbcTemplate
                 .queryForList(
@@ -46,14 +46,14 @@ public class StaffAssignmentService {
                         JOIN class_applications ca ON ca.id = r.class_application_id
                         JOIN class_requests cr ON cr.id = ca.class_request_id
                         JOIN users u ON u.id = cr.assigned_staff_id
-                        WHERE r.id = ? AND u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                        WHERE r.id = ? AND u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE'
                         """,
                         Long.class, roomId)
                 .stream()
                 .findFirst();
     }
 
-    /** Hệ thống tự gán nên {@code assigned_by} là chính lễ tân được gán. */
+    /** Hệ thống tự gán nên {@code assigned_by} là chính nhân viên hỗ trợ được gán. */
     public void record(Long roomId, Long staffId, String action) {
         record(roomId, staffId, staffId, action);
     }
@@ -71,28 +71,28 @@ public class StaffAssignmentService {
                 roomId, staffId, assignedBy, action);
     }
 
-    /** Lễ tân đang hoạt động, xếp từ người đang giữ ít đoạn chat nhất đến nhiều nhất để Quản trị viên chọn gán. */
-    public List<ReceptionistOption> receptionistOptions() {
+    /** Nhân viên hỗ trợ đang hoạt động, xếp từ người đang giữ ít đoạn chat nhất đến nhiều nhất để Quản trị viên chọn gán. */
+    public List<SupportStaffOption> supportStaffOptions() {
         return jdbcTemplate.query(
                 """
                 SELECT u.id, u.full_name, u.avatar_url,
                        (SELECT COUNT(*) FROM chat_rooms r
                         WHERE r.assigned_staff_id = u.id AND r.status = 'ACTIVE' AND r.disabled_at IS NULL) AS assigned_rooms
-                FROM users u WHERE u.role = 'RECEPTIONIST' AND u.status = 'ACTIVE'
+                FROM users u WHERE u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE'
                 ORDER BY assigned_rooms, u.full_name, u.id
                 """,
-                (rs, i) -> new ReceptionistOption(rs.getLong("id"), rs.getString("full_name"), rs.getString("avatar_url"),
+                (rs, i) -> new SupportStaffOption(rs.getLong("id"), rs.getString("full_name"), rs.getString("avatar_url"),
                         rs.getInt("assigned_rooms"), presence.isOnline(rs.getLong("id"))));
     }
 
-    public boolean isActiveReceptionist(Long userId) {
+    public boolean isActiveSupportStaff(Long userId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM users WHERE id = ? AND role = 'RECEPTIONIST' AND status = 'ACTIVE')",
+                "SELECT EXISTS (SELECT 1 FROM users WHERE id = ? AND role = 'SUPPORT_STAFF' AND status = 'ACTIVE')",
                 Boolean.class, userId));
     }
 
     /**
-     * Dự phòng khi phòng chưa có người phụ trách (phòng cũ, lúc tạo không có lễ tân) hoặc người phụ trách đã bị
+     * Dự phòng khi phòng chưa có người phụ trách (phòng cũ, lúc tạo không có nhân viên hỗ trợ) hoặc người phụ trách đã bị
      * khóa. Khóa dòng phòng để hai tin gửi cùng lúc không gán hai lần.
      */
     @Transactional
@@ -103,7 +103,7 @@ public class StaffAssignmentService {
         if (current != null && isActiveStaff(current.longValue())) {
             return;
         }
-        postingOwnerOfRoom(roomId).or(this::pickReceptionist).ifPresent(staffId -> {
+        postingOwnerOfRoom(roomId).or(this::pickSupportStaff).ifPresent(staffId -> {
             invite((String) room.get("rocket_room_id"), staffId);
             record(roomId, staffId, current == null ? "ASSIGNED" : "REASSIGNED");
         });
@@ -116,11 +116,11 @@ public class StaffAssignmentService {
 
     private boolean isActiveStaff(Long userId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-                "SELECT role IN ('ADMIN', 'RECEPTIONIST') AND status = 'ACTIVE' FROM users WHERE id = ?",
+                "SELECT role IN ('ADMIN', 'SUPPORT_STAFF') AND status = 'ACTIVE' FROM users WHERE id = ?",
                 Boolean.class, userId));
     }
 
-    /** Người giám sát nhận sự kiện realtime của phòng: lễ tân phụ trách và các Quản trị viên đang hoạt động. */
+    /** Người giám sát nhận sự kiện realtime của phòng: nhân viên hỗ trợ phụ trách và các Quản trị viên đang hoạt động. */
     public List<Long> supervisorsOf(Long roomId) {
         return jdbcTemplate.queryForList(
                 """

@@ -162,7 +162,7 @@ export const apiGetRefund = (id) => request(`/refunds/${id}`);
 export const apiPayRefund = (id, file, onProgress) =>
   upload(`/refunds/${id}/pay`, { files: [{ name: "file", file }] }, onProgress);
 
-/** Trả lại cho Lễ tân kèm lý do (sai thông tin nhận tiền...). */
+/** Trả lại cho Nhân viên hỗ trợ kèm lý do (sai thông tin nhận tiền...). */
 export const apiRejectRefund = (id, reason) =>
   request(`/refunds/${id}/reject`, { method: "POST", json: { reason } });
 

@@ -269,10 +269,10 @@ public enum ErrorCode {
             1426, "Không thể xóa bộ thẻ mặc định của hệ thống", HttpStatus.BAD_REQUEST),
     REVIEW_DECK_LIMIT_REACHED(
             1427, "Tối đa 50 bộ thẻ ôn tập", HttpStatus.BAD_REQUEST),
-    // --- Quản lý nhân sự (Lễ tân / Kế toán) - module staff (UC-ADM-11, UC-ADM-12) ---
+    // --- Quản lý nhân sự (Nhân viên hỗ trợ / Kế toán) - module staff (UC-ADM-11, UC-ADM-12) ---
     PHONE_EXISTED(1300, "Số điện thoại đã được đăng ký trong hệ thống", HttpStatus.BAD_REQUEST),
     EMPLOYEE_NOT_FOUND(1301, "Nhân sự không tồn tại", HttpStatus.NOT_FOUND),
-    INVALID_EMPLOYEE_ROLE(1302, "Vai trò nhân sự không hợp lệ (chỉ RECEPTIONIST hoặc ACCOUNTANT)", HttpStatus.BAD_REQUEST),
+    INVALID_EMPLOYEE_ROLE(1302, "Vai trò nhân sự không hợp lệ (chỉ SUPPORT_STAFF hoặc ACCOUNTANT)", HttpStatus.BAD_REQUEST),
     INVALID_EMPLOYEE_STATUS(1303, "Trạng thái nhân sự không hợp lệ", HttpStatus.CONFLICT),
     ACCOUNT_INACTIVE(1304, "Tài khoản đã bị vô hiệu hóa, vui lòng liên hệ quản trị viên", HttpStatus.FORBIDDEN),
     // --- Khiếu nại & hoàn tiền (1500 – 1599) ---
@@ -297,7 +297,7 @@ public enum ErrorCode {
     REFUND_PROOF_REQUIRED(
             1511, "Vui lòng đính kèm ảnh biên lai chuyển khoản hoàn tiền trước khi xác nhận.", HttpStatus.BAD_REQUEST),
     REFUND_REJECT_REASON_REQUIRED(
-            1512, "Vui lòng nhập lý do từ chối hoàn tiền để Lễ tân nắm được thông tin.", HttpStatus.BAD_REQUEST),
+            1512, "Vui lòng nhập lý do từ chối hoàn tiền để Nhân viên hỗ trợ nắm được thông tin.", HttpStatus.BAD_REQUEST),
     COMPLAINT_OUTCOME_REQUIRED(1513, "Vui lòng chọn Hủy lớp hoặc Ghép lại.", HttpStatus.BAD_REQUEST),
     COMPLAINT_EVIDENCE_REQUIRED(
             1514, "Lớp đã được xử lý trước đó. Vui lòng đính kèm minh chứng đã xử lý.", HttpStatus.BAD_REQUEST),
@@ -312,7 +312,7 @@ public enum ErrorCode {
     COMPLAINT_SESSIONS_INVALID(1520, "Số buổi đã dạy không hợp lệ", HttpStatus.BAD_REQUEST),
     COMPLAINT_BANK_REQUIRED(1521, "Vui lòng nhập tài khoản nhận tiền", HttpStatus.BAD_REQUEST),
     COMPLAINT_PAYOUT_ALREADY_PAID(1522, "Đã chi công cho gia sư, cần xử lý thủ công", HttpStatus.CONFLICT),
-    COMPLAINT_NOT_RESPONSIBLE(1523, "Chỉ lễ tân phụ trách lớp hoặc Quản trị viên mới được giải quyết hoặc từ chối đơn này", HttpStatus.FORBIDDEN),
+    COMPLAINT_NOT_RESPONSIBLE(1523, "Chỉ nhân viên hỗ trợ phụ trách lớp hoặc Quản trị viên mới được giải quyết hoặc từ chối đơn này", HttpStatus.FORBIDDEN),
     PASSWORD_CHANGE_REQUIRED(1600, "Bạn cần đổi mật khẩu trước khi tiếp tục sử dụng hệ thống", HttpStatus.FORBIDDEN),
     EMPLOYEE_STATUS_VALUE_INVALID(1601, "Giá trị trạng thái nhân sự không hợp lệ", HttpStatus.BAD_REQUEST),
     EMPLOYEE_CONTACT_EXISTED(1602, "Email hoặc Số điện thoại đã được đăng ký trong hệ thống", HttpStatus.BAD_REQUEST),
@@ -320,7 +320,7 @@ public enum ErrorCode {
     TUTOR_STORAGE_QUOTA_EXCEEDED(
             1603, "Đã vượt dung lượng lưu trữ tối đa của gói hiện tại", HttpStatus.BAD_REQUEST),
     TUTOR_STORAGE_TIER_EXPIRED(
-            1604, "Gói lưu trữ trả phí đã hết hạn, vui lòng liên hệ lễ tân để gia hạn", HttpStatus.BAD_REQUEST),
+            1604, "Gói lưu trữ trả phí đã hết hạn, vui lòng liên hệ nhân viên hỗ trợ để gia hạn", HttpStatus.BAD_REQUEST),
     TUTOR_STORAGE_TIER_NOT_FOUND(
             1605, "Không tìm thấy gói lưu trữ được chỉ định", HttpStatus.BAD_REQUEST),
     // --- Nhắn tin & đề xuất lớp học MSG (1700 – 1799) ---
@@ -331,13 +331,13 @@ public enum ErrorCode {
     CHAT_TUTOR_ONLY(1703, "Chỉ gia sư mới thực hiện được thao tác này", HttpStatus.FORBIDDEN),
     CHAT_ROOM_NOT_FOUND(1704, "Phòng chat không tồn tại hoặc bạn không có quyền truy cập", HttpStatus.NOT_FOUND),
     CHAT_ROOM_CLOSED(1705, "Phòng chat đang bị khóa, bạn chỉ có thể xem lại nội dung", HttpStatus.CONFLICT),
-    CHAT_STAFF_NOT_ASSIGNED(1713, "Chỉ lễ tân phụ trách hoặc Quản trị viên mới được thao tác hội thoại này", HttpStatus.FORBIDDEN),
-    POSTING_NOT_OWNER(1757, "Chỉ lễ tân phụ trách tin hoặc Quản trị viên mới được thao tác", HttpStatus.FORBIDDEN),
+    CHAT_STAFF_NOT_ASSIGNED(1713, "Chỉ nhân viên hỗ trợ phụ trách hoặc Quản trị viên mới được thao tác hội thoại này", HttpStatus.FORBIDDEN),
+    POSTING_NOT_OWNER(1757, "Chỉ nhân viên hỗ trợ phụ trách tin hoặc Quản trị viên mới được thao tác", HttpStatus.FORBIDDEN),
     CHAT_AUDIENCE_INVALID(1714, "Người nhận tin nhắn không hợp lệ", HttpStatus.BAD_REQUEST),
     CHAT_ROOM_DISABLED(1715, "Đoạn chat đã bị trung tâm vô hiệu", HttpStatus.CONFLICT),
     CHAT_ROOM_INVALID_STATE(1716, "Trạng thái đoạn chat đã thay đổi, vui lòng tải lại", HttpStatus.CONFLICT),
     CHAT_ENABLE_ADMIN_ONLY(1717, "Đoạn chat do Quản trị viên vô hiệu, chỉ Quản trị viên được mở lại", HttpStatus.FORBIDDEN),
-    CHAT_ASSIGN_STAFF_INVALID(1718, "Chỉ gán được lễ tân đang hoạt động cho đoạn chat", HttpStatus.BAD_REQUEST),
+    CHAT_ASSIGN_STAFF_INVALID(1718, "Chỉ gán được nhân viên hỗ trợ đang hoạt động cho đoạn chat", HttpStatus.BAD_REQUEST),
     CHAT_TUTOR_NOT_ACTIVE(1706, "Gia sư hiện không nhận trò chuyện", HttpStatus.CONFLICT),
     CHAT_APPLICATION_NOT_AVAILABLE(
             1707, "Ứng viên này không còn khả dụng hoặc tin đăng không còn nhận ứng tuyển", HttpStatus.CONFLICT),

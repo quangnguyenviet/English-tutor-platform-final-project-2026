@@ -159,7 +159,7 @@ export async function apiGetTutorStorage(token) {
  * Trả danh sách các lần cấp/gia hạn gói trả phí (mới nhất trước).
  *
  * @param {string|number} tutorId
- * @param {string} token - JWT token (lễ tân/quản trị)
+ * @param {string} token - JWT token (nhân viên hỗ trợ/quản trị)
  * @returns {Promise<Array<{id: number, tier: string, durationMonths: number, grantedAt: string, expiresAt: string, grantedBy: number}>>}
  */
 export async function apiGetTutorStorageSubscriptions(tutorId, token) {
@@ -372,7 +372,7 @@ export async function apiSubmitProfileForReview(token) {
  * Lấy danh sách gia sư có phân trang và bộ lọc — GET /api/v1/tutors
  *
  * @param {Object} params - { status, keyword, page, size }
- * @param {string} token - JWT token của Lễ tân / Admin
+ * @param {string} token - JWT token của Nhân viên hỗ trợ / Admin
  * @returns {Promise<Object>} PageResponse { items, page, size, totalItems, totalPages }
  */
 export async function apiGetTutors({ status, keyword, page = 0, size = 20 } = {}, token) {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { tutors, tutor, students, matchRequests, paymentProofs, receptionists, receptionist as receptionistData, studentNotifications as studentNotificationsData } from "../data/mockData";
+import { tutors, tutor, students, matchRequests, paymentProofs, supportStaffs, supportStaff as supportStaffData, studentNotifications as studentNotificationsData } from "../data/mockData";
 import { apiLogin, apiChangePassword, apiLogout, apiIntrospect, apiRegisterTutor, apiRefreshToken } from "../lib/authApi";
 import { apiGetParentProfile, initialsOf } from "../lib/messagingApi";
 import { decodeJwt, scopeToRole, isTokenExpired } from "../lib/jwtDecode";
@@ -9,7 +9,7 @@ const AuthContext = createContext(null);
 const STORAGE_KEY = "gsa_session";
 const TOKEN_KEY = "gsa_token";
 const ADMIN_ACCOUNT = { name: "Quản trị hệ thống", initials: "QT", email: "admin@englishpath.vn" };
-const RECEPTIONIST_ACCOUNT = { name: receptionistData.name, initials: receptionistData.initials, email: receptionistData.email };
+const SUPPORT_STAFF_ACCOUNT = { name: supportStaffData.name, initials: supportStaffData.initials, email: supportStaffData.email };
 
 // Mock notification data for admin
 const initialNotifications = [
@@ -97,8 +97,8 @@ export function AuthProvider({ children }) {
   // State quản lý match requests & thanh toán QR proof
   const [matchRequestList, setMatchRequestList] = useState(() => [...matchRequests]);
   const [paymentProofList, setPaymentProofList] = useState(() => [...paymentProofs]);
-  // Receptionist state
-  const [receptionistList, setReceptionistList] = useState(() => [...receptionists]);
+  // SupportStaff state
+  const [supportStaffList, setSupportStaffList] = useState(() => [...supportStaffs]);
   // Notification state for admin
   const [notificationList, setNotificationList] = useState(() => [...initialNotifications]);
   // Thông báo dành riêng cho học sinh (UC-ST-17), tách khỏi luồng thông báo vận hành.
@@ -369,8 +369,8 @@ export function AuthProvider({ children }) {
     setSession({ role: "tutor", tutorId: tutor.id, name: tutor.name, initials: tutor.initials });
   }
 
-  function loginAsReceptionist() {
-    setSession({ role: "receptionist", name: RECEPTIONIST_ACCOUNT.name, initials: RECEPTIONIST_ACCOUNT.initials, email: RECEPTIONIST_ACCOUNT.email });
+  function loginAsSupportStaff() {
+    setSession({ role: "support-staff", name: SUPPORT_STAFF_ACCOUNT.name, initials: SUPPORT_STAFF_ACCOUNT.initials, email: SUPPORT_STAFF_ACCOUNT.email });
   }
 
   function loginAsStudent(studentId) {
@@ -589,25 +589,25 @@ export function AuthProvider({ children }) {
     requestResubmitProof(paymentId, reason);
   }
 
-  // Receptionist CRUD helpers (FR-31)
-  function addReceptionist(newReceptionist) {
+  // SupportStaff CRUD helpers (FR-31)
+  function addSupportStaff(newSupportStaff) {
     const id = `r-${Date.now()}`;
-    const initials = newReceptionist.name
+    const initials = newSupportStaff.name
       .trim()
       .split(/\s+/)
       .slice(-2)
       .map((w) => w[0])
       .join("")
       .toUpperCase();
-    setReceptionistList((prev) => [{ ...newReceptionist, id, initials, complaintsHandled: 0 }, ...prev]);
+    setSupportStaffList((prev) => [{ ...newSupportStaff, id, initials, complaintsHandled: 0 }, ...prev]);
   }
 
-  function updateReceptionist(id, patch) {
-    setReceptionistList((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  function updateSupportStaff(id, patch) {
+    setSupportStaffList((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
 
-  function removeReceptionist(id) {
-    setReceptionistList((prev) => prev.filter((r) => r.id !== id));
+  function removeSupportStaff(id) {
+    setSupportStaffList((prev) => prev.filter((r) => r.id !== id));
   }
 
   // Notification helpers
@@ -646,7 +646,7 @@ export function AuthProvider({ children }) {
         registerAsTutor,
         loginAsAdmin,
         loginAsTutor,
-        loginAsReceptionist,
+        loginAsSupportStaff,
         loginAsStudent,
         loginAsParent,
         tutorList,
@@ -672,11 +672,11 @@ export function AuthProvider({ children }) {
         approvePaymentProof,
         rejectPaymentProof,
         requestResubmitProof,
-        receptionistList,
-        setReceptionistList,
-        addReceptionist,
-        updateReceptionist,
-        removeReceptionist,
+        supportStaffList,
+        setSupportStaffList,
+        addSupportStaff,
+        updateSupportStaff,
+        removeSupportStaff,
         notificationList,
         setNotificationList,
         markNotificationRead,

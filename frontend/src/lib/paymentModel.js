@@ -3,7 +3,7 @@
  */
 
 export const PAYMENT_STATUS = {
-  // Bản nháp khi ghép lớp TRIAL (chưa có số tiền) và bản nháp bị huỷ: chỉ hiện ở tab "Tất cả" của Lễ tân/Admin
+  // Bản nháp khi ghép lớp TRIAL (chưa có số tiền) và bản nháp bị huỷ: chỉ hiện ở tab "Tất cả" của Nhân viên hỗ trợ/Admin
   NEW: "NEW",
   CANCELLED: "CANCELLED",
   NOT_SUBMITTED: "NOT_SUBMITTED",
@@ -92,13 +92,13 @@ export function canSubmitProof(payment) {
 /**
  * Gia sư sở hữu lớp được thay lại minh chứng ngay khi đang "Chờ xác nhận" (SUBMITTED)
  * — chưa cần qua kế toán yêu cầu gửi lại. Trang chi tiết của gia sư là ngữ cảnh duy nhất dùng helper này;
- * Lễ tân/Admin không được thay ở SUBMITTED (backend chặn theo actor).
+ * Nhân viên hỗ trợ/Admin không được thay ở SUBMITTED (backend chặn theo actor).
  */
 export function canReplaceProof(payment) {
   return payment?.status === PAYMENT_STATUS.SUBMITTED;
 }
 
-/** Lễ tân chỉ chỉnh được tỷ lệ phí khi khoản phí chưa có minh chứng. */
+/** Nhân viên hỗ trợ chỉ chỉnh được tỷ lệ phí khi khoản phí chưa có minh chứng. */
 export function canEditFeeRate(payment) {
   return payment?.status === PAYMENT_STATUS.NOT_SUBMITTED;
 }
@@ -149,7 +149,7 @@ export function formatDateTime(value) {
 /*
  * ============================================================
  * Model PayOS (bước 6–7) — tách riêng khỏi model minh chứng cũ
- * để trang lễ tân vẫn dùng block phía trên đến bước 8.
+ * để trang nhân viên hỗ trợ vẫn dùng block phía trên đến bước 8.
  * ============================================================
  */
 

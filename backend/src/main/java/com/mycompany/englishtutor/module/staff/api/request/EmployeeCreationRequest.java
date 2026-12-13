@@ -12,7 +12,7 @@ import lombok.Data;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Dữ liệu tạo mới nhân sự (UC-ADM-12). Vai trò chỉ nhận RECEPTIONIST hoặc ACCOUNTANT.
+ * Dữ liệu tạo mới nhân sự (UC-ADM-12). Vai trò chỉ nhận SUPPORT_STAFF hoặc ACCOUNTANT.
  */
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)

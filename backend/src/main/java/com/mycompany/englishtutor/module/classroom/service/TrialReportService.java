@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  * {@code SUCCESS} kích hoạt lớp sang {@code ACTIVE} (tái dụng
  * {@link StaffClassRequestService#tutorActivateTrial}); {@code FAILED} chuyển lớp sang
  * {@code TRIAL_FAIL}, tạo 1 task {@code PENDING} trong hàng đợi vận hành và fan-out
- * thông báo lễ tân + admin — sau đó lớp bị khóa báo cáo.</p>
+ * thông báo nhân viên hỗ trợ + admin — sau đó lớp bị khóa báo cáo.</p>
  */
 @Slf4j
 @Service
@@ -121,24 +121,24 @@ public class TrialReportService {
                 Map.of("reportId", reportId, "outcome", outcome, "activated", activated),
                 httpRequest);
 
-        // Fan-out thông báo lễ tân + admin (cả 2 outcome; FAILED kèm lý do)
+        // Fan-out thông báo nhân viên hỗ trợ + admin (cả 2 outcome; FAILED kèm lý do)
         String className = state.className();
         if (awaitsTuition) {
-            lifecycle.notifyReceptionists(
+            lifecycle.notifySupportStaffs(
                     "Chờ duyệt kết quả dạy thử",
                     "Gia sư đã báo dạy thử THÀNH CÔNG cho lớp " + className + ". "
                             + "Vui lòng duyệt để phụ huynh đóng học phí tháng đầu.",
                     "CLASS",
                     classId);
         } else if (activated) {
-            lifecycle.notifyReceptionists(
+            lifecycle.notifySupportStaffs(
                     "Gia sư báo dạy thử thành công",
                     "Gia sư đã báo kết quả dạy thử THÀNH CÔNG cho lớp " + className + ". "
                             + "Lớp đã được kích hoạt chính thức, vui lòng kiểm tra học phí.",
                     "CLASS",
                     classId);
         } else {
-            // Chỉ lễ tân được gán nhìn thấy việc nên chỉ báo cho người đó; Quản trị viên luôn được báo để theo dõi, gán.
+            // Chỉ nhân viên hỗ trợ được gán nhìn thấy việc nên chỉ báo cho người đó; Quản trị viên luôn được báo để theo dõi, gán.
             String title = "Gia sư báo dạy thử không thành công";
             String content = "Gia sư đã báo kết quả dạy thử KHÔNG THÀNH CÔNG cho lớp " + className
                     + ". Lý do: " + note + ". Vui lòng vào mục Dạy thử thất bại cần xử lý để xem xét.";

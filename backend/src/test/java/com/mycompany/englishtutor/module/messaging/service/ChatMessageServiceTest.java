@@ -182,7 +182,7 @@ class ChatMessageServiceTest {
                 eq(Map.of("fromStaff", false, "audience", MessageAudience.PARENT, "blocked", true)));
         verify(jdbc).update(contains("chat_pii_events"), any(Object[].class));
         verify(jdbc, never()).update(contains("last_message_at"), any(Object[].class));
-        // Gia sư (4) không nhận realtime; người gửi nhận bản thay chữ, lễ tân nhận nguyên văn.
+        // Gia sư (4) không nhận realtime; người gửi nhận bản thay chữ, nhân viên hỗ trợ nhận nguyên văn.
         verify(hub).publish(eq(List.of(6L)), eq("message"), any());
         verify(hub).publish(eq(List.of(9L)), eq("message"), any());
     }

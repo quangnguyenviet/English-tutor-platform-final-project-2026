@@ -38,7 +38,7 @@ function RoomsTab({ token, session }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { roomId: roomIdParam } = useParams();
-  // "chat" và "chat/:roomId" là 2 route song song (admin hoặc receptionist đứng trước); cắt phần /<id> nếu có.
+  // "chat" và "chat/:roomId" là 2 route song song (admin hoặc support-staff đứng trước); cắt phần /<id> nếu có.
   const basePath = location.pathname.replace(/\/\d+$/, "");
   const [searchParams, setSearchParams] = useSearchParams();
   const roomType = searchParams.get("type") || "";
@@ -154,7 +154,7 @@ function RoomsTab({ token, session }) {
   const canManage = Boolean(selected && (isAdmin || selected.assignedStaffId === currentUserId));
   const refreshTick = tick.roomId === null || tick.roomId === selected?.id ? tick.count : 0;
   const openRoom = (room) => navigate(`${basePath}/${room.id}`);
-  // Phòng không còn truy cập được (vừa chuyển cho lễ tân khác): bỏ chọn và tải lại danh sách.
+  // Phòng không còn truy cập được (vừa chuyển cho nhân viên hỗ trợ khác): bỏ chọn và tải lại danh sách.
   const roomUnavailable = () => {
     navigate(basePath);
     setVersion((value) => value + 1);
@@ -379,7 +379,7 @@ function RoomsTab({ token, session }) {
   );
 }
 
-/** Màn quản trị hội thoại chỉ đọc cho Admin và Lễ tân. */
+/** Màn quản trị hội thoại chỉ đọc cho Admin và Nhân viên hỗ trợ. */
 export default function StaffChatPage() {
   const { token, session } = useAuth();
   const authToken = token || session?.token;

@@ -24,7 +24,7 @@ public class TutorPayoutLineResponse {
     String status;
     LocalDate dueDate;
     OffsetDateTime paidAt;
-    /** Tài khoản nhận do Lễ tân nhập khi giải quyết đơn. */
+    /** Tài khoản nhận do Nhân viên hỗ trợ nhập khi giải quyết đơn. */
     String recipientName;
     String bankName;
     String bankAccountNumber;

@@ -22,8 +22,8 @@ import PlainAvatar from "./fees/PlainAvatar";
 
 const activeSelect = "border-slate-900 dark:border-slate-300";
 
-/** Trang "Phí nhận lớp" của lễ tân: lọc theo người thanh toán, trạng thái; mở ngăn chi tiết để thao tác. */
-export default function ReceptionistPaymentApproval() {
+/** Trang "Phí nhận lớp" của nhân viên hỗ trợ: lọc theo người thanh toán, trạng thái; mở ngăn chi tiết để thao tác. */
+export default function SupportStaffPaymentApproval() {
   const [payer, setPayer] = useState("");
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");

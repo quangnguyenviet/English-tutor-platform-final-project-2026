@@ -6,12 +6,12 @@ import {
   Settings,
 } from "lucide-react";
 import { getAccountantMenu } from "./accountantMenu";
-import { getReceptionistMenu } from "./receptionistMenu";
+import { getSupportStaffMenu } from "./supportStaffMenu";
 
 /** Đổi đường dẫn của một mục menu (và menu con) sang khu vực admin. */
 const toAdmin = (item, paths = {}) => ({
   ...item,
-  to: paths[item.to] ?? item.to.replace(/^\/(receptionist|accountant)/, "/admin"),
+  to: paths[item.to] ?? item.to.replace(/^\/(support-staff|accountant)/, "/admin"),
   children: item.children?.map((child) => toAdmin(child, paths)),
 });
 
@@ -19,9 +19,9 @@ const toAdmin = (item, paths = {}) => ({
 const section = (title, [first, ...rest]) => [{ ...first, section: title }, ...rest];
 
 export function getAdminMenu(context) {
-  // Lấy nguyên menu lễ tân và kế toán; chỉ đổi đường dẫn để không trùng nhau.
-  const receptionist = getReceptionistMenu(context).map((item) =>
-    toAdmin(item, { "/receptionist/payments": "/admin/fees" })
+  // Lấy nguyên menu nhân viên hỗ trợ và kế toán; chỉ đổi đường dẫn để không trùng nhau.
+  const supportStaff = getSupportStaffMenu(context).map((item) =>
+    toAdmin(item, { "/support-staff/payments": "/admin/fees" })
   );
   const accountant = getAccountantMenu(context)
     .filter((item) => item.to !== "/accountant/settings")
@@ -30,7 +30,7 @@ export function getAdminMenu(context) {
 
   return [
     { to: "/admin", label: "Tổng quan", icon: LayoutDashboard, end: true },
-    ...section("Lễ tân", receptionist),
+    ...section("Nhân viên hỗ trợ", supportStaff),
     ...section("Kế toán", accountant),
     ...section("Quản trị", [
       { to: "/admin/staff", label: "Quản lý nhân sự", icon: IdCard },

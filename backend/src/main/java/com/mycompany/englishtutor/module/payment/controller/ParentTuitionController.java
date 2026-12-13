@@ -26,7 +26,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
-/** Học phí tháng đầu (lớp Online): lễ tân yêu cầu, phụ huynh đóng trên web hoặc qua link công khai. */
+/** Học phí tháng đầu (lớp Online): nhân viên hỗ trợ yêu cầu, phụ huynh đóng trên web hoặc qua link công khai. */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -38,14 +38,14 @@ public class ParentTuitionController {
     private final TrialReportReviewService reviewService;
 
     @GetMapping("/staff/classes/{classId}/tuition")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Học phí tháng đầu của lớp; result rỗng khi lớp không thu")
     public ApiResponse<TuitionResponse> ofClass(@PathVariable Long classId) {
         return ok(tuitionService.findByClass(classId).orElse(null));
     }
 
     @PostMapping("/staff/classes/{classId}/tuition-request")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Yêu cầu phụ huynh đóng học phí sau dạy thử")
     public ApiResponse<TuitionResponse> request(
             @PathVariable Long classId,
@@ -56,8 +56,8 @@ public class ParentTuitionController {
     }
 
     @PostMapping("/staff/classes/{classId}/tuition/payos-qr")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
-    @Operation(summary = "Mã QR học phí để lễ tân gửi phụ huynh; trùng mã phụ huynh đang thấy")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
+    @Operation(summary = "Mã QR học phí để nhân viên hỗ trợ gửi phụ huynh; trùng mã phụ huynh đang thấy")
     public ApiResponse<PayosQrResponse> qrByClass(@PathVariable Long classId) {
         reviewService.requireOperator(classId);
         TuitionResponse tuition = tuitionService.findByClass(classId)
@@ -93,7 +93,7 @@ public class ParentTuitionController {
     }
 
     @PostMapping("/staff/classes/{classId}/tuition/sync")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ApiResponse<Void> syncByClass(@PathVariable Long classId) {
         tuitionService.findByClass(classId).ifPresent(t -> transactionService.syncPending(t.getPaymentId()));
         return ok(null);

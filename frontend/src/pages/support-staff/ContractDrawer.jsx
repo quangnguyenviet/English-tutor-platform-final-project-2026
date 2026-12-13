@@ -5,7 +5,7 @@ import Drawer from "../../components/ui/Drawer";
 import ProposalCard from "../../components/messaging/ProposalCard";
 import { apiStaffGetContractDetail } from "../../lib/messagingApi";
 
-/** Ngăn chi tiết một hợp đồng cho lễ tân/admin, chỉ xem — ký/từ chối vẫn thực hiện trong cuộc trò chuyện. */
+/** Ngăn chi tiết một hợp đồng cho nhân viên hỗ trợ/admin, chỉ xem — ký/từ chối vẫn thực hiện trong cuộc trò chuyện. */
 export default function ContractDrawer({ contract, token, onClose }) {
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
@@ -32,7 +32,7 @@ export default function ContractDrawer({ contract, token, onClose }) {
       title={contract ? `Hợp đồng #${contract.version}` : ""}
       subtitle={contract && contract.studentName}
       footer={contract && (
-        <Link to={`/receptionist/chat/${contract.roomId}`}
+        <Link to={`/support-staff/chat/${contract.roomId}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
           <MessageCircle size={14} /> Mở cuộc trò chuyện
         </Link>

@@ -8,7 +8,7 @@ import clsx from "clsx";
  *
  * <p>Gia sư chọn kết quả (Thành công / Không thành công). Khi chọn "Không
  * thành công" phải nhập lý do (tối thiểu 5 ký tự). Kết quả "Thành công" kích
- * hoạt lớp sang ACTIVE; "Không thành công" gửi lý do cho lễ tân (lớp giữ TRIAL,
+ * hoạt lớp sang ACTIVE; "Không thành công" gửi lý do cho nhân viên hỗ trợ (lớp giữ TRIAL,
  * được phép báo lại).</p>
  */
 export default function TrialReportForm({
@@ -79,8 +79,8 @@ export default function TrialReportForm({
         </div>
         <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
           {outcome === "SUCCESS"
-            ? "Lớp Online chờ lễ tân duyệt và phụ huynh đóng học phí tháng đầu. Lớp Tại nhà được kích hoạt ngay."
-            : "Lý do của bạn sẽ được gửi cho lễ tân để quyết định ghép lại hoặc hủy lớp. Bạn vẫn có thể báo lại sau."}
+            ? "Lớp Online chờ nhân viên hỗ trợ duyệt và phụ huynh đóng học phí tháng đầu. Lớp Tại nhà được kích hoạt ngay."
+            : "Lý do của bạn sẽ được gửi cho nhân viên hỗ trợ để quyết định ghép lại hoặc hủy lớp. Bạn vẫn có thể báo lại sau."}
         </p>
       </div>
 

@@ -203,7 +203,7 @@ export function windowLabel(target) {
   return null;
 }
 
-/** Số buổi đã dạy gợi ý: hệ thống đếm theo lịch học khi tạo đơn, Lễ tân sửa lại sau khi xác nhận. */
+/** Số buổi đã dạy gợi ý: hệ thống đếm theo lịch học khi tạo đơn, Nhân viên hỗ trợ sửa lại sau khi xác nhận. */
 export function defaultSessions(complaint) {
   return Math.max(0, Number(complaint?.sessionsTaught ?? 0) || 0);
 }

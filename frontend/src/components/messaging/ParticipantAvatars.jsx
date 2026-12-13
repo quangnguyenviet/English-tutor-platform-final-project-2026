@@ -3,9 +3,9 @@ import { UserRound } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import { initialsOf } from "../../lib/messagingApi";
 
-const ROLE_LABEL = { PARENT: "Phụ huynh", TUTOR: "Gia sư", STAFF: "Lễ tân" };
+const ROLE_LABEL = { PARENT: "Phụ huynh", TUTOR: "Gia sư", STAFF: "Nhân viên hỗ trợ" };
 
-/** Ba thành viên của phòng chat (phụ huynh, gia sư, lễ tân phụ trách) kèm chấm trạng thái online. */
+/** Ba thành viên của phòng chat (phụ huynh, gia sư, nhân viên hỗ trợ phụ trách) kèm chấm trạng thái online. */
 export default function ParticipantAvatars({ participants }) {
   if (!participants?.length) return null;
   const hasStaff = participants.some((p) => p.role === "STAFF");
@@ -29,7 +29,7 @@ export default function ParticipantAvatars({ participants }) {
         );
       })}
       {!hasStaff && (
-        <li className="flex flex-col items-center gap-0.5" title="Chờ phân công lễ tân">
+        <li className="flex flex-col items-center gap-0.5" title="Chờ phân công nhân viên hỗ trợ">
           <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-slate-300 text-slate-400 dark:border-slate-700">
             <UserRound size={14} />
           </span>

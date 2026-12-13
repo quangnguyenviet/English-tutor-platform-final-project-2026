@@ -31,7 +31,7 @@ import lombok.experimental.FieldDefaults;
  * Chuyển {@link Tutor} + {@link User} sang {@link TutorProfileResponse}.
  *
  * <p>Tách khỏi service để dùng chung cho cả luồng tự phục vụ của gia sư
- * ({@link TutorProfileService}) và luồng duyệt/từ chối của lễ tân/admin
+ * ({@link TutorProfileService}) và luồng duyệt/từ chối của nhân viên hỗ trợ/admin
  * ({@link AdminTutorService}) — đảm bảo hai luồng luôn trả về cùng một cấu trúc.
  */
 @Component

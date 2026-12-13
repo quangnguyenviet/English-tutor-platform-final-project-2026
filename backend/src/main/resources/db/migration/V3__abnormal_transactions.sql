@@ -1,4 +1,4 @@
--- Đơn giao dịch bất thường: Lễ tân gửi, Kế toán xác minh, xác nhận thì sinh một khoản hoàn tiền.
+-- Đơn giao dịch bất thường: Nhân viên hỗ trợ gửi, Kế toán xác minh, xác nhận thì sinh một khoản hoàn tiền.
 CREATE TABLE public.abnormal_transactions (
     id BIGSERIAL PRIMARY KEY,
     class_id BIGINT NOT NULL REFERENCES public.classes (id),

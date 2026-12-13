@@ -17,8 +17,8 @@ import {
   formatReceived,
   metaOf,
 } from "../../lib/complaintModel";
-import { EmptyState, PagerRow, SearchBox, StatusBadge, TableSkeleton } from "../../pages/receptionist/people/shared";
-import { selectClass, useDebounced } from "../../pages/receptionist/people/utils";
+import { EmptyState, PagerRow, SearchBox, StatusBadge, TableSkeleton } from "../../pages/support-staff/people/shared";
+import { selectClass, useDebounced } from "../../pages/support-staff/people/utils";
 import ComplaintDrawer from "./ComplaintDrawer";
 import ComplaintFormModal from "./ComplaintFormModal";
 
@@ -132,7 +132,7 @@ function CreateChooser({ onPick, onClose }) {
 }
 
 /**
- * Trang xử lý đơn hủy lớp dùng chung cho Lễ tân và Admin.
+ * Trang xử lý đơn hủy lớp dùng chung cho Nhân viên hỗ trợ và Admin.
  * Tải lại khi quay lại tab trình duyệt để thấy trạng thái Kế toán vừa cập nhật.
  */
 export default function ComplaintWorkspace({ canManage = true }) {

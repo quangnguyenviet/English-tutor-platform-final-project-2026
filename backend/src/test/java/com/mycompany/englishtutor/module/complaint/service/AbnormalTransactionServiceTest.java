@@ -42,7 +42,7 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 class AbnormalTransactionServiceTest {
 
     private static final Long ID = 5L;
-    private static final Long RECEPTIONIST_ID = 7L;
+    private static final Long SUPPORT_STAFF_ID = 7L;
     private static final Long ACCOUNTANT_ID = 9L;
 
     @Mock AbnormalTransactionRepository repository;
@@ -72,7 +72,7 @@ class AbnormalTransactionServiceTest {
                 .bankName("Vietcombank")
                 .bankAccountNumber("0123456789")
                 .status(AbnormalStatus.PENDING)
-                .createdBy(RECEPTIONIST_ID)
+                .createdBy(SUPPORT_STAFF_ID)
                 .build();
         lenient().when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(item));
         lenient().when(queryRepository.findById(ID)).thenReturn(Optional.of(new AbnormalResponse()));
@@ -89,7 +89,7 @@ class AbnormalTransactionServiceTest {
         verify(refundRepository).saveAndFlush(refund.capture());
         assertEquals(TransferType.ABNORMAL_REFUND, refund.getValue().getTransferType());
         assertEquals(ID, refund.getValue().getAbnormalTransactionId());
-        assertEquals(RECEPTIONIST_ID, refund.getValue().getRequestedBy());
+        assertEquals(SUPPORT_STAFF_ID, refund.getValue().getRequestedBy());
         assertEquals(item.getAmount(), refund.getValue().getRequestedAmount());
     }
 

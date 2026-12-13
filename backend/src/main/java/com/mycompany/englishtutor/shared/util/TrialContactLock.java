@@ -1,7 +1,7 @@
 package com.mycompany.englishtutor.shared.util;
 
 /**
- * Điều kiện SQL "lớp dạy thử thất bại đã được lễ tân xác nhận": gia sư mất quyền xem SĐT và địa chỉ phụ huynh.
+ * Điều kiện SQL "lớp dạy thử thất bại đã được nhân viên hỗ trợ xác nhận": gia sư mất quyền xem SĐT và địa chỉ phụ huynh.
  * Xác nhận là ghép lại hoặc hủy đơn, hoặc đóng việc xử lý báo cáo (RESOLVED, dùng cho cả lớp không có đơn).
  * Gia sư mới tự báo thất bại thì chưa khóa. Lớp đã từng kích hoạt ({@code active_from}) không thuộc diện này.
  */
@@ -9,7 +9,7 @@ public final class TrialContactLock {
 
     private TrialContactLock() {}
 
-    /** @param r bí danh của bảng {@code trial_reports}: đúng khi báo cáo chưa bị lễ tân bác. */
+    /** @param r bí danh của bảng {@code trial_reports}: đúng khi báo cáo chưa bị nhân viên hỗ trợ bác. */
     public static String notRejected(String r) {
         return " NOT EXISTS (SELECT 1 FROM trial_report_tasks rj WHERE rj.trial_report_id = " + r
                 + ".id AND rj.resolution = 'REPORT_REJECTED') ";

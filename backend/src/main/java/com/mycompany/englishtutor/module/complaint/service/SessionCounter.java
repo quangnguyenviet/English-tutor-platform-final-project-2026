@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Đếm số buổi đã học thực tế của một lớp theo lịch học cố định, từ ngày học chính thức đến hiện tại.
  * Buổi bị hủy không tính, buổi dời tính ở ngày mới, buổi trong hôm nay chỉ tính khi đã kết thúc.
- * Chỉ là gợi ý ban đầu cho Lễ tân, người chốt số buổi sau khi xác nhận với gia sư và phụ huynh.
+ * Chỉ là gợi ý ban đầu cho Nhân viên hỗ trợ, người chốt số buổi sau khi xác nhận với gia sư và phụ huynh.
  */
 @Component
 @RequiredArgsConstructor

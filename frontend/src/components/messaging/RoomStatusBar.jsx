@@ -10,7 +10,7 @@ const dateTime = (iso) => new Date(iso).toLocaleString("vi-VN", { hour12: false 
 
 /**
  * Thanh phụ trách của một đoạn chat: người phụ trách, trạng thái vô hiệu và nút vô hiệu / mở lại.
- * Lễ tân phụ trách và Quản trị viên được thao tác; phòng do Quản trị viên vô hiệu chỉ Quản trị viên mở lại.
+ * Nhân viên hỗ trợ phụ trách và Quản trị viên được thao tác; phòng do Quản trị viên vô hiệu chỉ Quản trị viên mở lại.
  */
 export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged, extra, variant = "bar" }) {
   const [confirming, setConfirming] = useState(false);

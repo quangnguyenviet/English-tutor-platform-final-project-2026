@@ -65,7 +65,7 @@ class EmployeeServiceTest {
 
     private EmployeeCreationRequest request(String email, String phone) {
         EmployeeCreationRequest request = new EmployeeCreationRequest();
-        request.setRole("RECEPTIONIST");
+        request.setRole("SUPPORT_STAFF");
         request.setFullName("Nguyễn Minh Khôi");
         request.setEmail(email);
         request.setPhone(phone);
@@ -156,7 +156,7 @@ class EmployeeServiceTest {
 
     @Test
     void getEmployee_leTan_coSoLieuTheoVaiTro() {
-        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("RECEPTIONIST", "ACTIVE")));
+        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("SUPPORT_STAFF", "ACTIVE")));
         when(employeeRepository.countHandledClassRequests(EMPLOYEE_ID)).thenReturn(4L);
         when(employeeRepository.countReceivedComplaints(EMPLOYEE_ID)).thenReturn(2L);
 
@@ -190,7 +190,7 @@ class EmployeeServiceTest {
 
     @Test
     void updateStatus_khoaTaiKhoan_ghiAudit() {
-        Employee employee = employee("RECEPTIONIST", "ACTIVE");
+        Employee employee = employee("SUPPORT_STAFF", "ACTIVE");
         when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee));
 
         EmployeeDetailResponse detail = service.updateStatus(EMPLOYEE_ID, statusRequest("inactive"));
@@ -201,7 +201,7 @@ class EmployeeServiceTest {
 
     @Test
     void updateStatus_giuNguyenTrangThai_tra409() {
-        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("RECEPTIONIST", "INACTIVE")));
+        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("SUPPORT_STAFF", "INACTIVE")));
 
         AppException exception = assertThrows(
                 AppException.class, () -> service.updateStatus(EMPLOYEE_ID, statusRequest("INACTIVE")));
@@ -211,7 +211,7 @@ class EmployeeServiceTest {
 
     @Test
     void updateStatus_giaTriLa_tra400() {
-        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("RECEPTIONIST", "ACTIVE")));
+        when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("SUPPORT_STAFF", "ACTIVE")));
 
         AppException exception = assertThrows(
                 AppException.class, () -> service.updateStatus(EMPLOYEE_ID, statusRequest("BANNED")));

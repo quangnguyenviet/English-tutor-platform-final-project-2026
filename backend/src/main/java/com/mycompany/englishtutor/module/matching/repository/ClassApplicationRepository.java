@@ -13,7 +13,7 @@ import lombok.experimental.FieldDefaults;
 /**
  * Truy vấn ghi cho đơn ứng tuyển lớp (FR-08).
  *
- * <p>Bản tạm ghi thẳng bảng {@code notifications} cho Lễ tân; sẽ thay bằng NotificationService ở T8-A1.
+ * <p>Bản tạm ghi thẳng bảng {@code notifications} cho Nhân viên hỗ trợ; sẽ thay bằng NotificationService ở T8-A1.
  */
 @Repository
 @RequiredArgsConstructor
@@ -77,13 +77,13 @@ public class ClassApplicationRepository {
         jdbcTemplate.update("DELETE FROM class_applications WHERE id = ?", applicationId);
     }
 
-    /** Bản tạm: ghi thông báo cho mọi Lễ tân đang hoạt động (T8-A1 sẽ thay). */
-    public void notifyReceptionists(Long classRequestId, String tutorName) {
+    /** Bản tạm: ghi thông báo cho mọi Nhân viên hỗ trợ đang hoạt động (T8-A1 sẽ thay). */
+    public void notifySupportStaffs(Long classRequestId, String tutorName) {
         jdbcTemplate.update(
                 """
                 INSERT INTO notifications (user_id, title, content, link_entity_type, link_entity_id)
                 SELECT id, ?, ?, 'CLASS_REQUEST', ? FROM users
-                WHERE role = 'RECEPTIONIST' AND status = 'ACTIVE'
+                WHERE role = 'SUPPORT_STAFF' AND status = 'ACTIVE'
                   AND id = COALESCE((SELECT cr.assigned_staff_id FROM class_requests cr
                                      JOIN users o ON o.id = cr.assigned_staff_id AND o.status = 'ACTIVE'
                                      WHERE cr.id = ?), id)

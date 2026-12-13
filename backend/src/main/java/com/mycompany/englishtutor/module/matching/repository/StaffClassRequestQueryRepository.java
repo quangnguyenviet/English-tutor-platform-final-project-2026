@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Truy vấn đọc cho trang Lớp cần gia sư của Lễ tân/Admin.
+ * Truy vấn đọc cho trang Lớp cần gia sư của Nhân viên hỗ trợ/Admin.
  *
  * <p>Mỗi bản ghi {@code class_requests} là một dòng. Trạng thái hiển thị suy ra từ
  * {@code class_requests.status} và lớp học mới nhất: {@code MATCHED} + lớp {@code TRIAL} là Đang dạy thử,

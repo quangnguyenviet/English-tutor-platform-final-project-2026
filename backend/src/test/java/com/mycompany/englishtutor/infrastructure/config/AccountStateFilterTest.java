@@ -91,7 +91,7 @@ class AccountStateFilterTest {
 
     @Test
     void leTanChuaDoiMatKhau_biChanApiNghiepVu() throws Exception {
-        givenAccount("RECEPTIONIST", "ACTIVE", true);
+        givenAccount("SUPPORT_STAFF", "ACTIVE", true);
 
         perform("GET", "/api/v1/students");
 
@@ -109,7 +109,7 @@ class AccountStateFilterTest {
 
     @Test
     void leTanChuaDoiMatKhau_vanGoiDuocDoiMatKhau() throws Exception {
-        givenAccount("RECEPTIONIST", "ACTIVE", true);
+        givenAccount("SUPPORT_STAFF", "ACTIVE", true);
 
         perform("POST", "/api/v1/auth/change-password");
 
@@ -118,7 +118,7 @@ class AccountStateFilterTest {
 
     @Test
     void leTanDaDoiMatKhau_diQua() throws Exception {
-        givenAccount("RECEPTIONIST", "ACTIVE", false);
+        givenAccount("SUPPORT_STAFF", "ACTIVE", false);
 
         perform("GET", "/api/v1/students");
 
@@ -154,7 +154,7 @@ class AccountStateFilterTest {
 
     @Test
     void taiKhoanBiKhoa_khongDoiDuocMatKhau() throws Exception {
-        givenAccount("RECEPTIONIST", "INACTIVE", true);
+        givenAccount("SUPPORT_STAFF", "INACTIVE", true);
 
         perform("POST", "/api/v1/auth/change-password");
 

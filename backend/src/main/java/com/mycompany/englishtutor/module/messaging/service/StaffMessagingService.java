@@ -24,13 +24,13 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Lễ tân/Admin: duyệt tin đăng, xem transcript chỉ đọc, log kiểm duyệt, lớp dạy thử từ chat. */
+/** Nhân viên hỗ trợ/Admin: duyệt tin đăng, xem transcript chỉ đọc, log kiểm duyệt, lớp dạy thử từ chat. */
 @Service
 @RequiredArgsConstructor
 public class StaffMessagingService {
 
     /** Lần vi phạm tính cờ: tin bị chặn do phụ huynh hoặc gia sư của phòng gửi (không tính nhân viên). */
-    /** Lễ tân chỉ thấy đoạn chat được gán cho mình; Quản trị viên thấy tất cả (tham số: là Admin, id người xem). */
+    /** Nhân viên hỗ trợ chỉ thấy đoạn chat được gán cho mình; Quản trị viên thấy tất cả (tham số: là Admin, id người xem). */
     private static final String SCOPE = "(? OR r.assigned_staff_id = ?)";
 
     private static final String VIOLATION = "e.type = 'PII_BLOCKED' AND e.user_id IN (p.user_id, r.tutor_id)";
@@ -162,7 +162,7 @@ public class StaffMessagingService {
 
     // ------------------------------------------------------------ hợp đồng
 
-    /** Hợp đồng trong phạm vi lễ tân phụ trách (Admin thấy tất cả), lọc theo trạng thái và từ khóa. */
+    /** Hợp đồng trong phạm vi nhân viên hỗ trợ phụ trách (Admin thấy tất cả), lọc theo trạng thái và từ khóa. */
     @Transactional(readOnly = true)
     public PageResponse<StaffContractItem> listContracts(String status, String search, int page, int size) {
         int safePage = Math.max(page, 0);
@@ -207,7 +207,7 @@ public class StaffMessagingService {
         return PageResponse.of(items, safePage, safeSize, total);
     }
 
-    /** Chi tiết một hợp đồng (chỉ trong phạm vi lễ tân phụ trách; Admin xem mọi hợp đồng). */
+    /** Chi tiết một hợp đồng (chỉ trong phạm vi nhân viên hỗ trợ phụ trách; Admin xem mọi hợp đồng). */
     @Transactional(readOnly = true)
     public ProposalItem contractDetail(Long id) {
         List<Long> rows = jdbcTemplate.query(
@@ -284,14 +284,14 @@ public class StaffMessagingService {
         publishStatus(room);
     }
 
-    /** Quản trị viên gán (hoặc chuyển) đoạn chat cho một lễ tân đang hoạt động. */
+    /** Quản trị viên gán (hoặc chuyển) đoạn chat cho một nhân viên hỗ trợ đang hoạt động. */
     @Transactional
     public void assignRoom(Long roomId, Long staffId, HttpServletRequest http) {
         Long adminId = actor.currentUserId();
         jdbcTemplate.queryForList("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE", Long.class, roomId);
         ChatRoomService.Room room = rooms.find(roomId)
                 .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
-        if (!assignment.isActiveReceptionist(staffId)) {
+        if (!assignment.isActiveSupportStaff(staffId)) {
             throw new AppException(ErrorCode.CHAT_ASSIGN_STAFF_INVALID);
         }
         Long previous = room.assignedStaffId();
@@ -335,7 +335,7 @@ public class StaffMessagingService {
     public List<PiiEventItem> listPiiEvents(Long roomId, String type) {
         StringBuilder where = new StringBuilder(" WHERE TRUE ");
         java.util.ArrayList<Object> args = new java.util.ArrayList<>();
-        // Lễ tân chỉ thấy sự kiện của đoạn chat được gán cho mình.
+        // Nhân viên hỗ trợ chỉ thấy sự kiện của đoạn chat được gán cho mình.
         where.append(" AND " + SCOPE + " ");
         args.addAll(scopeArgs());
         if (roomId != null) {
@@ -379,7 +379,7 @@ public class StaffMessagingService {
 
     // ------------------------------------------------------------ lớp dạy thử tạo từ chat
 
-    /** Lớp {@code TRIAL} tạo từ đề xuất (cả hai luồng) để Lễ tân theo dõi và xác nhận sau dạy thử. */
+    /** Lớp {@code TRIAL} tạo từ đề xuất (cả hai luồng) để Nhân viên hỗ trợ theo dõi và xác nhận sau dạy thử. */
     @Transactional(readOnly = true)
     public List<TrialClassItem> listTrialClasses() {
         return jdbcTemplate.query(

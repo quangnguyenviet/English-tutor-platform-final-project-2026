@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Lễ tân/Admin hủy lớp cần gia sư kèm lý do (UC-REC-04, UC-ADM-03).
+ * Nhân viên hỗ trợ/Admin hủy lớp cần gia sư kèm lý do (UC-REC-04, UC-ADM-03).
  */
 @Data
 @Builder

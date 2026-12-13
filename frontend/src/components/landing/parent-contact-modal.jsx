@@ -65,7 +65,7 @@ function ConsultationForm({ onClose }) {
   );
 }
 
-/** "Nhận tư vấn tìm gia sư": chỉ họ tên và SĐT, không cần đăng nhập; lễ tân gọi lại và điền tiếp. */
+/** "Nhận tư vấn tìm gia sư": chỉ họ tên và SĐT, không cần đăng nhập; nhân viên hỗ trợ gọi lại và điền tiếp. */
 export function ParentContactModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 

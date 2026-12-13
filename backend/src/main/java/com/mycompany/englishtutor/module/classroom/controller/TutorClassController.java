@@ -101,7 +101,7 @@ public class TutorClassController {
 
     @PostMapping("/classes/{id}/trial-report")
     @Operation(
-            summary = "Gia sư báo cáo kết quả dạy thử (SUCCESS → kích hoạt ACTIVE, FAILED → thông báo lễ tân)",
+            summary = "Gia sư báo cáo kết quả dạy thử (SUCCESS → kích hoạt ACTIVE, FAILED → thông báo nhân viên hỗ trợ)",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> submitTrialReport(
             @PathVariable Long id,
@@ -111,8 +111,8 @@ public class TutorClassController {
         String message = activated
                 ? "Đã báo dạy thử thành công — lớp học đã được kích hoạt chính thức"
                 : "SUCCESS".equalsIgnoreCase(request.getOutcome().trim())
-                        ? "Đã báo dạy thử thành công — chờ lễ tân duyệt và phụ huynh đóng học phí"
-                        : "Đã gửi báo cáo dạy thử không thành công cho lễ tân";
+                        ? "Đã báo dạy thử thành công — chờ nhân viên hỗ trợ duyệt và phụ huynh đóng học phí"
+                        : "Đã gửi báo cáo dạy thử không thành công cho nhân viên hỗ trợ";
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .message(message)
                 .build());

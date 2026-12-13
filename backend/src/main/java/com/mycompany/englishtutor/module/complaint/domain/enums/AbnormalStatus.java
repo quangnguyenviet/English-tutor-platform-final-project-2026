@@ -6,7 +6,7 @@ public enum AbnormalStatus {
     PENDING,
     /** Đã xác nhận, chờ Kế toán hoàn tiền. */
     AWAITING_REFUND,
-    /** Khoản hoàn bị trả lại, Lễ tân cần sửa tài khoản nhận. */
+    /** Khoản hoàn bị trả lại, Nhân viên hỗ trợ cần sửa tài khoản nhận. */
     NEEDS_INFO,
     REJECTED,
     REFUNDED

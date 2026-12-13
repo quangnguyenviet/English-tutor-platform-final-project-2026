@@ -20,8 +20,8 @@ const STUDENT_COLUMNS = [
   { label: "Trạng thái", value: (s) => STUDENT_STATUS[s.status]?.label || s.status },
 ];
 
-/** Trang "Quản lý học sinh" của lễ tân (UC-REC-11). */
-export default function ReceptionistStudents() {
+/** Trang "Quản lý học sinh" của nhân viên hỗ trợ (UC-REC-11). */
+export default function SupportStaffStudents() {
   const { token } = useAuth();
   const toast = useToast();
   const [exporting, setExporting] = useState(false);

@@ -3,10 +3,10 @@ import clsx from "clsx";
 import { Check, Loader2, UserRoundPlus } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
-import { apiStaffAssignRoom, apiStaffGetReceptionists, initialsOf } from "../../lib/messagingApi";
+import { apiStaffAssignRoom, apiStaffGetSupportStaffs, initialsOf } from "../../lib/messagingApi";
 
 /**
- * Admin gán đoạn chat (hoặc tin đăng, qua {@code onAssign}) cho lễ tân: bấm nút để mở danh sách nhỏ, xếp từ lễ tân giữ ít đoạn chat nhất đến nhiều nhất
+ * Admin gán đoạn chat (hoặc tin đăng, qua {@code onAssign}) cho nhân viên hỗ trợ: bấm nút để mở danh sách nhỏ, xếp từ nhân viên hỗ trợ giữ ít đoạn chat nhất đến nhiều nhất
  * (backend đã sắp xếp), bấm một người để gán ngay.
  */
 export default function AssignStaffMenu({ room, token, onAssigned, onAssign = apiStaffAssignRoom }) {
@@ -21,7 +21,7 @@ export default function AssignStaffMenu({ room, token, onAssigned, onAssign = ap
     let active = true;
     setOptions(null);
     setError("");
-    apiStaffGetReceptionists(token)
+    apiStaffGetSupportStaffs(token)
       .then((list) => active && setOptions(list))
       .catch((err) => active && setError(err.message));
     const onKey = (e) => e.key === "Escape" && setOpen(false);
@@ -54,17 +54,17 @@ export default function AssignStaffMenu({ room, token, onAssigned, onAssign = ap
     <div ref={box} className="relative">
       <Button size="sm" variant="outline" className="cursor-pointer" aria-expanded={open} aria-haspopup="listbox"
         onClick={() => setOpen((value) => !value)}>
-        <UserRoundPlus size={14} /> {room.assignedStaffId ? "Đổi lễ tân" : "Gán lễ tân"}
+        <UserRoundPlus size={14} /> {room.assignedStaffId ? "Đổi nhân viên hỗ trợ" : "Gán nhân viên hỗ trợ"}
       </Button>
       {open && (
         <div className="absolute right-0 z-50 mt-1.5 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-[#0B1220]">
           <p className="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Lễ tân (ít đoạn chat nhất trước)
+            Nhân viên hỗ trợ (ít đoạn chat nhất trước)
           </p>
           {!options && !error && <div className="m-1 h-12 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />}
           {error && <p role="alert" className="px-2 py-1.5 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
-          {options?.length === 0 && <p className="px-2 py-3 text-xs text-slate-500 dark:text-slate-400">Chưa có lễ tân nào đang hoạt động.</p>}
-          <ul role="listbox" aria-label="Danh sách lễ tân" className="max-h-64 overflow-y-auto overscroll-contain">
+          {options?.length === 0 && <p className="px-2 py-3 text-xs text-slate-500 dark:text-slate-400">Chưa có nhân viên hỗ trợ nào đang hoạt động.</p>}
+          <ul role="listbox" aria-label="Danh sách nhân viên hỗ trợ" className="max-h-64 overflow-y-auto overscroll-contain">
             {options?.map((option) => {
               const current = option.id === room.assignedStaffId;
               return (

@@ -1,7 +1,7 @@
 -- Dữ liệu mẫu để test luồng "Hủy lớp / ghép lại gia sư" (khiếu nại trong tháng đầu).
 -- Chạy SAU KHI backend đã khởi động ít nhất một lần (để Flyway áp V7, V8).
 -- Dùng lại gia sư (id 4), phụ huynh (id 1), học sinh (id 5) có sẵn trong dữ liệu seed.
--- Đơn "Lớp cần gia sư" gắn sẵn lễ tân phụ trách (id 2): hệ thống chỉ cho lễ tân phụ trách hoặc Admin hủy/ghép lại lớp.
+-- Đơn "Lớp cần gia sư" gắn sẵn nhân viên hỗ trợ phụ trách (id 2): hệ thống chỉ cho nhân viên hỗ trợ phụ trách hoặc Admin hủy/ghép lại lớp.
 -- Mọi lớp có tên bắt đầu bằng "[TEST KN]"; dọn bằng cleanup.sql. Chạy lại seed sẽ tự dọn bản cũ trước.
 
 \set ON_ERROR_STOP on
@@ -19,14 +19,14 @@ DELETE FROM public.classes WHERE class_name LIKE '[TEST KN]%';
 DELETE FROM public.class_request_events WHERE class_request_id IN (SELECT id FROM public.class_requests WHERE class_requirement LIKE '[TEST KN]%');
 DELETE FROM public.class_requests WHERE class_requirement LIKE '[TEST KN]%';
 
--- Thêm lễ tân và gia sư để test nhiều người (mật khẩu giống các tài khoản mẫu có sẵn, lấy từ user 'receptionist').
--- Lễ tân: letan.hoa, letan.nam. Gia sư: gs.lan, gs.minh, gs.huong (gs.huong chưa nhập tài khoản ngân hàng).
+-- Thêm nhân viên hỗ trợ và gia sư để test nhiều người (mật khẩu giống các tài khoản mẫu có sẵn, lấy từ user 'support-staff').
+-- Nhân viên hỗ trợ: letan.hoa, letan.nam. Gia sư: gs.lan, gs.minh, gs.huong (gs.huong chưa nhập tài khoản ngân hàng).
 INSERT INTO public.users (username, password_hash, full_name, email, phone, role, status, must_change_password)
-SELECT v.username, (SELECT password_hash FROM public.users WHERE username = 'receptionist'),
+SELECT v.username, (SELECT password_hash FROM public.users WHERE username = 'support-staff'),
        v.full_name, v.email, v.phone, v.role, 'ACTIVE', false
 FROM (VALUES
-    ('letan.hoa',  'Nguyễn Thị Hoa',    'letan.hoa@englishpath.local',  '0900000011', 'RECEPTIONIST'),
-    ('letan.nam',  'Lê Văn Nam',        'letan.nam@englishpath.local',  '0900000012', 'RECEPTIONIST'),
+    ('letan.hoa',  'Nguyễn Thị Hoa',    'letan.hoa@englishpath.local',  '0900000011', 'SUPPORT_STAFF'),
+    ('letan.nam',  'Lê Văn Nam',        'letan.nam@englishpath.local',  '0900000012', 'SUPPORT_STAFF'),
     ('gs.lan',     'Vũ Thị Lan',        'gs.lan@englishpath.local',     '0900000021', 'TUTOR'),
     ('gs.minh',    'Đặng Quang Minh',   'gs.minh@englishpath.local',    '0900000022', 'TUTOR'),
     ('gs.huong',   'Bùi Thu Hương',     'gs.huong@englishpath.local',   '0900000023', 'TUTOR')
@@ -48,7 +48,7 @@ DECLARE
     v_tutor   bigint;   -- gia sư mẫu (users.id = tutors.id)
     v_student bigint := 5;   -- học sinh mẫu
     v_parent  bigint := 1;   -- phụ huynh mẫu
-    v_staff   bigint;        -- lễ tân phụ trách lớp (theo từng dòng)
+    v_staff   bigint;        -- nhân viên hỗ trợ phụ trách lớp (theo từng dòng)
     v_req     bigint;
     v_cls     bigint;
     v_tx      bigint;
@@ -60,18 +60,18 @@ DECLARE
 BEGIN
     FOR rec IN
         SELECT * FROM (VALUES
-            ('[TEST KN] 1 - Online chính thức 10 ngày (35%)',     'ONLINE',  'ACTIVE', 10, 200000, 2, 'REGULAR',    35, 3, 'PARENT_PAID', 'tutor', 'receptionist'),
+            ('[TEST KN] 1 - Online chính thức 10 ngày (35%)',     'ONLINE',  'ACTIVE', 10, 200000, 2, 'REGULAR',    35, 3, 'PARENT_PAID', 'tutor', 'support-staff'),
             ('[TEST KN] 2 - Online chính thức 20 ngày (ngắn hạn 25%)', 'ONLINE', 'ACTIVE', 20, 200000, 2, 'SHORT_TERM', 25, 5, 'PARENT_PAID', 'gs.lan', 'letan.hoa'),
             ('[TEST KN] 3 - Online đang dạy thử',                 'ONLINE',  'TRIAL',   NULL, 200000, 2, 'REGULAR',    35, 0, 'NONE', 'gs.minh', 'letan.nam'),
-            ('[TEST KN] 4 - Offline chính thức 15 ngày, phí đã nộp', 'AT_HOME', 'ACTIVE', 15, 150000, 2, 'REGULAR',  35, 4, 'TUTOR_PAID', 'gs.minh', 'receptionist'),
+            ('[TEST KN] 4 - Offline chính thức 15 ngày, phí đã nộp', 'AT_HOME', 'ACTIVE', 15, 150000, 2, 'REGULAR',  35, 4, 'TUTOR_PAID', 'gs.minh', 'support-staff'),
             ('[TEST KN] 5 - Offline chính thức 12 ngày, phí chưa nộp (còn hạn)', 'AT_HOME', 'ACTIVE', 12, 150000, 2, 'REGULAR', 35, 2, 'TUTOR_UNPAID', 'gs.huong', 'letan.hoa'),
             ('[TEST KN] 6 - Offline 40 ngày, phí quá hạn (quá tháng đầu)', 'AT_HOME', 'ACTIVE', 40, 150000, 2, 'REGULAR', 35, 6, 'TUTOR_OVERDUE', 'gs.lan', 'letan.nam'),
-            ('[TEST KN] 7 - Online 3 ngày, chưa dạy buổi nào',    'ONLINE',  'ACTIVE', 3,  200000, 2, 'REGULAR',    35, 0, 'PARENT_PAID', 'gs.huong', 'receptionist'),
+            ('[TEST KN] 7 - Online 3 ngày, chưa dạy buổi nào',    'ONLINE',  'ACTIVE', 3,  200000, 2, 'REGULAR',    35, 0, 'PARENT_PAID', 'gs.huong', 'support-staff'),
             ('[TEST KN] 8 - Offline 5 ngày, phí đã nộp',           'AT_HOME', 'ACTIVE', 5,  150000, 3, 'REGULAR',    35, 1, 'TUTOR_PAID', 'tutor', 'letan.hoa'),
             ('[TEST KN] 9 - Online 28 ngày (sắp hết tháng đầu)',   'ONLINE',  'ACTIVE', 28, 250000, 3, 'REGULAR',    35, 8, 'PARENT_PAID', 'gs.minh', 'letan.nam'),
             ('[TEST KN] 10 - Đơn sẵn: Online chờ Kế toán chuyển (phụ huynh + gia sư)', 'ONLINE', 'ACTIVE', 8, 200000, 2, 'REGULAR', 35, 3, 'PARENT_PAID', 'gs.lan', 'letan.hoa'),
             ('[TEST KN] 11 - Đơn sẵn: Offline chờ Kế toán hoàn phí gia sư', 'AT_HOME', 'ACTIVE', 9, 150000, 2, 'REGULAR', 35, 2, 'TUTOR_PAID', 'gs.minh', 'letan.nam'),
-            ('[TEST KN] 12 - Đơn sẵn: đang chờ Lễ tân xử lý',      'ONLINE',  'ACTIVE', 6,  200000, 2, 'REGULAR',    35, 2, 'PARENT_PAID', 'gs.huong', 'receptionist'),
+            ('[TEST KN] 12 - Đơn sẵn: đang chờ Nhân viên hỗ trợ xử lý',      'ONLINE',  'ACTIVE', 6,  200000, 2, 'REGULAR',    35, 2, 'PARENT_PAID', 'gs.huong', 'support-staff'),
             ('[TEST KN] 13 - Đơn sẵn: cần bổ sung thông tin',      'AT_HOME', 'ACTIVE', 7,  150000, 2, 'REGULAR',    35, 2, 'TUTOR_PAID', 'tutor', 'letan.hoa')
         ) AS t(name, mode, status, days_active, price, per_week, ctype, fee, logs, pay, tutor_u, staff_u)
     LOOP
@@ -140,7 +140,7 @@ BEGIN
     END LOOP;
 END $$;
 
--- Tài khoản nhận tiền mẫu của gia sư 4 (form Lễ tân và trang Chi cho gia sư sẽ tự điền).
+-- Tài khoản nhận tiền mẫu của gia sư 4 (form Nhân viên hỗ trợ và trang Chi cho gia sư sẽ tự điền).
 -- Muốn thử trường hợp gia sư chưa nhập: UPDATE public.tutors SET bank_account_name=NULL, bank_name=NULL, bank_account_number=NULL WHERE id=4;
 UPDATE public.tutors t SET bank_account_name = b.acc, bank_name = b.bank, bank_account_number = b.num
 FROM public.users u,
@@ -149,7 +149,7 @@ FROM public.users u,
              ('gs.minh','DANG QUANG MINH',  'MB Bank (MB)',      '0369852147')) AS b(username, acc, bank, num)
 WHERE u.id = t.id AND u.username = b.username;
 
--- Đơn có sẵn để test màn hình Kế toán và Lễ tân mà không phải tạo tay.
+-- Đơn có sẵn để test màn hình Kế toán và Nhân viên hỗ trợ mà không phải tạo tay.
 DO $$
 DECLARE
     v_staff bigint;
@@ -187,14 +187,14 @@ BEGIN
     SELECT v_cmp, v_pay, 210000, t.bank_account_name, t.bank_name, t.bank_account_number, 'PENDING', v_staff, 'TUTOR_FEE_REFUND'
     FROM public.tutors t WHERE t.id = v_tutor;
 
-    -- Lớp 12: đơn mới, Lễ tân chưa xử lý
+    -- Lớp 12: đơn mới, Nhân viên hỗ trợ chưa xử lý
     SELECT c.id, c.tutor_id, cr.assigned_staff_id INTO v_cls, v_tutor, v_staff FROM public.classes c JOIN public.class_requests cr ON cr.id = c.class_request_id WHERE c.class_name LIKE '[TEST KN] 12 -%';
     INSERT INTO public.complaints (class_id, complainant_name, complainant_phone, complainant_role, complaint_type,
         complaint_content, status, received_by, case_type, desired_outcome, sessions_taught)
     VALUES (v_cls, 'Phụ huynh mẫu', '0900000001', 'PARENT', 'REFUND', '[TEST KN] Phụ huynh muốn đổi gia sư khác',
         'PENDING', v_staff, 'PARENT_REQUEST', 'REMATCH', 2);
 
-    -- Lớp 13: Lễ tân đã yêu cầu bổ sung thông tin
+    -- Lớp 13: Nhân viên hỗ trợ đã yêu cầu bổ sung thông tin
     SELECT c.id, c.tutor_id, cr.assigned_staff_id INTO v_cls, v_tutor, v_staff FROM public.classes c JOIN public.class_requests cr ON cr.id = c.class_request_id WHERE c.class_name LIKE '[TEST KN] 13 -%';
     INSERT INTO public.complaints (class_id, complainant_name, complainant_phone, complainant_role, complaint_type,
         complaint_content, status, received_by, case_type, desired_outcome, sessions_taught)
