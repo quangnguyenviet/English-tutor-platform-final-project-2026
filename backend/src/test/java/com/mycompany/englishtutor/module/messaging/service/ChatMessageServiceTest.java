@@ -40,7 +40,7 @@ class ChatMessageServiceTest {
     private final ChatRoomService rooms = mock(ChatRoomService.class);
     private final RocketChatAccountService accounts = mock(RocketChatAccountService.class);
     private final RocketChatClient client = mock(RocketChatClient.class);
-    private final ProposalReader proposalReader = mock(ProposalReader.class);
+    private final ContractReader contractReader = mock(ContractReader.class);
     private final ChatEventHub hub = mock(ChatEventHub.class);
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final MessagingProperties properties = new MessagingProperties();
@@ -50,7 +50,7 @@ class ChatMessageServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        service = new ChatMessageService(rooms, accounts, client, new PiiDetector(), proposalReader, hub, jdbc,
+        service = new ChatMessageService(rooms, accounts, client, new PiiDetector(), contractReader, hub, jdbc,
                 properties, new ObjectMapper(), assignment);
         Room room = new Room(5L, "DIRECT", 2L, 6L, 4L, null, "rc5", "ACTIVE", null, "ACTIVE", null, null, null);
         when(rooms.requireAccess(5L, true)).thenReturn(new Access(room, Viewer.PARENT, 6L));

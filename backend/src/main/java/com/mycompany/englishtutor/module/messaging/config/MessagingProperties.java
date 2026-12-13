@@ -14,7 +14,7 @@ import lombok.Setter;
 public class MessagingProperties {
 
     private RocketChat rocketchat = new RocketChat();
-    private int proposalExpireDays = 7;
+    private int contractExpireDays = 7;
     private int maxMessagesPerMinute = 10;
     private int maxMessageLength = 2000;
     private String internalHmacSecret = "dev-only-change-me-hmac";

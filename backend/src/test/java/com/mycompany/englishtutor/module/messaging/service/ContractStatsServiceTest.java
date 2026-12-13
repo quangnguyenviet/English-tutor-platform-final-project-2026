@@ -8,11 +8,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse;
-import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService.GroupBy;
-import com.mycompany.englishtutor.module.messaging.service.ProposalStatsService.Row;
+import com.mycompany.englishtutor.module.messaging.api.ContractStatsResponse;
+import com.mycompany.englishtutor.module.messaging.service.ContractStatsService.GroupBy;
+import com.mycompany.englishtutor.module.messaging.service.ContractStatsService.Row;
 
-class ProposalStatsServiceTest {
+class ContractStatsServiceTest {
 
     private static Row row(long tutorId, String status, String createdAt, Integer hoursToDecide,
             String reason, String classStatus) {
@@ -23,7 +23,7 @@ class ProposalStatsServiceTest {
 
     @Test
     void emptyDataHasNoRateAndNoResponseTime() {
-        ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of(), GroupBy.MONTH);
+        ContractStatsResponse stats = ContractStatsService.aggregate(List.of(), GroupBy.MONTH);
 
         assertEquals(0, stats.total());
         assertNull(stats.acceptanceRate());
@@ -32,7 +32,7 @@ class ProposalStatsServiceTest {
 
     @Test
     void acceptanceRateIgnoresPendingAndCancelled() {
-        ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of(
+        ContractStatsResponse stats = ContractStatsService.aggregate(List.of(
                 row(1, "ACCEPTED", "2026-11-01T10:00:00Z", 2, null, "ACTIVE"),
                 row(1, "REJECTED", "2026-11-02T10:00:00Z", 4, "Học phí cao", null),
                 row(1, "EXPIRED", "2026-11-03T10:00:00Z", null, null, null),
@@ -51,17 +51,17 @@ class ProposalStatsServiceTest {
 
     @Test
     void groupsMonthsByVietnamTime() {
-        ProposalStatsResponse stats = ProposalStatsService.aggregate(List.of(
+        ContractStatsResponse stats = ContractStatsService.aggregate(List.of(
                 row(1, "PENDING", "2026-10-31T18:00:00Z", null, null, null),
                 row(1, "PENDING", "2026-10-31T10:00:00Z", null, null, null)), GroupBy.MONTH);
 
         assertEquals(List.of("2026-10", "2026-11"),
-                stats.periods().stream().map(ProposalStatsResponse.PeriodStat::period).toList());
+                stats.periods().stream().map(ContractStatsResponse.PeriodStat::period).toList());
     }
 
     @Test
     void groupsDaysByVietnamTime() {
-        ProposalStatsResponse stats = ProposalStatsService.aggregate(
+        ContractStatsResponse stats = ContractStatsService.aggregate(
                 List.of(row(1, "PENDING", "2026-10-31T18:00:00Z", null, null, null)), GroupBy.DAY);
 
         assertEquals("2026-11-01", stats.periods().get(0).period());

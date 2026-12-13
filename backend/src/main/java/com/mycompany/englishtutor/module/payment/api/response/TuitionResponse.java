@@ -24,8 +24,8 @@ public class TuitionResponse {
     private String token;
     /** Gia sư và đề xuất đã chấp nhận của lớp; rỗng với lớp tạo từ yêu cầu nhận lớp. */
     private String tutorName;
-    private Integer proposalVersion;
-    private OffsetDateTime proposalAcceptedAt;
+    private Integer contractVersion;
+    private OffsetDateTime contractAcceptedAt;
     private List<ScheduleSlot> scheduleSlots;
 
     /** Một buổi học cố định trong tuần (1 = Thứ 2 ... 7 = Chủ nhật). */

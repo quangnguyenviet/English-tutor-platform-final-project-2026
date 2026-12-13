@@ -100,24 +100,24 @@ export const apiMarkRoomRead = (roomId, token) =>
 
 // ---------------------------------------------------------------- hợp đồng
 
-export const apiGetProposals = (roomId, token) =>
-  request(`/api/v1/chat/rooms/${roomId}/proposals`, { token }, "Không thể tải hợp đồng");
-export const apiGetMyProposals = (token) =>
-  request(`/api/v1/chat/proposals`, { token }, "Không thể tải hợp đồng");
-export const apiCreateProposal = (roomId, payload, token) =>
-  request(`/api/v1/chat/rooms/${roomId}/proposals`, { method: "POST", body: payload, token }, "Không thể gửi hợp đồng");
-export const apiGetStudentAccount = (proposalId, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/student-account`, { token }, "Không thể tải tài khoản học sinh");
-export const apiAcceptProposal = (proposalId, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/accept`, { method: "POST", token }, "Không thể ký hợp đồng");
-export const apiRejectProposal = (proposalId, reason, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/reject`, { method: "POST", body: { reason }, token }, "Không thể từ chối hợp đồng");
-export const apiWithdrawProposal = (proposalId, reason, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/withdraw`, { method: "POST", body: { reason }, token }, "Không thể rút hợp đồng");
-export const apiTutorConfirmProposal = (proposalId, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/tutor-confirm`, { method: "POST", token }, "Không thể xác nhận hợp đồng");
-export const apiTutorDeclineProposal = (proposalId, reason, token) =>
-  request(`/api/v1/chat/proposals/${proposalId}/tutor-decline`, { method: "POST", body: { reason }, token }, "Không thể từ chối hợp đồng");
+export const apiGetContracts = (roomId, token) =>
+  request(`/api/v1/chat/rooms/${roomId}/contracts`, { token }, "Không thể tải hợp đồng");
+export const apiGetMyContracts = (token) =>
+  request(`/api/v1/chat/contracts`, { token }, "Không thể tải hợp đồng");
+export const apiCreateContract = (roomId, payload, token) =>
+  request(`/api/v1/chat/rooms/${roomId}/contracts`, { method: "POST", body: payload, token }, "Không thể gửi hợp đồng");
+export const apiGetStudentAccount = (contractId, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/student-account`, { token }, "Không thể tải tài khoản học sinh");
+export const apiAcceptContract = (contractId, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/accept`, { method: "POST", token }, "Không thể ký hợp đồng");
+export const apiRejectContract = (contractId, reason, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/reject`, { method: "POST", body: { reason }, token }, "Không thể từ chối hợp đồng");
+export const apiWithdrawContract = (contractId, reason, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/withdraw`, { method: "POST", body: { reason }, token }, "Không thể rút hợp đồng");
+export const apiTutorConfirmContract = (contractId, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/tutor-confirm`, { method: "POST", token }, "Không thể xác nhận hợp đồng");
+export const apiTutorDeclineContract = (contractId, reason, token) =>
+  request(`/api/v1/chat/contracts/${contractId}/tutor-decline`, { method: "POST", body: { reason }, token }, "Không thể từ chối hợp đồng");
 
 // ---------------------------------------------------------------- Nhân viên hỗ trợ / Admin
 
@@ -262,7 +262,7 @@ export const CLASS_TYPE_LABEL = { SHORT_TERM: "Lớp ngắn hạn (dưới 3 th�
 export const CLASS_MODE_LABEL = { ONLINE: "Online", AT_HOME: "Tại nhà" };
 export const DAY_LABEL = { 1: "T2", 2: "T3", 3: "T4", 4: "T5", 5: "T6", 6: "T7", 7: "CN" };
 
-export const PROPOSAL_STATUS = {
+export const CONTRACT_STATUS = {
   PENDING: { label: "Chờ ký", tone: "amber" },
   ACCEPTED: { label: "Đã ký", tone: "emerald" },
   REJECTED: { label: "Từ chối", tone: "rose" },

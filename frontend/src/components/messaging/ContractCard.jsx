@@ -7,7 +7,7 @@ import {
   CLASS_MODE_LABEL,
   CLASS_TYPE_LABEL,
   DAY_LABEL,
-  PROPOSAL_STATUS,
+  CONTRACT_STATUS,
   apiGetStudentAccount,
   formatSessionDate,
   formatTime,
@@ -61,37 +61,37 @@ function PartyStatus({ label, name, self, confirmed, ended }) {
   );
 }
 
-export default function ProposalCard({ proposal, viewer, token, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, defaultOpen = false, wide = false, preview = false }) {
+export default function ContractCard({ contract, viewer, token, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, defaultOpen = false, wide = false, preview = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [account, setAccount] = useState(null);
   const [accountError, setAccountError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(null); // "reject" | "withdraw" | "decline"
   const [reason, setReason] = useState("");
-  const status = preview ? { label: "Bản xem trước", tone: "neutral" } : (PROPOSAL_STATUS[proposal.status] || { label: proposal.status, tone: "neutral" });
-  const student = proposal.student;
-  const pending = proposal.status === "PENDING";
+  const status = preview ? { label: "Bản xem trước", tone: "neutral" } : (CONTRACT_STATUS[contract.status] || { label: contract.status, tone: "neutral" });
+  const student = contract.student;
+  const pending = contract.status === "PENDING";
   // Hợp đồng đang chờ ký chỉ hiện buổi thử dự kiến khi buổi đó chưa diễn ra; quá giờ thì sẽ được tính lại lúc ký.
-  const trialTime = `${formatSessionDate(proposal.trialDate)}, ${formatTime(proposal.trialTimeFrom)} – ${formatTime(proposal.trialTimeTo)}`;
-  const upcoming = new Date(`${proposal.trialDate}T${formatTime(proposal.trialTimeFrom)}:00+07:00`) > new Date();
+  const trialTime = `${formatSessionDate(contract.trialDate)}, ${formatTime(contract.trialTimeFrom)} – ${formatTime(contract.trialTimeTo)}`;
+  const upcoming = new Date(`${contract.trialDate}T${formatTime(contract.trialTimeFrom)}:00+07:00`) > new Date();
   let trialLabel = "Buổi đầu tiên trong lịch học";
-  if (proposal.status === "ACCEPTED") trialLabel = trialTime;
+  if (contract.status === "ACCEPTED") trialLabel = trialTime;
   else if (pending && upcoming) trialLabel = `Dự kiến ${trialTime}`;
 
   // Mở chi tiết (kể cả mở sẵn trong hộp thoại): phụ huynh xem được tài khoản học sinh khi hợp đồng đã được ký.
   useEffect(() => {
-    if (preview || !open || viewer !== "PARENT" || proposal.status !== "ACCEPTED" || account) return;
+    if (preview || !open || viewer !== "PARENT" || contract.status !== "ACCEPTED" || account) return;
     let active = true;
-    apiGetStudentAccount(proposal.id, token)
+    apiGetStudentAccount(contract.id, token)
       .then((data) => active && setAccount(data))
       .catch((e) => active && setAccountError(e.message));
     return () => { active = false; };
-  }, [preview, open, viewer, proposal.status, proposal.id, token, account]);
+  }, [preview, open, viewer, contract.status, contract.id, token, account]);
 
   const toggleDetails = () => setOpen((value) => !value);
 
   // Hợp đồng đã tạo dùng đúng nội dung đã chốt (policySnapshot); bản xem trước (chưa tạo) mới cần dựng tạm.
-  const policy = proposal.policySnapshot || localPolicySnapshot(proposal.classMode, proposal.feePercentage);
+  const policy = contract.policySnapshot || localPolicySnapshot(contract.classMode, contract.feePercentage);
   // Thông tin đã điền ở form tạo hợp đồng, hiển thị ở phần đầu.
   const infoItems = [
     {
@@ -109,10 +109,10 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       body: (
         <>
           <p>
-            <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(proposal.pricePerSession)}</span> mỗi buổi
+            <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(contract.pricePerSession)}</span> mỗi buổi
           </p>
-          <p className="mt-0.5">{CLASS_TYPE_LABEL[proposal.classType]}</p>
-          <p className="mt-0.5">Phí nhận lớp: {Number(proposal.feePercentage)}%</p>
+          <p className="mt-0.5">{CLASS_TYPE_LABEL[contract.classType]}</p>
+          <p className="mt-0.5">Phí nhận lớp: {Number(contract.feePercentage)}%</p>
         </>
       ),
     },
@@ -120,7 +120,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       title: "Lịch học cố định",
       body: (
         <div className="flex flex-wrap gap-1.5">
-          {proposal.scheduleSlots.map((slot) => (
+          {contract.scheduleSlots.map((slot) => (
             <span key={slot.dayOfWeek} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1 dark:bg-slate-800/50">
               <Badge tone="blue">{DAY_LABEL[slot.dayOfWeek]}</Badge>
               <span className="font-mono text-sm text-slate-700 dark:text-slate-200">
@@ -135,7 +135,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       title: "Buổi học thử & ngày bắt đầu",
       body: (
         <>
-          <p>Bắt đầu học từ {formatSessionDate(proposal.startDate)}</p>
+          <p>Bắt đầu học từ {formatSessionDate(contract.startDate)}</p>
           <p className="mt-0.5 flex items-center gap-1.5">
             <CalendarDays size={14} className="shrink-0 text-slate-400" /> Buổi học thử: {trialLabel}
           </p>
@@ -146,20 +146,20 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       title: "Hình thức dạy",
       body: (
         <>
-          <p>{CLASS_MODE_LABEL[proposal.classMode]}</p>
-          {proposal.classMode === "AT_HOME" && proposal.learningAddress && (
-            <p className="mt-0.5">{viewer === "TUTOR" ? "Khu vực học" : "Địa chỉ học"}: {proposal.learningAddress}</p>
+          <p>{CLASS_MODE_LABEL[contract.classMode]}</p>
+          {contract.classMode === "AT_HOME" && contract.learningAddress && (
+            <p className="mt-0.5">{viewer === "TUTOR" ? "Khu vực học" : "Địa chỉ học"}: {contract.learningAddress}</p>
           )}
         </>
       ),
     },
-    viewer === "TUTOR" && proposal.status === "ACCEPTED" && proposal.parentPhone && {
+    viewer === "TUTOR" && contract.status === "ACCEPTED" && contract.parentPhone && {
       title: "Liên hệ phụ huynh",
-      body: <p className="font-mono font-medium text-emerald-700 dark:text-emerald-400">{proposal.parentPhone}</p>,
+      body: <p className="font-mono font-medium text-emerald-700 dark:text-emerald-400">{contract.parentPhone}</p>,
     },
-    proposal.note && {
+    contract.note && {
       title: "Ghi chú",
-      body: <p>{proposal.note}</p>,
+      body: <p>{contract.note}</p>,
     },
   ].filter(Boolean);
 
@@ -168,7 +168,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
   // chuẩn theo mẫu hợp đồng của trung tâm, giống nhau ở mọi hợp đồng (trừ quyết toán khi hủy lớp theo hình thức dạy).
   const termClauses = [
     {
-      title: proposal.classMode === "ONLINE" ? "Phí dịch vụ trung tâm (lớp online)" : "Phí dịch vụ trung tâm (lớp tại nhà)",
+      title: contract.classMode === "ONLINE" ? "Phí dịch vụ trung tâm (lớp online)" : "Phí dịch vụ trung tâm (lớp tại nhà)",
       body: <PolicySegments segments={policy.serviceFee} />,
     },
     {
@@ -176,7 +176,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       body: <PolicySegments segments={policy.trialSession} />,
     },
     // Hợp đồng đã tạo dùng standardTerms đã chốt trong policySnapshot; bản xem trước mới cần dựng tạm.
-    ...(proposal.policySnapshot?.standardTerms || standardContractTerms(proposal.classMode)).map((clause) => ({
+    ...(contract.policySnapshot?.standardTerms || standardContractTerms(contract.classMode)).map((clause) => ({
       title: clause.title,
       body: <PolicySegments segments={clause.segments} />,
     })),
@@ -202,7 +202,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
-              {preview ? "Hợp đồng lớp học" : `Hợp đồng lớp học · Số HĐ-${proposal.version}`}
+              {preview ? "Hợp đồng lớp học" : `Hợp đồng lớp học · Số HĐ-${contract.version}`}
             </p>
             <p className="mt-0.5 text-base font-semibold text-slate-900 dark:text-white">
               Học sinh: {student.name}
@@ -217,8 +217,8 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       {!preview && (
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <PartyStatus label="Bên A · Trung tâm" name="EnglishPath" confirmed />
-          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} ended={!pending} />
-          <PartyStatus label="Bên C · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} ended={!pending} />
+          <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={contract.parentConfirmed} ended={!pending} />
+          <PartyStatus label="Bên C · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={contract.tutorConfirmed} ended={!pending} />
         </div>
       )}
 
@@ -255,18 +255,18 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       {!preview && open && (
         <div className="mt-2 space-y-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
           <dl className="space-y-1.5">
-            {[["Người lập hợp đồng", proposal.authoredByStaff ? (proposal.staffName || "Nhân viên hỗ trợ") : (tutorName || "Gia sư")],
-              ["Lập hợp đồng lúc", new Date(proposal.createdAt).toLocaleString("vi-VN")],
-              ["Hết hạn ký", new Date(proposal.expiresAt).toLocaleString("vi-VN")],
-              ...(proposal.decidedAt ? [["Phản hồi lúc", new Date(proposal.decidedAt).toLocaleString("vi-VN")]] : []),
-              ...(proposal.policyVersion ? [["Phiên bản điều khoản", `v${proposal.policyVersion}`]] : [])].map(([k, v]) => (
+            {[["Người lập hợp đồng", contract.authoredByStaff ? (contract.staffName || "Nhân viên hỗ trợ") : (tutorName || "Gia sư")],
+              ["Lập hợp đồng lúc", new Date(contract.createdAt).toLocaleString("vi-VN")],
+              ["Hết hạn ký", new Date(contract.expiresAt).toLocaleString("vi-VN")],
+              ...(contract.decidedAt ? [["Phản hồi lúc", new Date(contract.decidedAt).toLocaleString("vi-VN")]] : []),
+              ...(contract.policyVersion ? [["Phiên bản điều khoản", `v${contract.policyVersion}`]] : [])].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
                 <dd className="text-right font-medium text-slate-900 dark:text-white">{v || "Chưa cung cấp"}</dd>
               </div>
             ))}
           </dl>
-          {viewer === "PARENT" && proposal.status === "ACCEPTED" && (
+          {viewer === "PARENT" && contract.status === "ACCEPTED" && (
             <div className="border-t border-slate-200 pt-3 dark:border-slate-700">
               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
                 <KeyRound size={14} /> Tài khoản đăng nhập của con
@@ -286,30 +286,30 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
         </div>
       )}
 
-      {!preview && pending && proposal.studentConflict && viewer === "PARENT" && (
+      {!preview && pending && contract.studentConflict && viewer === "PARENT" && (
         <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           Khung giờ này trùng lịch học hiện có của con.
         </p>
       )}
-      {!preview && proposal.status === "REJECTED" && proposal.rejectionReason && (
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Lý do từ chối: {proposal.rejectionReason}</p>
+      {!preview && contract.status === "REJECTED" && contract.rejectionReason && (
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Lý do từ chối: {contract.rejectionReason}</p>
       )}
-      {!preview && proposal.status === "CANCELLED" && proposal.rejectionReason && (
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Lý do rút: {proposal.rejectionReason}</p>
+      {!preview && contract.status === "CANCELLED" && contract.rejectionReason && (
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Lý do rút: {contract.rejectionReason}</p>
       )}
-      {!preview && proposal.status === "ACCEPTED" && (
+      {!preview && contract.status === "ACCEPTED" && (
         <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-400">Lớp học thử đã được tạo theo hợp đồng này.</p>
       )}
 
       {!preview && pending && viewer === "PARENT" && mode === null && (
-        proposal.authoredByStaff && proposal.parentConfirmed ? (
+        contract.authoredByStaff && contract.parentConfirmed ? (
           <p className="mt-4 border-t border-dashed border-slate-200 pt-3.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
             Bạn đã ký, đang chờ gia sư xác nhận để tạo lớp dạy thử.
           </p>
         ) : (
           <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
-            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onAccept, proposal)}>
+            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onAccept, contract)}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Ký hợp đồng
             </Button>
             <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("reject")}>
@@ -319,19 +319,19 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
         )
       )}
       {!preview && pending && viewer === "TUTOR" && mode === null && (
-        !proposal.authoredByStaff ? (
+        !contract.authoredByStaff ? (
           <div className="mt-4 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setMode("withdraw")}>
               <Undo2 size={15} /> Rút hợp đồng
             </Button>
           </div>
-        ) : proposal.tutorConfirmed ? (
+        ) : contract.tutorConfirmed ? (
           <p className="mt-4 border-t border-dashed border-slate-200 pt-3.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
             Bạn đã xác nhận, đang chờ phụ huynh ký.
           </p>
         ) : (
           <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
-            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onTutorConfirm, proposal)}>
+            <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onTutorConfirm, contract)}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Xác nhận
             </Button>
             <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("decline")}>
@@ -356,7 +356,7 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
               size="sm"
               className="cursor-pointer"
               disabled={busy || (mode === "withdraw" && reason.trim().length < 5)}
-              onClick={() => run(mode === "reject" ? onReject : mode === "decline" ? onTutorDecline : onWithdraw, proposal, reason.trim())}
+              onClick={() => run(mode === "reject" ? onReject : mode === "decline" ? onTutorDecline : onWithdraw, contract, reason.trim())}
             >
               {busy && <Loader2 size={15} className="animate-spin" />}
               {mode === "withdraw" ? "Xác nhận rút" : "Xác nhận từ chối"}

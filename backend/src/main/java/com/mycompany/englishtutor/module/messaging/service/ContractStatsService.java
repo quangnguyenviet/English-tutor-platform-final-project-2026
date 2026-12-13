@@ -19,17 +19,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse;
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.PeriodStat;
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.ReasonStat;
-import com.mycompany.englishtutor.module.messaging.api.ProposalStatsResponse.TutorStat;
+import com.mycompany.englishtutor.module.messaging.api.ContractStatsResponse;
+import com.mycompany.englishtutor.module.messaging.api.ContractStatsResponse.PeriodStat;
+import com.mycompany.englishtutor.module.messaging.api.ContractStatsResponse.ReasonStat;
+import com.mycompany.englishtutor.module.messaging.api.ContractStatsResponse.TutorStat;
 
 import lombok.RequiredArgsConstructor;
 
 /** Tổng hợp đề xuất lớp học (bảng contracts) theo ngày gửi, giờ Việt Nam. */
 @Service
 @RequiredArgsConstructor
-public class ProposalStatsService {
+public class ContractStatsService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final int TOP_LIMIT = 10;
@@ -60,7 +60,7 @@ public class ProposalStatsService {
 
     /** {@code from} và {@code to} tính cả hai đầu; null nghĩa là không giới hạn. */
     @Transactional(readOnly = true)
-    public ProposalStatsResponse stats(LocalDate from, LocalDate to, GroupBy groupBy) {
+    public ContractStatsResponse stats(LocalDate from, LocalDate to, GroupBy groupBy) {
         StringBuilder sql = new StringBuilder(SELECT);
         List<Object> args = new ArrayList<>();
         if (from != null) {
@@ -82,7 +82,7 @@ public class ProposalStatsService {
         return aggregate(rows, groupBy);
     }
 
-    static ProposalStatsResponse aggregate(List<Row> rows, GroupBy groupBy) {
+    static ContractStatsResponse aggregate(List<Row> rows, GroupBy groupBy) {
         var responseHours = rows.stream()
                 .filter(r -> r.decidedAt() != null && ("ACCEPTED".equals(r.status()) || "REJECTED".equals(r.status())))
                 .mapToDouble(r -> Duration.between(r.createdAt(), r.decidedAt()).toMinutes() / 60.0)
@@ -123,7 +123,7 @@ public class ProposalStatsService {
                 .map(e -> new ReasonStat(e.getKey(), e.getValue().intValue()))
                 .toList();
 
-        return new ProposalStatsResponse(
+        return new ContractStatsResponse(
                 rows.size(),
                 count(rows, "PENDING"), count(rows, "ACCEPTED"), count(rows, "REJECTED"),
                 count(rows, "CANCELLED"), count(rows, "EXPIRED"),

@@ -21,8 +21,8 @@ public final class StaffDtos {
             String tutorName,
             Long classApplicationId,
             Long classRequestId,
-            int pendingProposals,
-            int acceptedProposals,
+            int pendingContracts,
+            int acceptedContracts,
             int piiBlockedCount,
             String lastMessage,
             String lastMessageAt,
@@ -78,7 +78,7 @@ public final class StaffDtos {
             Long classId, String className, String tutorName, String studentName, String parentName, String classType,
             String trialDate, String createdAt, Long classRequestId) {}
 
-    public record Transcript(StaffRoomItem room, ChatDtos.MessagePage messages, List<ChatDtos.ProposalItem> proposals,
+    public record Transcript(StaffRoomItem room, ChatDtos.MessagePage messages, List<ChatDtos.ContractItem> contracts,
                              List<PiiEventItem> piiEvents) {}
 
     public record ReviewRequest(@Size(max = 500) String note) {}

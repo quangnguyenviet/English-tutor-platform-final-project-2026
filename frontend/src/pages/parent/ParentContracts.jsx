@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { Loader2, MessageCircle } from "lucide-react";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
-import ProposalCard from "../../components/messaging/ProposalCard";
+import ContractCard from "../../components/messaging/ContractCard";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../hooks/useToast";
-import { apiAcceptProposal, apiGetMyProposals, apiRejectProposal } from "../../lib/messagingApi";
+import { apiAcceptContract, apiGetMyContracts, apiRejectContract } from "../../lib/messagingApi";
 
 const TABS = [
   { key: "all", label: "Tất cả", match: () => true },
@@ -30,7 +30,7 @@ export default function ParentContracts() {
 
   const load = useCallback(async () => {
     try {
-      setItems(await apiGetMyProposals(authToken));
+      setItems(await apiGetMyContracts(authToken));
       setError("");
     } catch (e) {
       setError(e.message);
@@ -52,9 +52,9 @@ export default function ParentContracts() {
     return items.filter((p) => tabDef.match(p.status));
   }, [items, tab]);
 
-  async function handleAccept(proposal) {
+  async function handleAccept(contract) {
     try {
-      const result = await apiAcceptProposal(proposal.id, authToken);
+      const result = await apiAcceptContract(contract.id, authToken);
       toast.success(result.finalized
         ? "Đã tạo lớp dạy thử. Gia sư sẽ liên hệ để thực hiện buổi dạy thử."
         : "Đã ký hợp đồng, đang chờ gia sư xác nhận để tạo lớp dạy thử.");
@@ -66,8 +66,8 @@ export default function ParentContracts() {
     }
   }
 
-  async function handleReject(proposal, reason) {
-    await apiRejectProposal(proposal.id, reason || null, authToken);
+  async function handleReject(contract, reason) {
+    await apiRejectContract(contract.id, reason || null, authToken);
     await load();
   }
 
@@ -111,7 +111,7 @@ export default function ParentContracts() {
         <div className="grid grid-cols-1 gap-4">
           {filtered.map((p) => (
             <div key={p.id} className="space-y-2">
-              <ProposalCard wide proposal={p} viewer="PARENT" token={authToken} parentName={session?.name}
+              <ContractCard wide contract={p} viewer="PARENT" token={authToken} parentName={session?.name}
                 onAccept={handleAccept} onReject={handleReject} onWithdraw={noop} />
               <Link to={`/parent/messages/${p.roomId}`}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">

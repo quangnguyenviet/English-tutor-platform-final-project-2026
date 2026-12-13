@@ -6,7 +6,7 @@ import java.util.List;
  * Thống kê đề xuất lớp học cho Quản trị viên.
  * {@code acceptanceRate} (0–100) và {@code avgResponseHours} là null khi chưa có đề xuất nào đủ điều kiện tính.
  */
-public record ProposalStatsResponse(
+public record ContractStatsResponse(
         int total,
         int pending,
         int accepted,

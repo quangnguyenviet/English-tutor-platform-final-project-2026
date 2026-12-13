@@ -57,12 +57,12 @@ export default function TuitionCard({ tuition, createQr, sync, reload }) {
 
       <div className="grid gap-4 px-5 py-4 sm:grid-cols-3">
         {tuition.tutorName && <OriginNode icon={GraduationCap} label="Gia sư" value={tuition.tutorName} />}
-        {tuition.proposalVersion && (
+        {tuition.contractVersion && (
           <OriginNode
             icon={FileCheck2}
-            label={`Hợp đồng lớp học #${tuition.proposalVersion}`}
+            label={`Hợp đồng lớp học #${tuition.contractVersion}`}
             value={`${formatVnd(tuition.pricePerSession)} / buổi`}
-            hint={tuition.proposalAcceptedAt ? `Đã ký ngày ${new Date(tuition.proposalAcceptedAt).toLocaleDateString("vi-VN")}` : undefined}
+            hint={tuition.contractAcceptedAt ? `Đã ký ngày ${new Date(tuition.contractAcceptedAt).toLocaleDateString("vi-VN")}` : undefined}
           />
         )}
         <OriginNode icon={UserRound} label="Học viên" value={tuition.studentName} />

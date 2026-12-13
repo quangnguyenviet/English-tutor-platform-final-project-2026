@@ -34,7 +34,7 @@ export function getAdminMenu(context) {
     ...section("Kế toán", accountant),
     ...section("Quản trị", [
       { to: "/admin/staff", label: "Quản lý nhân sự", icon: IdCard },
-      { to: "/admin/proposals", label: "Thống kê hợp đồng", icon: ChartPie },
+      { to: "/admin/contracts", label: "Thống kê hợp đồng", icon: ChartPie },
       { to: "/admin/notifications", label: "Thông báo", icon: Bell, badge: context.unreadNotifCount },
       { to: "/admin/settings", label: "Cài đặt", icon: Settings },
     ]),

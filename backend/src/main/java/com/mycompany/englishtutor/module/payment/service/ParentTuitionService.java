@@ -36,7 +36,7 @@ public class ParentTuitionService {
     private static final String SELECT = """
             SELECT p.id, p.class_id, p.amount, p.status, p.paid_at, p.public_token,
                    c.class_name, c.price_per_session, c.sessions_per_week, c.contract_id, su.full_name AS student_name,
-                   tu.full_name AS tutor_name, pm.version AS proposal_version, pm.decided_at AS proposal_decided_at
+                   tu.full_name AS tutor_name, pm.version AS contract_version, pm.decided_at AS contract_decided_at
             FROM payments p
             JOIN classes c ON c.id = p.class_id
             JOIN students s ON s.id = c.student_id
@@ -208,8 +208,8 @@ public class ParentTuitionService {
                 .paidAt(rs.getObject("paid_at", OffsetDateTime.class))
                 .token(rs.getString("public_token"))
                 .tutorName(rs.getString("tutor_name"))
-                .proposalVersion(rs.getObject("proposal_version") == null ? null : rs.getInt("proposal_version"))
-                .proposalAcceptedAt(rs.getObject("proposal_decided_at", OffsetDateTime.class))
+                .contractVersion(rs.getObject("contract_version") == null ? null : rs.getInt("contract_version"))
+                .contractAcceptedAt(rs.getObject("contract_decided_at", OffsetDateTime.class))
                 .build();
     }
 }

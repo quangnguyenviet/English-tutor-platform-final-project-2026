@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
-import { CLASS_MODE_LABEL, CLASS_TYPE_LABEL, apiCreateProposal } from "../../lib/messagingApi";
-import ProposalCard from "./ProposalCard";
+import { CLASS_MODE_LABEL, CLASS_TYPE_LABEL, apiCreateContract } from "../../lib/messagingApi";
+import ContractCard from "./ContractCard";
 import ScheduleFields from "./ScheduleFields";
-import { firstSession, isSlotValid, startDateError } from "./proposalSchedule";
+import { firstSession, isSlotValid, startDateError } from "./contractSchedule";
 
 const noop = () => {};
 
@@ -14,7 +14,7 @@ const inputClass =
   "focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 
 /** Form soạn hợp đồng của gia sư: học sinh (có sẵn hoặc mới), loại lớp, giá và lịch học (buổi đầu tiên từ ngày bắt đầu là buổi học thử). */
-export default function ProposalForm({ roomId, childrenOfParent = [], parentProvince, parentWard, defaultClassType, token, onClose, onCreated }) {
+export default function ContractForm({ roomId, childrenOfParent = [], parentProvince, parentWard, defaultClassType, token, onClose, onCreated }) {
   const [studentMode, setStudentMode] = useState(childrenOfParent.length > 0 ? "existing" : "new");
   const [form, setForm] = useState({
     studentId: childrenOfParent[0]?.studentId ?? "",
@@ -49,7 +49,7 @@ export default function ProposalForm({ roomId, childrenOfParent = [], parentProv
     [studentValid, form]
   );
 
-  const draftProposal = useMemo(() => {
+  const draftContract = useMemo(() => {
     const existing = childrenOfParent.find((c) => String(c.studentId) === String(form.studentId));
     const trial = firstSession(form.startDate, form.scheduleSlots);
     return {
@@ -105,7 +105,7 @@ export default function ProposalForm({ roomId, childrenOfParent = [], parentProv
             ? [form.learningWard.trim(), form.learningProvince.trim()].filter(Boolean).join(", ") || null
             : null,
       };
-      const created = await apiCreateProposal(roomId, payload, token);
+      const created = await apiCreateContract(roomId, payload, token);
       onCreated(created);
     } catch (err) {
       setError(err.message || "Không thể gửi hợp đồng");
@@ -127,7 +127,7 @@ export default function ProposalForm({ roomId, childrenOfParent = [], parentProv
           </p>
         </div>
 
-        {previewing && <ProposalCard preview wide proposal={draftProposal} viewer="TUTOR" onAccept={noop} onReject={noop} onWithdraw={noop} />}
+        {previewing && <ContractCard preview wide contract={draftContract} viewer="TUTOR" onAccept={noop} onReject={noop} onWithdraw={noop} />}
 
         {!previewing && (
         <>

@@ -27,14 +27,14 @@ public class MessagingJobs {
 
     /** Đề xuất PENDING quá hạn, hoặc phòng đã khóa (gia sư INACTIVE, ứng viên bị loại, tin đã hủy) → EXPIRED. */
     @Scheduled(fixedDelay = 60_000L, initialDelay = 30_000L)
-    public void expireProposalsScheduled() {
+    public void expireContractsScheduled() {
         if (properties.isJobsEnabled()) {
-            expireProposals();
+            expireContracts();
         }
     }
 
     @Transactional
-    public int expireProposals() {
+    public int expireContracts() {
         List<Map<String, Object>> expired = jdbcTemplate.queryForList(
                 """
                 UPDATE contracts p SET status = 'EXPIRED', decided_at = NOW()
@@ -52,7 +52,7 @@ public class MessagingJobs {
                 """);
         for (Map<String, Object> e : expired) {
             Long roomId = ((Number) e.get("room_id")).longValue();
-            outbox.enqueueSystemMessage(roomId, "PROPOSAL_EXPIRED",
+            outbox.enqueueSystemMessage(roomId, "CONTRACT_EXPIRED",
                     "Đề xuất #" + e.get("version") + " đã hết hiệu lực. Gia sư có thể gửi đề xuất mới nếu hai bên vẫn muốn học.");
             outbox.notifyUser(((Number) e.get("tutor_id")).longValue(), "Đề xuất hết hiệu lực",
                     "Đề xuất #" + e.get("version") + " của bạn đã hết hiệu lực.", "CHAT_ROOM", roomId);

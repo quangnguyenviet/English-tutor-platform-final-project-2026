@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
-import ProposalCard from "./ProposalCard";
-import { PROPOSAL_STATUS, apiGetProposals } from "../../lib/messagingApi";
+import ContractCard from "./ContractCard";
+import { CONTRACT_STATUS, apiGetContracts } from "../../lib/messagingApi";
 
 // Gia sư lọc theo từng trạng thái; phụ huynh chỉ cần 3 nhóm, "Đã hủy" gồm cả hợp đồng bị từ chối và bị rút.
 const FILTERS = {
   TUTOR: [
-    { value: "PENDING", label: PROPOSAL_STATUS.PENDING.label, statuses: ["PENDING"] },
-    { value: "ACCEPTED", label: PROPOSAL_STATUS.ACCEPTED.label, statuses: ["ACCEPTED"] },
-    { value: "REJECTED", label: PROPOSAL_STATUS.REJECTED.label, statuses: ["REJECTED"] },
-    { value: "CANCELLED", label: PROPOSAL_STATUS.CANCELLED.label, statuses: ["CANCELLED"] },
-    { value: "EXPIRED", label: PROPOSAL_STATUS.EXPIRED.label, statuses: ["EXPIRED"] },
+    { value: "PENDING", label: CONTRACT_STATUS.PENDING.label, statuses: ["PENDING"] },
+    { value: "ACCEPTED", label: CONTRACT_STATUS.ACCEPTED.label, statuses: ["ACCEPTED"] },
+    { value: "REJECTED", label: CONTRACT_STATUS.REJECTED.label, statuses: ["REJECTED"] },
+    { value: "CANCELLED", label: CONTRACT_STATUS.CANCELLED.label, statuses: ["CANCELLED"] },
+    { value: "EXPIRED", label: CONTRACT_STATUS.EXPIRED.label, statuses: ["EXPIRED"] },
   ],
   PARENT: [
     { value: "ACCEPTED", label: "Đã ký", statuses: ["ACCEPTED"] },
@@ -20,17 +20,17 @@ const FILTERS = {
 };
 
 /** Danh sách hợp đồng đã lập trong phòng chat, lọc theo trạng thái; thao tác được ngay trên từng thẻ. */
-export default function ProposalListModal({ roomId, viewer, token, refreshTick, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, onClose }) {
-  const [proposals, setProposals] = useState(null);
+export default function ContractListModal({ roomId, viewer, token, refreshTick, tutorName, parentName, onAccept, onReject, onWithdraw, onTutorConfirm, onTutorDecline, onClose }) {
+  const [contracts, setContracts] = useState(null);
   const [filter, setFilter] = useState("ALL");
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      setProposals(await apiGetProposals(roomId, token));
+      setContracts(await apiGetContracts(roomId, token));
     } catch (e) {
       setError(e.message);
-      setProposals((previous) => previous || []);
+      setContracts((previous) => previous || []);
     }
   }, [roomId, token]);
 
@@ -56,9 +56,9 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
   };
 
   const options = FILTERS[viewer] || FILTERS.TUTOR;
-  const countOf = (option) => (proposals || []).filter((p) => option.statuses.includes(p.status)).length;
+  const countOf = (option) => (contracts || []).filter((p) => option.statuses.includes(p.status)).length;
   const current = options.find((option) => option.value === filter);
-  const visible = (proposals || []).filter((p) => !current || current.statuses.includes(p.status));
+  const visible = (contracts || []).filter((p) => !current || current.statuses.includes(p.status));
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
@@ -76,7 +76,7 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
             Trạng thái
             <select value={filter} onChange={(e) => setFilter(e.target.value)}
               className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-              <option value="ALL">Tất cả ({proposals?.length || 0})</option>
+              <option value="ALL">Tất cả ({contracts?.length || 0})</option>
               {options.map((option) => (
                 <option key={option.value} value={option.value}>{option.label} ({countOf(option)})</option>
               ))}
@@ -86,15 +86,15 @@ export default function ProposalListModal({ roomId, viewer, token, refreshTick, 
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
           {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-          {proposals === null && (
+          {contracts === null && (
             <p className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải...</p>
           )}
-          {proposals !== null && visible.length === 0 && (
+          {contracts !== null && visible.length === 0 && (
             <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Không có hợp đồng nào ở trạng thái này.</p>
           )}
-          {visible.map((proposal) => (
-            <div key={proposal.id}>
-              <ProposalCard wide proposal={proposal} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
+          {visible.map((contract) => (
+            <div key={contract.id}>
+              <ContractCard wide contract={contract} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
                 onAccept={withReload(onAccept)} onReject={withReload(onReject)} onWithdraw={withReload(onWithdraw)}
                 onTutorConfirm={onTutorConfirm && withReload(onTutorConfirm)} onTutorDecline={onTutorDecline && withReload(onTutorDecline)} />
             </div>

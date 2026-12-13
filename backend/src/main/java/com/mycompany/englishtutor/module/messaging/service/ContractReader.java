@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ScheduleSlot;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentInfo;
 import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewer;
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 /** Đọc đề xuất từ PostgreSQL và dựng DTO (kèm cờ trùng lịch học sinh). */
 @Component
 @RequiredArgsConstructor
-public class ProposalReader {
+public class ContractReader {
 
     private static final String SELECT = """
             SELECT p.id, p.room_id, p.version, p.status, p.student_id,
@@ -72,21 +72,21 @@ public class ProposalReader {
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
 
-    public Optional<ProposalItem> findById(Long id, Viewer viewer) {
+    public Optional<ContractItem> findById(Long id, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.id = ?", mapper(viewer), id).stream().findFirst();
     }
 
-    public List<ProposalItem> findByRoom(Long roomId, Viewer viewer) {
+    public List<ContractItem> findByRoom(Long roomId, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.room_id = ? ORDER BY p.version DESC", mapper(viewer), roomId);
     }
 
     /** Toàn bộ hợp đồng của phụ huynh trong mọi phòng chat, mới nhất trước. */
-    public List<ProposalItem> findByParent(Long parentId) {
+    public List<ContractItem> findByParent(Long parentId) {
         return jdbcTemplate.query(SELECT + " WHERE cr.parent_id = ? ORDER BY p.created_at DESC", mapper(Viewer.PARENT), parentId);
     }
 
     /** Đề xuất theo id tin nhắn Rocket.Chat (thẻ đề xuất nằm trong luồng chat). */
-    public List<ProposalItem> findByRocketMessageIds(Collection<String> ids, Viewer viewer) {
+    public List<ContractItem> findByRocketMessageIds(Collection<String> ids, Viewer viewer) {
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -95,21 +95,21 @@ public class ProposalReader {
                 SELECT + " WHERE p.rocket_message_id IN (" + placeholders + ")", mapper(viewer), ids.toArray());
     }
 
-    public Optional<String> rocketMessageId(Long proposalId) {
+    public Optional<String> rocketMessageId(Long contractId) {
         return jdbcTemplate
-                .queryForList("SELECT rocket_message_id FROM contracts WHERE id = ?", String.class, proposalId)
+                .queryForList("SELECT rocket_message_id FROM contracts WHERE id = ?", String.class, contractId)
                 .stream()
                 .filter(java.util.Objects::nonNull)
                 .findFirst();
     }
 
-    private RowMapper<ProposalItem> mapper(Viewer viewer) {
+    private RowMapper<ContractItem> mapper(Viewer viewer) {
         return (rs, rowNum) -> map(rs, viewer);
     }
 
-    private ProposalItem map(ResultSet rs, Viewer viewer) throws SQLException {
+    private ContractItem map(ResultSet rs, Viewer viewer) throws SQLException {
         Long studentId = rs.getObject("student_id") == null ? null : rs.getLong("student_id");
-        return new ProposalItem(
+        return new ContractItem(
                 rs.getLong("id"),
                 rs.getLong("room_id"),
                 rs.getInt("version"),

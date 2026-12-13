@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-public class ProposalConflictChecker {
+public class ContractConflictChecker {
 
     /** Khung giờ đề xuất: lịch cố định (mỗi thứ một khung giờ) và một buổi dạy thử. */
     public record Slot(List<WeeklySlot> weekly, LocalDate trialDate, LocalTime trialFrom, LocalTime trialTo) {}

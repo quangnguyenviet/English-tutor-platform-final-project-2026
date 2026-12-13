@@ -118,7 +118,7 @@ public class ChatRoomService {
     private final MessagingActor actor;
     private final RocketChatAccountService accounts;
     private final RocketChatClient client;
-    private final ProposalReader proposalReader;
+    private final ContractReader contractReader;
     private final PresenceService presence;
     private final StaffAssignmentService assignment;
 

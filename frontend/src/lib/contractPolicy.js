@@ -1,7 +1,7 @@
 /**
  * Bản dựng tạm các điều khoản chính sách (phí dịch vụ, buổi học thử) chỉ dùng cho bản xem trước trước khi gửi
  * hợp đồng — lúc đó hợp đồng chưa tồn tại nên chưa có `policySnapshot` chốt từ backend. Sau khi gửi, nội dung
- * hiển thị luôn lấy từ `proposal.policySnapshot` (đã lưu tại thời điểm tạo), không dùng hàm này nữa. Phải khớp
+ * hiển thị luôn lấy từ `contract.policySnapshot` (đã lưu tại thời điểm tạo), không dùng hàm này nữa. Phải khớp
  * với `ContractPolicy.java` ở backend.
  */
 export function localPolicySnapshot(classMode, feePercentage) {

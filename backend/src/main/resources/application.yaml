@@ -75,7 +75,7 @@ app:
       connect-timeout-ms: 2000
       read-timeout-ms: 15000
       max-retries: 2
-    proposal-expire-days: 7
+    contract-expire-days: 7
     max-messages-per-minute: 10
     max-message-length: 2000
     internal-hmac-secret: ${MESSAGING_INTERNAL_HMAC_SECRET:dev-only-change-me-hmac}

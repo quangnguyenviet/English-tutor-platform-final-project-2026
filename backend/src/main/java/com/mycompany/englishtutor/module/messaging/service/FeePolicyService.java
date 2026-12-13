@@ -59,7 +59,7 @@ public class FeePolicyService {
     @Transactional
     public FeePolicy addPolicy(String classType, BigDecimal percentage, HttpServletRequest http) {
         if (!CLASS_TYPES.contains(classType)) {
-            throw new AppException(ErrorCode.PROPOSAL_INVALID_SCHEDULE, "Loại lớp không hợp lệ");
+            throw new AppException(ErrorCode.CONTRACT_INVALID_SCHEDULE, "Loại lớp không hợp lệ");
         }
         Long userId = actor.currentUserId();
         Long id = jdbcTemplate.queryForObject(

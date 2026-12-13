@@ -23,7 +23,7 @@ import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessageItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PreCheckResponse;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.config.MessagingProperties;
 import com.mycompany.englishtutor.module.messaging.pii.PiiDetector;
 import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient;
@@ -49,7 +49,7 @@ public class ChatMessageService {
     private final RocketChatAccountService accounts;
     private final RocketChatClient client;
     private final PiiDetector piiDetector;
-    private final ProposalReader proposalReader;
+    private final ContractReader contractReader;
     private final ChatEventHub hub;
     private final JdbcTemplate jdbcTemplate;
     private final MessagingProperties properties;
@@ -184,14 +184,14 @@ public class ChatMessageService {
             }
         }
 
-        Map<String, ProposalItem> proposals = proposalReader
+        Map<String, ContractItem> contracts = contractReader
                 .findByRocketMessageIds(visible.stream().map(RcMessage::id).toList(), access.viewer())
                 .stream()
-                .collect(Collectors.toMap(p -> proposalReader.rocketMessageId(p.id()).orElse(""), Function.identity(), (x, y) -> x));
+                .collect(Collectors.toMap(p -> contractReader.rocketMessageId(p.id()).orElse(""), Function.identity(), (x, y) -> x));
 
         List<MessageItem> items = new ArrayList<>();
         for (RcMessage m : visible) {
-            items.add(toItem(m, access, proposals.get(m.id())));
+            items.add(toItem(m, access, contracts.get(m.id())));
         }
         Collections.reverse(items);
         return new MessagePage(items, nextCursor);
@@ -245,20 +245,20 @@ public class ChatMessageService {
         }
     }
 
-    private MessageItem toItem(RcMessage m, Access access, ProposalItem proposal) {
+    private MessageItem toItem(RcMessage m, Access access, ContractItem contract) {
         Long senderId = RocketChatAccountService.userIdOf(m.username());
         boolean system = m.system() || accounts.isSystemUsername(m.username());
         String senderRole = system
                 ? "SYSTEM"
                 : MessageAudience.fromStaff(access.room(), m) ? "STAFF"
                 : senderId != null && senderId.equals(access.room().tutorId()) ? "TUTOR" : "PARENT";
-        String type = proposal != null ? "PROPOSAL" : system ? "SYSTEM" : "TEXT";
+        String type = contract != null ? "CONTRACT" : system ? "SYSTEM" : "TEXT";
         boolean mine = senderId != null && senderId.equals(access.userId());
         String senderName = senderId == null ? null : jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, senderId);
         int audience = m.audience() == null ? MessageAudience.ALL : m.audience();
         String text = m.blocked() && access.viewer() != Viewer.STAFF ? BLOCKED_TEXT : m.text();
         return new MessageItem(
-                m.id(), type, text, senderId, senderRole, senderName, mine, m.timestamp(), proposal, audience, m.blocked());
+                m.id(), type, text, senderId, senderRole, senderName, mine, m.timestamp(), contract, audience, m.blocked());
     }
 
     /** Nhân viên chọn cả ba; phụ huynh và gia sư chỉ gửi cả phòng hoặc trả lời riêng ở phía mình. */

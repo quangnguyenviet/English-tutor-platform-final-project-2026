@@ -4,7 +4,7 @@ import Avatar from "../ui/Avatar";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import ScheduleFields from "./ScheduleFields";
-import { isSlotValid, startDateError } from "./proposalSchedule";
+import { isSlotValid, startDateError } from "./contractSchedule";
 import { DURATION_OPTIONS } from "../../lib/postingOptions";
 import { CLASS_MODE_LABEL, initialsOf } from "../../lib/messagingApi";
 import { apiCreateStaffContract, apiGetClassRequestDetail } from "../../lib/staffClassRequestApi";
