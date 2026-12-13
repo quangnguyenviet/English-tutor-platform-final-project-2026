@@ -98,12 +98,12 @@ function ComplaintTable({ items, loading, openId, onOpen }) {
 }
 
 const TABS = [
-  { key: "cancel", label: "Đơn hủy lớp" },
+  { key: "cancel", label: "Đơn hủy lớp / ghép lại" },
   { key: "abnormal", label: "Giao dịch bất thường" },
 ];
 
 const CREATE_OPTIONS = [
-  { key: "cancel", label: "Đơn hủy lớp", hint: "Hủy lớp đang dạy thử hoặc trong tháng đầu.", icon: XCircle },
+  { key: "cancel", label: "Đơn hủy lớp / ghép lại", hint: "Hủy lớp hoặc đổi gia sư khi lớp đang dạy thử hoặc trong tháng đầu.", icon: XCircle },
   { key: "abnormal", label: "Đơn giao dịch bất thường", hint: "Gửi Kế toán xác minh và hoàn tiền.", icon: ArrowLeftRight },
 ];
 
@@ -132,7 +132,7 @@ function CreateChooser({ onPick, onClose }) {
 }
 
 /**
- * Trang xử lý đơn hủy lớp dùng chung cho Nhân viên hỗ trợ và Admin.
+ * Trang xử lý đơn hủy lớp / ghép lại dùng chung cho Nhân viên hỗ trợ và Admin.
  * Tải lại khi quay lại tab trình duyệt để thấy trạng thái Kế toán vừa cập nhật.
  */
 export default function ComplaintWorkspace({ canManage = true }) {

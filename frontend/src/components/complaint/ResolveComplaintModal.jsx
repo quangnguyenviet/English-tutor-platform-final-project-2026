@@ -9,6 +9,7 @@ import { apiPreviewComplaint, apiResolveComplaint } from "../../lib/complaintApi
 import {
   CASE_META,
   COMPLAINT_CASE,
+  OUTCOME_META,
   REQUEST_OUTCOME,
   defaultCase,
   defaultSessions,
@@ -17,6 +18,11 @@ import {
   validateResolve,
 } from "../../lib/complaintModel";
 import { Field, Notice, inputClass, BankFields } from "./fields";
+
+const OUTCOME_HINT = {
+  [REQUEST_OUTCOME.CANCELLED]: "Lớp bị hủy, gia sư đang dạy được giải phóng.",
+  [REQUEST_OUTCOME.REMATCH]: "Lớp hiện tại kết thúc, gia sư cũ bị loại, lớp chuyển sang Đang ghép lại để tìm gia sư mới.",
+};
 
 /** Các khoản tiền hệ thống tính được, hiển thị cho Nhân viên hỗ trợ đối chiếu trước khi xác nhận. */
 function PreviewBox({ preview, loading, error }) {
@@ -59,8 +65,12 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const cases = target?.allowedCases || [];
   const [caseType, setCaseType] = useState(() => (cases.includes(complaint.caseType) ? complaint.caseType : defaultCase(target)));
   const [sessions, setSessions] = useState(() => String(defaultSessions(complaint)));
-  // Trang chỉ xử lý hủy lớp.
-  const outcome = REQUEST_OUTCOME.CANCELLED;
+  // Hướng xử lý mặc định theo mong muốn ghi trên đơn, nếu lớp còn cho phép.
+  const outcomes = target?.allowedOutcomes || [];
+  const [outcome, setOutcome] = useState(() =>
+    outcomes.includes(complaint.desiredOutcome) ? complaint.desiredOutcome : outcomes[0] || ""
+  );
+  const rematch = outcome === REQUEST_OUTCOME.REMATCH;
   const [resolution, setResolution] = useState("");
   const [bank, setBank] = useState({ recipientName: complaint.complainantName || "", bankName: "", bankAccountNumber: "" });
   // Tài khoản gia sư lấy sẵn từ hồ sơ; chưa có thì Nhân viên hỗ trợ hỏi và nhập tay.
@@ -143,7 +153,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
           files,
         },
       );
-      toast.success("Đã hủy lớp và giải quyết đơn.");
+      toast.success(rematch ? "Đã chuyển lớp sang ghép lại và giải quyết đơn." : "Đã hủy lớp và giải quyết đơn.");
       onResolved?.(result);
     } catch (err) {
       setError(err.message);
@@ -159,7 +169,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
       <ModalShell
         open={open}
         busy={busy}
-        title={`Hủy lớp · KN-${complaint.id}`}
+        title={`Giải quyết đơn · KN-${complaint.id}`}
         onClose={onClose}
         footer={
           <>
@@ -168,7 +178,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
             </Button>
             <Button onClick={submit} disabled={busy || blocked} className="cursor-pointer">
               {busy && <Loader2 size={16} className="animate-spin" />}
-              Xác nhận hủy lớp
+              {rematch ? "Xác nhận ghép lại" : "Xác nhận hủy lớp"}
             </Button>
           </>
         }
@@ -176,11 +186,32 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
         {blocked ? (
           <Notice>
             {target.windowExpired
-              ? "Lớp đã quá một tháng đầu học chính thức, không thể hủy lớp. Vui lòng từ chối đơn."
+              ? "Lớp đã quá một tháng đầu học chính thức, không thể hủy lớp hoặc ghép lại. Vui lòng từ chối đơn."
               : "Lớp không còn ở trạng thái có thể xử lý."}
           </Notice>
         ) : (
           <>
+            <Field label="Hướng xử lý" required>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {outcomes.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setOutcome(key)}
+                    className={clsx(
+                      "cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition active:scale-[0.98]",
+                      outcome === key
+                        ? "border-blue-500 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/40"
+                        : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                    )}
+                  >
+                    <span className="block text-sm font-medium text-slate-900 dark:text-white">{OUTCOME_META[key].label}</span>
+                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{OUTCOME_HINT[key]}</span>
+                  </button>
+                ))}
+              </div>
+            </Field>
+
             {cases.length > 1 && (
             <Field label="Tình huống" required>
               <div className="grid gap-2">
@@ -257,9 +288,9 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
 
       <ConfirmModal
         open={confirming}
-        title="Hủy lớp"
+        title={rematch ? "Ghép lại gia sư" : "Hủy lớp"}
         message={resolveConfirmMessage(outcome, preview, formatVnd)}
-        confirmTone="rose"
+        confirmTone={rematch ? "amber" : "rose"}
         onConfirm={resolve}
         onCancel={() => setConfirming(false)}
       />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, Download, Loader2, Lock } from "lucide-react";
 import Drawer from "../ui/Drawer";
 import Button from "../ui/Button";
+import Badge from "../ui/Badge";
 import ConfirmModal from "../ui/ConfirmModal";
 import { useToast } from "../../hooks/useToast";
 import { apiCancelComplaint, apiGetComplaint } from "../../lib/complaintApi";
@@ -9,6 +10,7 @@ import {
   CASE_META,
   COMPLAINT_STATUS,
   COMPLAINT_STATUS_META,
+  OUTCOME_META,
   ROLE_LABEL,
   canFixTransfer,
   canLockTutor,
@@ -25,6 +27,11 @@ import { Notice } from "./fields";
 import ProofPreview from "../payment/ProofPreview";
 
 const box = "whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300";
+
+function outcomeBadge(key) {
+  const meta = metaOf(OUTCOME_META, key);
+  return <Badge tone={meta.tone}>{meta.label}</Badge>;
+}
 
 function viDate(value) {
   if (!value) return null;
@@ -207,6 +214,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
 
   const resultRows = complaint?.caseType
     ? [
+        complaint.requestOutcome ? ["Hướng xử lý", outcomeBadge(complaint.requestOutcome)] : null,
         ["Tình huống", metaOf(CASE_META, complaint.caseType).label],
         complaint.caseType !== "TRIAL" && complaint.sessionsTaught != null
           ? ["Đã dạy", `${complaint.sessionsTaught} buổi`, true]
@@ -221,6 +229,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
         ["Học viên", target.studentName],
         ["Phụ huynh", [target.parentName, target.parentPhone].filter(Boolean).join(" · ")],
         ["Gia sư", target.tutorName],
+        complaint?.desiredOutcome ? ["Mong muốn", outcomeBadge(complaint.desiredOutcome)] : null,
         pending && target.windowEnd ? ["Hạn xử lý", viDate(target.windowEnd), true] : null,
       ].filter(Boolean)
     : [];

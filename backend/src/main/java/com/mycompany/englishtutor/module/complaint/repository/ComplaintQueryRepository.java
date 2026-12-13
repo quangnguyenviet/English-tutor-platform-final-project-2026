@@ -295,7 +295,8 @@ public class ComplaintQueryRepository {
                        su.full_name AS student_name, tu.full_name AS tutor_name,
                        pa.full_name AS parent_name, pa.phone AS parent_phone,
                        EXISTS (SELECT 1 FROM complaints k WHERE k.class_id = c.id
-                               AND k.status IN ('PENDING', 'PROCESSING', 'NEEDS_INFO')) AS has_open
+                               AND k.status IN ('PENDING', 'PROCESSING', 'NEEDS_INFO')) AS has_open,
+                       c.class_request_id IS NOT NULL AS rematchable
                 FROM classes c
                 JOIN users su ON su.id = c.student_id
                 LEFT JOIN students st ON st.id = c.student_id
@@ -318,6 +319,7 @@ public class ComplaintQueryRepository {
                             .activeFrom(activeFrom)
                             .windowEnd(activeFrom == null ? null : activeFrom.plusMonths(1))
                             .hasOpenComplaint(rs.getBoolean("has_open"))
+                            .rematchable(rs.getBoolean("rematchable"))
                             .build();
                 },
                 params.toArray());
