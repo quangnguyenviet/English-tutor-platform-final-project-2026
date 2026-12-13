@@ -58,7 +58,6 @@ const roleOptions = [
 const workStatLabels = {
   handledClassRequests: "Lớp cần gia sư đã xử lý",
   receivedComplaints: "Khiếu nại đã tiếp nhận",
-  reviewedPayments: "Khoản phí đã duyệt",
   processedRefunds: "Hoàn tiền đã xử lý",
 };
 

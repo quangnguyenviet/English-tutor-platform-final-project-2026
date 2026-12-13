@@ -159,12 +159,11 @@ class EmployeeServiceTest {
         when(employeeRepository.findById(EMPLOYEE_ID)).thenReturn(Optional.of(employee("RECEPTIONIST", "ACTIVE")));
         when(employeeRepository.countHandledClassRequests(EMPLOYEE_ID)).thenReturn(4L);
         when(employeeRepository.countReceivedComplaints(EMPLOYEE_ID)).thenReturn(2L);
-        when(employeeRepository.countReviewedPayments(EMPLOYEE_ID)).thenReturn(1L);
 
         EmployeeDetailResponse detail = service.getEmployee(EMPLOYEE_ID);
 
         assertThat(detail.getWorkStats())
-                .containsOnlyKeys("handledClassRequests", "receivedComplaints", "reviewedPayments")
+                .containsOnlyKeys("handledClassRequests", "receivedComplaints")
                 .containsEntry("handledClassRequests", 4L);
     }
 
@@ -176,7 +175,7 @@ class EmployeeServiceTest {
         EmployeeDetailResponse detail = service.getEmployee(EMPLOYEE_ID);
 
         assertThat(detail.getWorkStats())
-                .containsOnlyKeys("reviewedPayments", "processedRefunds")
+                .containsOnlyKeys("processedRefunds")
                 .containsEntry("processedRefunds", 3L);
     }
 

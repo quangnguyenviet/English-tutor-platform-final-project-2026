@@ -257,9 +257,7 @@ public class EmployeeService {
         if (UserRole.RECEPTIONIST.name().equals(employee.getUser().getRole())) {
             stats.put("handledClassRequests", employeeRepository.countHandledClassRequests(userId));
             stats.put("receivedComplaints", employeeRepository.countReceivedComplaints(userId));
-            stats.put("reviewedPayments", employeeRepository.countReviewedPayments(userId));
         } else {
-            stats.put("reviewedPayments", employeeRepository.countReviewedPayments(userId));
             stats.put("processedRefunds", employeeRepository.countProcessedRefunds(userId));
         }
         return stats;
