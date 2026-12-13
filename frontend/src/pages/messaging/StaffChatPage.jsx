@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertCircle, ChevronLeft, ChevronRight, FilePlus2, Flag, Inbox, RotateCcw, Search } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, FilePlus2, Flag, Inbox, Info, MapPin, Phone, RotateCcw, Search, Users } from "lucide-react";
 import clsx from "clsx";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Avatar from "../../components/ui/Avatar";
+import SlideOver from "../../components/ui/SlideOver";
 
 function RoomListSkeleton() {
   return (
@@ -23,12 +24,13 @@ function RoomListSkeleton() {
   );
 }
 import ChatRoom from "../../components/messaging/ChatRoom";
+import { InfoItem } from "../../components/messaging/ChatRoomHeader";
 import FlagBadge from "../../components/messaging/FlagBadge";
 import FlagBanner from "../../components/messaging/FlagBanner";
 import RoomStatusBar from "../../components/messaging/RoomStatusBar";
 import StaffCreateContractModal from "../../components/messaging/StaffCreateContractModal";
 import { useAuth } from "../../context/AuthContext";
-import { apiStaffGetRooms, apiStaffGetTranscript, subscribeChatEvents } from "../../lib/messagingApi";
+import { apiGetRoom, apiStaffGetRooms, apiStaffGetTranscript, subscribeChatEvents } from "../../lib/messagingApi";
 
 const dateTime = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour12: false }) : "");
 
@@ -53,6 +55,10 @@ function RoomsTab({ token, session }) {
   const [focus, setFocus] = useState(null);
   const [version, setVersion] = useState(0);
   const [tick, setTick] = useState({ roomId: null, count: 0 });
+  // Khung trượt gộp "Phụ trách" + "Phụ huynh/ngữ cảnh".
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [parentInfo, setParentInfo] = useState(null);
+  const [parentInfoLoading, setParentInfoLoading] = useState(false);
   const lastFilter = useRef("");
 
   useEffect(() => {
@@ -93,6 +99,28 @@ function RoomsTab({ token, session }) {
 
   const rooms = data?.rooms?.items || [];
   const pageInfo = data?.rooms || {};
+
+  // Đổi hội thoại thì đóng khung trượt chi tiết, tự tải lại thông tin phụ huynh cho phòng mới.
+  useEffect(() => {
+    setInfoOpen(false);
+    setParentInfo(null);
+    if (!roomIdParam || !token) return undefined;
+    let active = true;
+    setParentInfoLoading(true);
+    apiGetRoom(Number(roomIdParam), token)
+      .then((result) => {
+        if (active) setParentInfo(result?.parent || null);
+      })
+      .catch(() => {
+        if (active) setParentInfo(null);
+      })
+      .finally(() => {
+        if (active) setParentInfoLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [roomIdParam, token]);
 
   // Hội thoại đang chọn lấy từ route (/chat/:roomId); không có id trên URL thì chưa chọn hội thoại nào.
   useEffect(() => {
@@ -220,26 +248,30 @@ function RoomsTab({ token, session }) {
                     type="button"
                     onClick={() => openRoom(room)}
                     className={clsx(
-                      "w-full cursor-pointer p-4 text-left transition-colors",
+                      "w-full cursor-pointer p-2.5 text-left transition-colors",
                       selected?.id === room.id ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     )}
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-2.5">
                       <Avatar initials={`${room.parentName?.[0] || "P"}${room.tutorName?.[0] || "G"}`} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center justify-between gap-2">
                           <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{room.parentName} ↔ {room.tutorName}</p>
-                          <span className="shrink-0 text-[11px] text-slate-400">{dateTime(room.lastMessageAt)}</span>
+                          <span className="shrink-0 text-[10px] text-slate-400">{dateTime(room.lastMessageAt)}</span>
                         </div>
-                    <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                      {room.roomType === "APPLICATION" ? `Từ tin #${room.classRequestId}` : "Trực tiếp"}
-                    </p>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} hợp đồng chờ ký</Badge>}
-                          {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
-                          <FlagBadge count={room.piiBlockedCount} />
-                          {room.disabledAt && <Badge tone="slate">Đã vô hiệu</Badge>}
-                          {!room.assignedStaffId && <Badge tone="amber">Chưa gán lễ tân</Badge>}
+                        <div className="mt-0.5 flex items-center justify-between gap-2">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                            {room.roomType === "APPLICATION" ? `Từ tin #${room.classRequestId}` : "Trực tiếp"}
+                          </p>
+                          {(room.pendingProposals > 0 || room.acceptedProposals > 0 || room.piiBlockedCount > 0 || room.disabledAt || !room.assignedStaffId) && (
+                            <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                              {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} chờ ký</Badge>}
+                              {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
+                              <FlagBadge count={room.piiBlockedCount} />
+                              {room.disabledAt && <Badge tone="slate">Vô hiệu</Badge>}
+                              {!room.assignedStaffId && <Badge tone="amber">Chưa gán</Badge>}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -262,16 +294,19 @@ function RoomsTab({ token, session }) {
           )}
         </section>
 
-        <section className="flex h-full min-h-0 flex-col overflow-hidden">
+        <section className="relative flex h-full min-h-0 flex-col overflow-hidden">
           {selected ? (
             <>
-              <RoomStatusBar key={`status-${selected.id}`} room={selected} token={token} isAdmin={isAdmin}
-                canManage={canManage} onChanged={roomChanged}
-                extra={canManage && selected.classApplicationId && (
-                  <Button size="sm" className="cursor-pointer" onClick={() => setContractTarget(selected)}>
-                    <FilePlus2 size={14} /> Tạo hợp đồng
-                  </Button>
-                )} />
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 text-xs dark:border-slate-800">
+                <span className="truncate text-slate-500 dark:text-slate-400">
+                  Phụ trách: {selected.assignedStaffName || "Chưa phân công"}
+                  {selected.disabledAt && <span className="ml-2 font-medium text-rose-600 dark:text-rose-400">· Đã vô hiệu</span>}
+                </span>
+                <button type="button" onClick={() => setInfoOpen(true)}
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                  <Info size={13} /> Chi tiết
+                </button>
+              </div>
               <FlagBanner key={`flag-${selected.id}`} roomId={selected.id} count={selected.piiBlockedCount}
                 token={token} refreshTick={refreshTick}
                 onFocusMessage={(messageId) => setFocus({ roomId: selected.id, messageId, nonce: Date.now() })} />
@@ -280,6 +315,45 @@ function RoomsTab({ token, session }) {
                   refreshTick={refreshTick} onChanged={roomChanged} onUnavailable={roomUnavailable}
                   focusMessage={focus?.roomId === selected.id ? focus : null} />
               </div>
+
+              <SlideOver open={infoOpen} onClose={() => setInfoOpen(false)} title="Chi tiết đoạn chat">
+                <div className="space-y-5">
+                  <div>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phụ trách</p>
+                    <RoomStatusBar key={`status-${selected.id}`} room={selected} token={token} isAdmin={isAdmin}
+                      canManage={canManage} onChanged={roomChanged} variant="panel"
+                      extra={canManage && selected.classApplicationId && (
+                        <Button size="sm" className="cursor-pointer" onClick={() => setContractTarget(selected)}>
+                          <FilePlus2 size={14} /> Tạo hợp đồng
+                        </Button>
+                      )} />
+                  </div>
+                  <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Phụ huynh / ngữ cảnh</p>
+                    {parentInfoLoading ? (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">Đang tải...</p>
+                    ) : parentInfo ? (
+                      <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
+                        <InfoItem icon={MapPin}>{[parentInfo.ward, parentInfo.province].filter(Boolean).join(", ") || "Chưa cập nhật khu vực"}</InfoItem>
+                        <InfoItem icon={Phone}>
+                          {parentInfo.phoneUnlocked ? (
+                            <span><span className="font-mono">{parentInfo.phone || "Chưa cập nhật số điện thoại"}</span> <span className="text-xs text-slate-500">· mở khóa ngày {new Date(parentInfo.phoneUnlockedAt).toLocaleDateString("vi-VN")}</span></span>
+                          ) : (
+                            <span className="text-slate-500 dark:text-slate-400">Số điện thoại chỉ mở khi hợp đồng được ký, và khóa lại nếu trung tâm xác nhận dạy thử không thành công</span>
+                          )}
+                        </InfoItem>
+                        {parentInfo.children?.length > 0 && (
+                          <InfoItem icon={Users}>
+                            Con đã có hồ sơ: {parentInfo.children.map((c) => `${c.fullName}${c.grade ? ` (${c.grade})` : ""}`).join(", ")}
+                          </InfoItem>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">Không có thông tin phụ huynh cho đoạn chat này.</p>
+                    )}
+                  </div>
+                </div>
+              </SlideOver>
             </>
           ) : (
             <div className="flex h-full items-center justify-center p-6 text-sm text-slate-500 dark:text-slate-400">Chọn một hội thoại để xem transcript.</div>
@@ -311,7 +385,7 @@ export default function StaffChatPage() {
   const authToken = token || session?.token;
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-3 py-3 lg:px-5 lg:py-4">
+    <div className="flex h-full min-h-0 flex-col">
       <RoomsTab token={authToken} session={session} />
     </div>
   );

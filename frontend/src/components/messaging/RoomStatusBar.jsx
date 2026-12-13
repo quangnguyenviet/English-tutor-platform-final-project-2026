@@ -1,4 +1,5 @@
 import { useState } from "react";
+import clsx from "clsx";
 import { Ban, Loader2, Lock, RotateCcw } from "lucide-react";
 import Button from "../ui/Button";
 import ConfirmModal from "../ui/ConfirmModal";
@@ -11,7 +12,7 @@ const dateTime = (iso) => new Date(iso).toLocaleString("vi-VN", { hour12: false 
  * Thanh phụ trách của một đoạn chat: người phụ trách, trạng thái vô hiệu và nút vô hiệu / mở lại.
  * Lễ tân phụ trách và Quản trị viên được thao tác; phòng do Quản trị viên vô hiệu chỉ Quản trị viên mở lại.
  */
-export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged, extra }) {
+export default function RoomStatusBar({ room, token, isAdmin, canManage, onChanged, extra, variant = "bar" }) {
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,8 +48,11 @@ export default function RoomStatusBar({ room, token, isAdmin, canManage, onChang
     { disabledAt: null, disabledByName: null, disabledByAdmin: false, disabledReason: null });
 
   return (
-    <div className="shrink-0 border-b border-slate-200 px-4 py-2 text-xs dark:border-slate-800">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={clsx(
+      "text-xs",
+      variant === "bar" ? "shrink-0 border-b border-slate-200 px-4 py-2 dark:border-slate-800" : "text-sm"
+    )}>
+      <div className={clsx("flex flex-wrap items-center gap-2", variant === "bar" ? "justify-between" : "justify-start")}>
         <span className="text-slate-500 dark:text-slate-400">Phụ trách: {room.assignedStaffName || "Chưa phân công"}</span>
         <div className="flex flex-wrap items-center gap-2">
         {extra}

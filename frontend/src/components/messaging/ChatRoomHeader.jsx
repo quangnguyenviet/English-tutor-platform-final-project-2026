@@ -11,7 +11,7 @@ import { initialsOf } from "../../lib/messagingApi";
 // Giới hạn chiều cao (cuộn được) để phần đầu không lấn hết chỗ của tin nhắn và ô nhập, nhất là trên màn hình thấp.
 const infoBoxClass = "mt-3 flex max-h-24 flex-wrap gap-x-5 gap-y-1.5 overflow-y-auto overscroll-contain rounded-xl bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800/50 dark:text-slate-200 [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:max-h-14 [@media(max-height:820px)]:py-2";
 
-function InfoItem({ icon: Icon, children }) {
+export function InfoItem({ icon: Icon, children }) {
   return (
     <p className="flex items-center gap-2">
       <Icon size={15} className="shrink-0 text-slate-400" /> {children}
@@ -53,7 +53,7 @@ function RoomMenu({ onDelete }) {
 }
 
 /** Phần đầu phòng chat, luôn nằm trên cùng: đối phương, thông tin liên quan và các nút thao tác đề xuất. */
-export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals, onDelete, onToggleParticipants, participantsOpen }) {
+export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals, onDelete, onToggleParticipants, participantsOpen, hideParentInfo }) {
   const { room, parent, classInfo } = detail;
   const [showClass, setShowClass] = useState(false);
   const counterpart = room.counterpart;
@@ -133,7 +133,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
         </div>
       </div>
 
-      {parent && (
+      {parent && !hideParentInfo && (
         <div className={infoBoxClass}>
           <InfoItem icon={MapPin}>{[parent.ward, parent.province].filter(Boolean).join(", ") || "Chưa cập nhật khu vực"}</InfoItem>
           <InfoItem icon={Phone}>

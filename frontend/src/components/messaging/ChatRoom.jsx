@@ -511,7 +511,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     <div className="relative flex h-full min-h-0 flex-col">
       <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
         onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete}
-        onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants} />
+        onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants}
+        hideParentInfo={viewer === "STAFF"} />
 
       {showParticipants && <ParticipantsPanel detail={detail} participants={participants} viewer={viewer} onClose={() => setShowParticipants(false)} />}
 

@@ -339,7 +339,9 @@ function AppShellInner() {
 
   // Các trang hội thoại dùng khung cố định; cuộn chỉ diễn ra trong danh sách.
   const isMessagesPage = location.pathname.startsWith("/tutor/messages");
-  const isStaffChatPage = ["/admin/chat", "/receptionist/chat"].includes(location.pathname);
+  const isStaffChatPage = ["/admin/chat", "/receptionist/chat"].some(
+    (p) => location.pathname === p || location.pathname.startsWith(`${p}/`)
+  );
   const isFixedChatPage = isMessagesPage || isStaffChatPage;
   // Trang "Lớp cần gia sư" tự dựng khung toàn màn hình như prototype, không cần top bar/khoảng đệm trang.
   const isClassRequestsPage = ["/admin/class-requests", "/receptionist/class-requests"].includes(location.pathname);
