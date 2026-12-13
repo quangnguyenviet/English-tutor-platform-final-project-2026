@@ -41,6 +41,22 @@ public final class StaffDtos {
 
     public record StaffRoomPage(PageResponse<StaffRoomItem> rooms, int pendingCount, int classCount, int blockedCount) {}
 
+    /** Một dòng trong danh sách hợp đồng cho Lễ tân/Admin quản lý; roomId để mở lại cuộc trò chuyện. */
+    public record StaffContractItem(
+            Long id,
+            Long roomId,
+            int version,
+            String status,
+            String parentName,
+            String tutorName,
+            String studentName,
+            String classType,
+            java.math.BigDecimal pricePerSession,
+            String startDate,
+            boolean authoredByStaff,
+            String createdAt,
+            String decidedAt) {}
+
     public record PiiEventItem(
             Long id,
             Long roomId,

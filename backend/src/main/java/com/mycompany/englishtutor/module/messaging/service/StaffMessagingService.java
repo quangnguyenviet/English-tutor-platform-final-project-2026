@@ -9,8 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffRoomPage;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -156,6 +158,73 @@ public class StaffMessagingService {
                         + "(SELECT 1 FROM chat_pii_events e WHERE e.room_id = r.id AND " + VIOLATION + ")",
                 Integer.class, scopeArgs().toArray());
         return new StaffRoomPage(response, pending, classes, flaggedRooms);
+    }
+
+    // ------------------------------------------------------------ hợp đồng
+
+    /** Hợp đồng trong phạm vi lễ tân phụ trách (Admin thấy tất cả), lọc theo trạng thái và từ khóa. */
+    @Transactional(readOnly = true)
+    public PageResponse<StaffContractItem> listContracts(String status, String search, int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        StringBuilder where = new StringBuilder(" WHERE " + SCOPE + " ");
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>(scopeArgs());
+        if (status != null && !status.isBlank()) {
+            where.append(" AND p.status = ? ");
+            args.add(status);
+        }
+        if (search != null && !search.isBlank()) {
+            where.append(" AND (LOWER(pu.full_name) LIKE LOWER(?) OR LOWER(tu.full_name) LIKE LOWER(?) "
+                    + "OR LOWER(COALESCE(su.full_name, p.student_name)) LIKE LOWER(?)) ");
+            String term = "%" + search.strip() + "%";
+            args.add(term);
+            args.add(term);
+            args.add(term);
+        }
+        String from = """
+                SELECT p.id, p.room_id, p.version, p.status, pu.full_name AS parent_name, tu.full_name AS tutor_name,
+                       COALESCE(su.full_name, p.student_name) AS student_name, p.class_type, p.price_per_session,
+                       p.start_date, (p.created_by = 'STAFF') AS authored_by_staff, p.created_at, p.decided_at
+                FROM contracts p
+                JOIN chat_rooms r ON r.id = p.room_id
+                JOIN parents par ON par.id = r.parent_id
+                JOIN users pu ON pu.id = par.user_id
+                JOIN users tu ON tu.id = r.tutor_id
+                LEFT JOIN students s ON s.id = p.student_id
+                LEFT JOIN users su ON su.id = s.id
+                """;
+        String countSql = "SELECT COUNT(*) FROM contracts p JOIN chat_rooms r ON r.id = p.room_id "
+                + "JOIN parents par ON par.id = r.parent_id JOIN users pu ON pu.id = par.user_id "
+                + "JOIN users tu ON tu.id = r.tutor_id LEFT JOIN students s ON s.id = p.student_id "
+                + "LEFT JOIN users su ON su.id = s.id" + where;
+        long total = jdbcTemplate.queryForObject(countSql, Long.class, args.toArray());
+        java.util.ArrayList<Object> listArgs = new java.util.ArrayList<>(args);
+        listArgs.add(safeSize);
+        listArgs.add(safePage * safeSize);
+        List<StaffContractItem> items = jdbcTemplate.query(
+                from + where + " ORDER BY p.created_at DESC LIMIT ? OFFSET ?",
+                (rs, i) -> mapContract(rs), listArgs.toArray());
+        return PageResponse.of(items, safePage, safeSize, total);
+    }
+
+    /** Chi tiết một hợp đồng (chỉ trong phạm vi lễ tân phụ trách; Admin xem mọi hợp đồng). */
+    @Transactional(readOnly = true)
+    public ProposalItem contractDetail(Long id) {
+        List<Long> rows = jdbcTemplate.query(
+                "SELECT p.id FROM contracts p JOIN chat_rooms r ON r.id = p.room_id WHERE p.id = ? AND " + SCOPE,
+                (rs, i) -> rs.getLong("id"), withScope(id));
+        if (rows.isEmpty()) {
+            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+        }
+        return proposalReader.findById(id, ChatRoomService.Viewer.STAFF).orElseThrow(() -> new AppException(ErrorCode.PROPOSAL_NOT_FOUND));
+    }
+
+    private static StaffContractItem mapContract(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new StaffContractItem(rs.getLong("id"), rs.getLong("room_id"), rs.getInt("version"), rs.getString("status"),
+                rs.getString("parent_name"), rs.getString("tutor_name"), rs.getString("student_name"), rs.getString("class_type"),
+                rs.getBigDecimal("price_per_session"), rs.getString("start_date"), rs.getBoolean("authored_by_staff"),
+                rs.getTimestamp("created_at").toInstant().toString(),
+                rs.getTimestamp("decided_at") == null ? null : rs.getTimestamp("decided_at").toInstant().toString());
     }
 
     @Transactional

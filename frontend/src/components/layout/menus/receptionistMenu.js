@@ -1,5 +1,6 @@
 import {
   Banknote,
+  FileSignature,
   FileWarning,
   Megaphone,
   MessageCircle,
@@ -19,6 +20,7 @@ export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, 
       children: classRequestChildren("/receptionist/class-requests", classRequestCounts),
     },
     { to: "/receptionist/payments", label: "Phí nhận lớp", icon: Banknote },
+    { to: "/receptionist/contracts", label: "Hợp đồng", icon: FileSignature },
     { to: "/receptionist/chat", label: "Hội thoại", icon: MessageCircle },
     { to: "/receptionist/people", label: "Gia sư & học sinh", icon: UserCog },
     {

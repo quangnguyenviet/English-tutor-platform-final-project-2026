@@ -135,6 +135,14 @@ export const apiStaffGetRooms = (token, { roomType, hasPending, flagged, search 
   if (search.trim()) query.set("search", search.trim());
   return request(`/api/v1/staff/chat/rooms?${query}`, { token }, "Không thể tải phòng chat");
 };
+export const apiStaffGetContracts = (token, { status, search = "", page = 0, size = 20 } = {}) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (status) query.set("status", status);
+  if (search.trim()) query.set("search", search.trim());
+  return request(`/api/v1/staff/chat/contracts?${query}`, { token }, "Không thể tải danh sách hợp đồng");
+};
+export const apiStaffGetContractDetail = (id, token) =>
+  request(`/api/v1/staff/chat/contracts/${id}`, { token }, "Không thể tải chi tiết hợp đồng");
 export const apiStaffGetReceptionists = (token) =>
   request("/api/v1/staff/chat/receptionists", { token }, "Không thể tải danh sách lễ tân");
 export const apiStaffAssignRoom = (roomId, staffId, token) =>

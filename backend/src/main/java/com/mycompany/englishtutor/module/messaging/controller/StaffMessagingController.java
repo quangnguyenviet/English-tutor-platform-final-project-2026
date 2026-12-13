@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.FeePolicyRequest;
+import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.ReasonRequest;
@@ -28,6 +30,7 @@ import com.mycompany.englishtutor.module.messaging.service.FeePolicyService.FeeP
 import com.mycompany.englishtutor.module.messaging.service.StaffAssignmentService;
 import com.mycompany.englishtutor.module.messaging.service.StaffMessagingService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
+import com.mycompany.englishtutor.shared.api.PageResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -110,6 +113,24 @@ public class StaffMessagingController {
     public ApiResponse<Void> assign(@PathVariable Long roomId, @Valid @RequestBody AssignRoomRequest request, HttpServletRequest http) {
         service.assignRoom(roomId, request.staffId(), http);
         return ApiResponse.<Void>builder().message("Đã gán lễ tân cho đoạn chat").build();
+    }
+
+    @GetMapping("/contracts")
+    @Operation(summary = "Danh sách hợp đồng (lọc trạng thái, tìm theo tên phụ huynh/gia sư/học sinh)",
+            security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<PageResponse<StaffContractItem>> contracts(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false, defaultValue = "") String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.<PageResponse<StaffContractItem>>builder()
+                .result(service.listContracts(status, search, page, size)).build();
+    }
+
+    @GetMapping("/contracts/{id}")
+    @Operation(summary = "Chi tiết một hợp đồng", security = @SecurityRequirement(name = BEARER))
+    public ApiResponse<ProposalItem> contractDetail(@PathVariable Long id) {
+        return ApiResponse.<ProposalItem>builder().result(service.contractDetail(id)).build();
     }
 
     @GetMapping("/rooms/{roomId}/transcript")

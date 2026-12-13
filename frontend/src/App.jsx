@@ -92,6 +92,7 @@ import GuestHowItWorksPage from "./pages/guest/GuestHowItWorksPage";
 import GuestContactPage from "./pages/guest/GuestContactPage";
 
 import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
+import ReceptionistContracts from "./pages/receptionist/ReceptionistContracts";
 import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
 import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
@@ -358,6 +359,7 @@ export default function App() {
             <Route path="class-requests/:tab" element={<Navigate to="/receptionist/class-requests" replace />} />
             <Route path="chat" element={<StaffChatPage />} />
             <Route path="chat/:roomId" element={<StaffChatPage />} />
+            <Route path="contracts" element={<ReceptionistContracts />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
             <Route path="people" element={<ReceptionistPeople />} />
             <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
