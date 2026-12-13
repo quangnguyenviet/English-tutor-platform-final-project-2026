@@ -127,7 +127,7 @@ export default function ContractForm({ roomId, childrenOfParent = [], parentProv
           </p>
         </div>
 
-        {previewing && <ContractCard preview wide contract={draftContract} viewer="TUTOR" onAccept={noop} onReject={noop} onWithdraw={noop} />}
+        {previewing && <ContractCard preview wide contract={draftContract} viewer="TUTOR" token={token} onAccept={noop} onReject={noop} onWithdraw={noop} />}
 
         {!previewing && (
         <>
