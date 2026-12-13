@@ -13,7 +13,7 @@ import {
   formatTime,
   formatVnd,
 } from "../../lib/messagingApi";
-import { localPolicySnapshot } from "../../lib/contractPolicy";
+import { localPolicySnapshot, standardContractTerms } from "../../lib/contractPolicy";
 
 /** `**chữ**` in đậm; dùng cho các đoạn điều khoản chính sách (snapshot từ backend hoặc bản xem trước). */
 function PolicyText({ text }) {
@@ -92,12 +92,14 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
 
   // Hợp đồng đã tạo dùng đúng nội dung đã chốt (policySnapshot); bản xem trước (chưa tạo) mới cần dựng tạm.
   const policy = proposal.policySnapshot || localPolicySnapshot(proposal.classMode, proposal.feePercentage);
-  const clauses = [
+  // Thông tin đã điền ở form tạo hợp đồng, hiển thị ở phần đầu.
+  const infoItems = [
     {
       title: "Thông tin học sinh",
       body: (
         <>
-          <p>Khối lớp: {student.grade || "Chưa cung cấp"}</p>
+          <p>Họ tên: {student.name}</p>
+          <p className="mt-0.5">Khối lớp: {student.grade || "Chưa cung cấp"}</p>
           <p className="mt-0.5">Mục tiêu học tập: {student.learningGoal || "Chưa cung cấp"}</p>
         </>
       ),
@@ -105,14 +107,14 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
     {
       title: "Học phí & loại lớp",
       body: (
-        <p>
-          <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(proposal.pricePerSession)}</span> mỗi buổi · {CLASS_TYPE_LABEL[proposal.classType]}
-        </p>
+        <>
+          <p>
+            <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(proposal.pricePerSession)}</span> mỗi buổi
+          </p>
+          <p className="mt-0.5">{CLASS_TYPE_LABEL[proposal.classType]}</p>
+          <p className="mt-0.5">Phí nhận lớp: {Number(proposal.feePercentage)}%</p>
+        </>
       ),
-    },
-    {
-      title: proposal.classMode === "ONLINE" ? "Phí dịch vụ trung tâm (lớp online)" : "Phí dịch vụ trung tâm (lớp tại nhà)",
-      body: <PolicySegments segments={policy.serviceFee} />,
     },
     {
       title: "Lịch học cố định",
@@ -137,9 +139,6 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
           <p className="mt-0.5 flex items-center gap-1.5">
             <CalendarDays size={14} className="shrink-0 text-slate-400" /> Buổi học thử: {trialLabel}
           </p>
-          <div className="mt-0.5">
-            <PolicySegments segments={policy.trialSession} small />
-          </div>
         </>
       ),
     },
@@ -163,6 +162,25 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       body: <p>{proposal.note}</p>,
     },
   ].filter(Boolean);
+
+  // Điều khoản chính sách của trung tâm, hiển thị ở phần riêng bên dưới thông tin hợp đồng: phần phụ thuộc hợp
+  // đồng này (phí dịch vụ, buổi học thử) lấy từ snapshot đã chốt lúc tạo hợp đồng; phần còn lại là điều khoản
+  // chuẩn theo mẫu hợp đồng của trung tâm, giống nhau ở mọi hợp đồng (trừ quyết toán khi hủy lớp theo hình thức dạy).
+  const termClauses = [
+    {
+      title: proposal.classMode === "ONLINE" ? "Phí dịch vụ trung tâm (lớp online)" : "Phí dịch vụ trung tâm (lớp tại nhà)",
+      body: <PolicySegments segments={policy.serviceFee} />,
+    },
+    {
+      title: "Chính sách buổi học thử",
+      body: <PolicySegments segments={policy.trialSession} />,
+    },
+    // Hợp đồng đã tạo dùng standardTerms đã chốt trong policySnapshot; bản xem trước mới cần dựng tạm.
+    ...(proposal.policySnapshot?.standardTerms || standardContractTerms(proposal.classMode)).map((clause) => ({
+      title: clause.title,
+      body: <PolicySegments segments={clause.segments} />,
+    })),
+  ];
 
   async function run(action, ...args) {
     setBusy(true);
@@ -197,22 +215,35 @@ export default function ProposalCard({ proposal, viewer, token, tutorName, paren
       </div>
 
       {!preview && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <PartyStatus label="Bên A · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} ended={!pending} />
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <PartyStatus label="Bên A · Trung tâm" name="EnglishPath" confirmed />
           <PartyStatus label="Bên B · Phụ huynh" name={parentName || "Phụ huynh"} self={viewer === "PARENT"} confirmed={proposal.parentConfirmed} ended={!pending} />
+          <PartyStatus label="Bên C · Gia sư" name={tutorName || "Gia sư"} self={viewer === "TUTOR"} confirmed={proposal.tutorConfirmed} ended={!pending} />
         </div>
       )}
 
-      <div className="mt-3 space-y-3 text-sm">
-        {clauses.map((clause, index) => (
-          <div key={clause.title} className="flex gap-2.5">
-            <span className="shrink-0 font-semibold text-slate-900 dark:text-white">{index + 1}.</span>
-            <div className="min-w-0 flex-1 text-slate-700 dark:text-slate-200">
-              <p className="font-medium text-slate-900 dark:text-white">{clause.title}</p>
-              <div className="mt-0.5">{clause.body}</div>
-            </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        {infoItems.map((item) => (
+          <div key={item.title}>
+            <p className="font-medium text-slate-900 dark:text-white">{item.title}</p>
+            <div className="mt-0.5 text-slate-700 dark:text-slate-200">{item.body}</div>
           </div>
         ))}
+      </div>
+
+      <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Điều khoản hợp đồng</p>
+        <div className="mt-2 max-h-64 space-y-3 overflow-y-auto pr-1 text-sm">
+          {termClauses.map((clause, index) => (
+            <div key={clause.title} className="flex gap-2.5">
+              <span className="shrink-0 font-semibold text-slate-900 dark:text-white">{index + 1}.</span>
+              <div className="min-w-0 flex-1 text-slate-700 dark:text-slate-200">
+                <p className="font-medium text-slate-900 dark:text-white">{clause.title}</p>
+                <div className="mt-0.5">{clause.body}</div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {!preview && (
