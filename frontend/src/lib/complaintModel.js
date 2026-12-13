@@ -120,9 +120,16 @@ export const ABNORMAL_STATUS_META = {
 };
 
 export const OUTCOME_META = {
-  CANCELLED: { label: "Hủy lớp", tone: "rose" },
-  REMATCH: { label: "Ghép lại", tone: "violet" },
+  CANCELLED: { label: "Hủy lớp", tone: "rose", hint: "Dừng hẳn lớp này" },
+  REMATCH: { label: "Ghép lại", tone: "violet", hint: "Đổi sang gia sư khác" },
 };
+
+/** Hướng xử lý chọn được khi tạo đơn: lớp tạo từ nhắn tin (không có đơn "Lớp cần gia sư") chỉ hủy được. */
+export function outcomesForClass(item) {
+  return item?.rematchable === false
+    ? [REQUEST_OUTCOME.CANCELLED]
+    : [REQUEST_OUTCOME.CANCELLED, REQUEST_OUTCOME.REMATCH];
+}
 
 export const ROLE_LABEL = {
   PARENT: "Phụ huynh",

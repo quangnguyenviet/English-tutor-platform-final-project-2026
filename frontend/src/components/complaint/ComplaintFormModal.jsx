@@ -6,7 +6,15 @@ import ConfirmModal from "../ui/ConfirmModal";
 import ModalShell from "../payment/ModalShell";
 import { useToast } from "../../hooks/useToast";
 import { apiCreateComplaint, apiEstimateComplaint, apiUpdateComplaint } from "../../lib/complaintApi";
-import { CASE_META, REQUEST_OUTCOME, ROLE_LABEL, classEligibility, estimateRows } from "../../lib/complaintModel";
+import {
+  CASE_META,
+  OUTCOME_META,
+  REQUEST_OUTCOME,
+  ROLE_LABEL,
+  classEligibility,
+  estimateRows,
+  outcomesForClass,
+} from "../../lib/complaintModel";
 import { InfoList } from "../../pages/support-staff/people/shared";
 import ClassPicker from "./ClassPicker";
 import { Field, Notice, inputClass } from "./fields";
@@ -18,13 +26,13 @@ function initialForm(complaint) {
     complainantName: complaint?.complainantName || "",
     complainantPhone: complaint?.complainantPhone || "",
     complainantRole: complaint?.complainantRole || "PARENT",
-    desiredOutcome: REQUEST_OUTCOME.CANCELLED,
+    desiredOutcome: complaint?.desiredOutcome || REQUEST_OUTCOME.CANCELLED,
     complaintContent: complaint?.complaintContent || "",
   };
 }
 
 /**
- * Tạo hoặc sửa đơn hủy lớp. Khi sửa, lớp bị khiếu nại giữ nguyên.
+ * Tạo hoặc sửa đơn hủy lớp / ghép lại gia sư. Khi sửa, lớp bị khiếu nại giữ nguyên.
  */
 export default function ComplaintFormModal({ open, complaint, onClose, onSaved }) {
   const toast = useToast();
@@ -101,6 +109,10 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     resetEstimate();
     setCls(item);
     fillFrom(item, form.complainantRole);
+    // Lớp mới không ghép lại được thì quay về hủy lớp.
+    if (!outcomesForClass(item).includes(form.desiredOutcome)) {
+      setForm((f) => ({ ...f, desiredOutcome: REQUEST_OUTCOME.CANCELLED }));
+    }
   }
   function pickRole(role) {
     resetEstimate();
@@ -164,7 +176,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
         open={open}
         busy={busy}
         widthClass="max-w-2xl"
-        title={editing ? `Sửa đơn KN-${complaint.id}` : "Tạo đơn hủy lớp"}
+        title={editing ? `Sửa đơn KN-${complaint.id}` : "Tạo đơn hủy lớp / ghép lại"}
         onClose={onClose}
         footer={
           <>
@@ -218,6 +230,43 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
             />
           </Field>
         </div>
+
+        <Field
+          label="Người yêu cầu muốn"
+          required
+          hint={
+            !editing && cls && !outcomesForClass(cls).includes(REQUEST_OUTCOME.REMATCH)
+              ? "Lớp tạo từ nhắn tin không có đơn Lớp cần gia sư nên chỉ hủy được."
+              : undefined
+          }
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {[REQUEST_OUTCOME.CANCELLED, REQUEST_OUTCOME.REMATCH].map((key) => {
+              const disabled = !editing && cls && !outcomesForClass(cls).includes(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setForm((f) => ({ ...f, desiredOutcome: key }))}
+                  className={clsx(
+                    "rounded-xl border px-3 py-2 text-left transition",
+                    disabled
+                      ? "cursor-not-allowed border-slate-200 opacity-50 dark:border-slate-800"
+                      : "cursor-pointer active:scale-[0.98]",
+                    !disabled &&
+                      (form.desiredOutcome === key
+                        ? "border-blue-500 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/40"
+                        : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800")
+                  )}
+                >
+                  <span className="block text-sm font-medium text-slate-900 dark:text-white">{OUTCOME_META[key].label}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">{OUTCOME_META[key].hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Field>
 
         {!editing && cls && (
           <>

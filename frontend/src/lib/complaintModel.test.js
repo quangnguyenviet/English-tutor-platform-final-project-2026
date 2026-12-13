@@ -9,6 +9,7 @@ import {
   defaultSessions,
   estimateRows,
   isRefundRequester,
+  outcomesForClass,
   resolveConfirmMessage,
   validateBank,
   validateResolve,
@@ -30,6 +31,11 @@ test("lớp đang có đơn mở không chọn được", () => {
   assert.equal(classEligibility({ hasOpenComplaint: true }).ok, false);
   assert.equal(classEligibility({ hasOpenComplaint: false }).ok, true);
   assert.equal(classEligibility(null).ok, false);
+});
+
+test("lớp tạo từ nhắn tin chỉ hủy được, lớp có đơn lớp cần gia sư ghép lại được", () => {
+  assert.deepEqual(outcomesForClass({ rematchable: false }), ["CANCELLED"]);
+  assert.deepEqual(outcomesForClass({ rematchable: true }), ["CANCELLED", "REMATCH"]);
 });
 
 test("nhãn hạn khiếu nại", () => {

@@ -30,4 +30,6 @@ public class EligibleClassResponse {
     LocalDate windowEnd;
     /** Lớp đang có đơn chưa đóng nên không tạo thêm được. */
     boolean hasOpenComplaint;
+    /** Lớp có đơn "Lớp cần gia sư" nên ghép lại được; lớp tạo từ nhắn tin chỉ hủy được. */
+    boolean rematchable;
 }
