@@ -110,7 +110,7 @@ export default function ParentPayments() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{item.className}</p>
                     <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                      Lớp #{item.classId}{item.proposalVersion ? ` · Hợp đồng #${item.proposalVersion}` : ""}
+                      Lớp #{item.classId}{item.contractVersion ? ` · Hợp đồng #${item.contractVersion}` : ""}
                     </p>
                   </div>
                   <div className="min-w-0 md:col-auto">

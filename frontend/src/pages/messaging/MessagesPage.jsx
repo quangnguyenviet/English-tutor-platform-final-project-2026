@@ -40,7 +40,7 @@ function RoomRow({ room, basePath, unreadChatRoomIds, nested }) {
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-slate-500 dark:text-slate-400">{room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Trực tiếp"}</span>
-          {room.pendingProposals > 0 && <Badge tone="amber" size="xs" bordered>Có hợp đồng chờ ký</Badge>}
+          {room.pendingContracts > 0 && <Badge tone="amber" size="xs" bordered>Có hợp đồng chờ ký</Badge>}
           {room.disabled && <Badge tone="rose" size="xs" bordered>Đã bị vô hiệu</Badge>}
           {!room.disabled && !room.writable && <Badge tone="slate" size="xs" bordered>Đã khóa</Badge>}
         </div>
@@ -153,8 +153,8 @@ export default function MessagesPage({ viewer, basePath }) {
       : rooms;
     const visible = listFilter === "unread"
       ? searched.filter((room) => room.unread > 0 || unreadChatRoomIds.has(room.id))
-      : listFilter === "proposal"
-        ? searched.filter((room) => room.pendingProposals > 0)
+      : listFilter === "contract"
+        ? searched.filter((room) => room.pendingContracts > 0)
         : searched;
     if (viewer !== "PARENT") return { direct: visible, groups: [], shown: visible.length };
     const byRequest = new Map();
@@ -220,7 +220,7 @@ export default function MessagesPage({ viewer, basePath }) {
             </label>
             {viewer === "PARENT" && (
               <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-                {[['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['proposal', 'Có hợp đồng']].map(([value, label]) => (
+                {[['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['contract', 'Có hợp đồng']].map(([value, label]) => (
                   <button key={value} type="button" onClick={() => setListFilter(value)}
                     className={clsx("shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98]",
                       listFilter === value

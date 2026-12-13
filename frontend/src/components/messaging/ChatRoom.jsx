@@ -5,10 +5,10 @@ import Button from "../ui/Button";
 import Badge from "../ui/Badge";
 import Avatar from "../ui/Avatar";
 import { useToast } from "../../hooks/useToast";
-import ProposalChip from "./ProposalChip";
-import ProposalDetailModal from "./ProposalDetailModal";
-import ProposalForm from "./ProposalForm";
-import ProposalListModal from "./ProposalListModal";
+import ContractChip from "./ContractChip";
+import ContractDetailModal from "./ContractDetailModal";
+import ContractForm from "./ContractForm";
+import ContractListModal from "./ContractListModal";
 import ChatRoomHeader from "./ChatRoomHeader";
 import AudiencePicker from "./AudiencePicker";
 import { refreshNotifications } from "../notifications/useNotifications";
@@ -18,16 +18,16 @@ import {
   CHAT_ROOM_NOT_FOUND,
   CLASS_MODE_LABEL,
   apiGetParticipants,
-  apiAcceptProposal,
+  apiAcceptContract,
   apiCheckMessage,
   apiGetMessages,
   apiGetRoom,
   apiMarkRoomRead,
-  apiRejectProposal,
+  apiRejectContract,
   apiSendMessage,
-  apiTutorConfirmProposal,
-  apiTutorDeclineProposal,
-  apiWithdrawProposal,
+  apiTutorConfirmContract,
+  apiTutorDeclineContract,
+  apiWithdrawContract,
   initialsOf,
 } from "../../lib/messagingApi";
 
@@ -221,9 +221,9 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   const [violations, setViolations] = useState([]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [showProposalForm, setShowProposalForm] = useState(false);
-  const [openProposalId, setOpenProposalId] = useState(null);
-  const [showProposalList, setShowProposalList] = useState(false);
+  const [showContractForm, setShowContractForm] = useState(false);
+  const [openContractId, setOpenContractId] = useState(null);
+  const [showContractList, setShowContractList] = useState(false);
   const [participants, setParticipants] = useState([]);
   const [showParticipants, setShowParticipants] = useState(false);
   const [audience, setAudience] = useState(AUDIENCE.ALL);
@@ -434,9 +434,9 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     }
   }
 
-  async function handleAccept(proposal) {
+  async function handleAccept(contract) {
     try {
-      const result = await apiAcceptProposal(proposal.id, token);
+      const result = await apiAcceptContract(contract.id, token);
       toast.success(result.finalized
         ? "Đã tạo lớp dạy thử. Gia sư sẽ liên hệ để thực hiện buổi dạy thử."
         : "Đã ký hợp đồng, đang chờ gia sư xác nhận để tạo lớp dạy thử.");
@@ -450,19 +450,19 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     }
   }
 
-  async function handleReject(proposal, reason) {
-    await apiRejectProposal(proposal.id, reason || null, token);
+  async function handleReject(contract, reason) {
+    await apiRejectContract(contract.id, reason || null, token);
     await loadAll();
   }
 
-  async function handleWithdraw(proposal, reason) {
-    await apiWithdrawProposal(proposal.id, reason, token);
+  async function handleWithdraw(contract, reason) {
+    await apiWithdrawContract(contract.id, reason, token);
     await loadAll();
   }
 
-  async function handleTutorConfirm(proposal) {
+  async function handleTutorConfirm(contract) {
     try {
-      const result = await apiTutorConfirmProposal(proposal.id, token);
+      const result = await apiTutorConfirmContract(contract.id, token);
       toast.success(result.finalized
         ? "Đã tạo lớp dạy thử. Vui lòng liên hệ phụ huynh để sắp xếp buổi dạy thử."
         : "Đã xác nhận hợp đồng, đang chờ phụ huynh ký.");
@@ -475,8 +475,8 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
     }
   }
 
-  async function handleTutorDecline(proposal, reason) {
-    await apiTutorDeclineProposal(proposal.id, reason || null, token);
+  async function handleTutorDecline(contract, reason) {
+    await apiTutorDeclineContract(contract.id, reason || null, token);
     await loadAll();
   }
 
@@ -510,7 +510,7 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
   return (
     <div className="relative flex h-full min-h-0 flex-col">
       <ChatRoomHeader detail={detail} viewer={viewer} participants={participants}
-        onCreateProposal={() => setShowProposalForm(true)} onShowProposals={() => setShowProposalList(true)} onDelete={onDelete}
+        onCreateContract={() => setShowContractForm(true)} onShowContracts={() => setShowContractList(true)} onDelete={onDelete}
         onToggleParticipants={() => setShowParticipants((open) => !open)} participantsOpen={showParticipants}
         hideParentInfo={viewer === "STAFF"} />
 
@@ -557,13 +557,13 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
           const mine = viewer === "STAFF" ? false : m.senderRole === viewer;
           const alignRight = viewer === "STAFF" ? fromTutor || fromStaff : mine;
           const avatar = <Avatar initials={initialsOf(mine ? "Bạn" : m.senderName || "?")} size="sm" />;
-          if (m.type === "PROPOSAL" && m.proposal) {
+          if (m.type === "CONTRACT" && m.contract) {
             return (
               <div key={m.id} className="mt-4">
                 {divider}
                 <div className={clsx("flex flex-col", alignRight ? "items-end" : "items-start")}>
                   <p className="mb-1.5 text-xs text-slate-500 dark:text-slate-400"><strong className="font-semibold text-slate-700 dark:text-slate-200">{mine ? "Bạn" : (m.senderName || "Thành viên")}</strong> · {ROLE_LABELS[m.senderRole] || "Thành viên"}</p>
-                  <ProposalChip proposal={m.proposal} onOpen={setOpenProposalId} />
+                  <ContractChip contract={m.contract} onOpen={setOpenContractId} />
                 </div>
               </div>
             );
@@ -680,34 +680,34 @@ export default function ChatRoom({ roomId, viewer, token, canPost = false, refre
         </p>
       )}
 
-      {openProposalId && (() => {
-        const proposal = messages.find((m) => m.proposal?.id === openProposalId)?.proposal;
-        return proposal ? (
-          <ProposalDetailModal proposal={proposal} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
+      {openContractId && (() => {
+        const contract = messages.find((m) => m.contract?.id === openContractId)?.contract;
+        return contract ? (
+          <ContractDetailModal contract={contract} viewer={viewer} token={token} tutorName={tutorName} parentName={parentName}
             onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw}
             onTutorConfirm={handleTutorConfirm} onTutorDecline={handleTutorDecline}
-            onClose={() => setOpenProposalId(null)} />
+            onClose={() => setOpenContractId(null)} />
         ) : null;
       })()}
 
-      {showProposalList && (
-        <ProposalListModal roomId={roomId} viewer={viewer} token={token} refreshTick={refreshTick} tutorName={tutorName} parentName={parentName}
+      {showContractList && (
+        <ContractListModal roomId={roomId} viewer={viewer} token={token} refreshTick={refreshTick} tutorName={tutorName} parentName={parentName}
           onAccept={handleAccept} onReject={handleReject} onWithdraw={handleWithdraw}
           onTutorConfirm={handleTutorConfirm} onTutorDecline={handleTutorDecline}
-          onClose={() => setShowProposalList(false)} />
+          onClose={() => setShowContractList(false)} />
       )}
 
-      {showProposalForm && (
-        <ProposalForm
+      {showContractForm && (
+        <ContractForm
           roomId={roomId}
           token={token}
           childrenOfParent={parentInfo?.children || []}
           parentProvince={parentInfo?.province}
           parentWard={parentInfo?.ward}
           defaultClassType={detail.classInfo?.durationType}
-          onClose={() => setShowProposalForm(false)}
+          onClose={() => setShowContractForm(false)}
           onCreated={() => {
-            setShowProposalForm(false);
+            setShowContractForm(false);
             loadAll();
             notifyChanged();
           }}

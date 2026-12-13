@@ -24,8 +24,8 @@ import com.mycompany.englishtutor.module.messaging.api.ChatDtos.OpenDirectRoomRe
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.Participant;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PiiViolationItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.PreCheckResponse;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalRequest;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractRequest;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RejectRequest;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomDetail;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.RoomIdResponse;
@@ -37,8 +37,8 @@ import com.mycompany.englishtutor.module.messaging.service.ChatMessageService;
 import com.mycompany.englishtutor.module.messaging.service.ChatRoomService;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor;
 import com.mycompany.englishtutor.module.messaging.service.PiiBlockedException;
-import com.mycompany.englishtutor.module.messaging.service.ProposalAcceptService;
-import com.mycompany.englishtutor.module.messaging.service.ProposalService;
+import com.mycompany.englishtutor.module.messaging.service.ContractAcceptService;
+import com.mycompany.englishtutor.module.messaging.service.ContractService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -60,8 +60,8 @@ public class ChatController {
 
     private final ChatRoomService roomService;
     private final ChatMessageService messageService;
-    private final ProposalService proposalService;
-    private final ProposalAcceptService acceptService;
+    private final ContractService contractService;
+    private final ContractAcceptService acceptService;
     private final ChatEventHub hub;
     private final MessagingActor actor;
 
@@ -144,77 +144,77 @@ public class ChatController {
         return ApiResponse.<Void>builder().message("Đã đánh dấu đã đọc").build();
     }
 
-    @GetMapping("/rooms/{roomId}/proposals")
+    @GetMapping("/rooms/{roomId}/contracts")
     @PreAuthorize("hasAnyRole('PARENT', 'TUTOR', 'SUPPORT_STAFF', 'ADMIN')")
     @Operation(summary = "Các đề xuất trong phòng", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<List<ProposalItem>> proposals(@PathVariable Long roomId) {
-        return ApiResponse.<List<ProposalItem>>builder().result(proposalService.listByRoom(roomId)).build();
+    public ApiResponse<List<ContractItem>> contracts(@PathVariable Long roomId) {
+        return ApiResponse.<List<ContractItem>>builder().result(contractService.listByRoom(roomId)).build();
     }
 
-    @GetMapping("/proposals")
+    @GetMapping("/contracts")
     @PreAuthorize("hasRole('PARENT')")
     @Operation(summary = "Tất cả hợp đồng của phụ huynh đang đăng nhập", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<List<ProposalItem>> myProposals() {
-        return ApiResponse.<List<ProposalItem>>builder().result(proposalService.listMine()).build();
+    public ApiResponse<List<ContractItem>> myContracts() {
+        return ApiResponse.<List<ContractItem>>builder().result(contractService.listMine()).build();
     }
 
-    @GetMapping("/proposals/{proposalId}/student-account")
+    @GetMapping("/contracts/{contractId}/student-account")
     @PreAuthorize("hasRole('PARENT')")
     @Operation(summary = "Tài khoản học sinh tạo từ đề xuất đã đồng ý", security = @SecurityRequirement(name = BEARER))
     public ApiResponse<com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentAccountInfo> studentAccount(
-            @PathVariable Long proposalId) {
+            @PathVariable Long contractId) {
         return ApiResponse.<com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentAccountInfo>builder()
-                .result(proposalService.studentAccount(proposalId)).build();
+                .result(contractService.studentAccount(contractId)).build();
     }
 
-    @PostMapping("/rooms/{roomId}/proposals")
+    @PostMapping("/rooms/{roomId}/contracts")
     @PreAuthorize("hasRole('TUTOR')")
     @Operation(summary = "Gia sư tạo đề xuất lớp học", security = @SecurityRequirement(name = BEARER))
-    public ResponseEntity<ApiResponse<ProposalItem>> createProposal(
-            @PathVariable Long roomId, @Valid @RequestBody ProposalRequest request, HttpServletRequest http) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<ProposalItem>builder()
-                .message("Đã gửi đề xuất cho phụ huynh").result(proposalService.create(roomId, request, http)).build());
+    public ResponseEntity<ApiResponse<ContractItem>> createContract(
+            @PathVariable Long roomId, @Valid @RequestBody ContractRequest request, HttpServletRequest http) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<ContractItem>builder()
+                .message("Đã gửi đề xuất cho phụ huynh").result(contractService.create(roomId, request, http)).build());
     }
 
-    @PostMapping("/proposals/{proposalId}/accept")
+    @PostMapping("/contracts/{contractId}/accept")
     @PreAuthorize("hasRole('PARENT')")
     @Operation(summary = "Phụ huynh đồng ý đề xuất: tạo lớp dạy thử, mở khóa SĐT", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<AcceptResult> accept(@PathVariable Long proposalId, HttpServletRequest http) {
+    public ApiResponse<AcceptResult> accept(@PathVariable Long contractId, HttpServletRequest http) {
         return ApiResponse.<AcceptResult>builder()
-                .message("Đã đồng ý đề xuất, lớp dạy thử đã được tạo").result(acceptService.accept(proposalId, http)).build();
+                .message("Đã đồng ý đề xuất, lớp dạy thử đã được tạo").result(acceptService.accept(contractId, http)).build();
     }
 
-    @PostMapping("/proposals/{proposalId}/reject")
+    @PostMapping("/contracts/{contractId}/reject")
     @PreAuthorize("hasRole('PARENT')")
     @Operation(summary = "Phụ huynh từ chối đề xuất", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<ProposalItem> reject(
-            @PathVariable Long proposalId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
-        return ApiResponse.<ProposalItem>builder()
-                .result(proposalService.reject(proposalId, request == null ? null : request.reason(), http)).build();
+    public ApiResponse<ContractItem> reject(
+            @PathVariable Long contractId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
+        return ApiResponse.<ContractItem>builder()
+                .result(contractService.reject(contractId, request == null ? null : request.reason(), http)).build();
     }
 
-    @PostMapping("/proposals/{proposalId}/withdraw")
+    @PostMapping("/contracts/{contractId}/withdraw")
     @PreAuthorize("hasRole('TUTOR')")
     @Operation(summary = "Gia sư rút đề xuất đang chờ", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<ProposalItem> withdraw(
-            @PathVariable Long proposalId, @Valid @RequestBody WithdrawRequest request, HttpServletRequest http) {
-        return ApiResponse.<ProposalItem>builder().result(proposalService.withdraw(proposalId, request.reason(), http)).build();
+    public ApiResponse<ContractItem> withdraw(
+            @PathVariable Long contractId, @Valid @RequestBody WithdrawRequest request, HttpServletRequest http) {
+        return ApiResponse.<ContractItem>builder().result(contractService.withdraw(contractId, request.reason(), http)).build();
     }
 
-    @PostMapping("/proposals/{proposalId}/tutor-confirm")
+    @PostMapping("/contracts/{contractId}/tutor-confirm")
     @PreAuthorize("hasRole('TUTOR')")
     @Operation(summary = "Gia sư xác nhận hợp đồng do nhân viên hỗ trợ tạo", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<AcceptResult> tutorConfirm(@PathVariable Long proposalId, HttpServletRequest http) {
-        return ApiResponse.<AcceptResult>builder().result(acceptService.tutorConfirm(proposalId, http)).build();
+    public ApiResponse<AcceptResult> tutorConfirm(@PathVariable Long contractId, HttpServletRequest http) {
+        return ApiResponse.<AcceptResult>builder().result(acceptService.tutorConfirm(contractId, http)).build();
     }
 
-    @PostMapping("/proposals/{proposalId}/tutor-decline")
+    @PostMapping("/contracts/{contractId}/tutor-decline")
     @PreAuthorize("hasRole('TUTOR')")
     @Operation(summary = "Gia sư từ chối hợp đồng do nhân viên hỗ trợ tạo", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<ProposalItem> tutorDecline(
-            @PathVariable Long proposalId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
-        return ApiResponse.<ProposalItem>builder()
-                .result(proposalService.tutorDecline(proposalId, request == null ? null : request.reason(), http)).build();
+    public ApiResponse<ContractItem> tutorDecline(
+            @PathVariable Long contractId, @Valid @RequestBody(required = false) RejectRequest request, HttpServletRequest http) {
+        return ApiResponse.<ContractItem>builder()
+                .result(contractService.tutorDecline(contractId, request == null ? null : request.reason(), http)).build();
     }
 
     /** Kênh realtime một chiều. Client dùng fetch có header Authorization (EventSource không gửi được header). */

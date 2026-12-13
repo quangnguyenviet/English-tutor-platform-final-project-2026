@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class ProposalAcceptService {
+public class ContractAcceptService {
 
     private final JdbcTemplate jdbcTemplate;
     private final ChatRoomService rooms;
@@ -44,20 +44,20 @@ public class ProposalAcceptService {
      * transaction không rollback với {@link ExpiredOnAccept}; mọi lỗi khác rollback toàn bộ.
      */
     @Transactional(noRollbackFor = ExpiredOnAccept.class)
-    public AcceptResult accept(Long proposalId, HttpServletRequest http) {
-        return doAccept(proposalId, http);
+    public AcceptResult accept(Long contractId, HttpServletRequest http) {
+        return doAccept(contractId, http);
     }
 
-    private AcceptResult doAccept(Long proposalId, HttpServletRequest http) {
+    private AcceptResult doAccept(Long contractId, HttpServletRequest http) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT p.*, p.expires_at < NOW() AS expired,
                        (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = p.id) AS sessions
                 FROM contracts p WHERE p.id = ? FOR UPDATE
                 """,
-                proposalId);
+                contractId);
         if (rows.isEmpty()) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+            throw new AppException(ErrorCode.CONTRACT_NOT_FOUND);
         }
         Map<String, Object> p = rows.get(0);
         Long roomId = ((Number) p.get("room_id")).longValue();
@@ -67,10 +67,10 @@ public class ProposalAcceptService {
         }
         String status = (String) p.get("status");
         if ("ACCEPTED".equals(status)) {
-            return existingResult(proposalId);
+            return existingResult(contractId);
         }
         if (!"PENDING".equals(status) || Boolean.TRUE.equals(p.get("expired"))) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_PENDING);
+            throw new AppException(ErrorCode.CONTRACT_NOT_PENDING);
         }
         if (!"ACTIVE".equals(access.room().tutorProfileStatus())) {
             throw new AppException(ErrorCode.CHAT_TUTOR_NOT_ACTIVE);
@@ -83,31 +83,31 @@ public class ProposalAcceptService {
         }
 
         if (p.get("parent_confirmed_at") == null) {
-            jdbcTemplate.update("UPDATE contracts SET parent_confirmed_at = NOW() WHERE id = ?", proposalId);
+            jdbcTemplate.update("UPDATE contracts SET parent_confirmed_at = NOW() WHERE id = ?", contractId);
         }
         if (p.get("tutor_confirmed_at") == null) {
             outbox.notifyUser(access.room().tutorId(), "Phụ huynh đã ký hợp đồng",
                     "Phụ huynh đã ký hợp đồng #" + p.get("version") + ". Vui lòng xác nhận để tạo lớp dạy thử.",
                     "CHAT_ROOM", roomId);
-            outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
-            return new AcceptResult(proposalId, false, null, null, null, null, null, false);
+            outbox.publishAfterCommit(access.room().participantUserIds(), "contract", Map.of("roomId", roomId, "contractId", contractId));
+            return new AcceptResult(contractId, false, null, null, null, null, null, false);
         }
 
-        return finalize(proposalId, p, access, http);
+        return finalize(contractId, p, access, http);
     }
 
     /** Gia sư xác nhận hợp đồng do nhân viên hỗ trợ tạo. Phụ huynh đã ký trước đó thì tạo lớp dạy thử ngay. */
     @Transactional(noRollbackFor = ExpiredOnAccept.class)
-    public AcceptResult tutorConfirm(Long proposalId, HttpServletRequest http) {
+    public AcceptResult tutorConfirm(Long contractId, HttpServletRequest http) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT p.*, p.expires_at < NOW() AS expired,
                        (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = p.id) AS sessions
                 FROM contracts p WHERE p.id = ? FOR UPDATE
                 """,
-                proposalId);
+                contractId);
         if (rows.isEmpty()) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+            throw new AppException(ErrorCode.CONTRACT_NOT_FOUND);
         }
         Map<String, Object> p = rows.get(0);
         Long roomId = ((Number) p.get("room_id")).longValue();
@@ -116,25 +116,25 @@ public class ProposalAcceptService {
             throw new AppException(ErrorCode.CHAT_TUTOR_ONLY);
         }
         if (!"STAFF".equals(p.get("created_by"))) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_STAFF_AUTHORED);
+            throw new AppException(ErrorCode.CONTRACT_NOT_STAFF_AUTHORED);
         }
         String status = (String) p.get("status");
         if ("ACCEPTED".equals(status)) {
-            return existingResult(proposalId);
+            return existingResult(contractId);
         }
         if (!"PENDING".equals(status) || Boolean.TRUE.equals(p.get("expired"))) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_PENDING);
+            throw new AppException(ErrorCode.CONTRACT_NOT_PENDING);
         }
 
         if (p.get("tutor_confirmed_at") == null) {
-            jdbcTemplate.update("UPDATE contracts SET tutor_confirmed_at = NOW() WHERE id = ?", proposalId);
+            jdbcTemplate.update("UPDATE contracts SET tutor_confirmed_at = NOW() WHERE id = ?", contractId);
         }
         if (p.get("parent_confirmed_at") == null) {
             outbox.notifyUser(access.room().parentUserId(), "Gia sư đã xác nhận hợp đồng",
                     "Gia sư đã xác nhận hợp đồng #" + p.get("version") + ". Vui lòng ký để tạo lớp dạy thử.",
                     "CHAT_ROOM", roomId);
-            outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
-            return new AcceptResult(proposalId, false, null, null, null, null, null, false);
+            outbox.publishAfterCommit(access.room().participantUserIds(), "contract", Map.of("roomId", roomId, "contractId", contractId));
+            return new AcceptResult(contractId, false, null, null, null, null, null, false);
         }
 
         if (!"ACTIVE".equals(access.room().tutorProfileStatus())) {
@@ -145,11 +145,11 @@ public class ProposalAcceptService {
         if (parentPhone == null) {
             throw new AppException(ErrorCode.PARENT_PHONE_REQUIRED);
         }
-        return finalize(proposalId, p, access, http);
+        return finalize(contractId, p, access, http);
     }
 
     /** Cả gia sư và phụ huynh đã xác nhận: tạo học sinh (nếu mới), lớp {@code TRIAL}, phí nháp, đóng tin đăng. */
-    private AcceptResult finalize(Long proposalId, Map<String, Object> p, Access access, HttpServletRequest http) {
+    private AcceptResult finalize(Long contractId, Map<String, Object> p, Access access, HttpServletRequest http) {
         Long roomId = ((Number) p.get("room_id")).longValue();
         Long tutorId = access.room().tutorId();
         Long parentId = access.room().parentId();
@@ -166,7 +166,7 @@ public class ProposalAcceptService {
                     """,
                     applicationId);
             if (req.isEmpty() || !List.of("OPEN", "REMATCH").contains((String) req.get(0).get("status"))) {
-                throw new AppException(ErrorCode.PROPOSAL_REQUEST_CLOSED);
+                throw new AppException(ErrorCode.CONTRACT_REQUEST_CLOSED);
             }
             if (!"APPLIED".equals(req.get(0).get("app_status"))) {
                 throw new AppException(ErrorCode.CHAT_APPLICATION_NOT_AVAILABLE);
@@ -174,10 +174,10 @@ public class ProposalAcceptService {
             classRequestId = ((Number) req.get(0).get("id")).longValue();
         }
 
-        planTrialSession(proposalId, p);
-        if (tutorBusy(proposalId)) {
-            jdbcTemplate.update("UPDATE contracts SET status = 'EXPIRED', decided_at = NOW() WHERE id = ?", proposalId);
-            outbox.enqueueSystemMessage(roomId, "PROPOSAL_EXPIRED",
+        planTrialSession(contractId, p);
+        if (tutorBusy(contractId)) {
+            jdbcTemplate.update("UPDATE contracts SET status = 'EXPIRED', decided_at = NOW() WHERE id = ?", contractId);
+            outbox.enqueueSystemMessage(roomId, "CONTRACT_EXPIRED",
                     "Khung giờ trong đề xuất #" + p.get("version") + " đã trùng lớp khác của gia sư. Gia sư vui lòng gửi đề xuất mới với khung giờ khác.");
             outbox.notifyUser(tutorId, "Đề xuất không còn hiệu lực",
                     "Đề xuất #" + p.get("version") + " trùng lịch lớp khác của bạn nên đã hết hiệu lực. Hãy gửi đề xuất mới.",
@@ -205,7 +205,7 @@ public class ProposalAcceptService {
                 "SELECT COUNT(*) FROM classes WHERE student_id = ? AND tutor_id = ? AND status IN ('TRIAL', 'ACTIVE')",
                 Integer.class, studentId, tutorId);
         if (sameTutor != null && sameTutor > 0) {
-            throw new AppException(ErrorCode.PROPOSAL_STUDENT_ALREADY_WITH_TUTOR);
+            throw new AppException(ErrorCode.CONTRACT_STUDENT_ALREADY_WITH_TUTOR);
         }
 
         String studentName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, studentId);
@@ -218,36 +218,36 @@ public class ProposalAcceptService {
                                      class_type, fee_percentage, trial_teaching_mode)
                 VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
-                Long.class, classRequestId, proposalId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
+                Long.class, classRequestId, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
                 p.get("class_mode"), price, p.get("sessions"), p.get("trial_date"), p.get("trial_time_from"),
                 p.get("trial_time_to"), p.get("class_type"), fee,
                 // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch.
                 "AT_HOME".equals(p.get("class_mode")) ? "AT_HOME" : null);
 
-        createClassSchedules(classId, proposalId, p.get("trial_date"));
+        createClassSchedules(classId, contractId, p.get("trial_date"));
 
         paymentService.createDraftForClass(classId, fee, price);
 
         jdbcTemplate.update(
-                "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", proposalId);
+                "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", contractId);
 
         if (classRequestId != null) {
-            closeRequest(classRequestId, applicationId, studentId, tutorId, proposalId);
+            closeRequest(classRequestId, applicationId, studentId, tutorId, contractId);
         }
 
         jdbcTemplate.update(
                 "INSERT INTO chat_pii_events (room_id, user_id, type, detail) VALUES (?, ?, 'PHONE_UNLOCKED', ?::jsonb)",
-                roomId, access.userId(), "{\"proposalId\":" + proposalId + "}");
+                roomId, access.userId(), "{\"contractId\":" + contractId + "}");
 
         outbox.notifyUser(tutorId, "Đề xuất được đồng ý",
                 "Phụ huynh đã đồng ý đề xuất cho học sinh " + studentName + ". Lớp dạy thử đã được tạo, số điện thoại phụ huynh đã được mở khóa.",
                 "CLASS", classId);
         outbox.notifyUser(studentId, "Lớp học mới",
                 "Bạn đã được ghép lớp học thử với gia sư. Bấm để xem thông tin lớp và gia sư.", "CLASS", classId);
-        auditLogService.log(access.userId(), "ACCEPT_PROPOSAL", "PROPOSAL", proposalId,
+        auditLogService.log(access.userId(), "ACCEPT_CONTRACT", "CONTRACT", contractId,
                 Map.of("classId", classId, "classRequestId", String.valueOf(classRequestId), "studentId", studentId), http);
-        outbox.publishAfterCommit(access.room().participantUserIds(), "proposal", Map.of("roomId", roomId, "proposalId", proposalId));
-        return new AcceptResult(proposalId, true, classId, classRequestId, studentId, username, initialPassword, created);
+        outbox.publishAfterCommit(access.room().participantUserIds(), "contract", Map.of("roomId", roomId, "contractId", contractId));
+        return new AcceptResult(contractId, true, classId, classRequestId, studentId, username, initialPassword, created);
     }
 
     /**
@@ -255,12 +255,12 @@ public class ProposalAcceptService {
      * đồng ý). Ghi vào đề xuất trước khi kiểm tra trùng lịch, đồng thời cập nhật {@code p} để tạo lớp đúng ngày;
      * gia sư đổi giờ sau ở trang lớp học.
      */
-    private void planTrialSession(Long proposalId, Map<String, Object> p) {
+    private void planTrialSession(Long contractId, Map<String, Object> p) {
         List<WeeklySlot> slots = jdbcTemplate.query(
                 "SELECT day_of_week, start_time, end_time FROM contract_schedule_slots WHERE contract_id = ?",
                 (rs, rowNum) -> new WeeklySlot(rs.getInt("day_of_week"),
                         rs.getTime("start_time").toLocalTime(), rs.getTime("end_time").toLocalTime()),
-                proposalId);
+                contractId);
         if (slots.isEmpty()) {
             return;
         }
@@ -270,7 +270,7 @@ public class ProposalAcceptService {
         Time to = Time.valueOf(trial.end());
         jdbcTemplate.update(
                 "UPDATE contracts SET trial_date = ?, trial_time_from = ?, trial_time_to = ? WHERE id = ?",
-                date, from, to, proposalId);
+                date, from, to, contractId);
         p.put("trial_date", date);
         p.put("trial_time_from", from);
         p.put("trial_time_to", to);
@@ -280,24 +280,24 @@ public class ProposalAcceptService {
      * Chép lịch học hằng tuần của đề xuất thành lịch cố định của lớp. Hiệu lực từ buổi đầu tiên (buổi học thử) nên
      * không sinh ô lịch trước ngày phụ huynh đồng ý; không giới hạn ngày kết thúc.
      */
-    private void createClassSchedules(Long classId, Long proposalId, Object firstSessionDate) {
+    private void createClassSchedules(Long classId, Long contractId, Object firstSessionDate) {
         jdbcTemplate.update(
                 """
                 INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, valid_from)
                 SELECT ?, day_of_week, start_time, end_time, ?::date
                 FROM contract_schedule_slots WHERE contract_id = ?
                 """,
-                classId, firstSessionDate, proposalId);
+                classId, firstSessionDate, contractId);
     }
 
     /** Báo lỗi trùng lịch cho phụ huynh nhưng vẫn commit trạng thái {@code EXPIRED} của đề xuất. */
     public static class ExpiredOnAccept extends AppException {
         public ExpiredOnAccept() {
-            super(ErrorCode.PROPOSAL_TUTOR_BUSY);
+            super(ErrorCode.CONTRACT_TUTOR_BUSY);
         }
     }
 
-    private void closeRequest(Long requestId, Long applicationId, Long studentId, Long tutorId, Long proposalId) {
+    private void closeRequest(Long requestId, Long applicationId, Long studentId, Long tutorId, Long contractId) {
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'MATCHED', student_id = ?, updated_at = NOW() WHERE id = ?", studentId, requestId);
         jdbcTemplate.update("UPDATE class_applications SET status = 'SELECTED' WHERE id = ?", applicationId);
@@ -321,15 +321,15 @@ public class ProposalAcceptService {
                                   WHERE ca.class_request_id = ?)
                 RETURNING room_id, version
                 """,
-                proposalId, requestId);
+                contractId, requestId);
         for (Map<String, Object> e : expired) {
-            outbox.enqueueSystemMessage(((Number) e.get("room_id")).longValue(), "PROPOSAL_EXPIRED",
+            outbox.enqueueSystemMessage(((Number) e.get("room_id")).longValue(), "CONTRACT_EXPIRED",
                     "Đề xuất #" + e.get("version") + " không còn hiệu lực vì tin đăng đã chọn được gia sư.");
         }
     }
 
     /** Trùng lịch của gia sư: lịch cố định, ca thử với lịch cố định, hoặc hai ca thử chồng nhau. */
-    private boolean tutorBusy(Long proposalId) {
+    private boolean tutorBusy(Long contractId) {
         Boolean busy = jdbcTemplate.queryForObject(
                 """
                 SELECT EXISTS (
@@ -354,15 +354,15 @@ public class ProposalAcceptService {
                       AND c.trial_start_time < p.trial_time_to AND c.trial_end_time > p.trial_time_from
                 )
                 """,
-                Boolean.class, proposalId, proposalId, proposalId);
+                Boolean.class, contractId, contractId, contractId);
         return Boolean.TRUE.equals(busy);
     }
 
-    private AcceptResult existingResult(Long proposalId) {
+    private AcceptResult existingResult(Long contractId) {
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "SELECT c.id, c.class_request_id, c.student_id, u.username FROM classes c JOIN users u ON u.id = c.student_id WHERE c.contract_id = ?",
-                proposalId);
-        return new AcceptResult(proposalId, true, ((Number) row.get("id")).longValue(),
+                contractId);
+        return new AcceptResult(contractId, true, ((Number) row.get("id")).longValue(),
                 row.get("class_request_id") == null ? null : ((Number) row.get("class_request_id")).longValue(),
                 ((Number) row.get("student_id")).longValue(), (String) row.get("username"), null, false);
     }

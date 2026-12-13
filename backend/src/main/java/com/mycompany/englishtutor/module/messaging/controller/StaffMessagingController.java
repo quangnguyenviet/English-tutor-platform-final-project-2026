@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.FeePolicyRequest;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffContractItem;
@@ -129,8 +129,8 @@ public class StaffMessagingController {
 
     @GetMapping("/contracts/{id}")
     @Operation(summary = "Chi tiết một hợp đồng", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<ProposalItem> contractDetail(@PathVariable Long id) {
-        return ApiResponse.<ProposalItem>builder().result(service.contractDetail(id)).build();
+    public ApiResponse<ContractItem> contractDetail(@PathVariable Long id) {
+        return ApiResponse.<ContractItem>builder().result(service.contractDetail(id)).build();
     }
 
     @GetMapping("/rooms/{roomId}/transcript")

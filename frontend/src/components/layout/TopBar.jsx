@@ -21,7 +21,7 @@ const routeMeta = {
     "/admin/people": { label: "Gia sư & học sinh" },
     "/admin/fees": { label: "Phí nhận lớp" },
     "/admin/accounting": { label: "Tổng quan kế toán" },
-    "/admin/proposals": { label: "Thống kê hợp đồng" },
+    "/admin/contracts": { label: "Thống kê hợp đồng" },
     "/admin/staff": { label: "Quản lý nhân sự" },
     "/admin/notifications": { label: "Thông báo" },
     "/admin/settings": { label: "Cài đặt" },

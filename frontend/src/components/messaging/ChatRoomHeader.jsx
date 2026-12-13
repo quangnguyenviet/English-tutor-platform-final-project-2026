@@ -53,7 +53,7 @@ function RoomMenu({ onDelete }) {
 }
 
 /** Phần đầu phòng chat, luôn nằm trên cùng: đối phương, thông tin liên quan và các nút thao tác đề xuất. */
-export default function ChatRoomHeader({ detail, viewer, participants, onCreateProposal, onShowProposals, onDelete, onToggleParticipants, participantsOpen, hideParentInfo }) {
+export default function ChatRoomHeader({ detail, viewer, participants, onCreateContract, onShowContracts, onDelete, onToggleParticipants, participantsOpen, hideParentInfo }) {
   const { room, parent, classInfo } = detail;
   const [showClass, setShowClass] = useState(false);
   const counterpart = room.counterpart;
@@ -64,7 +64,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
     ? "Đã bị vô hiệu"
     : !room.writable
     ? "Đã khóa"
-    : room.pendingProposals > 0
+    : room.pendingContracts > 0
     ? "Có hợp đồng chờ ký"
     : counterpartOnline
     ? "Đang online"
@@ -111,12 +111,12 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateP
               <BookOpen size={15} /> Xem thông tin lớp
             </Button>
           )}
-          <Button variant="outline" size="sm" className="cursor-pointer" onClick={onShowProposals}>
+          <Button variant="outline" size="sm" className="cursor-pointer" onClick={onShowContracts}>
             <FileText size={15} /> Xem hợp đồng
-            {room.pendingProposals > 0 && <Badge tone="amber" size="xs">{room.pendingProposals} chờ</Badge>}
+            {room.pendingContracts > 0 && <Badge tone="amber" size="xs">{room.pendingContracts} chờ</Badge>}
           </Button>
           {room.writable && viewer === "TUTOR" && (
-            <Button size="sm" className="cursor-pointer" onClick={onCreateProposal}>
+            <Button size="sm" className="cursor-pointer" onClick={onCreateContract}>
               <FilePlus2 size={15} /> Soạn hợp đồng
             </Button>
           )}

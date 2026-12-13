@@ -33,9 +33,9 @@ import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryRespo
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalRequest;
-import com.mycompany.englishtutor.module.messaging.service.ProposalService;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractRequest;
+import com.mycompany.englishtutor.module.messaging.service.ContractService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 import com.mycompany.englishtutor.shared.api.PageResponse;
 
@@ -58,7 +58,7 @@ public class StaffClassRequestController {
     private final ParentAccountService parentAccountService;
     private final PostingOwnerService postingOwnerService;
     private final ClassRequestAssignmentService assignmentService;
-    private final ProposalService proposalService;
+    private final ContractService contractService;
 
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
@@ -173,12 +173,12 @@ public class StaffClassRequestController {
     @PostMapping("/{id}/applications/{applicationId}/contracts")
     @Operation(summary = "Tạo hợp đồng cho một lượt ứng tuyển (UC-REC-03, UC-ADM-02); cần gia sư và phụ huynh cùng xác nhận mới tạo lớp dạy thử",
             security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<ProposalItem>> createContract(
+    public ResponseEntity<ApiResponse<ContractItem>> createContract(
             @PathVariable Long id, @PathVariable Long applicationId,
-            @Valid @RequestBody ProposalRequest request, HttpServletRequest httpRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<ProposalItem>builder()
+            @Valid @RequestBody ContractRequest request, HttpServletRequest httpRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.<ContractItem>builder()
                 .message("Đã tạo hợp đồng, đang gửi tới gia sư và phụ huynh để xác nhận")
-                .result(proposalService.createByStaff(applicationId, request, httpRequest))
+                .result(contractService.createByStaff(applicationId, request, httpRequest))
                 .build());
     }
 

@@ -5,14 +5,17 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.englishtutor.shared.util.TrialContactLock;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ScheduleSlot;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.StudentInfo;
 import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewer;
@@ -22,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 /** Đọc đề xuất từ PostgreSQL và dựng DTO (kèm cờ trùng lịch học sinh). */
 @Component
 @RequiredArgsConstructor
-public class ProposalReader {
+public class ContractReader {
 
     private static final String SELECT = """
             SELECT p.id, p.room_id, p.version, p.status, p.student_id,
@@ -30,7 +33,8 @@ public class ProposalReader {
                    COALESCE(s.grade, p.student_grade) AS student_grade,
                    s.school AS student_school,
                    COALESCE(s.learning_goal, p.student_learning_goal) AS student_goal,
-                   p.class_type, p.fee_percentage, p.price_per_session, p.start_date,
+                   p.class_type, p.fee_percentage, p.price_per_session, p.start_date, p.policy_version,
+                   p.policy_snapshot::text AS policy_snapshot,
                    ARRAY(SELECT day_of_week::text || ',' || to_char(start_time, 'HH24:MI') || ',' || to_char(end_time, 'HH24:MI')
                          FROM contract_schedule_slots WHERE contract_id = p.id ORDER BY day_of_week) AS schedule_slots,
                    COALESCE(tc.trial_date, p.trial_date) AS trial_date,
@@ -66,22 +70,23 @@ public class ProposalReader {
             """;
 
     private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper;
 
-    public Optional<ProposalItem> findById(Long id, Viewer viewer) {
+    public Optional<ContractItem> findById(Long id, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.id = ?", mapper(viewer), id).stream().findFirst();
     }
 
-    public List<ProposalItem> findByRoom(Long roomId, Viewer viewer) {
+    public List<ContractItem> findByRoom(Long roomId, Viewer viewer) {
         return jdbcTemplate.query(SELECT + " WHERE p.room_id = ? ORDER BY p.version DESC", mapper(viewer), roomId);
     }
 
     /** Toàn bộ hợp đồng của phụ huynh trong mọi phòng chat, mới nhất trước. */
-    public List<ProposalItem> findByParent(Long parentId) {
+    public List<ContractItem> findByParent(Long parentId) {
         return jdbcTemplate.query(SELECT + " WHERE cr.parent_id = ? ORDER BY p.created_at DESC", mapper(Viewer.PARENT), parentId);
     }
 
     /** Đề xuất theo id tin nhắn Rocket.Chat (thẻ đề xuất nằm trong luồng chat). */
-    public List<ProposalItem> findByRocketMessageIds(Collection<String> ids, Viewer viewer) {
+    public List<ContractItem> findByRocketMessageIds(Collection<String> ids, Viewer viewer) {
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -90,21 +95,21 @@ public class ProposalReader {
                 SELECT + " WHERE p.rocket_message_id IN (" + placeholders + ")", mapper(viewer), ids.toArray());
     }
 
-    public Optional<String> rocketMessageId(Long proposalId) {
+    public Optional<String> rocketMessageId(Long contractId) {
         return jdbcTemplate
-                .queryForList("SELECT rocket_message_id FROM contracts WHERE id = ?", String.class, proposalId)
+                .queryForList("SELECT rocket_message_id FROM contracts WHERE id = ?", String.class, contractId)
                 .stream()
                 .filter(java.util.Objects::nonNull)
                 .findFirst();
     }
 
-    private RowMapper<ProposalItem> mapper(Viewer viewer) {
+    private RowMapper<ContractItem> mapper(Viewer viewer) {
         return (rs, rowNum) -> map(rs, viewer);
     }
 
-    private ProposalItem map(ResultSet rs, Viewer viewer) throws SQLException {
+    private ContractItem map(ResultSet rs, Viewer viewer) throws SQLException {
         Long studentId = rs.getObject("student_id") == null ? null : rs.getLong("student_id");
-        return new ProposalItem(
+        return new ContractItem(
                 rs.getLong("id"),
                 rs.getLong("room_id"),
                 rs.getInt("version"),
@@ -115,6 +120,8 @@ public class ProposalReader {
                 rs.getBigDecimal("fee_percentage"),
                 rs.getBigDecimal("price_per_session"),
                 rs.getString("start_date"),
+                rs.getInt("policy_version"),
+                policySnapshot(rs),
                 scheduleSlots(rs),
                 rs.getString("trial_date"),
                 rs.getString("trial_time_from"),
@@ -133,6 +140,14 @@ public class ProposalReader {
                 rs.getString("staff_name"),
                 rs.getBoolean("tutor_confirmed"),
                 rs.getBoolean("parent_confirmed"));
+    }
+
+    private Map<String, Object> policySnapshot(ResultSet rs) throws SQLException {
+        try {
+            return objectMapper.readValue(rs.getString("policy_snapshot"), Map.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Mỗi phần tử mảng có dạng {@code thứ,HH:mm,HH:mm}. */

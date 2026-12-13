@@ -6,7 +6,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import StatCard from "../../components/ui/StatCard";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
-import { apiGetProposalStats } from "../../lib/proposalStatsApi";
+import { apiGetContractStats } from "../../lib/contractStatsApi";
 import { PERIOD_TYPES, customPeriod, periodOptions, todayIso } from "../../lib/periodRange";
 
 /** Thứ tự xếp chồng cố định; màu đã kiểm tra phân biệt được trên cả hai theme. */
@@ -164,7 +164,7 @@ function Stats({ data }) {
   );
 }
 
-export default function AdminProposalStats() {
+export default function AdminContractStats() {
   const { token } = useAuth();
   const [filter, setFilter] = useState({ type: "all", value: "", day: todayIso(), from: "", to: "" });
   const change = (patch) => setFilter((f) => ({ ...f, ...patch }));
@@ -184,7 +184,7 @@ export default function AdminProposalStats() {
   useEffect(() => {
     if (invalidRange) return undefined;
     let active = true;
-    apiGetProposalStats({ from, to, groupBy }, token)
+    apiGetContractStats({ from, to, groupBy }, token)
       .then((data) => active && setResult({ key: requestKey, data, error: null }))
       .catch((err) => active && setResult({ key: requestKey, data: null, error: err.message }));
     return () => {

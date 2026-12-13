@@ -4,7 +4,7 @@ import Button from "../../components/ui/Button";
 import Pagination from "../../components/ui/Pagination";
 import { useAuth } from "../../context/AuthContext";
 import { usePaymentList } from "../../components/payment/usePaymentData";
-import { CLASS_TYPE_LABEL, PROPOSAL_STATUS, apiStaffGetContracts, formatVnd } from "../../lib/messagingApi";
+import { CLASS_TYPE_LABEL, CONTRACT_STATUS, apiStaffGetContracts, formatVnd } from "../../lib/messagingApi";
 import { EmptyState, PagerRow, SearchBox, StatusBadge, TableSkeleton } from "./people/shared";
 import { initialsOf, useDebounced } from "./people/utils";
 import ContractDrawer from "./ContractDrawer";
@@ -116,7 +116,7 @@ function ContractTable({ items, loading, openId, onOpen }) {
                 <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-slate-900 dark:text-white">
                   {formatVnd(c.pricePerSession)}
                 </td>
-                <td className="px-4 py-3"><StatusBadge meta={PROPOSAL_STATUS[c.status]} /></td>
+                <td className="px-4 py-3"><StatusBadge meta={CONTRACT_STATUS[c.status]} /></td>
               </tr>
             ))}
           </tbody>
@@ -131,7 +131,7 @@ function ContractTable({ items, loading, openId, onOpen }) {
                 <p className="truncate font-semibold text-slate-900 dark:text-white">{c.studentName || "Chưa rõ"} · #{c.version}</p>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">GS {c.tutorName} · PH {c.parentName}</p>
               </div>
-              <StatusBadge meta={PROPOSAL_STATUS[c.status]} />
+              <StatusBadge meta={CONTRACT_STATUS[c.status]} />
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500 dark:text-slate-400">{CLASS_TYPE_LABEL[c.classType] || c.classType}</span>

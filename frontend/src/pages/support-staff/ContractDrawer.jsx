@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Loader2, MessageCircle } from "lucide-react";
 import Drawer from "../../components/ui/Drawer";
-import ProposalCard from "../../components/messaging/ProposalCard";
+import ContractCard from "../../components/messaging/ContractCard";
 import { apiStaffGetContractDetail } from "../../lib/messagingApi";
 
 /** Ngăn chi tiết một hợp đồng cho nhân viên hỗ trợ/admin, chỉ xem — ký/từ chối vẫn thực hiện trong cuộc trò chuyện. */
@@ -47,7 +47,7 @@ export default function ContractDrawer({ contract, token, onClose }) {
         </div>
       )}
       {contract && detail && (
-        <ProposalCard wide proposal={detail} viewer="STAFF" tutorName={contract.tutorName} parentName={contract.parentName} />
+        <ContractCard wide contract={detail} viewer="STAFF" tutorName={contract.tutorName} parentName={contract.parentName} />
       )}
     </Drawer>
   );

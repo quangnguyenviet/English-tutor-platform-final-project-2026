@@ -2,6 +2,7 @@ package com.mycompany.englishtutor.module.messaging.api;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -26,7 +27,7 @@ public final class ChatDtos {
             Long classRequestId,
             int unread,
             String lastMessageAt,
-            int pendingProposals,
+            int pendingContracts,
             Long assignedStaffId,
             boolean disabled) {}
 
@@ -80,7 +81,7 @@ public final class ChatDtos {
      * {@code parentPhone}:
      * chỉ có khi đề xuất đã được đồng ý (Phone Gate), null ở mọi trạng thái khác.
      */
-    public record ProposalItem(
+    public record ContractItem(
             Long id,
             Long roomId,
             int version,
@@ -90,6 +91,8 @@ public final class ChatDtos {
             BigDecimal feePercentage,
             BigDecimal pricePerSession,
             String startDate,
+            int policyVersion,
+            Map<String, Object> policySnapshot,
             List<ScheduleSlot> scheduleSlots,
             String trialDate,
             String trialTimeFrom,
@@ -110,7 +113,7 @@ public final class ChatDtos {
             boolean parentConfirmed) {}
 
     /**
-     * type: TEXT | SYSTEM | PROPOSAL; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
+     * type: TEXT | SYSTEM | CONTRACT; audience: 0 cả phòng, 1 riêng phụ huynh, 2 riêng gia sư.
      * blocked: tin chứa thông tin liên hệ, đã bị ẩn với bên kia (người gửi chỉ thấy chữ thay thế).
      */
     public record MessageItem(
@@ -122,7 +125,7 @@ public final class ChatDtos {
             String senderName,
             boolean mine,
             String createdAt,
-            ProposalItem proposal,
+            ContractItem contract,
             int audience,
             boolean blocked) {}
 
@@ -144,7 +147,7 @@ public final class ChatDtos {
 
     public record RoomIdResponse(Long roomId) {}
 
-    public record ProposalRequest(
+    public record ContractRequest(
             Long studentId,
             @Size(min = 2, max = 50, message = "Họ tên học sinh từ 2 đến 50 ký tự") String studentName,
             @Size(max = 20) String studentGrade,
@@ -169,7 +172,7 @@ public final class ChatDtos {
      * lớp chưa được tạo nên các trường còn lại đều rỗng/null.
      */
     public record AcceptResult(
-            Long proposalId,
+            Long contractId,
             boolean finalized,
             Long classId,
             Long classRequestId,

@@ -263,10 +263,10 @@ function RoomsTab({ token, session }) {
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {room.roomType === "APPLICATION" ? `Từ tin #${room.classRequestId}` : "Trực tiếp"}
                           </p>
-                          {(room.pendingProposals > 0 || room.acceptedProposals > 0 || room.piiBlockedCount > 0 || room.disabledAt || !room.assignedStaffId) && (
+                          {(room.pendingContracts > 0 || room.acceptedContracts > 0 || room.piiBlockedCount > 0 || room.disabledAt || !room.assignedStaffId) && (
                             <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                              {room.pendingProposals > 0 && <Badge tone="amber">{room.pendingProposals} chờ ký</Badge>}
-                              {room.acceptedProposals > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
+                              {room.pendingContracts > 0 && <Badge tone="amber">{room.pendingContracts} chờ ký</Badge>}
+                              {room.acceptedContracts > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
                               <FlagBadge count={room.piiBlockedCount} />
                               {room.disabledAt && <Badge tone="slate">Vô hiệu</Badge>}
                               {!room.assignedStaffId && <Badge tone="amber">Chưa gán</Badge>}

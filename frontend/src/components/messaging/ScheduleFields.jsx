@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { CalendarDays } from "lucide-react";
 import { DAY_LABEL, formatSessionDate } from "../../lib/messagingApi";
-import { DEFAULT_SLOT_TIME, firstSession, isSlotValid, startDateError, todayInVietnam } from "./proposalSchedule";
+import { DEFAULT_SLOT_TIME, firstSession, isSlotValid, startDateError, todayInVietnam } from "./contractSchedule";
 
 /** Chọn thứ học, giờ riêng cho từng thứ và ngày bắt đầu học của đề xuất. */
 export default function ScheduleFields({ slots, startDate, inputClass, onSlotsChange, onStartDateChange }) {

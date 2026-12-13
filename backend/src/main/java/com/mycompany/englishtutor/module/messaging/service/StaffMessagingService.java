@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.MessagePage;
-import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ProposalItem;
+import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PiiEventItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.PostingStaffItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.StaffContractItem;
@@ -39,7 +39,7 @@ public class StaffMessagingService {
     private final MessagingActor actor;
     private final AuditLogService auditLogService;
     private final ChatMessageService messages;
-    private final ProposalReader proposalReader;
+    private final ContractReader contractReader;
     private final ChatOutboxService outbox;
     private final ChatRoomService rooms;
     private final StaffAssignmentService assignment;
@@ -209,14 +209,14 @@ public class StaffMessagingService {
 
     /** Chi tiết một hợp đồng (chỉ trong phạm vi nhân viên hỗ trợ phụ trách; Admin xem mọi hợp đồng). */
     @Transactional(readOnly = true)
-    public ProposalItem contractDetail(Long id) {
+    public ContractItem contractDetail(Long id) {
         List<Long> rows = jdbcTemplate.query(
                 "SELECT p.id FROM contracts p JOIN chat_rooms r ON r.id = p.room_id WHERE p.id = ? AND " + SCOPE,
                 (rs, i) -> rs.getLong("id"), withScope(id));
         if (rows.isEmpty()) {
-            throw new AppException(ErrorCode.PROPOSAL_NOT_FOUND);
+            throw new AppException(ErrorCode.CONTRACT_NOT_FOUND);
         }
-        return proposalReader.findById(id, ChatRoomService.Viewer.STAFF).orElseThrow(() -> new AppException(ErrorCode.PROPOSAL_NOT_FOUND));
+        return contractReader.findById(id, ChatRoomService.Viewer.STAFF).orElseThrow(() -> new AppException(ErrorCode.CONTRACT_NOT_FOUND));
     }
 
     private static StaffContractItem mapContract(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -235,7 +235,7 @@ public class StaffMessagingService {
                 .orElseThrow(() -> new AppException(ErrorCode.CHAT_ROOM_NOT_FOUND));
         MessagePage page = messages.history(roomId, before, limit);
         auditLogService.log(actor.currentUserId(), "VIEW_CHAT_TRANSCRIPT", "CHAT_ROOM", roomId, null, null);
-        return new Transcript(room, page, proposalReader.findByRoom(roomId, ChatRoomService.Viewer.STAFF), listPiiEvents(roomId, null));
+        return new Transcript(room, page, contractReader.findByRoom(roomId, ChatRoomService.Viewer.STAFF), listPiiEvents(roomId, null));
     }
 
     // ------------------------------------------------------------ vô hiệu / mở lại đoạn chat
