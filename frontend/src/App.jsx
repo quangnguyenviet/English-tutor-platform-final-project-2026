@@ -95,6 +95,8 @@ import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassReq
 import ReceptionistContracts from "./pages/receptionist/ReceptionistContracts";
 import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
 import ReceptionistPeople from "./pages/receptionist/people/ReceptionistPeople";
+import ReceptionistTutors from "./pages/receptionist/people/ReceptionistTutors";
+import ReceptionistStudents from "./pages/receptionist/people/ReceptionistStudents";
 import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
 import TutorNotifications from "./pages/tutor/TutorNotifications";
 import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
@@ -361,9 +363,9 @@ export default function App() {
             <Route path="chat/:roomId" element={<StaffChatPage />} />
             <Route path="contracts" element={<ReceptionistContracts />} />
             <Route path="payments" element={<ReceptionistPaymentApproval />} />
-            <Route path="people" element={<ReceptionistPeople />} />
-            <Route path="tutors" element={<Navigate to="/receptionist/people" replace />} />
-            <Route path="students" element={<Navigate to="/receptionist/people?tab=student" replace />} />
+            <Route path="people" element={<Navigate to="/receptionist/tutors" replace />} />
+            <Route path="tutors" element={<ReceptionistTutors />} />
+            <Route path="students" element={<ReceptionistStudents />} />
             <Route path="lessons" element={<LessonOperations />} />
             <Route path="class-management" element={<Navigate to="trial" replace />} />
             <Route path="class-management/:tab" element={<ClassManagement />} />

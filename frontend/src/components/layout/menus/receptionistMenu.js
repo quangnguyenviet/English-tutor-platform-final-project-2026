@@ -2,9 +2,9 @@ import {
   Banknote,
   FileSignature,
   FileWarning,
+  GraduationCap,
   Megaphone,
   MessageCircle,
-  UserCog,
   Users,
 } from "lucide-react";
 import { classManagementChildren, classRequestChildren } from "./subMenus";
@@ -22,7 +22,8 @@ export function getReceptionistMenu({ pendingMatchCount, pendingComplaintCount, 
     { to: "/receptionist/payments", label: "Phí nhận lớp", icon: Banknote },
     { to: "/receptionist/contracts", label: "Hợp đồng", icon: FileSignature },
     { to: "/receptionist/chat", label: "Hội thoại", icon: MessageCircle },
-    { to: "/receptionist/people", label: "Gia sư & học sinh", icon: UserCog },
+    { to: "/receptionist/tutors", label: "Quản lý gia sư", icon: GraduationCap },
+    { to: "/receptionist/students", label: "Quản lý học sinh", icon: Users },
     {
       to: "/receptionist/class-management",
       label: "Quản lý lớp học",
