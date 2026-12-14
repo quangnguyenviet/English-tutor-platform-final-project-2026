@@ -227,7 +227,6 @@ public class AiQuizService {
                 .proposedSkill(proposal == null ? null : AiChatQuizResponse.ProposedSkillResponse.builder()
                         .name(proposal.name())
                         .description(proposal.description())
-                        .questionIndexes(proposal.questionIndexes() == null ? List.of() : proposal.questionIndexes())
                         .build())
                 .deleteIndexes(result.safeDeleteIndexes())
                 .build();

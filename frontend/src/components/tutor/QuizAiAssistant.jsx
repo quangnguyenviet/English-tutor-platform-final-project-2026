@@ -154,8 +154,6 @@ export default function QuizAiAssistant({
                   : res?.skillAction === "CONFIRM_NEW"
                     ? "created"
                     : undefined,
-                pendingDrafts: isNewSkillProposal ? res.draftQuestions || [] : undefined,
-                pendingDeleteIndexes: isNewSkillProposal ? deleteIndexes : undefined,
               }
             : m
         )
@@ -207,17 +205,21 @@ export default function QuizAiAssistant({
   }
 
   async function decideSkillProposal(messageId, action, proposal) {
-    const msg = messages.find((m) => m.id === messageId);
-    const pendingDrafts = msg?.pendingDrafts || [];
-    const pendingDeleteIndexes = msg?.pendingDeleteIndexes || [];
-    // Câu hỏi đã soạn cùng lượt với đề xuất skill chỉ được đẩy vào hàng đợi
-    // duyệt SAU KHI gia sư quyết định skill (xác nhận hoặc bỏ qua) — không
-    // gọi lại AI, chỉ áp dụng dữ liệu đã có sẵn từ lượt soạn ban đầu.
-    if (pendingDrafts.length || pendingDeleteIndexes.length) {
-      onDrafts?.(pendingDrafts, pendingDeleteIndexes);
-    }
     if (action === "skipped") {
-      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, skillDecision: "skipped" } : m)));
+      // Không gọi lại AI ngay, nhưng vẫn ghi nhận quyết định của gia sư vào
+      // lịch sử hội thoại dưới dạng tin nhắn ẩn (không hiện bong bóng chat) —
+      // để lượt chat kế tiếp gia sư gửi lên, lịch sử kèm theo cho AI biết đã
+      // từng bị từ chối, tránh AI đề xuất lại đúng kỹ năng này.
+      const name = (proposal?.name || "").trim();
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === messageId ? { ...m, skillDecision: "skipped" } : m)),
+        {
+          id: `u-${Date.now()}`,
+          role: "user",
+          text: `Gia sư đã bỏ qua đề xuất tạo kỹ năng mới "${name}" ở lượt trước, không tạo kỹ năng này.`,
+          hidden: true,
+        },
+      ]);
       return;
     }
     const ok = await onSkillProposal?.({ ...proposal, confirmed: true });
@@ -227,13 +229,12 @@ export default function QuizAiAssistant({
     // Skill vừa được TẠO THẬT trong lớp (ghi DB) — lúc đề xuất, AI chủ động
     // chưa soạn câu hỏi (prompt.py quy tắc 4) vì skill chưa tồn tại. Giờ mới
     // yêu cầu AI soạn, lúc này danh sách skill ACTIVE của lớp đã có skill
-    // này nên AI gắn đúng class_skill_id thật, không phải đoán/để trống.
-    // Chỉ gửi khi lượt đề xuất chưa có sẵn câu hỏi nào (phòng model lỡ vẫn
-    // soạn kèm) để không tạo trùng. Gửi "hidden" vì đây là hành động hệ
-    // thống tự tiếp nối sau khi gia sư bấm nút, KHÔNG phải lời gia sư gõ —
-    // không hiện bong bóng chat giả danh gia sư.
+    // này nên AI gắn đúng class_skill_id thật, không phải đoán/để trống. Gửi
+    // "hidden" vì đây là hành động hệ thống tự tiếp nối sau khi gia sư bấm
+    // nút, KHÔNG phải lời gia sư gõ — không hiện bong bóng chat giả danh
+    // gia sư.
     const name = (proposal?.name || "").trim();
-    if (ok && pendingDrafts.length === 0 && pendingDeleteIndexes.length === 0) {
+    if (ok) {
       send(
         "Đã tạo kỹ năng \"" + name + "\" xong. Hãy soạn câu hỏi theo đúng yêu cầu lúc trước, gắn vào kỹ năng này.",
         { hidden: true }
