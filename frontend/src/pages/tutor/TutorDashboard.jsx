@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import { Sparkles, CalendarDays, Users, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDays, Users, ArrowRight, HardDrive } from "lucide-react";
 import { students } from "../../data/mockData";
 import clsx from "clsx";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
+import { useAuth } from "../../context/AuthContext";
+import { apiGetTutorStorage } from "../../lib/tutorApi";
+import { formatBytes } from "../../lib/classroomApi";
 
 // --- Helpers ---
 function formatDate(date) {
@@ -116,13 +119,44 @@ const upcomingSessions = [
 
 export default function TutorDashboard() {
   const [today] = useState(new Date());
+  const [storage, setStorage] = useState(null); // V30: {tier, tierExpiresAt, effectiveQuotaBytes, usedBytes}
+  const [storageError, setStorageError] = useState(false);
   const activeClasses = 3; // TODO: compute from enrollment data
+  const { token } = useAuth();
+
+  // Widget gói lưu trữ thật (V30) — dùng hiệu lực (gói trả phí hết hạn tự về FREE).
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiGetTutorStorage(token)
+      .then((data) => {
+        if (!cancelled && data) setStorage(data);
+      })
+      .catch(() => {
+        if (!cancelled) setStorageError(true); // Không block dashboard khi widget lỗi.
+      });
+    return () => { cancelled = true; };
+  }, [token]);
+
+  const tierMeta = {
+    FREE: "Miễn phí",
+    PRO: "Pro",
+    PREMIUM: "Premium",
+  };
+  const storagePct = storage
+    ? Math.min(
+        100,
+        Math.round((storage.usedBytes / (storage.effectiveQuotaBytes || 1)) * 100),
+      )
+    : 0;
+  const storageTone =
+    storagePct >= 90 ? "rose" : storagePct >= 70 ? "amber" : "blue";
 
   return (
     <div className="px-4 lg:px-8 py-6 lg:py-8 space-y-6 max-w-6xl mx-auto">
 
       {/* --- Desktop Header --- */}
-      <div className="hidden lg:flex items-start justify-between">
+      <div className="hidden lg:block">
         <div>
           <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
             {formatDate(today)}
@@ -130,28 +164,13 @@ export default function TutorDashboard() {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             Chào Minh
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Hôm nay bạn có{" "}
-            <span className="font-semibold text-blue-600">{upcomingSessions.length} buổi dạy</span>{" "}
-            đang chờ.
-          </p>
         </div>
-        <Link
-          to="/tutor/exercise-generator"
-          className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 active:scale-[0.98] transition-all"
-        >
-          <Sparkles size={16} />
-          Soạn bài tập AI
-        </Link>
       </div>
 
       {/* --- Mobile Header --- */}
       <div className="lg:hidden">
         <p className="text-xs font-medium text-slate-400 mb-1">{formatDate(today)}</p>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">Chào Minh</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          {upcomingSessions.length} buổi dạy hôm nay
-        </p>
       </div>
 
       {/* --- Stats Row --- */}
@@ -184,34 +203,65 @@ export default function TutorDashboard() {
         </div>
       </div>
 
+      {/* --- Widget gói lưu trữ tài liệu buổi học (V30 — số liệu thật từ /me/storage) --- */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40">
+              <HardDrive size={18} className="text-blue-600 dark:text-blue-400" strokeWidth={1.75} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Dung lượng lưu trữ</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tài liệu buổi học · Gói {tierMeta[storage?.tier] || "—"}
+                {storage?.tierExpiresAt && (
+                  <span> · hết hạn {new Date(storage.tierExpiresAt).toLocaleDateString("vi-VN")}</span>
+                )}
+              </p>
+            </div>
+          </div>
+          {storage ? (
+            <p className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+              {formatBytes(storage.usedBytes)}
+              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                {" "}
+                / {formatBytes(storage.effectiveQuotaBytes)}
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-slate-400">{storageError ? "—" : "Đang tải..."}</p>
+          )}
+        </div>
+        {storage && (
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full ${
+                storageTone === "rose"
+                  ? "bg-rose-500"
+                  : storageTone === "amber"
+                    ? "bg-amber-500"
+                    : "bg-blue-500"
+              }`}
+              style={{ width: `${storagePct}%` }}
+            />
+          </div>
+        )}
+      </div>
+
       {/* --- Quick Actions --- */}
       <div>
         <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">Thao tác nhanh</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Primary CTA */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Primary CTA: Lịch dạy */}
           <Link
-            to="/tutor/exercise-generator"
+            to="/tutor/schedule"
             className="bg-blue-600 text-white rounded-2xl p-4 flex flex-col items-start gap-2 hover:bg-blue-700 active:scale-[0.98] transition-all"
           >
             <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
-              <Sparkles size={16} strokeWidth={1.75} />
-            </div>
-            <p className="text-sm font-semibold leading-tight">Soạn bài tập AI</p>
-            <p className="text-xs opacity-80 leading-tight">Trong 2 phút</p>
-          </Link>
-
-          {/* Secondary: Lịch dạy */}
-          <Link
-            to="/tutor/schedule"
-            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl p-4 flex flex-col items-start gap-2 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 transition-all active:scale-[0.98]"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
-              <CalendarDays size={16} className="text-blue-600 dark:text-blue-400" strokeWidth={1.75} />
+              <CalendarDays size={16} strokeWidth={1.75} />
             </div>
             <p className="text-sm font-semibold leading-tight">Xem lịch dạy</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight">
-              {upcomingSessions.length} buổi hôm nay
-            </p>
+            <p className="text-xs opacity-80 leading-tight">{upcomingSessions.length} buổi hôm nay</p>
           </Link>
 
           {/* Secondary: Lớp học */}
@@ -224,18 +274,6 @@ export default function TutorDashboard() {
             </div>
             <p className="text-sm font-semibold leading-tight">Xem lớp học</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight">{students.length} học sinh</p>
-          </Link>
-
-          {/* Secondary: Yêu cầu lớp */}
-          <Link
-            to="/tutor/requests"
-            className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl p-4 flex flex-col items-start gap-2 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 transition-all active:scale-[0.98]"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
-              <svg className="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.75}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
-            </div>
-            <p className="text-sm font-semibold leading-tight">Yêu cầu lớp</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight">Xem & phản hồi</p>
           </Link>
         </div>
       </div>

@@ -1,6 +1,6 @@
 /**
- * Student API service — wrapper gọi module Quản lý học sinh (FR-34) của backend.
- * Tất cả endpoint yêu cầu vai trò RECEPTIONIST hoặc ADMIN. Base URL lấy từ VITE_API_BASE_URL (.env.local).
+ * API cổng Học sinh — khớp backend/API_DESIGN.md mục 3.6, 3.7.
+ * Base URL lấy từ VITE_API_BASE_URL (file .env.local).
  */
 import { bearerHeader } from "./authApi";
 
@@ -12,9 +12,7 @@ if (!BASE) {
 
 async function readJson(res) {
   const contentType = res.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) {
-    return {};
-  }
+  if (!contentType.includes("application/json")) return {};
   try {
     return await res.json();
   } catch {
@@ -22,91 +20,194 @@ async function readJson(res) {
   }
 }
 
-function extractErrorMessage(data, fallback) {
-  if (data?.message) return data.message;
-  if (Array.isArray(data?.details)) return data.details.join("; ");
-  if (typeof data?.details === "string") return data.details;
-  return fallback;
-}
+async function request(token, path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers: {
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...bearerHeader(token),
+        ...(options.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+  }
 
-async function request(path, { method = "GET", body, token, fallback }) {
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: { "Content-Type": "application/json", ...bearerHeader(token) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
   const data = await readJson(res);
-
   if (!res.ok) {
-    const err = new Error(extractErrorMessage(data, `${fallback} (${res.status})`));
-    err.status = res.status;
-    err.code = data?.code;
-    throw err;
+    const error = new Error(data?.message || `Yêu cầu thất bại (${res.status})`);
+    error.status = res.status;
+    // Mã lỗi nghiệp vụ dạng số của backend (ErrorCode): 1410 = quiz quá hạn, 1156 = tài liệu đã gỡ
+    error.code = typeof data?.code === "number" ? data.code : null;
+    throw error;
   }
   return data.result ?? data;
 }
 
-function filterQuery({ status, keyword, learning } = {}) {
-  const query = new URLSearchParams();
-  if (status && status !== "ALL") query.set("status", status);
-  if (keyword && keyword.trim()) query.set("keyword", keyword.trim());
-  if (learning && learning !== "ALL") query.set("learning", learning);
-  return query;
+const enc = encodeURIComponent;
+
+// ---------- Trang cá nhân ----------
+
+export const apiGetMyProfile = (token) => request(token, "/api/v1/students/me/profile");
+export const apiUpdateMyProfile = (token, payload) =>
+  request(token, "/api/v1/students/me/profile", { method: "PUT", body: JSON.stringify(payload) });
+
+// ---------- Lịch & buổi học (3.6) ----------
+
+/** Lịch tuần T2–CN của học sinh; có thể lọc theo một lớp trong workspace. */
+export function apiGetMySchedule(token, weekStart, classId) {
+  const params = new URLSearchParams();
+  if (weekStart) params.set("weekStart", weekStart);
+  if (classId) params.set("classId", classId);
+  const query = params.size ? `?${params.toString()}` : "";
+  return request(token, `/api/v1/students/me/schedule${query}`);
+}
+
+/** Lịch sử buổi học (giảm dần), lọc theo lớp nếu có. */
+export function apiGetMySessions(token, { classId } = {}) {
+  const query = classId ? `?classId=${enc(classId)}` : "";
+  return request(token, `/api/v1/students/me/sessions${query}`);
+}
+
+/** Tài liệu kèm buổi học (từ các bài giảng PUBLISHED của lớp, V16). */
+export function apiGetSessionMaterials(token, logId) {
+  return request(token, `/api/v1/students/me/sessions/${enc(logId)}/materials`);
 }
 
 /**
- * Danh sách học sinh có phân trang và bộ lọc — GET /api/v1/students
- *
- * @param {Object} params - { status: ACTIVE|INACTIVE|ALL, keyword, learning: STUDYING|NOT_STUDYING|ALL, page, size }
- * @param {string} token - JWT token của Lễ tân / Admin
- * @returns {Promise<Object>} PageResponse { items, page, size, totalItems, totalPages }
+ * Link ký sẵn (10 phút) + `previewable`/`viewer`. `mode`: "view" | "download".
+ * Tệp đã gỡ → lỗi MATERIAL_UNAVAILABLE.
  */
-export function apiGetStudents({ status, keyword, learning, page = 0, size = 20 } = {}, token) {
-  const query = filterQuery({ status, keyword, learning });
-  query.set("page", page);
-  query.set("size", size);
-  return request(`/api/v1/students?${query.toString()}`, { token, fallback: "Không thể tải danh sách học sinh" });
+export function apiGetMaterialAccess(token, materialId, mode = "view") {
+  return request(token, `/api/v1/materials/${enc(materialId)}/access-url?mode=${enc(mode)}`);
 }
 
-/**
- * Số lượng học sinh theo trạng thái (badge tab) — GET /api/v1/students/counts
- *
- * @param {Object} params - { keyword, learning }
- * @param {string} token - JWT token
- * @returns {Promise<Object>} { ALL, ACTIVE, INACTIVE }
- */
-export function apiGetStudentCounts({ keyword, learning } = {}, token) {
-  const query = filterQuery({ keyword, learning });
-  return request(`/api/v1/students/counts?${query.toString()}`, {
-    token,
-    fallback: "Không thể lấy số lượng học sinh",
+export function apiGetMyTutors(token) {
+  return request(token, "/api/v1/students/me/tutors");
+}
+
+export function apiGetMyClasses(token) {
+  return request(token, "/api/v1/students/me/classes");
+}
+
+export function apiGetMyClassDetail(token, classId) {
+  return request(token, `/api/v1/students/me/classes/${enc(classId)}`);
+}
+
+export function apiGetMyClassLessons(token, classId) {
+  return request(token, `/api/v1/students/me/classes/${enc(classId)}/lessons`);
+}
+
+export function apiGetMyClassMaterials(token, classId) {
+  return request(token, `/api/v1/students/me/classes/${enc(classId)}/materials`);
+}
+
+/** Dashboard gộp; mỗi khu vực lỗi độc lập (`null` + `error`). */
+export function apiGetMyDashboard(token) {
+  return request(token, "/api/v1/students/me/dashboard");
+}
+
+// ---------- Quiz, Elo (3.7) ----------
+
+/** Elo cuối mỗi tuần trong N tuần gần nhất (mặc định 6) — vẽ biểu đồ nhỏ ở trang tổng quan. */
+export function apiGetEloHistory(token, weeks = 6) {
+  return request(token, `/api/v1/students/me/elo-history?weeks=${enc(weeks)}`);
+}
+
+/** Các bài quiz hoàn thành gần nhất (lần làm đầu) kèm số câu đúng và Elo. */
+export function apiGetRecentResults(token, limit = 8) {
+  return request(token, `/api/v1/students/me/recent-results?limit=${enc(limit)}`);
+}
+
+/** Bảng xếp hạng Elo toàn hệ thống: top 5 + hạng của học sinh đang đăng nhập. */
+export function apiGetEloLeaderboard(token) {
+  return request(token, "/api/v1/students/me/elo-leaderboard");
+}
+
+export function apiGetMyQuizzes(token, status, classId) {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (classId) params.set("classId", classId);
+  const query = params.size ? `?${params.toString()}` : "";
+  return request(token, `/api/v1/students/me/quizzes${query}`);
+}
+
+/** Chi tiết quiz và toàn bộ câu hỏi; đáp án chỉ có ở câu học sinh đã trả lời. */
+export function apiGetQuizDetail(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}`);
+}
+
+/** Bắt đầu hoặc làm tiếp: trả câu chưa trả lời kế tiếp và tiến độ. */
+export function apiStartAttempt(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts/start`, { method: "POST" });
+}
+
+/** Chốt lượt quiz khi học sinh chủ động nộp bài. */
+export function apiSubmitAttempt(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts/submit`, { method: "POST" });
+}
+
+/** Chấm ngay; gọi lại cùng câu trả về kết quả cũ (idempotent). */
+export function apiAnswerQuestion(token, quizId, questionId, selectedAnswer) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/questions/${enc(questionId)}/answer`, {
+    method: "POST",
+    body: JSON.stringify({ selectedAnswer }),
   });
 }
 
-/**
- * Chi tiết học sinh (cá nhân, phụ huynh, lớp đang/đã học) — GET /api/v1/students/{id}
- *
- * @param {number|string} id
- * @param {string} token - JWT token
- * @returns {Promise<Object>} StudentDetailResponse
- */
-export function apiGetStudentDetail(id, token) {
-  return request(`/api/v1/students/${id}`, { token, fallback: "Không thể lấy chi tiết học sinh" });
+export function apiGetQuizResult(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/result`);
 }
 
-/**
- * Khóa/mở tài khoản học sinh — PATCH /api/v1/students/{id}/status
- *
- * @param {number|string} id
- * @param {Object} payload - { status: 'ACTIVE' | 'INACTIVE', note }
- * @param {string} token - JWT token
- * @returns {Promise<Object>} StudentDetailResponse sau cập nhật
- */
-export function apiUpdateStudentStatus(id, { status, note } = {}, token) {
-  return request(`/api/v1/students/${id}/status`, {
-    method: "PATCH",
-    body: { status, note: note?.trim() || undefined },
-    token,
-    fallback: "Cập nhật trạng thái học sinh thất bại",
+/** Thông tin xem trước khi làm bài; không tạo lượt làm. */
+export function apiGetQuizIntro(token, quizId) {
+  return request(token, `/api/v1/students/me/quizzes/${enc(quizId)}`);
+}
+
+/** Lịch sử tất cả lượt làm quiz, mới nhất trước. */
+export function apiGetQuizAttempts(token, quizId) {
+  return request(token, `/api/v1/quizzes/${enc(quizId)}/attempts`);
+}
+
+
+export function apiGetReviewList(token) {
+  return request(token, "/api/v1/students/me/review-list");
+}
+
+/** Thẻ đã đến hạn ôn (SM-2), quá hạn lâu nhất trước. */
+export function apiGetDueReviews(token, limit = 20) {
+  const query = limit != null ? `?limit=${enc(limit)}` : "";
+  return request(token, `/api/v1/students/me/reviews/due${query}`);
+}
+
+/** {dueCount, totalCount, reviewedToday, nextReview}. */
+export function apiGetReviewStats(token) {
+  return request(token, "/api/v1/students/me/reviews/stats");
+}
+
+/** Chấm và lên lịch trong một lần gọi. responseMs = thời gian từ lúc thẻ hiện ra đến lúc chọn đáp án. */
+export function apiAnswerReview(token, cardId, selectedAnswer, responseMs) {
+  return request(token, `/api/v1/students/me/reviews/${enc(cardId)}/answer`, {
+    method: "POST",
+    body: JSON.stringify({ selectedAnswer, responseMs }),
+  });
+}
+
+/** Thêm thủ công một câu đã trả lời (đúng hoặc sai) vào danh sách ôn.
+ *  Trả {cardId, created} (created=false khi câu đã có thẻ). */
+export function apiAddReviewCard(token, quizId, questionId) {
+  return request(token, "/api/v1/students/me/review-cards", {
+    method: "POST",
+    body: JSON.stringify({ quizId, questionId }),
+  });
+}
+
+/** Bỏ lưu một câu khỏi danh sách ôn (câu sai hay đúng đều được). */
+export function apiRemoveReviewCard(token, quizId, questionId) {
+  return request(token, `/api/v1/students/me/review-cards?quizId=${enc(quizId)}&questionId=${enc(questionId)}`, {
+    method: "DELETE",
   });
 }

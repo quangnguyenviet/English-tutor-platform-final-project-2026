@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xử lý khiếu nại – Lễ tân (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F8FAFC; --hover:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C;
+    --sl-bg:#F1F5F9; --sl-bd:#E2E8F0; --sl-tx:#475569;
+    --vi-bg:#F5F3FF; --vi-bd:#DDD6FE; --vi-tx:#6D28D9;
+    --te-bg:#F0FDFA; --te-bd:#99F6E4; --te-tx:#0F766E;
+    --shadow:0 16px 40px rgba(15,23,42,.14);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#0D1526; --hover:#132038;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185;
+    --sl-bg:rgba(30,41,59,.6); --sl-bd:#334155; --sl-tx:#CBD5E1;
+    --vi-bg:rgba(46,16,101,.4); --vi-bd:rgba(91,33,182,.5); --vi-tx:#A78BFA;
+    --te-bg:rgba(4,47,46,.4); --te-bd:rgba(17,94,89,.5); --te-tx:#2DD4BF;
+    --shadow:0 16px 40px rgba(0,0,0,.45);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:14px; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:20px; min-height:100dvh; align-content:start; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; gap:24px; } }
+
+  /* header */
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .icon-btn { cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; transition:all .15s; flex:none; }
+  .icon-btn:hover { border-color:var(--blue-bd); color:var(--text); } .icon-btn:active { transform:scale(.97); }
+
+  /* buttons + badges */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border:1px solid transparent; border-radius:12px; padding:8px 14px; font-size:14px; font-weight:500; transition:all .15s; white-space:nowrap; }
+  .btn:active { transform:scale(.98); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+  .btn.sm { padding:6px 10px; font-size:13px; border-radius:10px; }
+  .btn.primary { background:var(--blue); color:#fff; } .btn.primary:hover:not(:disabled) { background:var(--blue-h); }
+  .btn.outline { background:var(--surface); border-color:var(--border); } .btn.outline:hover { border-color:var(--blue-bd); }
+  .btn.ghost { background:transparent; color:var(--muted); } .btn.ghost:hover { background:var(--hover); color:var(--text); }
+  .btn.danger { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .btn.danger-ghost { background:transparent; color:var(--ro-tx); } .btn.danger-ghost:hover { background:var(--ro-bg); }
+  .badge { display:inline-flex; align-items:center; gap:5px; border:1px solid; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .badge.dot::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .t-blue { background:var(--blue-bg); border-color:var(--blue-bd); color:var(--blue-tx); }
+  .t-emerald { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .t-amber { background:var(--am-bg); border-color:var(--am-bd); color:var(--am-tx); }
+  .t-rose { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .t-slate { background:var(--sl-bg); border-color:var(--sl-bd); color:var(--sl-tx); }
+  .t-violet { background:var(--vi-bg); border-color:var(--vi-bd); color:var(--vi-tx); }
+  .t-teal { background:var(--te-bg); border-color:var(--te-bd); color:var(--te-tx); }
+  .muted { color:var(--muted); }
+
+  /* panel + toolbar */
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+  .toolbar { display:flex; gap:8px; padding:12px; border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center; }
+  .select { height:38px; border:1px solid var(--border); border-radius:12px; padding:0 32px 0 12px; background:var(--surface); cursor:pointer; appearance:none; min-width:0; font-weight:500;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:14px; transition:border-color .15s; }
+  .select:hover { border-color:var(--blue-bd); }
+  .select:focus { outline:0; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .select.set { border-color:var(--text); }
+  .select option { background:var(--surface); color:var(--text); }
+  .search { flex:0 1 340px; margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:12px; padding:0 12px; height:38px; background:var(--sub); color:var(--faint); }
+  .search:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .search input { border:0; outline:0; background:transparent; flex:1; min-width:0; color:var(--text); }
+  @media (max-width:640px){ .select { flex:1 1 140px; } .search { flex:1 1 100%; margin-left:0; order:-1; } }
+
+  /* table */
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th { text-align:left; font-size:12px; font-weight:500; color:var(--muted); padding:10px 16px; background:var(--sub); border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tbl td { padding:12px 16px; border-bottom:1px solid var(--border); vertical-align:middle; white-space:nowrap; }
+  .tbl .r { text-align:right; }
+  .tbl tbody tr { cursor:pointer; transition:background .12s; }
+  .tbl tbody tr:hover { background:var(--hover); }
+  .tbl tbody tr.sel { background:var(--blue-bg); }
+  .tbl tr:last-child td { border-bottom:0; }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; }
+  .ic-box { width:36px; height:36px; border-radius:12px; flex:none; display:flex; align-items:center; justify-content:center; border:1px solid; }
+  .av { width:34px; height:34px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; background:var(--sl-bg); color:var(--sl-tx); border:1px solid var(--border); }
+  .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .role { font-size:11px; font-weight:500; padding:1px 7px; border-radius:6px; border:1px solid; margin-left:6px; vertical-align:1px; }
+  .amt { font-family:'Geist Mono',monospace; font-weight:600; }
+  .late { color:var(--ro-tx); font-weight:500; }
+  .desktop { display:none; overflow-x:auto; } @media (min-width:1024px){ .desktop { display:block; } .mobile { display:none; } }
+
+  /* mobile cards */
+  .mcard { padding:14px; border-bottom:1px solid var(--border); display:grid; gap:10px; cursor:pointer; grid-template-columns:minmax(0,1fr); }
+  .mcard:last-child { border-bottom:0; }
+  .mcard .line { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+
+  .empty { padding:48px 16px; text-align:center; color:var(--muted); }
+  .empty .ic { width:44px; height:44px; margin:0 auto 10px; border-radius:14px; background:var(--sl-bg); display:flex; align-items:center; justify-content:center; }
+  .pager { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); flex-wrap:wrap; }
+  .pager .pg { display:flex; gap:4px; }
+  .pager .pg button { min-width:32px; height:32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+  .pager .pg button:hover:not(:disabled):not([aria-current="true"]) { border-color:var(--blue-bd); }
+  .pager .pg button:disabled { opacity:.4; cursor:not-allowed; }
+  .pager .pg button[aria-current="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+  /* drawer */
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  .overlay.show { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; height:100dvh; width:min(480px,100vw); background:var(--surface); border-left:1px solid var(--border); box-shadow:var(--shadow); transform:translateX(100%); transition:transform .22s ease; z-index:21; display:flex; flex-direction:column; }
+  .drawer.show { transform:none; }
+  .d-head { padding:18px 20px; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:flex-start; }
+  .d-head .ic-box { width:48px; height:48px; border-radius:14px; }
+  .d-head .ic-box svg { width:22px; height:22px; }
+  .d-title { font-size:18px; font-weight:700; }
+  .d-tabs { display:flex; gap:4px; padding:0 20px; border-bottom:1px solid var(--border); }
+  .d-tabs button { cursor:pointer; border:0; background:none; padding:12px 4px; margin-right:16px; color:var(--muted); font-weight:500; border-bottom:2px solid transparent; }
+  .d-tabs button[aria-selected="true"] { color:var(--blue-tx); border-color:var(--blue); }
+  .d-body { flex:1; overflow-y:auto; padding:20px; display:grid; gap:18px; align-content:start; }
+  .sec-title { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin-bottom:8px; }
+  .kv { display:grid; grid-template-columns:130px minmax(0,1fr); gap:8px 12px; font-size:14px; align-items:center; }
+  .kv dt { color:var(--muted); } .kv dd { font-weight:500; overflow-wrap:anywhere; }
+  .box { border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--sub); font-size:14px; line-height:1.55; }
+  .hero { border:1px solid var(--border); border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; background:var(--sub); }
+  .hero b { font-family:'Geist Mono',monospace; font-size:28px; font-weight:600; letter-spacing:-.02em; display:block; margin-top:2px; }
+  .hero .lbl { font-size:12px; color:var(--muted); }
+  .rate-edit { display:inline-flex; align-items:center; gap:6px; }
+  .rate-edit input { width:64px; height:32px; border:1px solid var(--border); border-radius:10px; padding:0 8px; background:var(--sub); text-align:center; font-family:'Geist Mono',monospace; outline:0; }
+  .rate-edit input:focus { border-color:var(--blue); }
+  .link { cursor:pointer; border:0; background:none; color:var(--blue-tx); font-size:13px; font-weight:500; margin-left:8px; }
+  .person { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; }
+  .person + .person { margin-top:8px; }
+  .person-acts { display:flex; gap:4px; }
+  .person-acts .icon-btn { width:32px; height:32px; border-radius:10px; }
+  .file-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; }
+  .thumb { width:44px; height:44px; border-radius:10px; flex:none; display:flex; align-items:center; justify-content:center; background:repeating-linear-gradient(45deg,var(--sl-bg),var(--sl-bg) 6px,var(--hover) 6px,var(--hover) 12px); color:var(--muted); }
+  .timeline { display:grid; gap:14px; border-left:2px solid var(--border); padding-left:16px; margin-left:6px; }
+  .timeline li { list-style:none; position:relative; font-size:14px; }
+  .timeline li::before { content:""; position:absolute; left:-22px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--dot, var(--blue)); border:2px solid var(--surface); }
+  .d-foot { padding:14px 20px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; background:var(--surface); }
+  .d-foot .sp { flex:1; }
+
+  /* modal + toast */
+  .modal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; z-index:30; background:rgba(15,23,42,.45); }
+  .modal.show { display:flex; }
+  .modal-card { width:min(460px,100%); background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:20px; display:grid; gap:14px; }
+  .modal-card h3 { font-size:16px; font-weight:600; }
+  .modal-sub { font-size:13px; color:var(--muted); margin-top:-8px; }
+  .seg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .seg2 input { position:absolute; opacity:0; pointer-events:none; }
+  .seg2 label { cursor:pointer; border:1px solid var(--border); border-radius:12px; padding:10px; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:500; color:var(--muted); transition:all .15s; }
+  .seg2 input:checked + label { border-color:var(--blue); background:var(--blue-bg); color:var(--blue-tx); }
+  .drop { cursor:pointer; border:1.5px dashed var(--border); border-radius:14px; padding:18px; display:grid; justify-items:center; gap:4px; text-align:center; color:var(--muted); font-size:13px; transition:all .15s; }
+  .drop:hover { border-color:var(--blue); background:var(--blue-bg); }
+  .drop b { color:var(--text); font-weight:500; }
+  .drop.done { border-style:solid; border-color:var(--em-bd); background:var(--em-bg); color:var(--em-tx); }
+  .drop.done b { color:var(--em-tx); }
+  textarea { width:100%; min-height:80px; border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--sub); resize:vertical; outline:0; }
+  textarea:focus { border-color:var(--blue); }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; }
+  .quick button { cursor:pointer; border:1px dashed var(--border); background:none; border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); }
+  .quick button:hover { border-color:var(--blue-bd); color:var(--blue-tx); }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-weight:500; transition:all .2s; z-index:40; display:flex; gap:8px; align-items:center; max-width:calc(100vw - 32px); pointer-events:none; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+
+  /* riêng trang khiếu nại */
+  .top-acts { display:flex; gap:8px; align-items:center; }
+  .reason { font-size:13px; color:var(--muted); max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .alert { display:flex; gap:10px; align-items:flex-start; border:1px solid; border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.5; }
+  .money { border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .money .row { display:flex; justify-content:space-between; gap:12px; padding:10px 14px; font-size:14px; border-bottom:1px solid var(--border); }
+  .money .row:last-child { border-bottom:0; }
+  .money .row b { font-family:'Geist Mono',monospace; font-weight:600; }
+  .money .row.zero b { color:var(--faint); font-weight:500; }
+  .field { display:grid; gap:6px; }
+  .field > span { font-size:13px; font-weight:500; }
+  .field small { font-size:12px; color:var(--muted); }
+  .input { width:100%; height:38px; border:1px solid var(--border); border-radius:12px; padding:0 12px; background:var(--sub); outline:0; }
+  .input:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-bg); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px){ .grid2 { grid-template-columns:1fr; } }
+  .cases { display:grid; gap:6px; }
+  .cases input { position:absolute; opacity:0; pointer-events:none; }
+  .cases label { cursor:pointer; border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:grid; gap:2px; transition:all .15s; }
+  .cases label:hover { border-color:var(--blue-bd); }
+  .cases label b { font-weight:500; }
+  .cases label small { font-size:12px; color:var(--muted); }
+  .cases input:checked + label { border-color:var(--blue); background:var(--blue-bg); }
+  .cases input:checked + label b { color:var(--blue-tx); }
+  .stepper { display:inline-flex; align-items:center; border:1px solid var(--border); border-radius:12px; overflow:hidden; height:38px; }
+  .stepper button { cursor:pointer; width:38px; height:100%; border:0; background:var(--sub); display:flex; align-items:center; justify-content:center; }
+  .stepper button:hover { background:var(--hover); }
+  .stepper input { width:52px; height:100%; border:0; border-left:1px solid var(--border); border-right:1px solid var(--border); text-align:center; background:var(--surface); outline:0; font-family:'Geist Mono',monospace; }
+  .d-body { grid-template-columns:minmax(0,1fr); overflow-x:hidden; }
+  .modal-card.wide { width:min(560px,100%); max-height:calc(100dvh - 32px); overflow-y:auto; }
+  .m-foot { display:flex; gap:8px; justify-content:flex-end; }
+  .err { font-size:13px; color:var(--ro-tx); display:none; }
+  .err.show { display:block; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>Xử lý khiếu nại</h1>
+    <div class="top-acts">
+      <button class="btn primary" id="newBtn"></button>
+      <button class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <select class="select" id="status" aria-label="Lọc theo trạng thái"></select>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Tìm mã đơn, tên, số điện thoại, lớp..."></label>
+    </div>
+    <div class="desktop"><table class="tbl">
+      <thead><tr><th>Đơn</th><th>Người yêu cầu</th><th>Lớp</th><th>Tiếp nhận</th><th>Trạng thái</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div class="mobile" id="mlist"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Chi tiết đơn khiếu nại"></aside>
+
+<!-- Tạo đơn -->
+<div class="modal" id="newModal" role="dialog" aria-modal="true">
+  <div class="modal-card wide">
+    <h3>Tạo đơn hủy lớp</h3>
+    <label class="field"><span>Lớp</span><select class="select" id="nClass" style="width:100%"></select></label>
+    <div class="field"><span>Người yêu cầu</span><div class="seg2">
+      <input type="radio" name="nRole" id="rParent" value="PARENT" checked><label for="rParent">Phụ huynh</label>
+      <input type="radio" name="nRole" id="rTutor" value="TUTOR"><label for="rTutor">Gia sư</label>
+    </div></div>
+    <div class="grid2">
+      <label class="field"><span>Họ tên</span><input class="input" id="nName"></label>
+      <label class="field"><span>Số điện thoại</span><input class="input mono" id="nPhone" inputmode="tel"></label>
+    </div>
+    <label class="field"><span>Lý do</span><textarea id="nReason"></textarea></label>
+    <p class="err" id="nErr">Vui lòng nhập đủ lớp, họ tên, số điện thoại và lý do.</p>
+    <div class="m-foot"><button class="btn outline" data-close>Hủy</button><button class="btn primary" id="nOk">Tạo đơn</button></div>
+  </div>
+</div>
+
+<!-- Giải quyết -->
+<div class="modal" id="resolveModal" role="dialog" aria-modal="true">
+  <div class="modal-card wide" id="resolveCard"></div>
+</div>
+
+<!-- Từ chối / Rút đơn -->
+<div class="modal" id="reasonModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 id="rTitle"></h3>
+    <div class="quick" id="rQuick"></div>
+    <textarea id="rText"></textarea>
+    <div class="m-foot"><button class="btn outline" data-close>Quay lại</button><button class="btn danger" id="rOk"></button></div>
+  </div>
+</div>
+
+<!-- Sửa tài khoản nhận -->
+<div class="modal" id="bankModal" role="dialog" aria-modal="true">
+  <div class="modal-card" id="bankCard"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- icons (lucide) ---------- */
+const I = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>', chevL:'<path d="m15 18-6-6 6-6"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>', minus:'<path d="M5 12h14"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  pencil:'<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  send:'<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/>',
+};
+const ic = (n, s) => `<svg viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${I[n]}</svg>`;
+const $ = id => document.getElementById(id);
+
+/* ---------- dữ liệu mẫu ---------- */
+const TODAY = new Date('2026-12-10T09:00');
+const ME = 'Trần Hồng Nhung';
+const CLASSES = [
+  { id:218, name:'IELTS 6.5 – Kèm 1-1', student:'Nguyễn Minh Khôi', parent:'Nguyễn Thị Hồng', parentPhone:'0903 214 778', tutor:'Trần Minh Anh', tutorPhone:'0905 111 222', trial:false, price:300000, total:8, logged:3, fee:20, windowEnd:'2026-12-18' },
+  { id:224, name:'Tiếng Anh lớp 9 – Ôn thi', student:'Lê Hoàng Nam', parent:'Lê Văn Thành', parentPhone:'0912 556 031', tutor:'Ngô Thanh Hương', tutorPhone:'0934 678 120', trial:false, price:200000, total:12, logged:5, fee:20, windowEnd:'2026-12-22' },
+  { id:231, name:'Giao tiếp cơ bản', student:'Trần Gia Hân', parent:'Trần Thu Hà', parentPhone:'0987 330 412', tutor:'Bùi Đức Long', tutorPhone:'0961 553 009', trial:true, price:180000, total:8, logged:1, fee:20, windowEnd:null },
+  { id:236, name:'Cambridge Movers', student:'Phạm Bảo Ngọc', parent:'Phạm Quốc Bảo', parentPhone:'0938 771 205', tutor:'Lý Thảo Vy', tutorPhone:'0921 470 386', trial:false, price:220000, total:8, logged:2, fee:15, windowEnd:'2026-12-14' },
+  { id:240, name:'TOEIC 650+', student:'Đỗ Quang Huy', parent:'Đỗ Minh Tuấn', parentPhone:'0909 118 640', tutor:'Đặng Hải Nam', tutorPhone:'0947 802 551', trial:false, price:280000, total:8, logged:4, fee:20, windowEnd:'2026-12-25' },
+  { id:247, name:'Tiếng Anh lớp 5', student:'Vũ An Nhiên', parent:'Vũ Thị Lan', parentPhone:'0976 402 913', tutor:'Phan Ngọc Trâm', tutorPhone:'0983 226 714', trial:true, price:160000, total:8, logged:1, fee:20, windowEnd:null },
+  { id:252, name:'Phát âm IPA', student:'Hoàng Đức Minh', parent:'Hoàng Anh Dũng', parentPhone:'0918 225 774', tutor:'Trần Minh Anh', tutorPhone:'0905 111 222', trial:false, price:250000, total:8, logged:6, fee:20, windowEnd:'2026-12-12' },
+  { id:259, name:'Starters cho bé', student:'Bùi Khánh Linh', parent:'Bùi Thị Mai', parentPhone:'0965 310 288', tutor:'Ngô Thanh Hương', tutorPhone:'0934 678 120', trial:false, price:200000, total:8, logged:2, fee:20, windowEnd:'2026-12-30' },
+  { id:263, name:'IELTS Speaking', student:'Đặng Gia Bảo', parent:'Đặng Văn Phúc', parentPhone:'0932 117 845', tutor:'Bùi Đức Long', tutorPhone:'0961 553 009', trial:false, price:320000, total:8, logged:3, fee:20, windowEnd:'2026-12-20' },
+  { id:270, name:'Tiếng Anh lớp 12 – THPT', student:'Ngô Thu Trang', parent:'Ngô Văn Hải', parentPhone:'0944 520 316', tutor:'Lý Thảo Vy', tutorPhone:'0921 470 386', trial:false, price:240000, total:12, logged:4, fee:20, windowEnd:'2026-12-27' },
+];
+const cls = id => CLASSES.find(c => c.id === id);
+
+const CASE = {
+  TRIAL:               ['Dạy thử', 'Học thử không phát sinh tiền.'],
+  PARENT_REQUEST:      ['Phụ huynh yêu cầu', 'Phụ huynh chủ động dừng lớp hoặc đổi gia sư.'],
+  TUTOR_PARENT_FAULT:  ['Gia sư dừng do phụ huynh', 'Phụ huynh vi phạm cam kết (hủy buổi, trễ giờ...).'],
+  TUTOR_FORCE_MAJEURE: ['Gia sư dừng do bất khả kháng', 'Gia sư có lý do chính đáng, không do lỗi hai bên.'],
+  TUTOR_ABANDONED:     ['Gia sư bỏ lớp', 'Gia sư tự ý ngừng dạy, không báo trước.'],
+};
+const STATUS = {
+  PENDING:['Chờ xử lý','t-amber'], NEEDS_INFO:['Cần bổ sung','t-amber'], PROCESSING:['Chờ kế toán','t-blue'],
+  RESOLVED:['Đã xử lý','t-emerald'], REJECTED:['Đã từ chối','t-slate'], CANCELLED:['Đã rút','t-slate'],
+};
+const ROLE = { PARENT:'Phụ huynh', TUTOR:'Gia sư' };
+
+const at = (dayOffset, h, m) => { const d = new Date(TODAY); d.setDate(d.getDate() + dayOffset); d.setHours(h, m); return d; };
+// [classId, vai trò, muốn, nội dung, tạo lúc, trạng thái, tình huống, số buổi đã dạy]
+const SEED = [
+  [218,'PARENT','REMATCH','Gia sư hay đến trễ 15–20 phút, con không theo kịp cách dạy. Gia đình muốn dừng lớp.', at(0,8,20),'PENDING'],
+  [231,'PARENT','CANCELLED','Sau buổi học thử con không hợp lịch, gia đình muốn dừng.', at(-1,16,5),'PENDING'],
+  [224,'TUTOR','CANCELLED','Phụ huynh hủy buổi sát giờ 3 lần liên tiếp, gia sư không tiếp tục được.', at(-1,10,40),'PENDING'],
+  [252,'PARENT','CANCELLED','Gia đình chuyển nhà ra Hà Nội, không học tiếp được.', at(-3,14,0),'NEEDS_INFO','PARENT_REQUEST',6],
+  [236,'PARENT','REMATCH','Gia sư nghỉ 2 buổi không báo trước, không liên lạc được.', at(-2,9,15),'PROCESSING','TUTOR_ABANDONED',2],
+  [240,'TUTOR','CANCELLED','Gia sư nhập viện, phải dừng dạy ít nhất 1 tháng.', at(-5,11,30),'RESOLVED','TUTOR_FORCE_MAJEURE',4],
+  [247,'PARENT','REMATCH','Bé chưa quen cách học, gia đình muốn dừng sau buổi thử.', at(-6,15,10),'RESOLVED','TRIAL',1],
+  [259,'PARENT','CANCELLED','Muốn dừng vì học phí cao hơn dự tính.', at(-8,10,0),'REJECTED'],
+  [263,'PARENT','REMATCH','Gia sư không sắp xếp được lịch buổi tối, muốn dừng lớp.', at(-4,17,45),'CANCELLED'],
+  [270,'PARENT','CANCELLED','Con học thêm ở trường, không đủ thời gian học 3 buổi/tuần.', at(0,7,50),'PENDING'],
+];
+
+/* ---------- tính tiền (mô phỏng) ---------- */
+function calc(c, caseType, taught) {
+  if (!caseType || caseType === 'TRIAL') return { parent:0, feeDue:0, feePaid:0, feeRefund:0 };
+  const month = c.price * c.total;
+  const parent = (c.total - taught) * c.price;
+  const feePaid = Math.round(month * c.fee / 100);
+  const feeDue = Math.round(feePaid * taught / c.total);
+  const feeRefund = caseType === 'TUTOR_ABANDONED' ? 0 : feePaid - feeDue;
+  return { parent, feeDue, feePaid, feeRefund };
+}
+
+const DATA = SEED.map(([classId, role, outcome, content, createdAt, status, caseType, taught], i) => {
+  const c = cls(classId);
+  const k = {
+    id: 1040 + i, classId, role, outcome, content, createdAt, status, receivedBy: i % 3 ? ME : 'Lê Thu Thảo',
+    name: role === 'PARENT' ? c.parent : c.tutor, phone: role === 'PARENT' ? c.parentPhone : c.tutorPhone,
+    caseType: caseType || null, taught: taught ?? null, note: '', rejectReason: null, withdrawReason: null,
+    bank: { owner: c.parent.toUpperCase(), name: 'Vietcombank', no: '0071 0004 ' + (2000 + classId) },
+    tutorBank: { owner: c.tutor.toUpperCase(), name: 'Techcombank', no: '1903 5521 ' + (4000 + classId) },
+    returnReason: null,
+  };
+  if (caseType) { k.money = calc(c, caseType, taught); k.note = 'Đã gọi hai bên xác nhận, thống nhất số buổi đã dạy.'; }
+  if (status === 'NEEDS_INFO') { k.returnReason = 'Số tài khoản phụ huynh không đúng, ngân hàng báo sai tên chủ tài khoản.'; }
+  if (status === 'REJECTED') k.rejectReason = 'Lớp đã quá một tháng đầu học chính thức, không thuộc diện hủy lớp.';
+  if (status === 'CANCELLED') k.withdrawReason = 'Phụ huynh đã thỏa thuận lại lịch trực tiếp với gia sư.';
+  return k;
+});
+
+/* ---------- tiện ích ---------- */
+const vnd = n => Math.round(n).toLocaleString('vi-VN') + ' ₫';
+const dmy = d => d.toLocaleDateString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric' });
+const hm = d => d.toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+const ago = d => { const days = Math.floor((new Date(TODAY).setHours(23,59) - d) / 864e5); return days <= 0 ? `Hôm nay ${hm(d)}` : days === 1 ? `Hôm qua ${hm(d)}` : `${days} ngày trước`; };
+const initials = n => { const w = n.split(' '); return w[0][0] + w[w.length - 1][0]; };
+const av = name => `<span class="av">${initials(name)}</span>`;
+const badge = (k, extra = '') => { const [l, t] = STATUS[k.status]; return `<span class="badge dot ${t}">${l}</span>${extra}`; };
+const daysLeft = c => c.windowEnd ? Math.ceil((new Date(c.windowEnd + 'T23:59') - TODAY) / 864e5) : null;
+const ORDER = { NEEDS_INFO:0, PENDING:1, PROCESSING:2, RESOLVED:3, REJECTED:4, CANCELLED:5 };
+
+/* ---------- bộ lọc ---------- */
+const PAGE = 8;
+const S = { status:'TODO', q:'', page:1, open:null };
+const GROUPS = [
+  ['TODO', 'Cần xử lý', k => k.status === 'PENDING' || k.status === 'NEEDS_INFO'],
+  ['PROCESSING', 'Chờ kế toán', k => k.status === 'PROCESSING'],
+  ['DONE', 'Đã xong', k => ['RESOLVED', 'REJECTED', 'CANCELLED'].includes(k.status)],
+  ['ALL', 'Tất cả', () => true],
+];
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s/g, '');
+function rows(skipStatus) {
+  const g = GROUPS.find(x => x[0] === S.status)[2], q = norm(S.q);
+  return DATA.filter(k => {
+    const c = cls(k.classId);
+    return (skipStatus || g(k)) &&
+      (!q || norm(`KN-${k.id} ${k.name} ${k.phone} ${c.name} ${c.student} ${c.tutor} ${c.parent}`).includes(q));
+  }).sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.createdAt - a.createdAt);
+}
+function renderFilters() {
+  const base = rows(true);
+  $('status').innerHTML = GROUPS.map(([key, label, f]) => `<option value="${key}" ${S.status === key ? 'selected' : ''}>${label} (${base.filter(f).length})</option>`).join('');
+}
+
+/* ---------- bảng + phân trang ---------- */
+function flag(k) {
+  if (k.status === 'NEEDS_INFO') return '<div class="meta late">Kế toán trả lại</div>';
+  const left = daysLeft(cls(k.classId));
+  if (k.status === 'PENDING' && left !== null && left <= 3) return `<div class="meta late">Còn ${left} ngày</div>`;
+  return '';
+}
+function cells(k) {
+  const c = cls(k.classId);
+  return `
+    <td class="mono" style="font-weight:500">KN-${k.id}</td>
+    <td><div class="name" style="font-weight:500">${k.name}</div><div class="meta">${ROLE[k.role]}</div></td>
+    <td><div class="name" style="font-weight:500">${c.name}</div><div class="meta">HV ${c.student}</div></td>
+    <td class="muted">${ago(k.createdAt)}</td>
+    <td>${badge(k)}${flag(k)}</td>`;
+}
+function mobileCard(k) {
+  const c = cls(k.classId);
+  return `<div class="mcard" data-row="${k.id}">
+    <div class="line"><div style="min-width:0"><div class="name">${k.name}</div><div class="meta">${c.name}</div></div>${badge(k)}</div>
+    <div class="line"><span class="meta"><span class="mono">KN-${k.id}</span> · ${ago(k.createdAt)}</span>${flag(k)}</div></div>`;
+}
+function renderList() {
+  renderFilters();
+  const all = rows(), pages = Math.max(1, Math.ceil(all.length / PAGE));
+  S.page = Math.min(S.page, pages);
+  const list = all.slice((S.page - 1) * PAGE, S.page * PAGE);
+  const empty = `<div class="empty">${S.status === 'TODO' && !S.q ? 'Không còn đơn nào cần xử lý.' : 'Không có đơn phù hợp.'}</div>`;
+  $('tbody').innerHTML = list.length ? list.map(k => `<tr data-row="${k.id}" class="${S.open === k.id ? 'sel' : ''}">${cells(k)}</tr>`).join('') : `<tr><td colspan="5" style="padding:0">${empty}</td></tr>`;
+  $('mlist').innerHTML = list.length ? list.map(mobileCard).join('') : empty;
+  const from = all.length ? (S.page - 1) * PAGE + 1 : 0;
+  $('pager').innerHTML = `<span>Hiển thị <b class="mono">${from}–${(S.page - 1) * PAGE + list.length}</b> / <span class="mono">${all.length}</span> đơn</span>
+    <div class="pg"><button data-pg="${S.page - 1}" ${S.page === 1 ? 'disabled' : ''} aria-label="Trang trước">${ic('chevL', 14)}</button>
+    ${Array.from({ length:pages }, (_, i) => `<button class="mono" data-pg="${i + 1}" aria-current="${S.page === i + 1}">${i + 1}</button>`).join('')}
+    <button data-pg="${S.page + 1}" ${S.page === pages ? 'disabled' : ''} aria-label="Trang sau">${ic('chevR', 14)}</button></div>`;
+}
+
+/* ---------- ngăn chi tiết ---------- */
+const find = id => DATA.find(k => k.id === id);
+const NOTE = { NEEDS_INFO:['Kế toán trả lại', 'returnReason'], REJECTED:['Lý do từ chối', 'rejectReason'], CANCELLED:['Lý do rút đơn', 'withdrawReason'] };
+
+function drawerBody(k) {
+  const c = cls(k.classId), left = daysLeft(c);
+  const note = NOTE[k.status] ? `<div><div class="sec-title"${k.status === 'NEEDS_INFO' ? ' style="color:var(--ro-tx)"' : ''}>${NOTE[k.status][0]}</div><div class="box">${k[NOTE[k.status][1]]}</div></div>` : '';
+  const m = k.money;
+  const result = k.caseType ? `
+    <div><div class="sec-title">Kết quả xử lý</div><dl class="kv">
+      <dt>Tình huống</dt><dd>${CASE[k.caseType][0]}</dd>
+      ${k.caseType !== 'TRIAL' ? `<dt>Đã dạy</dt><dd class="mono">${k.taught}/${c.total} buổi</dd>` : ''}
+      ${m && m.parent ? `<dt>Hoàn phụ huynh</dt><dd class="mono">${vnd(m.parent)}</dd>` : ''}
+      ${m && m.feeRefund ? `<dt>Hoàn phí gia sư</dt><dd class="mono">${vnd(m.feeRefund)}</dd>` : ''}
+    </dl></div>` : '';
+  return `
+    ${note}
+    <div><div class="sec-title">Lý do</div><div class="box">${k.content}</div></div>
+    ${result}
+    <div><div class="sec-title">Lớp</div><dl class="kv">
+      <dt>Lớp</dt><dd>${c.name}${c.trial ? ' <span class="muted" style="font-weight:400">(dạy thử)</span>' : ''}</dd>
+      <dt>Học viên</dt><dd>${c.student}</dd>
+      <dt>Phụ huynh</dt><dd>${c.parent} · <span class="mono">${c.parentPhone}</span></dd>
+      <dt>Gia sư</dt><dd>${c.tutor} · <span class="mono">${c.tutorPhone}</span></dd>
+      ${k.status === 'PENDING' && left !== null ? `<dt>Hạn xử lý</dt><dd class="mono${left <= 3 ? ' late' : ''}">${dmy(new Date(c.windowEnd))}</dd>` : ''}
+    </dl></div>`;
+}
+
+function drawerFoot(k) {
+  switch (k.status) {
+    case 'PENDING': return `<button class="btn danger-ghost" data-act="withdraw">Rút đơn</button><span class="sp"></span>
+      <button class="btn outline" data-act="reject">Từ chối</button>
+      <button class="btn primary" data-act="resolve">Giải quyết</button>`;
+    case 'NEEDS_INFO': return `<span class="sp"></span><button class="btn primary" data-act="bank">Sửa tài khoản & gửi lại</button>`;
+    case 'RESOLVED': return k.caseType === 'TUTOR_ABANDONED' && !k.locked
+      ? `<span class="sp"></span><button class="btn danger" data-act="lock">${ic('lock', 15)}Khóa gia sư</button>` : '';
+    default: return '';
+  }
+}
+
+function renderDrawer() {
+  const k = find(S.open); if (!k) return closeDrawer();
+  const foot = drawerFoot(k);
+  $('drawer').innerHTML = `
+    <div class="d-head">
+      <div style="flex:1;min-width:0"><div class="d-title">${k.name}</div>
+        <div class="meta" style="margin:2px 0 8px"><span class="mono">KN-${k.id}</span> · ${ROLE[k.role]} · ${ago(k.createdAt)}</div>${badge(k)}</div>
+      <button class="icon-btn" data-act="close" aria-label="Đóng">${ic('x')}</button></div>
+    <div class="d-body">${drawerBody(k)}</div>
+    ${foot ? `<div class="d-foot">${foot}</div>` : ''}`;
+}
+function openDrawer(id) { S.open = id; renderDrawer(); renderList(); $('drawer').classList.add('show'); $('overlay').classList.add('show'); }
+function closeDrawer() { S.open = null; $('drawer').classList.remove('show'); $('overlay').classList.remove('show'); renderList(); }
+function refresh() { renderList(); if (S.open) renderDrawer(); }
+function toast(msg) { const t = $('toast'); t.innerHTML = ic('check', 15) + msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+const show = id => $(id).classList.add('show');
+const hide = id => $(id).classList.remove('show');
+
+/* ---------- Giải quyết ---------- */
+const R = {};
+const bankFields = (key, b, who) => `<div class="field"><span>Tài khoản nhận của ${who}</span>
+  <div class="grid2"><input class="input" data-bank="${key}.owner" value="${b.owner}" placeholder="Tên chủ tài khoản"><input class="input" data-bank="${key}.name" value="${b.name}" placeholder="Ngân hàng"></div>
+  <input class="input mono" data-bank="${key}.no" value="${b.no}" placeholder="Số tài khoản"></div>`;
+
+function openResolve(k) {
+  const c = cls(k.classId);
+  Object.assign(R, { caseType: c.trial ? 'TRIAL' : '', taught: c.logged });
+  const cases = c.trial ? ['TRIAL'] : ['PARENT_REQUEST', 'TUTOR_PARENT_FAULT', 'TUTOR_FORCE_MAJEURE', 'TUTOR_ABANDONED'];
+  $('resolveCard').innerHTML = `
+    <h3>Hủy lớp · KN-${k.id}</h3>
+    <div class="field"><span>Tình huống</span><div class="cases">${cases.map(x => `
+      <input type="radio" name="rsCase" id="cs${x}" value="${x}" ${R.caseType === x ? 'checked' : ''}><label for="cs${x}"><b>${CASE[x][0]}</b></label>`).join('')}</div></div>
+    ${c.trial ? '' : `<div class="field"><span>Số buổi đã dạy</span>
+      <div style="display:flex;align-items:center;gap:10px"><div class="stepper"><button data-step="-1" aria-label="Giảm">${ic('minus', 14)}</button><input id="rsTaught" type="number" min="0" max="${c.total}" value="${R.taught}"><button data-step="1" aria-label="Tăng">${ic('plus', 14)}</button></div>
+      <small>/ ${c.total} buổi</small></div></div>`}
+    <div id="rsMoney"></div>
+    <label class="field"><span>Ghi chú xử lý</span><textarea id="rsNote" ></textarea></label>
+    <p class="err" id="rsErr"></p>
+    <div class="m-foot"><button class="btn outline" data-close>Hủy</button><button class="btn primary" id="rsOk">Xác nhận hủy lớp</button></div>`;
+  renderMoney(k);
+  show('resolveModal');
+}
+function renderMoney(k) {
+  const c = cls(k.classId);
+  if (c.trial) { $('rsMoney').innerHTML = `<p class="muted">Lớp dạy thử, không phát sinh tiền.</p>`; return; }
+  if (!R.caseType) { $('rsMoney').innerHTML = ``; return; }
+  const m = calc(c, R.caseType, R.taught);
+  $('rsMoney').innerHTML = `<div class="field"><span>Số tiền</span><div class="money">
+      <div class="row${m.parent ? '' : ' zero'}"><span>Hoàn cho phụ huynh</span><b>${m.parent ? vnd(m.parent) : 'Không có'}</b></div>
+      <div class="row${m.feeRefund ? '' : ' zero'}"><span>Hoàn phí nhận lớp cho gia sư</span><b>${m.feeRefund ? vnd(m.feeRefund) : 'Không có'}</b></div>
+    </div></div>
+    ${m.parent ? bankFields('bank', k.bank, 'phụ huynh') : ''}
+    ${m.feeRefund ? bankFields('tutorBank', k.tutorBank, 'gia sư') : ''}`;
+}
+$('resolveCard').addEventListener('change', e => {
+  const k = find(S.open);
+  if (e.target.name === 'rsCase') { R.caseType = e.target.value; renderMoney(k); }
+  if (e.target.id === 'rsTaught') { const c = cls(k.classId); R.taught = Math.min(c.total, Math.max(0, Math.round(+e.target.value || 0))); e.target.value = R.taught; renderMoney(k); }
+});
+$('resolveCard').addEventListener('input', e => {
+  const b = e.target.dataset.bank; if (!b) return;
+  const [key, f] = b.split('.'); find(S.open)[key][f] = e.target.value;
+});
+$('resolveCard').addEventListener('click', e => {
+  const st = e.target.closest('[data-step]');
+  if (st) { const inp = $('rsTaught'); inp.value = +inp.value + +st.dataset.step; inp.dispatchEvent(new Event('change', { bubbles:true })); return; }
+  if (!e.target.closest('#rsOk')) return;
+  const k = find(S.open), note = $('rsNote').value.trim();
+  const err = !R.caseType ? 'Vui lòng chọn tình huống.' : !note ? 'Vui lòng nhập ghi chú xử lý.' : '';
+  $('rsErr').textContent = err; $('rsErr').classList.toggle('show', !!err);
+  if (err) return;
+  Object.assign(k, { caseType: R.caseType, taught: R.taught, note, money: calc(cls(k.classId), R.caseType, R.taught) });
+  const hasMoney = k.money.parent || k.money.feeRefund;
+  k.status = hasMoney ? 'PROCESSING' : 'RESOLVED';
+  hide('resolveModal');
+  toast(hasMoney ? 'Đã giải quyết và chuyển cho Kế toán' : 'Đã giải quyết đơn');
+  refresh();
+});
+
+/* ---------- Từ chối / Rút đơn ---------- */
+const REASON = {
+  reject: { title:'Từ chối đơn', ok:'Từ chối', field:'rejectReason', status:'REJECTED', done:'Đã từ chối đơn',
+    quick:['Lớp đã quá một tháng đầu học chính thức', 'Bên còn lại không xác nhận nội dung phản ánh', 'Yêu cầu không thuộc diện hủy lớp / ghép lại'] },
+  withdraw: { title:'Rút đơn', ok:'Rút đơn', field:'withdrawReason', status:'CANCELLED', done:'Đã rút đơn',
+    quick:['Người yêu cầu đổi ý, tiếp tục học', 'Hai bên đã tự thỏa thuận lại', 'Tạo trùng đơn'] },
+};
+let reasonMode = 'reject';
+function openReason(mode) {
+  reasonMode = mode; const m = REASON[mode];
+  $('rTitle').textContent = m.title; $('rOk').textContent = m.ok;
+  $('rQuick').innerHTML = m.quick.map(r => `<button>${r}</button>`).join('');
+  $('rText').value = ''; $('rText').placeholder = 'Nhập lý do...'; $('rText').style.borderColor = '';
+  show('reasonModal');
+}
+$('rQuick').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') $('rText').value = e.target.textContent; });
+$('rOk').addEventListener('click', () => {
+  const r = $('rText').value.trim(), m = REASON[reasonMode];
+  if (!r) { $('rText').style.borderColor = 'var(--ro-tx)'; $('rText').placeholder = 'Vui lòng nhập lý do'; return; }
+  const k = find(S.open); k[m.field] = r; k.status = m.status;
+  hide('reasonModal'); toast(m.done); refresh();
+});
+
+/* ---------- Sửa tài khoản nhận (Kế toán trả lại) ---------- */
+function openBank(k) {
+  $('bankCard').innerHTML = `<h3>Sửa tài khoản nhận</h3>
+    <div class="box">${k.returnReason}</div>
+    ${k.money.parent ? bankFields('bank', k.bank, 'phụ huynh') : ''}
+    ${k.money.feeRefund ? bankFields('tutorBank', k.tutorBank, 'gia sư') : ''}
+    <div class="m-foot"><button class="btn outline" data-close>Hủy</button><button class="btn primary" id="bkOk">Gửi lại kế toán</button></div>`;
+  show('bankModal');
+}
+$('bankCard').addEventListener('input', e => {
+  const b = e.target.dataset.bank; if (!b) return;
+  const [key, f] = b.split('.'); find(S.open)[key][f] = e.target.value;
+});
+$('bankCard').addEventListener('click', e => {
+  if (!e.target.closest('#bkOk')) return;
+  const k = find(S.open); k.status = 'PROCESSING'; k.returnReason = null;
+  hide('bankModal'); toast('Đã gửi lại cho Kế toán'); refresh();
+});
+
+/* ---------- Tạo đơn ---------- */
+const busy = id => DATA.some(k => k.classId === id && ['PENDING', 'NEEDS_INFO', 'PROCESSING'].includes(k.status));
+function fillContact() {
+  const c = cls(+$('nClass').value); if (!c) return;
+  const parent = document.querySelector('input[name="nRole"]:checked').value === 'PARENT';
+  $('nName').value = parent ? c.parent : c.tutor; $('nPhone').value = parent ? c.parentPhone : c.tutorPhone;
+}
+function openNew() {
+  $('nClass').innerHTML = `<option value="">Chọn lớp...</option>` + CLASSES.map(c => `<option value="${c.id}" ${busy(c.id) ? 'disabled' : ''}>${c.name} · HV ${c.student}${busy(c.id) ? ' (đang có đơn)' : ''}</option>`).join('');
+  ['nName', 'nPhone', 'nReason'].forEach(id => $(id).value = '');
+  $('rParent').checked = true; $('nErr').classList.remove('show');
+  show('newModal'); $('nClass').focus();
+}
+$('nClass').addEventListener('change', fillContact);
+document.querySelectorAll('input[name="nRole"]').forEach(r => r.addEventListener('change', fillContact));
+$('nOk').addEventListener('click', () => {
+  const classId = +$('nClass').value, name = $('nName').value.trim(), phone = $('nPhone').value.trim(), content = $('nReason').value.trim();
+  if (!classId || !name || !phone || !content) return $('nErr').classList.add('show');
+  const c = cls(classId), id = Math.max(...DATA.map(k => k.id)) + 1;
+  DATA.push({ id, classId, role: document.querySelector('input[name="nRole"]:checked').value, content, createdAt: new Date(TODAY), status: 'PENDING', receivedBy: ME, name, phone, caseType: null, taught: null, note: '',
+    bank: { owner: c.parent.toUpperCase(), name: 'Vietcombank', no: '' }, tutorBank: { owner: c.tutor.toUpperCase(), name: 'Techcombank', no: '' } });
+  hide('newModal'); S.status = 'TODO'; S.page = 1; toast(`Đã tạo đơn KN-${id}`); openDrawer(id);
+});
+
+/* ---------- sự kiện ---------- */
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+  if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('show');
+}));
+$('newBtn').innerHTML = ic('plus', 15) + 'Tạo đơn';
+$('newBtn').addEventListener('click', openNew);
+$('q').addEventListener('input', e => { S.q = e.target.value; S.page = 1; renderList(); });
+$('status').addEventListener('change', e => { S.status = e.target.value; S.page = 1; renderList(); });
+document.querySelector('.panel').addEventListener('click', e => {
+  const pg = e.target.closest('[data-pg]'); if (pg) { if (!pg.disabled) { S.page = +pg.dataset.pg; renderList(); } return; }
+  const row = e.target.closest('[data-row]'); if (row) openDrawer(+row.dataset.row);
+});
+$('drawer').addEventListener('click', e => {
+  const ts = e.target.closest('[data-toast]'); if (ts) return toast(ts.dataset.toast);
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const k = find(S.open);
+  switch (a.dataset.act) {
+    case 'close': return closeDrawer();
+    case 'resolve': return openResolve(k);
+    case 'reject': return openReason('reject');
+    case 'withdraw': return openReason('withdraw');
+    case 'bank': return openBank(k);
+    case 'lock': k.locked = true; toast(`Đã khóa tài khoản gia sư ${cls(k.classId).tutor}`); return renderDrawer();
+  }
+});
+$('overlay').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const m = document.querySelector('.modal.show');
+  m ? m.classList.remove('show') : (S.open && closeDrawer());
+});
+
+/* ---------- giao diện sáng / tối ---------- */
+const root = document.documentElement;
+let theme; try { theme = localStorage.getItem('ep-theme'); } catch {}
+theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function applyTheme() { root.dataset.theme = theme; $('themeBtn').innerHTML = ic(theme === 'dark' ? 'sun' : 'moon'); }
+$('themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('ep-theme', theme); } catch {} applyTheme(); });
+applyTheme(); renderList();
+</script>
+</body>
+</html>

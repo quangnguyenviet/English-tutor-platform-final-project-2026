@@ -258,8 +258,8 @@ const tutorKnowledge = [
       bullets: [
         "Chỉ thu 1 lần duy nhất: Trung tâm chỉ thu phí % thù lao của tháng đầu tiên. Từ tháng thứ 2 trở đi cho đến khi kết thúc lớp, gia sư hưởng 100% học phí và không phải đóng thêm bất kỳ khoản nào.",
         "Công thức tính lương tháng đầu: Số buổi/tuần x 4 x Học phí/buổi.",
-        "Mức phí thông thường: 30% - 40% lương tháng đầu tiên (tùy khu vực và hình thức Tại nhà hay Online).",
-        "Lớp ngắn hạn (thời lượng 1 tháng): Mức phí ưu đãi chỉ 20%.",
+        "Lớp thông thường (trên 3 tháng): Mức phí 35% lương tháng đầu tiên.",
+        "Lớp ngắn hạn (thời lượng dưới 3 tháng): Mức phí ưu đãi 25% lương tháng đầu tiên.",
         "Lớp đặc biệt / Luyện thi chứng chỉ cấp tốc: Mức phí được thỏa thuận linh hoạt và hợp lý giữa trung tâm và gia sư.",
       ],
       note: "EnglishPath luôn đồng hành, trân trọng công sức và đạo đức nghề giáo của các bạn gia sư. Chúng tôi kiên quyết xử lý các trường hợp gian lận hay thiếu trách nhiệm để bảo vệ một cộng đồng giáo dục trong sạch, nhân văn.",
@@ -513,7 +513,7 @@ export function FAQ({ onOpenContactModal }) {
                 </div>
               </div>
               <Link
-                to="/register"
+                to="/tutor/register"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors shrink-0 shadow-sm"
               >
                 Đăng ký làm gia sư
@@ -778,7 +778,7 @@ export function FAQ({ onOpenContactModal }) {
                   </button>
                 ) : (
                   <Link
-                    to="/register"
+                    to="/tutor/register"
                     onClick={handleCloseDetail}
                     className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm"
                   >

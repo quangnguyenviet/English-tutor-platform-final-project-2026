@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { tutors, tutor, students, matchRequests, paymentProofs, receptionists, receptionist as receptionistData, complaints as complaintsData, studentNotifications as studentNotificationsData } from "../data/mockData";
-import { apiLogin, apiLogout, apiIntrospect, apiRegisterTutor } from "../lib/authApi";
+import { tutors, tutor, students, matchRequests, paymentProofs, supportStaffs, supportStaff as supportStaffData, studentNotifications as studentNotificationsData } from "../data/mockData";
+import { apiLogin, apiChangePassword, apiLogout, apiIntrospect, apiRegisterTutor, apiRefreshToken } from "../lib/authApi";
+import { apiGetParentProfile, initialsOf } from "../lib/messagingApi";
 import { decodeJwt, scopeToRole, isTokenExpired } from "../lib/jwtDecode";
+import { beginGoogleOAuth, completeGoogleOAuth } from "../lib/googleOAuth";
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = "gsa_session";
 const TOKEN_KEY = "gsa_token";
 const ADMIN_ACCOUNT = { name: "Quản trị hệ thống", initials: "QT", email: "admin@englishpath.vn" };
-const RECEPTIONIST_ACCOUNT = { name: receptionistData.name, initials: receptionistData.initials, email: receptionistData.email };
+const SUPPORT_STAFF_ACCOUNT = { name: supportStaffData.name, initials: supportStaffData.initials, email: supportStaffData.email };
 
 // Mock notification data for admin
 const initialNotifications = [
@@ -95,10 +97,8 @@ export function AuthProvider({ children }) {
   // State quản lý match requests & thanh toán QR proof
   const [matchRequestList, setMatchRequestList] = useState(() => [...matchRequests]);
   const [paymentProofList, setPaymentProofList] = useState(() => [...paymentProofs]);
-  // Receptionist state
-  const [receptionistList, setReceptionistList] = useState(() => [...receptionists]);
-  // Complaint state
-  const [complaintList, setComplaintList] = useState(() => [...complaintsData]);
+  // SupportStaff state
+  const [supportStaffList, setSupportStaffList] = useState(() => [...supportStaffs]);
   // Notification state for admin
   const [notificationList, setNotificationList] = useState(() => [...initialNotifications]);
   // Thông báo dành riêng cho học sinh (UC-ST-17), tách khỏi luồng thông báo vận hành.
@@ -117,20 +117,33 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      // Kiểm tra token hết hạn phía client trước (nhanh, không tốn network)
+      // Token hết hạn (thường sau 1 giờ) nhưng còn trong thời hạn gia hạn thì tự gia hạn, không bắt đăng nhập lại.
+      let activeToken = savedToken;
+      let savedSessionData = savedSession;
       if (isTokenExpired(savedToken)) {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(STORAGE_KEY);
-        setAuthLoading(false);
-        return;
+        const renewed = await apiRefreshToken(savedToken);
+        if (!renewed) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(STORAGE_KEY);
+          setAuthLoading(false);
+          return;
+        }
+        activeToken = renewed;
+        try {
+          savedSessionData = JSON.stringify({ ...JSON.parse(savedSession), exp: decodeJwt(renewed)?.exp });
+        } catch {
+          savedSessionData = savedSession;
+        }
+        localStorage.setItem(TOKEN_KEY, renewed);
+        localStorage.setItem(STORAGE_KEY, savedSessionData);
       }
 
       // Introspect với server để xác nhận token chưa bị blacklist
-      const valid = await apiIntrospect(savedToken);
+      const valid = await apiIntrospect(activeToken);
       if (valid) {
         try {
-          setSession(JSON.parse(savedSession));
-          setToken(savedToken);
+          setSession(JSON.parse(savedSessionData));
+          setToken(activeToken);
         } catch {
           localStorage.removeItem(TOKEN_KEY);
           localStorage.removeItem(STORAGE_KEY);
@@ -146,6 +159,28 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, []);
 
+  // Khi đang mở app: tự gia hạn token trước lúc hết hạn 5 phút để phiên không bị ngắt giữa chừng.
+  useEffect(() => {
+    if (!token) return undefined;
+    const exp = decodeJwt(token)?.exp;
+    if (!exp) return undefined;
+    const delay = Math.max(exp * 1000 - Date.now() - 5 * 60 * 1000, 10 * 1000);
+    const timer = setTimeout(async () => {
+      const renewed = await apiRefreshToken(token);
+      if (!renewed) return;
+      const newExp = decodeJwt(renewed)?.exp;
+      localStorage.setItem(TOKEN_KEY, renewed);
+      setSession((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, exp: newExp };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+      setToken(renewed);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [token]);
+
   /**
    * Đăng nhập thực với backend — gọi POST /api/v1/auth/token.
    * Decode JWT, map role, lưu token & session vào localStorage.
@@ -156,7 +191,7 @@ export function AuthProvider({ children }) {
    * @throws {Error} khi credentials sai hoặc role không hỗ trợ
    */
   async function login(username, password) {
-    const { token: jwt, profileStatus } = await apiLogin(username, password);
+    const { token: jwt, profileStatus, mustChangePassword } = await apiLogin(username, password);
     const payload = decodeJwt(jwt);
     const role = scopeToRole(payload?.scope);
 
@@ -180,14 +215,88 @@ export function AuthProvider({ children }) {
       initials,
       exp: payload.exp,
       userId: payload.uid ?? null,
+      mustChangePassword: mustChangePassword === true,
     };
+
+    // Username của phụ huynh là mã nội bộ nên lấy họ tên từ hồ sơ để hiển thị.
+    if (role === "parent") {
+      try {
+        const profile = await apiGetParentProfile(jwt);
+        newSession.name = profile.fullName;
+        newSession.initials = initialsOf(profile.fullName);
+      } catch {
+        newSession.name = "Phụ huynh";
+        newSession.initials = "PH";
+      }
+    }
 
     localStorage.setItem(TOKEN_KEY, jwt);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
     setToken(jwt);
     setSession(newSession);
 
-    return { role, profileStatus: profileStatus ?? null };
+    return { role, profileStatus: profileStatus ?? null, mustChangePassword: newSession.mustChangePassword };
+  }
+
+  /** Bắt đầu đăng nhập Google cho phụ huynh (mặc định) hoặc gia sư ("TUTOR"). */
+  async function loginWithGoogle(returnTo, accountRole = "PARENT") {
+    await beginGoogleOAuth(returnTo, accountRole);
+  }
+
+  async function completeGoogleLogin(code, state) {
+    const { result, returnTo } = await completeGoogleOAuth(code, state);
+    const payload = decodeJwt(result.token);
+    const role = scopeToRole(payload?.scope);
+    if (role !== "parent" && role !== "tutor") {
+      throw new Error("Tài khoản Google không có quyền đăng nhập.");
+    }
+
+    const initials = result.fullName
+      .trim()
+      .split(/\s+/)
+      .slice(-2)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase();
+    const newSession = {
+      role,
+      username: result.username,
+      name: result.fullName,
+      email: result.email,
+      avatarUrl: result.avatarUrl,
+      initials,
+      exp: payload.exp,
+      userId: result.userId,
+      mustChangePassword: false,
+    };
+
+    localStorage.setItem(TOKEN_KEY, result.token);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
+    setToken(result.token);
+    setSession(newSession);
+    return { returnTo, newUser: result.newUser, role, profileStatus: result.profileStatus ?? null };
+  }
+
+  /** Cập nhật tên hiển thị trên phiên sau khi người dùng sửa trang cá nhân. */
+  function updateSessionProfile({ name }) {
+    setSession((prev) => {
+      if (!prev || !name) return prev;
+      const initials = name.trim().split(/\s+/).slice(-2).map((word) => word[0]).join("").toUpperCase();
+      const next = { ...prev, name, initials };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+
+  /** Đổi mật khẩu rồi gỡ cờ bắt buộc đổi khỏi session. */
+  async function changePassword(oldPassword, newPassword) {
+    await apiChangePassword(token, { oldPassword, newPassword });
+    setSession((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, mustChangePassword: false };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
   }
 
   /**
@@ -260,8 +369,8 @@ export function AuthProvider({ children }) {
     setSession({ role: "tutor", tutorId: tutor.id, name: tutor.name, initials: tutor.initials });
   }
 
-  function loginAsReceptionist() {
-    setSession({ role: "receptionist", name: RECEPTIONIST_ACCOUNT.name, initials: RECEPTIONIST_ACCOUNT.initials, email: RECEPTIONIST_ACCOUNT.email });
+  function loginAsSupportStaff() {
+    setSession({ role: "support-staff", name: SUPPORT_STAFF_ACCOUNT.name, initials: SUPPORT_STAFF_ACCOUNT.initials, email: SUPPORT_STAFF_ACCOUNT.email });
   }
 
   function loginAsStudent(studentId) {
@@ -480,65 +589,25 @@ export function AuthProvider({ children }) {
     requestResubmitProof(paymentId, reason);
   }
 
-  // Receptionist CRUD helpers (FR-31)
-  function addReceptionist(newReceptionist) {
+  // SupportStaff CRUD helpers (FR-31)
+  function addSupportStaff(newSupportStaff) {
     const id = `r-${Date.now()}`;
-    const initials = newReceptionist.name
+    const initials = newSupportStaff.name
       .trim()
       .split(/\s+/)
       .slice(-2)
       .map((w) => w[0])
       .join("")
       .toUpperCase();
-    setReceptionistList((prev) => [{ ...newReceptionist, id, initials, complaintsHandled: 0 }, ...prev]);
+    setSupportStaffList((prev) => [{ ...newSupportStaff, id, initials, complaintsHandled: 0 }, ...prev]);
   }
 
-  function updateReceptionist(id, patch) {
-    setReceptionistList((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  function updateSupportStaff(id, patch) {
+    setSupportStaffList((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
 
-  function removeReceptionist(id) {
-    setReceptionistList((prev) => prev.filter((r) => r.id !== id));
-  }
-
-  // Complaint helpers (FR-32, FR-37)
-  function addComplaint(newComplaint) {
-    const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-    const seq = String(complaintList.length + 1).padStart(3, "0");
-    const id = `KN-${dateStr}-${seq}`;
-    setComplaintList((prev) => [
-      {
-        ...newComplaint,
-        id,
-        createdAt: now.toISOString(),
-        status: "pending",
-        statusLabel: "Chưa xử lí",
-        resolution: null,
-        resolvedAt: null,
-      },
-      ...prev,
-    ]);
-  }
-
-  function updateComplaint(id, patch) {
-    setComplaintList((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  }
-
-  function resolveComplaint(id, resolution) {
-    setComplaintList((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              status: "resolved",
-              statusLabel: "Đã xử lí",
-              resolution,
-              resolvedAt: new Date().toISOString(),
-            }
-          : c
-      )
-    );
+  function removeSupportStaff(id) {
+    setSupportStaffList((prev) => prev.filter((r) => r.id !== id));
   }
 
   // Notification helpers
@@ -569,11 +638,15 @@ export function AuthProvider({ children }) {
         token,
         authLoading,
         login,
+        loginWithGoogle,
+        completeGoogleLogin,
+        changePassword,
+        updateSessionProfile,
         logout,
         registerAsTutor,
         loginAsAdmin,
         loginAsTutor,
-        loginAsReceptionist,
+        loginAsSupportStaff,
         loginAsStudent,
         loginAsParent,
         tutorList,
@@ -599,16 +672,11 @@ export function AuthProvider({ children }) {
         approvePaymentProof,
         rejectPaymentProof,
         requestResubmitProof,
-        receptionistList,
-        setReceptionistList,
-        addReceptionist,
-        updateReceptionist,
-        removeReceptionist,
-        complaintList,
-        setComplaintList,
-        addComplaint,
-        updateComplaint,
-        resolveComplaint,
+        supportStaffList,
+        setSupportStaffList,
+        addSupportStaff,
+        updateSupportStaff,
+        removeSupportStaff,
         notificationList,
         setNotificationList,
         markNotificationRead,

@@ -1,60 +1,86 @@
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import ChangePasswordPage from "./pages/ChangePasswordPage";
+import { FORCE_PASSWORD_PATHS } from "./lib/authRoutes";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import NotificationsProvider from "./components/notifications/NotificationsProvider";
+import PresenceHeartbeat from "./components/messaging/PresenceHeartbeat";
 import { LessonSessionProvider } from "./context/LessonSessionContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import LandingPage from "./pages/LandingPage";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentSchedule from "./pages/student/StudentSchedule";
+import StudentClasses from "./pages/student/StudentClasses";
+import StudentClassWorkspace from "./pages/student/StudentClassWorkspace";
+import StudentClassOverview from "./pages/student/StudentClassOverview";
+import StudentClassSchedule from "./pages/student/StudentClassSchedule";
+import StudentClassMessages from "./pages/student/StudentClassMessages";
+import StudentClassExercises from "./pages/student/StudentClassExercises";
+import StudentClassMaterials from "./pages/student/StudentClassMaterials";
 import AppShell from "./components/layout/AppShell";
 import LoginPage from "./pages/LoginPage";
+import GoogleOAuthCallbackPage from "./pages/GoogleOAuthCallbackPage";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import TutorManagement from "./pages/admin/TutorManagement";
-import StudentManagement from "./pages/admin/StudentManagement";
-import MatchRequests from "./pages/admin/MatchRequests";
 import ClassRequestManagement from "./pages/admin/ClassRequests";
 import AccountantPayments from "./pages/accountant/AccountantPayments";
+import AccountantRefunds from "./pages/accountant/AccountantRefunds";
+import TutorPayouts from "./pages/accountant/TutorPayouts";
+import PaymentTransactions from "./pages/accountant/PaymentTransactions";
 import TutorPayments from "./pages/tutor/TutorPayments";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import AdminLogs from "./pages/admin/AdminLogs";
-import AdminNotifications from "./pages/admin/AdminNotifications";
+import TutorPaymentDetail from "./pages/tutor/TutorPaymentDetail";
 import StaffManagement from "./pages/admin/StaffManagement";
+import AdminContractStats from "./pages/admin/AdminContractStats";
+import ContractPolicySettings from "./pages/admin/ContractPolicySettings";
 import ComplaintManagement from "./pages/admin/ComplaintManagement";
 import TutorDashboard from "./pages/tutor/TutorDashboard";
+import TutorClassMessages from "./pages/tutor/TutorClassMessages";
 import TutorClassWorkspace from "./pages/tutor/TutorClassWorkspace";
 import ClassOverview from "./pages/tutor/ClassOverview";
 import ManageLearningPathRoute from "./pages/tutor/manage/ManageLearningPathRoute";
 import ManageSessionsRoute from "./pages/tutor/manage/ManageSessionsRoute";
+import QuizAuthoringRoute from "./pages/tutor/manage/QuizAuthoringRoute";
 import ClassScheduleRoute from "./pages/tutor/manage/ClassScheduleRoute";
+import ManageTeachingLogsRoute from "./pages/tutor/manage/ManageTeachingLogsRoute";
+import ClassSkillManagement from "./pages/tutor/manage/ClassSkillManagement";
 import ManageAssignmentsRoute from "./pages/tutor/manage/ManageAssignmentsRoute";
 import AddAssignmentPage from "./pages/tutor/manage/AddAssignmentPage";
 import ManageMaterialsRoute from "./pages/tutor/manage/ManageMaterialsRoute";
 import TutorExerciseDetail from "./pages/tutor/TutorExerciseDetail";
-import ExerciseGenerator from "./pages/tutor/ExerciseGenerator";
-import ClassRequests from "./pages/tutor/ClassRequests";
+import TutorQuizAttemptDetail from "./pages/tutor/TutorQuizAttemptDetail";
+import TutorQuizDetail from "./pages/tutor/TutorQuizDetail";
 import AvailableClasses from "./pages/tutor/AvailableClasses";
 import AvailableClassDetail from "./pages/tutor/AvailableClassDetail";
 import TutorClasses from "./pages/tutor/TutorClasses";
-import LibraryPaths from "./pages/tutor/LibraryPaths";
-import LibraryPathDetail from "./pages/tutor/LibraryPathDetail";
 import LibraryExercises from "./pages/tutor/LibraryExercises";
 import LibraryMaterials from "./pages/tutor/LibraryMaterials";
 import TutorProfile from "./pages/tutor/TutorProfile";
-import TutorProfileEditPage from "./pages/tutor/TutorProfileEditPage";
 import TutorSchedule from "./pages/tutor/TutorSchedule";
-import TutorLessonSessions from "./pages/tutor/TutorLessonSessions";
+import ParentPayments from "./pages/parent/ParentPayments";
+import ParentTuitionDetail from "./pages/parent/ParentTuitionDetail";
+import PublicTuitionPage from "./pages/guest/PublicTuitionPage";
 import ParentLearningProgress from "./pages/parent/ParentLearningProgress";
+import MessagesPage from "./pages/messaging/MessagesPage";
+import ParentPostings from "./pages/messaging/ParentPostings";
+import StaffChatPage from "./pages/messaging/StaffChatPage";
 import LessonOperations from "./pages/operations/LessonOperations";
+import TrialReportTasks from "./pages/operations/TrialReportTasks";
+import ClassManagement from "./pages/admin/ClassManagement";
 
 import StudentMarketplace from "./pages/student/StudentMarketplace";
 import StudentOnboarding from "./pages/student/StudentOnboarding";
+import StudentMaterials from "./pages/student/StudentMaterials";
 import StudentChat from "./pages/student/StudentChat";
 import StudentExercises from "./pages/student/StudentExercises";
 import ExerciseTaking from "./pages/student/ExerciseTaking";
+import QuizIntro from "./pages/student/QuizIntro";
 import StudentProgress from "./pages/student/StudentProgress";
-import StudentMaterials from "./pages/student/StudentMaterials";
 import SpacedRepetitionSession from "./pages/student/SpacedRepetitionSession";
 import SettingsPage from "./pages/SettingsPage";
+import ParentProfile from "./pages/parent/ParentProfile";
+import ParentContracts from "./pages/parent/ParentContracts";
+import ParentOverview from "./pages/parent/ParentOverview";
+import ParentLessonLog from "./pages/parent/ParentLessonLog";
+import StudentProfile from "./pages/student/StudentProfile";
 
 import GuestLayout from "./components/guest/GuestLayout";
 import GuestTutorExplorePage from "./pages/guest/GuestTutorExplorePage";
@@ -66,14 +92,15 @@ import GuestFAQPage from "./pages/guest/GuestFAQPage";
 import GuestHowItWorksPage from "./pages/guest/GuestHowItWorksPage";
 import GuestContactPage from "./pages/guest/GuestContactPage";
 
-import ReceptionistDashboard from "./pages/receptionist/ReceptionistDashboard";
-import ReceptionistMatchRequests from "./pages/receptionist/ReceptionistMatchRequests";
-import ReceptionistClassRequests from "./pages/receptionist/ReceptionistClassRequests";
-import ReceptionistPaymentApproval from "./pages/receptionist/ReceptionistPaymentApproval";
-import ReceptionistTutorList from "./pages/receptionist/ReceptionistTutorList";
-import ReceptionistStudentList from "./pages/receptionist/ReceptionistStudentList";
-import ReceptionistNotifications from "./pages/receptionist/ReceptionistNotifications";
-import ReceptionistComplaints from "./pages/receptionist/ReceptionistComplaints";
+import SupportStaffClassRequests from "./pages/support-staff/SupportStaffClassRequests";
+import SupportStaffContracts from "./pages/support-staff/SupportStaffContracts";
+import SupportStaffPaymentApproval from "./pages/support-staff/SupportStaffPaymentApproval";
+import SupportStaffPeople from "./pages/support-staff/people/SupportStaffPeople";
+import SupportStaffTutors from "./pages/support-staff/people/SupportStaffTutors";
+import SupportStaffStudents from "./pages/support-staff/people/SupportStaffStudents";
+import SupportStaffNotifications from "./pages/support-staff/SupportStaffNotifications";
+import TutorNotifications from "./pages/tutor/TutorNotifications";
+import SupportStaffComplaints from "./pages/support-staff/SupportStaffComplaints";
 
 import AccountantDashboard from "./pages/accountant/AccountantDashboard";
 
@@ -81,6 +108,7 @@ import TutorRegisterPage from "./pages/tutor/TutorRegisterPage";
 
 function RequireRole({ role, children }) {
   const { session, authLoading } = useAuth();
+  const { pathname, search } = useLocation();
   // Đang kiểm tra token lúc khởi động — chưa biết có session hay không, đợi thêm
   if (authLoading) {
     return (
@@ -92,8 +120,13 @@ function RequireRole({ role, children }) {
       </div>
     );
   }
-  if (!session) return <Navigate to="/login" replace />;
-  if (session.role !== role) return <Navigate to={`/${session.role}`} replace />;
+  if (!session) return <Navigate to={`/login?returnTo=${encodeURIComponent(pathname + search)}`} replace />;
+  if (![].concat(role).includes(session.role)) return <Navigate to={`/${session.role}`} replace />;
+  // Học sinh và nhân sự đăng nhập lần đầu phải đổi mật khẩu trước khi dùng các trang khác
+  const forcePasswordPath = FORCE_PASSWORD_PATHS[session.role];
+  if (forcePasswordPath && session.mustChangePassword && pathname !== forcePasswordPath) {
+    return <Navigate to={forcePasswordPath} replace />;
+  }
   return children;
 }
 
@@ -106,6 +139,8 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <PresenceHeartbeat />
+        <NotificationsProvider>
         <LessonSessionProvider>
         <Routes>
           {/* Landing Page & Guest Portal Routes (Không cần đăng nhập) */}
@@ -119,6 +154,19 @@ export default function App() {
             <Route path="/faq" element={<GuestFAQPage />} />
             <Route path="/how-it-works" element={<GuestHowItWorksPage />} />
             <Route path="/contact" element={<GuestContactPage />} />
+            <Route path="/pay/:token" element={<PublicTuitionPage />} />
+            {/* Khu vực phụ huynh (đăng nhập Google): dùng chung header với các trang khách để điều hướng liền mạch */}
+            <Route element={<RequireRole role="parent"><Outlet /></RequireRole>}>
+              <Route path="/parent" element={<ParentOverview />} />
+              <Route path="/parent/profile" element={<ParentProfile />} />
+              <Route path="/parent/messages/:roomId?" element={<MessagesPage viewer="PARENT" basePath="/parent/messages" />} />
+              <Route path="/parent/postings" element={<ParentPostings />} />
+              <Route path="/parent/contracts" element={<ParentContracts />} />
+              <Route path="/parent/progress" element={<ParentLearningProgress />} />
+              <Route path="/parent/payments" element={<ParentPayments />} />
+              <Route path="/parent/payments/:paymentId" element={<ParentTuitionDetail />} />
+              <Route path="/parent/progress/log" element={<ParentLessonLog />} />
+            </Route>
             {/* UC-P05: Tra cứu tiến độ (Tạm ẩn, phát triển sau)
             <Route path="/parent-view" element={<ParentProgressViewPage />} />
             */}
@@ -133,19 +181,24 @@ export default function App() {
 
           {/* Trang Đăng nhập */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/auth/google/callback" element={<GoogleOAuthCallbackPage />} />
 
           {/* Tutor Registration Route (Public - onboarding flow) */}
           <Route path="/tutor/register" element={<TutorRegisterPage />} />
 
-          {/* Admin Routes */}
           <Route
-            path="/parent"
+            path="/parent/change-password"
             element={
               <RequireRole role="parent">
-                <ParentLearningProgress />
+                <ChangePasswordPage />
               </RequireRole>
             }
           />
+
+          {/* Phụ huynh cũ vào /parent/* được chuyển sang các trang trong khung khách */}
+          <Route path="/parent/explore" element={<Navigate to="/tutors" replace />} />
+
+          {/* Admin Routes */}
 
           <Route
             path="/admin"
@@ -156,19 +209,31 @@ export default function App() {
             }
           >
             <Route index element={<AdminDashboard />} />
-            <Route path="tutors" element={<TutorManagement />} />
-            <Route path="students" element={<StudentManagement />} />
-            <Route path="match-requests" element={<MatchRequests />} />
+            <Route path="tutors" element={<Navigate to="/admin/people" replace />} />
+            <Route path="students" element={<Navigate to="/admin/people?tab=student" replace />} />
+            <Route path="people" element={<SupportStaffPeople />} />
+            <Route path="fees" element={<SupportStaffPaymentApproval />} />
+            <Route path="accounting" element={<AccountantDashboard />} />
+            <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
             <Route path="class-requests" element={<ClassRequestManagement />} />
+            <Route path="class-requests/:tab" element={<Navigate to="/admin/class-requests" replace />} />
+            <Route path="chat" element={<StaffChatPage />} />
+            <Route path="chat/:roomId" element={<StaffChatPage />} />
+            <Route path="contracts" element={<SupportStaffContracts />} />
             <Route path="payments" element={<AccountantPayments />} />
+            <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
+            <Route path="contracts" element={<AdminContractStats />} />
+            <Route path="contract-policy" element={<ContractPolicySettings />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
-            <Route path="receptionists" element={<StaffManagement />} />
+            <Route path="support-staff" element={<StaffManagement />} />
             <Route path="complaints" element={<ComplaintManagement />} />
-            <Route path="analytics" element={<AdminAnalytics />} />
-            <Route path="lessons" element={<LessonOperations />} />
-            <Route path="notifications" element={<AdminNotifications />} />
-            <Route path="logs" element={<AdminLogs />} />
+            <Route path="refunds" element={<AccountantRefunds />} />
+            <Route path="payouts" element={<TutorPayouts />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
+            <Route path="class-management/:tab" element={<ClassManagement />} />
+            <Route path="trial-report-tasks" element={<TrialReportTasks />} />
+            <Route path="notifications" element={<SupportStaffNotifications />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -182,14 +247,18 @@ export default function App() {
             }
           >
             <Route index element={<TutorDashboard />} />
+            <Route path="notifications" element={<TutorNotifications />} />
+            <Route path="messages/:roomId?" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
+            <Route path="messages/class/:classId" element={<MessagesPage viewer="TUTOR" basePath="/tutor/messages" />} />
             <Route path="schedule" element={<TutorSchedule />} />
             <Route path="payments" element={<TutorPayments />} />
-            <Route path="lessons" element={<TutorLessonSessions />} />
-            <Route path="exercise-generator" element={<ExerciseGenerator />} />
+            <Route path="payments/:id" element={<TutorPaymentDetail />} />
             <Route path="available-classes" element={<AvailableClasses />} />
             <Route path="available-classes/:classId" element={<AvailableClassDetail />} />
             <Route path="classes" element={<TutorClasses />} />
             <Route path="classes/:classId" element={<ClassWorkspaceDefaultTab />} />
+            <Route path="classes/:classId/exercises/:quizId/attempts/:attemptId" element={<TutorQuizAttemptDetail />} />
+            <Route path="classes/:classId/exercises/:quizId/detail" element={<TutorQuizDetail />} />
             <Route path="classes/:classId/exercises/:exerciseId" element={<TutorExerciseDetail />} />
             <Route path="classes/:classId/overview" element={<TutorClassWorkspace />}>
               <Route index element={<ClassOverview />} />
@@ -197,11 +266,21 @@ export default function App() {
             <Route path="classes/:classId/path" element={<TutorClassWorkspace />}>
               <Route index element={<ManageLearningPathRoute />} />
             </Route>
-            <Route path="classes/:classId/sessions" element={<TutorClassWorkspace />}>
+            <Route path="classes/:classId/lessons" element={<TutorClassWorkspace />}>
               <Route index element={<ManageSessionsRoute />} />
+              <Route path="quiz/:lessonId" element={<QuizAuthoringRoute />} />
             </Route>
             <Route path="classes/:classId/schedule" element={<TutorClassWorkspace />}>
               <Route index element={<ClassScheduleRoute />} />
+            </Route>
+            <Route path="classes/:classId/teaching-logs" element={<TutorClassWorkspace />}>
+              <Route index element={<ManageTeachingLogsRoute />} />
+            </Route>
+            <Route path="classes/:classId/messages" element={<TutorClassWorkspace />}>
+              <Route index element={<TutorClassMessages />} />
+            </Route>
+            <Route path="classes/:classId/skills" element={<TutorClassWorkspace />}>
+              <Route index element={<ClassSkillManagement />} />
             </Route>
             <Route path="classes/:classId/exercises" element={<TutorClassWorkspace />}>
               <Route index element={<ManageAssignmentsRoute />} />
@@ -210,17 +289,22 @@ export default function App() {
             <Route path="classes/:classId/materials" element={<TutorClassWorkspace />}>
               <Route index element={<ManageMaterialsRoute />} />
             </Route>
-            <Route path="requests" element={<ClassRequests />} />
-            <Route path="library/paths" element={<LibraryPaths />} />
-            <Route path="library/paths/:templateId" element={<LibraryPathDetail />} />
             <Route path="library/exercises" element={<LibraryExercises />} />
             <Route path="library/materials" element={<LibraryMaterials />} />
             <Route path="profile" element={<TutorProfile />} />
-            <Route path="profile/edit" element={<TutorProfileEditPage />} />
+            <Route path="profile/edit" element={<Navigate to="/tutor/profile" replace />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
           {/* Student Routes */}
+          <Route
+            path="/student/change-password"
+            element={
+              <RequireRole role="student">
+                <ChangePasswordPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="/student"
             element={
@@ -233,33 +317,64 @@ export default function App() {
             <Route path="marketplace" element={<StudentMarketplace />} />
             <Route path="onboarding" element={<StudentOnboarding />} />
             <Route path="chat" element={<StudentChat />} />
+            <Route path="classes" element={<StudentClasses />} />
+            <Route path="classes/:classId" element={<StudentClassWorkspace />}>
+              <Route index element={<Navigate to="overview" replace />} />
+              <Route path="overview" element={<StudentClassOverview />} />
+              <Route path="schedule" element={<StudentClassSchedule />} />
+              <Route path="exercises" element={<StudentClassExercises />} />
+              <Route path="materials" element={<StudentClassMaterials />} />
+              <Route path="messages" element={<StudentClassMessages />} />
+            </Route>
+            <Route path="materials" element={<StudentMaterials />} />
+            <Route path="tutors/:tutorId" element={<GuestTutorDetailPage studentView />} />
             <Route path="schedule" element={<StudentSchedule />} />
             <Route path="exercises" element={<StudentExercises />} />
-            <Route path="exercises/:exerciseId" element={<ExerciseTaking />} />
-            <Route path="spaced-repetition" element={<SpacedRepetitionSession />} />
+            <Route path="exercises/:exerciseId" element={<QuizIntro />} />
+            <Route path="exercises/:exerciseId/take" element={<ExerciseTaking />} />
+            <Route path="exercises/review" element={<SpacedRepetitionSession />} />
+            <Route path="spaced-repetition" element={<Navigate to="/student/exercises/review" replace />} />
             <Route path="progress" element={<StudentProgress />} />
-            <Route path="materials" element={<StudentMaterials />} />
+            <Route path="profile" element={<StudentProfile />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
-          {/* Receptionist Routes */}
+          {/* Đổi mật khẩu lần đầu của nhân sự (Nhân viên hỗ trợ, Kế toán) */}
           <Route
-            path="/receptionist"
+            path="/change-password"
             element={
-              <RequireRole role="receptionist">
+              <RequireRole role={["support-staff", "accountant"]}>
+                <ChangePasswordPage />
+              </RequireRole>
+            }
+          />
+
+          {/* SupportStaff Routes */}
+          <Route
+            path="/support-staff"
+            element={
+              <RequireRole role="support-staff">
                 <AppShell />
               </RequireRole>
             }
           >
-            <Route index element={<ReceptionistDashboard />} />
-            <Route path="match-requests" element={<ReceptionistMatchRequests />} />
-            <Route path="class-requests" element={<ReceptionistClassRequests />} />
-            <Route path="payments" element={<ReceptionistPaymentApproval />} />
-            <Route path="tutors" element={<ReceptionistTutorList />} />
-            <Route path="students" element={<ReceptionistStudentList />} />
+            <Route index element={<Navigate to="class-requests" replace />} />
+            <Route path="match-requests" element={<Navigate to="../class-requests" replace />} />
+            <Route path="class-requests" element={<SupportStaffClassRequests />} />
+            <Route path="class-requests/:tab" element={<Navigate to="/support-staff/class-requests" replace />} />
+            <Route path="chat" element={<StaffChatPage />} />
+            <Route path="chat/:roomId" element={<StaffChatPage />} />
+            <Route path="contracts" element={<SupportStaffContracts />} />
+            <Route path="payments" element={<SupportStaffPaymentApproval />} />
+            <Route path="people" element={<Navigate to="/support-staff/tutors" replace />} />
+            <Route path="tutors" element={<SupportStaffTutors />} />
+            <Route path="students" element={<SupportStaffStudents />} />
             <Route path="lessons" element={<LessonOperations />} />
-            <Route path="complaints" element={<ReceptionistComplaints />} />
-            <Route path="notifications" element={<ReceptionistNotifications />} />
+            <Route path="class-management" element={<Navigate to="trial" replace />} />
+            <Route path="class-management/:tab" element={<ClassManagement />} />
+            <Route path="trial-report-tasks" element={<TrialReportTasks />} />
+            <Route path="complaints" element={<SupportStaffComplaints />} />
+            <Route path="notifications" element={<SupportStaffNotifications />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -274,6 +389,9 @@ export default function App() {
           >
             <Route index element={<AccountantDashboard />} />
             <Route path="payments" element={<AccountantPayments />} />
+            <Route path="payment-transactions" element={<PaymentTransactions />} />
+            <Route path="refunds" element={<AccountantRefunds />} />
+            <Route path="payouts" element={<TutorPayouts />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -281,6 +399,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </LessonSessionProvider>
+        </NotificationsProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bài tập & Kiểm tra – Học sinh (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em:#10B981; --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am:#F59E0B; --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C;
+    --track:#E2E8F0;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#111C33;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em:#34D399; --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am:#FBBF24; --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185;
+    --track:#1E293B;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:20px; min-height:100dvh; align-content:start; }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; } }
+  .wrap > * { min-width:0; }
+
+  .theme { position:fixed; top:16px; right:16px; z-index:30; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; padding:8px 10px; display:flex; }
+
+  /* header */
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:700; }
+  .btn { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:9px 14px; font-size:14px; font-weight:500; transition:all .15s; text-decoration:none; color:var(--text); }
+  .btn:hover { border-color:var(--blue-bd); } .btn:active { transform:scale(.98); }
+  .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; } .btn.primary:hover { background:var(--blue-h); }
+  .btn .pill { background:rgba(255,255,255,.22); border-radius:999px; padding:0 7px; font-size:12px; }
+
+  /* bộ lọc: dropdown lớp + tab trạng thái */
+  .filters { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .sel { position:relative; width:100%; }
+  @media (min-width:640px){ .sel { width:240px; } }
+  .sel select { width:100%; appearance:none; border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:9px 36px 9px 14px; font-size:14px; font-weight:500; outline:none; cursor:pointer; }
+  .sel select:hover { border-color:var(--blue-bd); } .sel select:focus { border-color:var(--blue); }
+  .sel svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--faint); pointer-events:none; }
+  .seg { display:inline-flex; gap:2px; background:var(--sub); border:1px solid var(--border); border-radius:12px; padding:3px; }
+  .seg button { border:0; background:transparent; border-radius:9px; padding:6px 12px; font-size:13px; font-weight:500; color:var(--muted); display:flex; align-items:center; gap:6px; transition:all .15s; }
+  .seg button:hover { color:var(--text); }
+  .seg button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 2px rgba(15,23,42,.1); }
+  .seg .n { font-size:11px; color:var(--faint); }
+  .seg button.on .n { color:var(--blue-tx); }
+
+  /* nhóm */
+  .group-title { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:4px 2px 10px; display:flex; align-items:center; gap:8px; }
+  .list { display:grid; gap:10px; }
+  @media (min-width:900px){ .list { grid-template-columns:1fr 1fr; } }
+
+  /* thẻ bài tập: ít chữ — tên, một dòng meta, hạn, vòng tiến độ */
+  .q { display:flex; align-items:center; gap:14px; padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:16px; transition:all .15s; cursor:pointer; text-align:left; width:100%; }
+  .q:hover { border-color:var(--blue-bd); transform:translateY(-1px); }
+  .q:active { transform:scale(.995); }
+  .ring { --p:0; --c:var(--blue); width:46px; height:46px; border-radius:50%; flex:none; display:grid; place-items:center; background:conic-gradient(var(--c) calc(var(--p)*1%), var(--track) 0); position:relative; }
+  .ring::before { content:""; position:absolute; inset:4px; border-radius:50%; background:var(--surface); }
+  .ring span { position:relative; font-size:11px; font-weight:500; }
+  .ring.done { --c:var(--em); }
+  .ring.done svg { position:relative; color:var(--em); width:18px; height:18px; stroke-width:2.5; }
+  .ring.idle { background:var(--track); }
+  .ring.idle svg { position:relative; color:var(--faint); }
+  .q .body { flex:1; min-width:0; }
+  .q .name { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .q .meta { font-size:12px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .q .meta .dot { width:3px; height:3px; border-radius:50%; background:var(--faint); }
+  .due { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:500; color:var(--am-tx); }
+  .due.late { color:var(--ro-tx); }
+  .due svg { width:13px; height:13px; }
+  .go { flex:none; display:flex; align-items:center; gap:4px; font-size:13px; font-weight:500; color:var(--blue-tx); }
+  .done-q .go { color:var(--muted); }
+  .hist { flex:none; border:0; background:transparent; color:var(--faint); border-radius:10px; padding:7px; display:flex; transition:all .15s; }
+  .hist:hover { background:var(--sub); color:var(--blue-tx); }
+
+  .empty { text-align:center; padding:40px 16px; border:1px dashed var(--border); border-radius:16px; color:var(--muted); font-size:14px; background:var(--surface); }
+  .empty svg { width:28px; height:28px; color:var(--faint); margin-bottom:8px; }
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Đổi giao diện sáng/tối"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+
+<main class="wrap">
+  <div class="top">
+    <h1>Bài tập & Kiểm tra</h1>
+    <a class="btn primary" href="#"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ôn tập<span class="pill mono">12</span></a>
+  </div>
+
+  <div class="filters">
+    <div class="sel">
+      <select id="cls" aria-label="Lớp học">
+        <option value="all">Tất cả lớp</option>
+        <option value="a">Tiếng Anh 1 kèm 1 - Diệp</option>
+        <option value="b">IELTS Writing - Hạnh</option>
+      </select>
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="seg" id="seg" role="tablist" aria-label="Trạng thái"></div>
+  </div>
+
+  <div id="out"></div>
+</main>
+
+<script>
+  const I = {
+    clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg>',
+    arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    hist:'<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
+    clip:'<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>'
+  };
+  // state: todo (chưa làm / đang làm), done
+  const quizzes = [
+    {t:'Unit 5 – Thì hiện tại hoàn thành', cls:'a', sess:'Buổi 5', tutor:'Diệp', n:10, a:6, due:'Còn 2 ngày', late:false},
+    {t:'Từ vựng chủ đề Du lịch', cls:'a', sess:'Buổi 4', tutor:'Diệp', n:15, a:0, due:'Quá hạn 1 ngày', late:true},
+    {t:'IELTS Writing Task 1 – Biểu đồ', cls:'b', sess:'Buổi 2', tutor:'Hạnh', n:8, a:0, due:'', late:false},
+    {t:'Kiểm tra giữa kỳ', cls:'a', sess:'Buổi 3', tutor:'Diệp', n:20, a:20, done:true, score:'17/20'},
+    {t:'Phát âm nguyên âm đôi', cls:'b', sess:'Buổi 1', tutor:'Hạnh', n:10, a:10, done:true, score:'9/10'}
+  ];
+  let cls = 'all', tab = 'todo';
+
+  const $ = id => document.getElementById(id);
+  const card = q => {
+    const pct = q.n ? Math.round(q.a / q.n * 100) : 0;
+    const ring = q.done ? `<div class="ring done">${I.check}</div>`
+      : q.a > 0 ? `<div class="ring" style="--p:${pct}"><span class="mono">${q.a}/${q.n}</span></div>`
+      : `<div class="ring idle">${I.clip}</div>`;
+    const due = q.due ? `<span class="due ${q.late?'late':''}">${I.clock}${q.due}</span>` : '';
+    const go = q.done ? '<span class="go">Xem lại</span>' : `<span class="go">${q.a>0?'Làm tiếp':'Bắt đầu'}${I.arrow.replace('<svg','<svg style="width:14px;height:14px"')}</span>`;
+    const metaItems = [`Buổi ${q.sess.replace('Buổi ','')}`, q.done ? `Đúng ${q.score}` : `${q.n} câu`, q.tutor];
+    return `<div class="q ${q.done?'done-q':''}" role="link" tabindex="0">
+      ${ring}
+      <div class="body">
+        <p class="name">${q.t}</p>
+        <div class="meta">${metaItems.map(x=>`<span>${x}</span>`).join('<i class="dot"></i>')}${due?'<i class="dot"></i>'+due:''}</div>
+      </div>
+      ${go}
+      <button class="hist" aria-label="Lịch sử làm bài" title="Lịch sử làm bài">${I.hist}</button>
+    </div>`;
+  };
+
+  function render(){
+    const inCls = quizzes.filter(q => cls==='all' || q.cls===cls);
+    const todo = inCls.filter(q => !q.done), done = inCls.filter(q => q.done);
+    $('seg').innerHTML = [['todo','Cần làm',todo.length],['done','Đã xong',done.length]]
+      .map(([k,l,n]) => `<button role="tab" class="${tab===k?'on':''}" data-k="${k}">${l}<span class="n mono">${n}</span></button>`).join('');
+    const list = tab==='todo' ? todo : done;
+    $('out').innerHTML = list.length
+      ? `<div class="list">${list.map(card).join('')}</div>`
+      : `<div class="empty">${I.check}<p>${tab==='todo' ? 'Không còn bài cần làm' : 'Chưa có bài nào hoàn thành'}</p></div>`;
+  }
+  $('cls').onchange = e => { cls = e.target.value; render(); };
+  $('seg').onclick = e => { const b = e.target.closest('button'); if (b){ tab = b.dataset.k; render(); } };
+  const root = document.documentElement;
+  $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+  render();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /**
- * Staff Class Requests API service — Quản lý Lớp cần gia sư dành cho Lễ tân & Admin.
+ * Staff Class Requests API service — Quản lý Lớp cần gia sư dành cho Nhân viên hỗ trợ & Admin.
  * Base URL lấy từ biến môi trường VITE_API_BASE_URL.
  */
 import { bearerHeader } from "./authApi";
@@ -39,14 +39,36 @@ async function request(path, { method = "GET", body, token } = {}, fallbackMessa
 }
 
 /** Danh sách lớp cần gia sư — GET /api/v1/class-requests */
-export async function apiGetClassRequests({ tab, keyword, sort, page = 0, size = 20, token }) {
+export async function apiGetClassRequests({ tab, status, view, keyword, sort, page = 0, size = 20, token }) {
   const query = new URLSearchParams();
   if (tab) query.append("tab", tab);
+  if (status) query.append("status", status);
+  if (view) query.append("view", view);
   if (keyword && keyword.trim()) query.append("keyword", keyword.trim());
   if (sort) query.append("sort", sort);
   if (page !== undefined && page !== null) query.append("page", String(page));
   if (size !== undefined && size !== null) query.append("size", String(size));
   return request(`/api/v1/class-requests?${query.toString()}`, { token }, "Không thể tải danh sách lớp cần gia sư");
+}
+
+/** Số đếm hộp thư theo tab Của tôi / Chưa gán / Tất cả và trạng thái — GET /api/v1/class-requests/inbox-summary */
+export async function apiGetInboxSummary(token) {
+  return request(`/api/v1/class-requests/inbox-summary`, { token }, "Không thể lấy số lượng đơn");
+}
+
+/** Nhân viên hỗ trợ tự nhận đơn chưa gán — POST /api/v1/class-requests/{id}/claim */
+export async function apiClaimClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/claim`, { method: "POST", token }, "Không thể nhận xử lý đơn");
+}
+
+/** Chủ đơn trả đơn về Chưa gán — POST /api/v1/class-requests/{id}/release */
+export async function apiReleaseClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/release`, { method: "POST", token }, "Không thể trả đơn");
+}
+
+/** Chủ đơn bắt đầu xử lý (Chờ xử lý -> Đang xử lý) — POST /api/v1/class-requests/{id}/start */
+export async function apiStartClassRequest(id, token) {
+  return request(`/api/v1/class-requests/${id}/start`, { method: "POST", token }, "Không thể chuyển đơn sang Đang xử lý");
 }
 
 /** Số lượng lớp theo tab — GET /api/v1/class-requests/counts */
@@ -64,6 +86,15 @@ export async function apiGetClassApplications(id, token) {
   return request(`/api/v1/class-requests/${id}/applications`, { token }, "Không thể tải danh sách gia sư ứng tuyển");
 }
 
+/** Kiểm tra SĐT phụ huynh — POST /api/v1/class-requests/parent-check */
+export async function apiCheckParent(phone, parentName, token) {
+  return request(
+    `/api/v1/class-requests/parent-check`,
+    { method: "POST", body: { phone, parentName }, token },
+    "Không thể kiểm tra số điện thoại"
+  );
+}
+
 /** Tạo mới lớp cần gia sư — POST /api/v1/class-requests */
 export async function apiCreateClassRequest(payload, token) {
   return request(`/api/v1/class-requests`, { method: "POST", body: payload, token }, "Không thể tạo lớp cần gia sư");
@@ -74,17 +105,49 @@ export async function apiUpdateClassRequest(id, payload, token) {
   return request(`/api/v1/class-requests/${id}`, { method: "PUT", body: payload, token }, "Không thể cập nhật lớp cần gia sư");
 }
 
-/** Đăng tuyển lớp (NEW → OPEN) — POST /api/v1/class-requests/{id}/publish */
+/** Tỷ lệ phí mặc định theo loại lớp — GET /api/v1/class-requests/fee-rates */
+export async function apiGetFeeRates(token) {
+  return request("/api/v1/class-requests/fee-rates", { token }, "Không thể tải tỷ lệ phí");
+}
+
+/** Đăng lớp (WORKING → OPEN) — POST /api/v1/class-requests/{id}/publish */
 export async function apiPublishClassRequest(id, token) {
   return request(`/api/v1/class-requests/${id}/publish`, { method: "POST", token }, "Không thể đăng tuyển lớp");
 }
 
-/** Chọn gia sư — POST /api/v1/class-requests/{id}/select-tutor */
-export async function apiSelectTutor(id, applicationId, token) {
+/** Gỡ đăng tuyển để sửa lại thông tin (OPEN → WORKING hoặc NEW) — POST /api/v1/class-requests/{id}/unpublish */
+export async function apiUnpublishClassRequest(id, token, targetStatus = "WORKING") {
   return request(
-    `/api/v1/class-requests/${id}/select-tutor`,
-    { method: "POST", body: { applicationId }, token },
-    "Không thể chọn gia sư"
+    `/api/v1/class-requests/${id}/unpublish?status=${targetStatus}`,
+    { method: "POST", token },
+    "Không thể gỡ đăng tuyển lớp"
+  );
+}
+
+/** Xác nhận ghép thành công — POST /api/v1/class-requests/{id}/complete-match */
+export async function apiCompleteClassRequest(id, token, body) {
+  return request(
+    `/api/v1/class-requests/${id}/complete-match`,
+    { method: "POST", body, token },
+    "Không thể xác nhận ghép thành công"
+  );
+}
+
+/** Ghép lại khi dạy thử không thành công — POST /api/v1/class-requests/{id}/rematch */
+export async function apiRematchClassRequest(id, reason, token) {
+  return request(
+    `/api/v1/class-requests/${id}/rematch`,
+    { method: "POST", body: { reason }, token },
+    "Không thể ghép lại"
+  );
+}
+
+/** Tạo hợp đồng cho 1 lượt ứng tuyển — POST /api/v1/class-requests/{id}/applications/{applicationId}/contracts */
+export async function apiCreateStaffContract(id, applicationId, payload, token) {
+  return request(
+    `/api/v1/class-requests/${id}/applications/${applicationId}/contracts`,
+    { method: "POST", body: payload, token },
+    "Không thể tạo hợp đồng"
   );
 }
 
@@ -96,3 +159,4 @@ export async function apiCancelClassRequest(id, reason, token) {
     "Không thể hủy lớp cần gia sư"
   );
 }
+

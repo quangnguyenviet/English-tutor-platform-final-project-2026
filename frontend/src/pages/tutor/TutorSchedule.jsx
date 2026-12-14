@@ -3,256 +3,372 @@ import { Link } from "react-router-dom";
 import clsx from "clsx";
 import {
   AlertCircle,
+  ArrowRight,
+  BookOpen,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
-  ExternalLink,
+  Loader2,
   MapPin,
+  NotebookPen,
+  NotebookText,
   RefreshCw,
-  UserX,
+  Save,
+  Trash2,
+  UserRound,
   Video,
   XCircle,
 } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
-import { useLessonSessions } from "../../context/LessonSessionContext";
+import { useTutorWeekSchedule } from "../../hooks/useTutorWeekSchedule";
+import {
+  TEACHING_MODE_LABELS,
+  apiDeleteTeachingLog,
+  apiSaveTeachingLog,
+  dayOfWeekLabel,
+  formatSessionDate,
+  todayISO,
+} from "../../lib/classroomApi";
+import { addDays, buildWeekDays, weekRangeLabel, weekStartOf } from "../../lib/studentModel";
 import Badge from "../../components/ui/Badge";
+import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
-
-const DEMO_WEEK_START = Date.UTC(2026, 7, 3);
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEK_DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
+import Modal from "../../components/ui/Modal";
+import { ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
 
 const STATUS_META = {
-  upcoming: {
-    label: "Sắp học", tone: "blue", icon: Clock3,
-    surface: "border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/20",
-  },
-  live: {
-    label: "Đang học", tone: "blue", icon: AlertCircle,
-    surface: "border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40",
-  },
-  completed: {
-    label: "Đã chia sẻ báo cáo", tone: "emerald", icon: CheckCircle2,
-    surface: "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20",
-  },
-  reschedule_requested: {
-    label: "Yêu cầu đổi lịch", tone: "amber", icon: RefreshCw,
-    surface: "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
-  },
-  rescheduled: {
-    label: "Đã dời lịch", tone: "amber", icon: RefreshCw,
-    surface: "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
-  },
-  student_absent: {
-    label: "Học sinh vắng", tone: "rose", icon: UserX,
-    surface: "border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/20",
-  },
-  tutor_absent: {
-    label: "Gia sư vắng", tone: "rose", icon: UserX,
-    surface: "border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/20",
-  },
-  cancelled: {
-    label: "Đã hủy", tone: "rose", icon: XCircle,
-    surface: "border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/20",
-  },
+  UPCOMING: { label: "Sắp dạy", tone: "blue", icon: Clock3 },
+  IN_PROGRESS: { label: "Đang diễn ra", tone: "amber", icon: AlertCircle },
+  COMPLETED: { label: "Đã có nhật ký", tone: "emerald", icon: CheckCircle2 },
+  MISSING_LOG: { label: "Chờ nhật ký", tone: "amber", icon: NotebookPen },
+  RESCHEDULED: { label: "Đã dời lịch", tone: "amber", icon: RefreshCw },
+  CANCELLED: { label: "Đã hủy", tone: "rose", icon: XCircle },
 };
 
-const PENDING_REPORT_META = {
-  label: "Chờ báo cáo", tone: "amber", icon: Clock3,
-  surface: "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
+const STATUS_BAR = {
+  blue: "bg-blue-500",
+  amber: "bg-amber-500",
+  emerald: "bg-emerald-500",
+  rose: "bg-rose-500",
 };
 
-const UNKNOWN_META = {
-  label: "Chưa xác định", tone: "neutral", icon: AlertCircle,
-  surface: "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
+const STATUS_SURFACE = {
+  blue: "border-blue-200 dark:border-blue-900",
+  amber: "border-amber-200 dark:border-amber-900",
+  emerald: "border-emerald-200 dark:border-emerald-900",
+  rose: "border-rose-200 dark:border-rose-900",
 };
 
-function getStatusMeta(session) {
-  if (session.status === "completed" && !session.report?.publishedAt) return PENDING_REPORT_META;
-  return STATUS_META[session.status] ?? UNKNOWN_META;
+const STATUS_TEXT = {
+  blue: "text-blue-700 dark:text-blue-400",
+  amber: "text-amber-700 dark:text-amber-400",
+  emerald: "text-emerald-700 dark:text-emerald-400",
+  rose: "text-rose-700 dark:text-rose-400",
+};
+
+const SURFACE = {
+  blue: "border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/20",
+  amber: "border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/20",
+  emerald: "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20",
+  rose: "border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/20",
+};
+
+function statusMeta(item) {
+  return STATUS_META[item.status] ?? STATUS_META.UPCOMING;
 }
 
-function getInitials(name) {
-  if (!name?.trim()) return "HS";
-  return name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toUpperCase();
+function workspaceUrl(item) {
+  return `/tutor/classes/${item.classId}/overview`;
 }
 
-function getWeekDays(weekOffset) {
-  return WEEK_DAYS.map((dayOfWeek, index) => {
-    const date = new Date(DEMO_WEEK_START + (weekOffset * 7 + index) * DAY_MS);
-    const day = String(date.getUTCDate()).padStart(2, "0");
-    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-    return {
-      dayOfWeek,
-      dateStr: `${day}/${month}`,
-      fullDate: date.toISOString().slice(0, 10),
-      year: date.getUTCFullYear(),
-      dayNumber: date.getUTCDate(),
-    };
-  });
+/** Ô ca có thể ghi nhật ký: ca thường/đã dời (date đã là ca thực diễn ra); ca đã hủy thì không. */
+function canLogItem(item) {
+  if (item.source === "EXCEPTION" && item.exception?.type === "CANCELLED") return false;
+  return true;
 }
 
-function SessionCard({ session }) {
-  const meta = getStatusMeta(session);
+function SessionCard({ item, onOpen }) {
+  const meta = statusMeta(item);
   const StatusIcon = meta.icon;
-  const lessonLink = `/tutor/lessons?session=${encodeURIComponent(session.id)}`;
-
+  const mode = item.teachingMode || item.classTeachingMode;
   return (
-    <div className={clsx("rounded-xl border p-3.5 sm:p-4", meta.surface)}>
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-bold text-blue-700 dark:bg-slate-800 dark:text-blue-300">
-          {getInitials(session.studentName)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{session.studentName}</p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{session.subject}</p>
-            </div>
-            <Badge tone={meta.tone} className="shrink-0">
-              <StatusIcon size={13} />{meta.label}
-            </Badge>
+    <Card className={clsx("cursor-pointer p-4 transition-shadow hover:shadow-md", SURFACE[meta.tone])} onClick={() => onOpen(item)}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.className}</p>
+            {item.trial && <Badge tone="violet">Dạy thử</Badge>}
+            <Badge tone={meta.tone}><StatusIcon size={13} />{meta.label}</Badge>
           </div>
-
-          <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">{session.topic}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+            <UserRound size={13} />{item.studentName}
+          </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={13} />{session.startTime}–{session.endTime}
-            </span>
-            {session.location && (
+            <span className="font-mono">{formatSessionDate(item.date)} · {item.startTime}–{item.endTime}</span>
+            {mode && (
               <span className="inline-flex items-center gap-1.5">
-                <MapPin size={13} />{session.location}
+                {mode === "ONLINE" ? <Video size={13} /> : <MapPin size={13} />}
+                {TEACHING_MODE_LABELS[mode] || mode}
               </span>
             )}
           </div>
-
-          {session.exceptionReason && (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">Lý do: {session.exceptionReason}</p>
+          {item.originalDate && (
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+              Dời từ ngày {formatSessionDate(item.originalDate)}.
+            </p>
           )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200/80 pt-3 dark:border-slate-700/70">
-            <Link to={lessonLink} className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200">
-              Xem và cập nhật buổi học <ChevronRight size={14} />
-            </Link>
-            {session.meetingLink && ["upcoming", "live"].includes(session.status) && (
-              <a href={session.meetingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200">
-                <Video size={13} />Tham gia lớp <ExternalLink size={12} />
-              </a>
-            )}
-            {session.classCode && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">Mã phòng: <span className="font-mono">{session.classCode}</span></span>
-            )}
-          </div>
         </div>
+        <Button variant="outline" size="sm" onClick={() => onOpen(item)}>
+          Xem chi tiết <ChevronRight size={15} />
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
 export default function TutorSchedule() {
-  const { session: authSession } = useAuth();
-  const { sessions } = useLessonSessions();
-  const [weekOffset, setWeekOffset] = useState(0);
-  // The tutor demo account is t1; older stored auth sessions predate tutorId.
-  const tutorId = authSession?.role === "tutor" ? authSession.tutorId ?? "t1" : null;
+  const [weekStart, setWeekStart] = useState(() => weekStartOf(todayISO()));
+  const { occurrences, loading, error, partialError, reload, token } = useTutorWeekSchedule(weekStart);
+  const days = useMemo(() => buildWeekDays(weekStart, occurrences), [weekStart, occurrences]);
+  const currentWeek = weekStartOf(todayISO());
 
-  const daysOfWeek = useMemo(() => getWeekDays(weekOffset), [weekOffset]);
-  const sessionsThisWeek = useMemo(
-    () => sessions
-      .filter((item) => item.tutorId === tutorId && item.weekOffset === weekOffset)
-      .sort((a, b) => a.fullDate.localeCompare(b.fullDate) || a.startTime.localeCompare(b.startTime)),
-    [sessions, tutorId, weekOffset]
-  );
-  const sessionsByDate = useMemo(() => {
-    const grouped = new Map();
-    sessionsThisWeek.forEach((item) => grouped.set(item.fullDate, [...(grouped.get(item.fullDate) ?? []), item]));
-    return grouped;
-  }, [sessionsThisWeek]);
+  const [activeItem, setActiveItem] = useState(null);
+  const [logForm, setLogForm] = useState({ knowledge: "", homework: "" });
+  const [logSaving, setLogSaving] = useState(false);
+  const [logDeleting, setLogDeleting] = useState(false);
+  const [logError, setLogError] = useState("");
+
+  const openItem = (item) => {
+    setActiveItem(item);
+    setLogForm({ knowledge: item.log?.knowledge || "", homework: item.log?.homework || "" });
+    setLogError("");
+  };
+
+  const closeItem = () => {
+    setActiveItem(null);
+    setLogError("");
+  };
+
+  const handleSaveLog = async () => {
+    if (!token || !activeItem || logSaving) return;
+    const knowledge = logForm.knowledge.trim();
+    const homework = logForm.homework.trim();
+    if (!knowledge && !homework) {
+      setLogError("Vui lòng nhập ít nhất một nội dung (kiến thức hoặc dặn dò).");
+      return;
+    }
+    setLogSaving(true);
+    setLogError("");
+    try {
+      await apiSaveTeachingLog(token, activeItem.classId, {
+        logDate: activeItem.date,
+        startTime: activeItem.startTime,
+        endTime: activeItem.endTime,
+        knowledge: knowledge || null,
+        homework: homework || null,
+      });
+      closeItem();
+      reload();
+    } catch (err) {
+      setLogError(err.message || "Không thể lưu nhật ký dạy học.");
+    } finally {
+      setLogSaving(false);
+    }
+  };
+
+  const handleDeleteLog = async () => {
+    if (!token || !activeItem?.log?.logId || logDeleting) return;
+    setLogDeleting(true);
+    setLogError("");
+    try {
+      await apiDeleteTeachingLog(token, activeItem.classId, activeItem.log.logId);
+      closeItem();
+      reload();
+    } catch (err) {
+      setLogError(err.message || "Không thể xóa nhật ký dạy học.");
+    } finally {
+      setLogDeleting(false);
+    }
+  };
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Lịch mẫu · Tuần bắt đầu 03/08/2026</p>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lịch dạy</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{sessionsThisWeek.length} buổi của bạn trong tuần được chọn.</p>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto" aria-label="Chọn tuần">
-          <button
-            type="button"
-            onClick={() => setWeekOffset((previous) => previous - 1)}
-            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Tuần trước"
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <span className="min-w-[184px] text-center font-mono text-xs font-medium text-slate-900 dark:text-white">
-            {daysOfWeek[0].dateStr}/{daysOfWeek[0].year} – {daysOfWeek[6].dateStr}/{daysOfWeek[6].year}
-          </span>
-          <button
-            type="button"
-            onClick={() => setWeekOffset((previous) => previous + 1)}
-            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Tuần sau"
-          >
-            <ChevronRight size={17} />
-          </button>
+        <div className="flex flex-wrap items-center gap-2" aria-label="Chọn tuần">
+          <Button variant="outline" size="sm" aria-label="Tuần trước" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={16} /></Button>
+          <span className="min-w-[11.5rem] text-center font-mono text-xs font-semibold text-slate-900 dark:text-white">{weekRangeLabel(weekStart)}</span>
+          <Button variant="outline" size="sm" aria-label="Tuần sau" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={16} /></Button>
+          {weekStart !== currentWeek && <Button variant="ghost" size="sm" onClick={() => setWeekStart(currentWeek)}>Tuần này</Button>}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 lg:gap-3" aria-label="Lịch dạy theo ngày">
-        {daysOfWeek.map((day) => {
-          const daySessions = sessionsByDate.get(day.fullDate) ?? [];
-          return (
-            <div key={day.fullDate} className="min-w-0 space-y-2">
-              <div className="rounded-xl border border-slate-200 bg-white px-2 py-2 text-center dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{day.dayOfWeek}</p>
-                <p className="mt-0.5 font-mono text-sm font-bold text-slate-800 dark:text-slate-200">{day.dayNumber}</p>
-              </div>
-              <div className="space-y-2">
-                {daySessions.length ? daySessions.map((item) => {
-                  const meta = getStatusMeta(item);
-                  return (
-                    <Link
-                      key={item.id}
-                      to={`/tutor/lessons?session=${encodeURIComponent(item.id)}`}
-                      className={clsx("block rounded-xl border p-2.5 transition-colors hover:border-blue-400 dark:hover:border-blue-700", meta.surface)}
-                      aria-label={`${item.studentName}, ${item.startTime}, ${meta.label}. Xem buổi học`}
-                    >
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">{getInitials(item.studentName)}</p>
-                      <p className="mt-1 font-mono text-xs text-slate-600 dark:text-slate-300">{item.startTime}</p>
-                      <p className="mt-1 text-xs leading-tight text-slate-500 dark:text-slate-400">{meta.label}</p>
-                    </Link>
-                  );
-                }) : (
-                  <div className="flex min-h-16 items-center justify-center rounded-xl border border-dashed border-slate-200 px-2 text-center dark:border-slate-800">
-                    <p className="text-xs text-slate-400 dark:text-slate-500">Không có lịch</p>
+      {partialError && (
+        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400">{partialError}</div>
+      )}
+
+      {loading ? (
+        <SkeletonRows rows={3} className="h-24" />
+      ) : error ? (
+        <ErrorBox message={error} onRetry={reload} />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7" aria-label="Lịch dạy theo ngày">
+            {days.map((day) => {
+              const isToday = day.date === todayISO();
+              return (
+                <div key={day.date} className={clsx("flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-colors dark:bg-slate-900", isToday ? "border-blue-300 ring-1 ring-blue-300/60 dark:border-blue-800 dark:ring-blue-800/60" : "border-slate-200 dark:border-slate-800")}>
+                  <div className={clsx("border-b px-3 py-2.5", isToday ? "border-blue-200 bg-blue-50/60 dark:border-blue-900/60 dark:bg-blue-950/30" : "border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900/40")}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">{day.label}</p>
+                        <p className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white">{day.date.slice(8)}</p>
+                      </div>
+                      {isToday ? <Badge tone="blue">Hôm nay</Badge> : <p className="text-[11px] text-slate-400 dark:text-slate-500">{day.sessions.length ? `${day.sessions.length} buổi` : "Trống lịch"}</p>}
+                    </div>
+                  </div>
+                  <div className="flex-1 space-y-2 p-2.5">
+                    {day.sessions.length ? day.sessions.map((item) => {
+                      const meta = statusMeta(item);
+                      return (
+                        <button key={`${item.classId}-${item.occurrenceKey}`} type="button" onClick={() => openItem(item)} className={clsx("relative block w-full cursor-pointer overflow-hidden rounded-lg border bg-white py-2.5 pl-3.5 pr-2.5 text-left transition-all hover:border-blue-400 hover:shadow-sm active:scale-[0.98] dark:bg-slate-900 dark:hover:border-blue-700", STATUS_SURFACE[meta.tone])}>
+                          <span aria-hidden="true" className={clsx("absolute inset-y-0 left-0 w-1", STATUS_BAR[meta.tone])} />
+                          <p className="line-clamp-2 text-xs font-semibold text-slate-900 dark:text-white">{item.className}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">{item.studentName}</p>
+                          <p className="mt-1 font-mono text-xs text-slate-600 dark:text-slate-300">{item.startTime}–{item.endTime}</p>
+                          <p className={clsx("mt-1 text-[11px] font-medium", STATUS_TEXT[meta.tone])}>{meta.label}</p>
+                        </button>
+                      );
+                    }) : (
+                      <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-2 py-6 dark:border-slate-800">
+                        <CalendarDays size={22} className="text-slate-300 dark:text-slate-600" />
+                        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">Trống lịch</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <section aria-label="Buổi dạy trong tuần">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Buổi dạy trong tuần</h2>
+            {occurrences.length ? (
+              <div className="space-y-2.5">{occurrences.map((item) => <SessionCard key={`${item.classId}-${item.occurrenceKey}`} item={item} onOpen={openItem} />)}</div>
+            ) : (
+              <Card className="py-10 text-center">
+                <CalendarDays size={30} className="mx-auto text-slate-300 dark:text-slate-600" />
+                <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Tuần này chưa có buổi dạy</p>
+              </Card>
+            )}
+          </section>
+        </>
+      )}
+
+      <Modal
+        open={Boolean(activeItem)}
+        onClose={closeItem}
+        title={activeItem?.className || "Lớp học"}
+        description={activeItem ? `${dayOfWeekLabel(activeItem.dayOfWeek)}, ${formatSessionDate(activeItem.date)} · ${activeItem.startTime}–${activeItem.endTime}` : ""}
+        maxWidth="max-w-lg"
+      >
+        {activeItem && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {(() => {
+                const meta = statusMeta(activeItem);
+                const StatusIcon = meta.icon;
+                return <Badge tone={meta.tone}><StatusIcon size={13} />{meta.label}</Badge>;
+              })()}
+              {activeItem.trial && <Badge tone="violet">Dạy thử</Badge>}
+            </div>
+
+            <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <p className="flex items-center gap-1.5"><UserRound size={13} />Học sinh: <span className="font-semibold text-slate-900 dark:text-white">{activeItem.studentName}</span></p>
+              {(activeItem.teachingMode || activeItem.classTeachingMode) && (
+                <p className="flex items-center gap-1.5">
+                  {(activeItem.teachingMode || activeItem.classTeachingMode) === "ONLINE" ? <Video size={13} /> : <MapPin size={13} />}
+                  Hình thức: {TEACHING_MODE_LABELS[activeItem.teachingMode || activeItem.classTeachingMode] || activeItem.teachingMode}
+                </p>
+              )}
+              {activeItem.originalDate && (
+                <p className="text-amber-700 dark:text-amber-400">Dời từ ngày {formatSessionDate(activeItem.originalDate)}.</p>
+              )}
+              {activeItem.source === "EXCEPTION" && activeItem.exception?.type === "CANCELLED" && (
+                <p className="text-rose-700 dark:text-rose-400">
+                  Đã hủy ca này{activeItem.exception.reason ? `. Lý do: ${activeItem.exception.reason}` : "."}
+                </p>
+              )}
+            </div>
+
+            {canLogItem(activeItem) ? (
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/40">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                  <NotebookText size={14} /> Nhật ký dạy học
+                </p>
+
+                {logError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                    <AlertCircle size={13} className="mt-0.5 shrink-0 text-rose-500" />
+                    <div className="flex-1">{logError}</div>
                   </div>
                 )}
+
+                <div>
+                  <label htmlFor="sched-log-knowledge" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Kiến thức đã hoàn thành trong buổi học
+                  </label>
+                  <textarea
+                    id="sched-log-knowledge"
+                    rows={3}
+                    value={logForm.knowledge}
+                    onChange={(e) => setLogForm((f) => ({ ...f, knowledge: e.target.value }))}
+                    placeholder="Nhập chi tiết ngữ pháp, từ vựng và bài tập đã giảng trong buổi..."
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="sched-log-homework" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Dặn dò về nhà &amp; bài tập cần nộp
+                  </label>
+                  <textarea
+                    id="sched-log-homework"
+                    rows={3}
+                    value={logForm.homework}
+                    onChange={(e) => setLogForm((f) => ({ ...f, homework: e.target.value }))}
+                    placeholder="Ghi rõ bài tập cần làm, thời hạn nộp và yêu cầu luyện tập..."
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  {activeItem.log?.logId ? (
+                    <Button variant="danger" size="sm" type="button" onClick={handleDeleteLog} disabled={logDeleting} className="cursor-pointer text-xs font-bold">
+                      {logDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                      Xóa nhật ký
+                    </Button>
+                  ) : <span />}
+                  <Button size="sm" type="button" onClick={handleSaveLog} disabled={logSaving} className="cursor-pointer text-xs font-bold">
+                    {logSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                    {logSaving ? "Đang lưu..." : "Lưu nhật ký"}
+                  </Button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
+                Ca đã hủy, không thể ghi nhật ký.
+              </div>
+            )}
 
-      <section aria-label="Chi tiết buổi học">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Buổi học trong tuần</h2>
-        {sessionsThisWeek.length ? (
-          <div className="space-y-2.5">
-            {sessionsThisWeek.map((item) => <SessionCard key={item.id} session={item} />)}
+            <Button as={Link} to={workspaceUrl(activeItem)} variant="secondary" className="w-full cursor-pointer justify-center text-xs font-bold">
+              <BookOpen size={14} /> Mở không gian lớp học <ArrowRight size={14} />
+            </Button>
           </div>
-        ) : (
-          <Card className="py-10 text-center">
-            <CalendarDays size={30} className="mx-auto text-slate-300 dark:text-slate-600" />
-            <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">Tuần này chưa có buổi dạy</p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Chọn tuần trước hoặc tuần sau để xem lịch khác.</p>
-          </Card>
         )}
-      </section>
-
-      <div className="h-20 lg:hidden" />
+      </Modal>
     </div>
   );
 }

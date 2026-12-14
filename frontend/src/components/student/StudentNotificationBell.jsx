@@ -87,15 +87,15 @@ export default function StudentNotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         className={clsx(
-          "relative rounded-md p-1.5 transition-colors",
+          "relative cursor-pointer rounded-xl border p-2 transition-all active:scale-[0.98]",
           open
-            ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            : "text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            ? "border-blue-300 bg-white text-slate-900 dark:border-blue-800 dark:bg-slate-900 dark:text-white"
+            : "border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-blue-800 dark:hover:text-white"
         )}
       >
-        <Bell size={18} strokeWidth={1.75} />
+        <Bell size={16} strokeWidth={1.75} />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold tabular-nums text-white">
+          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold tabular-nums text-white">
             {unreadCount}
           </span>
         )}

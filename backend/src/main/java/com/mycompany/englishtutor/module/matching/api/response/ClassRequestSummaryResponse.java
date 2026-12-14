@@ -1,6 +1,7 @@
 package com.mycompany.englishtutor.module.matching.api.response;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,7 +13,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Tóm tắt một lớp cần gia sư cho danh sách phân trang của Lễ tân/Admin (UC-REC-02).
+ * Tóm tắt một lớp cần gia sư cho danh sách phân trang của Nhân viên hỗ trợ/Admin (UC-REC-02).
  */
 @Data
 @Builder
@@ -21,17 +22,29 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ClassRequestSummaryResponse {
 
+    @Schema(description = "Nhân viên hỗ trợ phụ trách tin đăng (trống: không giới hạn người thao tác)")
+    Long assignedStaffId;
+
+    @Schema(description = "Họ tên nhân viên hỗ trợ phụ trách tin")
+    String assignedStaffName;
+
+    @Schema(description = "Người đang xem có được thao tác trên tin không")
+    boolean canOperate;
+
     @Schema(description = "ID lớp cần gia sư")
     Long id;
 
-    @Schema(description = "Mã lớp chuẩn (LOP-ENG-0001)", example = "LOP-ENG-0001")
+    @Schema(description = "Mã yêu cầu (LOP-ENG-id, 4 số)", example = "LOP-ENG-0017")
     String requestCode;
 
-    @Schema(description = "Trạng thái: NEW, OPEN, MATCHED, CANCELLED")
+    @Schema(description = "Trạng thái: NEW, OPEN, TRIAL, MATCHED, REMATCH, CANCELLED")
     String status;
 
-    @Schema(description = "Tab giao diện: new, open, matched, cancelled")
+    @Schema(description = "Tab giao diện: new, open, trial, matched, rematch, cancelled")
     String tab;
+
+    @Schema(description = "Nguồn đơn: STAFF, POSTING, CONSULT")
+    String source;
 
     @Schema(description = "Họ tên phụ huynh (chưa công khai với gia sư)")
     String parentName;
@@ -77,4 +90,31 @@ public class ClassRequestSummaryResponse {
 
     @Schema(description = "Thời điểm cập nhật gần nhất")
     OffsetDateTime updatedAt;
+
+    @Schema(description = "ID gia sư chỉ định. Null khi lớp đăng tuyển")
+    Long tutorId;
+
+    @Schema(description = "Họ tên gia sư chỉ định")
+    String tutorName;
+
+    @Schema(description = "Ảnh đại diện gia sư chỉ định")
+    String tutorAvatarUrl;
+
+    @Schema(description = "ID gia sư của lớp học gần nhất. Khi đang ghép lại là gia sư đã bị loại")
+    Long lastTutorId;
+
+    @Schema(description = "Tên gia sư của lớp học gần nhất")
+    String lastTutorName;
+
+    @Schema(description = "Ngày lớp chuyển sang ghép thành công")
+    LocalDate activeFrom;
+
+    @Schema(description = "Ngày cuối cùng còn được hủy lớp đã ghép thành công (activeFrom + 7 ngày)")
+    LocalDate cancelDeadline;
+
+    @Schema(description = "Số ngày còn được hủy lớp đã ghép thành công, 0 là ngày cuối, âm là đã hết hạn")
+    Long cancelDaysLeft;
+
+    @Schema(description = "Lớp còn được hủy hay không")
+    Boolean cancellable;
 }

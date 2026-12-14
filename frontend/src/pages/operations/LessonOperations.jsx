@@ -164,9 +164,7 @@ export default function LessonOperations() {
     <div className="space-y-6 pb-12">
       <PageHeader
         className="mb-0"
-        eyebrow="Vận hành lớp học"
         title="Theo dõi buổi học"
-        description="Nắm các buổi đã diễn ra và những trường hợp trung tâm cần theo sát."
       />
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Mốc dữ liệu mô phỏng: {demoReferenceDate}. Thay đổi trong bản demo được lưu trên trình duyệt này.

@@ -77,7 +77,6 @@ export function AdminLogs() {
     <div className="space-y-6">
       <PageHeader
         title="Nhật ký hoạt động & Audit Trail"
-        description="Lịch sử kiểm soát an ninh, ghi nhận thao tác của Admin, Gia sư và Hệ thống AI (FR-19, FR-20)."
       />
 
       {/* KPI Stats Row */}

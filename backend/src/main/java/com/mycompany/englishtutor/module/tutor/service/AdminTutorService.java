@@ -19,11 +19,19 @@ import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.tutor.api.request.TutorAdminUpdateRequest;
 import com.mycompany.englishtutor.module.tutor.api.request.TutorProfileRejectRequest;
 import com.mycompany.englishtutor.module.tutor.api.request.TutorStatusUpdateRequest;
+import com.mycompany.englishtutor.module.tutor.api.response.StorageSubscriptionItem;
 import com.mycompany.englishtutor.module.tutor.api.response.TutorPendingSummaryResponse;
 import com.mycompany.englishtutor.module.tutor.api.response.TutorProfileResponse;
 import com.mycompany.englishtutor.module.tutor.domain.Tutor;
+import com.mycompany.englishtutor.module.tutor.domain.TutorCredential;
+import com.mycompany.englishtutor.module.tutor.domain.TutorSpecialty;
+import com.mycompany.englishtutor.module.tutor.domain.TutorStorageSubscription;
+import com.mycompany.englishtutor.module.tutor.domain.StorageTier;
 import com.mycompany.englishtutor.module.tutor.domain.enums.ProfileStatus;
+import com.mycompany.englishtutor.module.tutor.repository.StorageTierRepository;
+import com.mycompany.englishtutor.module.tutor.repository.TutorCredentialRepository;
 import com.mycompany.englishtutor.module.tutor.repository.TutorRepository;
+import com.mycompany.englishtutor.module.tutor.repository.TutorSpecialtyRepository;
 import com.mycompany.englishtutor.module.user.domain.User;
 import com.mycompany.englishtutor.module.user.repository.UserRepository;
 import com.mycompany.englishtutor.shared.api.PageResponse;
@@ -37,7 +45,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghiệp vụ duyệt hồ sơ gia sư, quản lý trạng thái và audit logs dành cho Lễ tân / Quản trị viên.
+ * Nghiệp vụ duyệt hồ sơ gia sư, quản lý trạng thái và audit logs dành cho Nhân viên hỗ trợ / Quản trị viên.
  * Tuân thủ máy trạng thái tại API_DESIGN.md Mục 2.5 và Use Case UC-REC-08, UC-REC-09, UC-ADM-07, UC-ADM-08.
  */
 @Slf4j
@@ -48,8 +56,21 @@ public class AdminTutorService {
 
     UserRepository userRepository;
     TutorRepository tutorRepository;
+    TutorSpecialtyRepository tutorSpecialtyRepository;
+    TutorCredentialRepository tutorCredentialRepository;
+    com.mycompany.englishtutor.module.tutor.repository.TutorStorageSubscriptionRepository tutorStorageSubscriptionRepository;
+    StorageTierRepository storageTierRepository;
     TutorProfileMapper tutorProfileMapper;
     AuditLogService auditLogService;
+    org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate namedJdbc;
+
+    /** "Đã duyệt" = đang hoạt động + ngưng hoạt động. */
+    static final List<String> APPROVED_STATUSES =
+            List.of(ProfileStatus.ACTIVE.name(), ProfileStatus.INACTIVE.name());
+    /** "Đã gửi hồ sơ" = mọi trạng thái trừ INCOMPLETE (dùng cho "Tất cả" ở trang nhân viên hỗ trợ). */
+    static final List<String> SUBMITTED_STATUSES = List.of(
+            ProfileStatus.PENDING.name(), ProfileStatus.ACTIVE.name(),
+            ProfileStatus.INACTIVE.name(), ProfileStatus.REJECTED.name());
 
     /**
      * Lấy danh sách gia sư có phân trang, lọc theo status và tìm kiếm từ khóa.
@@ -60,18 +81,82 @@ public class AdminTutorService {
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status.trim())) {
             normalizedStatus = status.trim().toUpperCase();
         }
+        List<String> statuses = resolveStatuses(normalizedStatus);
 
         String trimmedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
         int clampedSize = Math.max(1, Math.min(size, 100));
         int clampedPage = Math.max(0, page);
 
         Pageable pageable = PageRequest.of(clampedPage, clampedSize);
-        Page<Tutor> tutorPage = tutorRepository.findTutorsWithFilter(normalizedStatus, trimmedKeyword, pageable);
+        Page<Tutor> tutorPage = tutorRepository.findTutorsWithFilter(
+                statuses == null, statuses == null ? List.of("") : statuses, trimmedKeyword, pageable);
 
         log.info("Fetched {} tutor(s) with filter [status={}, keyword={}, page={}, size={}]",
                 tutorPage.getNumberOfElements(), normalizedStatus, trimmedKeyword, clampedPage, clampedSize);
 
-        return PageResponse.from(tutorPage, tutor -> tutorProfileMapper.mapToSummary(tutor.getUser(), tutor));
+        List<Long> ids = tutorPage.getContent().stream().map(Tutor::getId).toList();
+        Map<Long, List<String>> specialtiesByTutor = loadSpecialtyNames(ids);
+        Map<Long, Integer> classCounts = loadActiveClassCounts(ids);
+
+        return PageResponse.from(tutorPage, tutor -> {
+            TutorPendingSummaryResponse item = tutorProfileMapper.mapToSummary(tutor.getUser(), tutor);
+            item.setSpecialties(specialtiesByTutor.getOrDefault(tutor.getId(), List.of()));
+            item.setActiveClassCount(classCounts.getOrDefault(tutor.getId(), 0));
+            return item;
+        });
+    }
+
+    /** Lớp TRIAL / ACTIVE của gia sư, mới nhất trước. */
+    @Transactional(readOnly = true)
+    public List<com.mycompany.englishtutor.module.tutor.api.response.TutorClassItem> getActiveClasses(Long tutorId) {
+        if (!tutorRepository.existsById(tutorId)) {
+            throw new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND);
+        }
+        return namedJdbc.query(
+                "SELECT c.id, c.class_name, c.student_id, u.full_name, c.status, "
+                        + "COALESCE(c.active_from, c.trial_date) AS start_date "
+                        + "FROM classes c JOIN users u ON u.id = c.student_id "
+                        + "WHERE c.tutor_id = :tutorId AND c.status IN ('TRIAL', 'ACTIVE') "
+                        + "ORDER BY c.created_at DESC",
+                Map.of("tutorId", tutorId),
+                (rs, i) -> new com.mycompany.englishtutor.module.tutor.api.response.TutorClassItem(
+                        rs.getLong("id"),
+                        rs.getString("class_name"),
+                        rs.getLong("student_id"),
+                        rs.getString("full_name"),
+                        rs.getString("status"),
+                        rs.getObject("start_date", java.time.LocalDate.class)));
+    }
+
+    /** null = không lọc; APPROVED / SUBMITTED là nhóm trạng thái; còn lại là một trạng thái. */
+    private List<String> resolveStatuses(String normalizedStatus) {
+        if (normalizedStatus == null) return null;
+        return switch (normalizedStatus) {
+            case "APPROVED" -> APPROVED_STATUSES;
+            case "SUBMITTED" -> SUBMITTED_STATUSES;
+            default -> List.of(normalizedStatus);
+        };
+    }
+
+    private Map<Long, List<String>> loadSpecialtyNames(List<Long> tutorIds) {
+        if (tutorIds.isEmpty()) return Map.of();
+        Map<Long, List<String>> result = new HashMap<>();
+        for (TutorSpecialty s : tutorSpecialtyRepository.findByTutorIdIn(tutorIds)) {
+            List<String> names = result.computeIfAbsent(s.getTutor().getId(), k -> new java.util.ArrayList<>());
+            if (!names.contains(s.getSpecialty())) names.add(s.getSpecialty());
+        }
+        return result;
+    }
+
+    private Map<Long, Integer> loadActiveClassCounts(List<Long> tutorIds) {
+        if (tutorIds.isEmpty()) return Map.of();
+        Map<Long, Integer> result = new HashMap<>();
+        namedJdbc.query(
+                "SELECT tutor_id, COUNT(*) AS n FROM classes "
+                        + "WHERE tutor_id IN (:ids) AND status IN ('TRIAL', 'ACTIVE') GROUP BY tutor_id",
+                Map.of("ids", tutorIds),
+                rs -> { result.put(rs.getLong("tutor_id"), rs.getInt("n")); });
+        return result;
     }
 
     /**
@@ -85,6 +170,8 @@ public class AdminTutorService {
         counts.put("INACTIVE", tutorRepository.countByProfileStatus(ProfileStatus.INACTIVE.name()));
         counts.put("REJECTED", tutorRepository.countByProfileStatus(ProfileStatus.REJECTED.name()));
         counts.put("ALL", tutorRepository.count());
+        counts.put("APPROVED", tutorRepository.countByProfileStatusIn(APPROVED_STATUSES));
+        counts.put("SUBMITTED", tutorRepository.countByProfileStatusIn(SUBMITTED_STATUSES));
         return counts;
     }
 
@@ -104,7 +191,7 @@ public class AdminTutorService {
     }
 
     /**
-     * Lấy hồ sơ chi tiết của một gia sư (kèm 5 nhóm dữ liệu con) để admin / lễ tân review.
+     * Lấy hồ sơ chi tiết của một gia sư (kèm 5 nhóm dữ liệu con) để admin / nhân viên hỗ trợ review.
      */
     @Transactional(readOnly = true)
     public TutorProfileResponse getProfileDetail(Long tutorId) {
@@ -114,6 +201,26 @@ public class AdminTutorService {
         log.info("Fetched detail of tutor profile, tutorId: {}", tutorId);
 
         return tutorProfileMapper.mapToResponse(tutor.getUser(), tutor);
+    }
+
+    /**
+     * Lịch sử thuê bao gói lưu trữ (V30) của 1 gia sư, mới nhất trước.
+     * Dùng cho admin/nhân viên hỗ trợ truy vết các lần cấp/gia hạn gói trả phí.
+     */
+    @Transactional(readOnly = true)
+    public List<StorageSubscriptionItem> getStorageSubscriptions(Long tutorId) {
+        tutorRepository.findById(tutorId)
+                .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND));
+
+        return tutorStorageSubscriptionRepository.findByTutorIdOrderByGrantedAtDesc(tutorId).stream()
+                .map(s -> new StorageSubscriptionItem(
+                        s.getId(),
+                        s.getTier() != null ? s.getTier().getCode() : null,
+                        s.getDurationMonths() != null ? s.getDurationMonths().intValue() : null,
+                        s.getGrantedAt(),
+                        s.getExpiresAt(),
+                        s.getGrantedBy()))
+                .toList();
     }
 
     /**
@@ -131,6 +238,30 @@ public class AdminTutorService {
         tutor.setReviewedBy(reviewerId);
         tutor.setReviewedAt(OffsetDateTime.now());
         tutorRepository.save(tutor);
+
+        if (tutorSpecialtyRepository != null) {
+            List<TutorSpecialty> specialties = tutorSpecialtyRepository.findByTutorId(tutorId);
+            if (specialties != null && !specialties.isEmpty()) {
+                for (TutorSpecialty s : specialties) {
+                    s.setIsVerified(true);
+                    s.setVerifiedBy(reviewerId);
+                    s.setVerifiedAt(OffsetDateTime.now());
+                }
+                tutorSpecialtyRepository.saveAll(specialties);
+            }
+        }
+
+        if (tutorCredentialRepository != null) {
+            List<TutorCredential> credentials = tutorCredentialRepository.findByTutorId(tutorId);
+            if (credentials != null && !credentials.isEmpty()) {
+                for (TutorCredential c : credentials) {
+                    c.setIsVerified(true);
+                    c.setVerifiedBy(reviewerId);
+                    c.setVerifiedAt(OffsetDateTime.now());
+                }
+                tutorCredentialRepository.saveAll(credentials);
+            }
+        }
 
         // Ghi Audit Log
         if (auditLogService != null) {
@@ -256,20 +387,57 @@ public class AdminTutorService {
         // Cập nhật thông tin Tutor
         if (request.getUniversity() != null) tutor.setUniversity(request.getUniversity().trim());
         if (request.getEducationStatus() != null) tutor.setEducationStatus(request.getEducationStatus().trim());
-        if (request.getExperienceYears() != null) tutor.setExperienceYears(request.getExperienceYears());
         if (request.getHometown() != null) tutor.setHometown(request.getHometown().trim());
         if (request.getAddress() != null) tutor.setAddress(request.getAddress().trim());
         if (request.getBio() != null) tutor.setBio(request.getBio().trim());
         if (request.getVideoUrl() != null) tutor.setVideoUrl(request.getVideoUrl().trim());
 
+        // Gói lưu trữ tài liệu buổi học (V30): đổi gói (catalog storage_tiers) + thời hạn theo
+        // tháng (nhân viên hỗ trợ gán). Request truyền mã gói (FREE/PRO/PREMIUM) — tra catalog lấy quota/thuộc tính.
+        java.time.OffsetDateTime oldExpiresAt = tutor.getStorageTierExpiresAt();
+        String oldTier = storageTierRepository.findById(tutor.getStorageTierId())
+                .map(StorageTier::getCode)
+                .orElse("FREE");
+        if (request.getStorageTier() != null) {
+            StorageTier tier = storageTierRepository.findByCode(request.getStorageTier().trim())
+                    .orElseThrow(() -> new AppException(ErrorCode.TUTOR_STORAGE_TIER_NOT_FOUND));
+            int months = request.getStorageTierDurationMonths() != null
+                    ? request.getStorageTierDurationMonths() : 1;
+            java.time.OffsetDateTime expiresAt = Boolean.TRUE.equals(tier.getIsPaid())
+                    ? java.time.OffsetDateTime.now().plusMonths(months) : null;
+            tutor.setStorageTierId(tier.getId());
+            tutor.setStorageTierExpiresAt(expiresAt);
+            // Gói trả phí: ghi 1 sự kiện vào bảng lịch sử thuê bao (V30, FK tier_id trỏ catalog).
+            if (Boolean.TRUE.equals(tier.getIsPaid())) {
+                TutorStorageSubscription sub = TutorStorageSubscription.builder()
+                        .tutor(tutor)
+                        .tier(tier)
+                        .durationMonths((short) months)
+                        .grantedAt(java.time.OffsetDateTime.now())
+                        .expiresAt(expiresAt)
+                        .grantedBy(actorId)
+                        .build();
+                tutorStorageSubscriptionRepository.save(sub);
+            }
+        }
+
         tutorRepository.save(tutor);
 
         // Ghi Audit Log
         if (auditLogService != null) {
-            Map<String, Object> details = Map.of(
-                    "action", "Admin update tutor profile",
-                    "updatedBy", actorId
-            );
+            String newTier = storageTierRepository.findById(tutor.getStorageTierId())
+                    .map(StorageTier::getCode)
+                    .orElse("FREE");
+            boolean tierChanged = !oldTier.equals(newTier)
+                    || !java.util.Objects.equals(oldExpiresAt, tutor.getStorageTierExpiresAt());
+            Map<String, Object> details = new java.util.HashMap<>();
+            details.put("action", "Admin update tutor profile");
+            details.put("updatedBy", actorId);
+            if (tierChanged) {
+                details.put("oldTier", oldTier);
+                details.put("newTier", newTier);
+                details.put("expiresAt", tutor.getStorageTierExpiresAt());
+            }
             auditLogService.log(actorId, "UPDATE_TUTOR_PROFILE", "TUTOR", tutorId, details, getCurrentHttpRequest());
         }
 

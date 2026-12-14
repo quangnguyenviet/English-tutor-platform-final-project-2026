@@ -2,8 +2,9 @@ package com.mycompany.englishtutor.module.user.domain;
 
 public enum UserRole {
     ADMIN,
-    RECEPTIONIST,
+    SUPPORT_STAFF,
     ACCOUNTANT,
     TUTOR,
-    STUDENT
+    STUDENT,
+    PARENT
 }

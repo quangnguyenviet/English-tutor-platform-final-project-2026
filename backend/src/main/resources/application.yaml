@@ -32,11 +32,65 @@ spring.servlet.multipart:
 
 app:
   payment:
-    default-fee-percentage: 40   # Tỷ lệ phí nhận lớp mặc định (%)
-    min-fee-percentage: 0        # Khoảng Lễ tân / Admin được chỉnh
+    default-fee-percentage: 35   # Tỷ lệ phí nhận lớp mặc định (%)
+    min-fee-percentage: 0        # Khoảng Nhân viên hỗ trợ / Admin được chỉnh
     max-fee-percentage: 50
     proof-max-bytes: 5242880     # Biên lai tối đa 5 MB
     proof-allowed-types: image/jpeg,image/png,application/pdf
+    payos:
+      enabled: ${PAYOS_ENABLED:false}
+      base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
+      client-id: ${PAYOS_CLIENT_ID:}
+      api-key: ${PAYOS_API_KEY:}
+      checksum-key: ${PAYOS_CHECKSUM_KEY:}
+      return-url: ${PAYOS_RETURN_URL:}
+      cancel-url: ${PAYOS_CANCEL_URL:}
+      timeout-ms: ${PAYOS_TIMEOUT_MS:10000}
+  elo:
+    k: 32                         # Hệ số K
+    initial-elo: 1000             # Elo khởi điểm của học sinh
+    default-question-rating: 1000 # Câu không gắn CEFR
+    cefr-ratings: {A1: 800, A2: 1000, B1: 1200, B2: 1400, C1: 1600, C2: 1800}
+  ai:
+    # AI Service (FastAPI) — AD-2: backend là cổng duy nhất gọi AI.
+    # Chạy AI ngoài Docker (local): http://localhost:8000; full docker: http://ai:8000
+    service-url: ${AI_SERVICE_URL:http://localhost:8000}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}   # UC-T06: quá 60s → "Thử lại"
+  oauth:
+    google:
+      client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+      client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
+      authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+      token-uri: https://oauth2.googleapis.com/token
+      issuer: https://accounts.google.com
+      redirect-uris: ${GOOGLE_OAUTH_REDIRECT_URIS:http://localhost:5173/auth/google/callback}
+
+  messaging:
+    # Rocket.Chat chỉ là kho tin nhắn; mọi thao tác ghi đi qua backend (không cấp token cho trình duyệt).
+    rocketchat:
+      base-url: ${ROCKETCHAT_URL:http://localhost:3001}
+      admin-username: ${ROCKETCHAT_ADMIN_USERNAME:ep_admin}
+      admin-password: ${ROCKETCHAT_ADMIN_PASSWORD:ChangeMe123!}
+      create-tokens-secret: ${ROCKETCHAT_CREATE_TOKENS_SECRET:dev-only-change-me}
+      connect-timeout-ms: 2000
+      read-timeout-ms: 15000
+      max-retries: 2
+    contract-expire-days: 7
+    max-messages-per-minute: 10
+    max-message-length: 2000
+    internal-hmac-secret: ${MESSAGING_INTERNAL_HMAC_SECRET:dev-only-change-me-hmac}
+    jobs-enabled: ${MESSAGING_JOBS_ENABLED:true}
+
+  # Hộp thư lớp cần gia sư của nhân viên hỗ trợ.
+  class-request:
+    # Số đơn Chờ xử lý + Đang xử lý tối đa một nhân viên hỗ trợ được giữ (tự gán và tự nhận đều tuân theo).
+    max-active-per-support-staff: ${CLASS_REQUEST_MAX_ACTIVE:10}
+    # Đơn chưa gán quá số phút này thì nhắc Quản trị viên (một lần).
+    unassigned-remind-minutes: ${CLASS_REQUEST_UNASSIGNED_REMIND_MINUTES:30}
+
+logging:
+  level:
+    com.mycompany.englishtutor.module.messaging: DEBUG
 
 s3:
   endpoint: ${S3_ENDPOINT:http://localhost:9000}

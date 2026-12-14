@@ -55,7 +55,7 @@ export default function ConfirmModal({
       }}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
     >
-      <div className="fade-slide-in relative flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="fade-slide-in relative flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0B1220]">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-slate-200 p-5 dark:border-slate-800">
           <div
@@ -84,16 +84,18 @@ export default function ConfirmModal({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5">
-          {typeof message === "string" ? (
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {message}
-            </p>
-          ) : (
-            message
-          )}
-        </div>
+        {/* Body — bỏ trống message thì chỉ còn tiêu đề và nút */}
+        {message && (
+          <div className="p-5">
+            {typeof message === "string" ? (
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {message}
+              </p>
+            ) : (
+              message
+            )}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3.5 dark:border-slate-800">

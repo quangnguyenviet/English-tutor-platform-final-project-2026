@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Làm bài trắc nghiệm – Học sinh (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857; --em:#10B981;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C; --ro:#F43F5E;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --track:#E2E8F0;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#111C33;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399; --em:#34D399;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185; --ro:#FB7185;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --track:#1E293B;
+  }
+  * { box-sizing:border-box; margin:0; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+
+  /* Nội dung gọn, nút chuyển câu nằm ngay sát đáp án */
+  .app { min-height:100dvh; max-width:1100px; margin:0 auto; padding:0 16px 32px; }
+  .theme { position:fixed; top:12px; right:12px; z-index:30; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; padding:7px 9px; display:flex; }
+
+  header { padding:14px 0 10px; display:grid; gap:10px; }
+  .hrow { display:flex; align-items:center; gap:10px; padding-right:48px; }
+  .back { border:0; background:transparent; color:var(--muted); border-radius:10px; padding:6px; display:flex; }
+  .back:hover { background:var(--sub); color:var(--text); }
+  .title { flex:1; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .streak { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--am-tx); background:var(--am-bg); border:1px solid var(--am-bd); border-radius:999px; padding:2px 9px; }
+  .streak[hidden] { display:none; }
+  .cnt { font-size:13px; color:var(--muted); }
+  .bar { height:6px; border-radius:99px; background:var(--track); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--blue); border-radius:99px; transition:width .3s; }
+
+  .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding-bottom:4px; }
+  @media (min-width:900px){ .layout { grid-template-columns:minmax(0,1fr) 240px; } }
+  .main { display:grid; gap:12px; align-content:start; }
+
+  /* dải số câu trên mobile */
+  .strip { display:flex; gap:6px; overflow-x:auto; padding:2px 0 4px; }
+  @media (min-width:900px){ .strip { display:none; } }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; }
+  .tags { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .badge { font-size:11px; font-weight:500; border:1px solid var(--blue-bd); background:var(--blue-bg); color:var(--blue-tx); border-radius:999px; padding:2px 9px; }
+  .badge.n { border-color:var(--border); background:var(--sub); color:var(--muted); }
+  .qn { margin-left:auto; font-size:12px; color:var(--faint); }
+  .q { font-size:17px; font-weight:500; line-height:1.55; margin-bottom:14px; }
+
+  .opts { display:grid; gap:8px; }
+  .opt { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:11px 14px; font-size:14.5px; transition:all .15s; position:relative; }
+  .opt:hover:not(:disabled) { border-color:var(--blue-bd); background:var(--blue-bg); }
+  .opt:active:not(:disabled) { transform:scale(.995); }
+  .opt .k { width:26px; height:26px; border-radius:8px; display:grid; place-items:center; font-size:12px; font-weight:600; border:1px solid var(--border); color:var(--muted); flex:none; }
+  .opt .t { flex:1; min-width:0; }
+  .opt:disabled { cursor:default; }
+  .opt.ok { border-color:var(--em-bd); background:var(--em-bg); color:var(--em-tx); }
+  .opt.ok .k { background:var(--em); border-color:var(--em); color:#fff; }
+  .opt.bad { border-color:var(--ro-bd); background:var(--ro-bg); color:var(--ro-tx); animation:shake .3s; }
+  .opt.bad .k { background:var(--ro); border-color:var(--ro); color:#fff; }
+  .opt.dim { opacity:.55; }
+  @keyframes shake { 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+  /* kết quả: dòng trạng thái + nút tiếp ngay dưới đáp án; Elo và giải thích là hai khối riêng */
+  .res { margin-top:14px; display:grid; gap:10px; animation:pop .2s ease-out; }
+  @keyframes pop { from{opacity:0; transform:translateY(4px)} }
+  .res-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .res .h { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; }
+  .res.ok .h { color:var(--em-tx); } .res.bad .h { color:var(--ro-tx); }
+  .res-grid { display:grid; gap:10px; }
+  @media (min-width:700px){ .res-grid { grid-template-columns:220px minmax(0,1fr); } }
+  .mini { border:1px solid var(--border); background:var(--sub); border-radius:12px; padding:12px 14px; display:grid; gap:6px; align-content:start; }
+  .ex { font-size:13.5px; line-height:1.55; color:var(--muted); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .ex.open { display:block; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .link { border:0; background:transparent; color:var(--blue-tx); font-size:12.5px; font-weight:500; padding:0; display:inline-flex; align-items:center; gap:5px; }
+  .link:hover { text-decoration:underline; }
+  .link.saved { color:var(--em-tx); cursor:default; text-decoration:none; }
+
+  /* cập nhật Elo: số đếm lên + chip thay đổi + thanh tiến độ, không hiệu ứng rối mắt */
+  .elo-box { gap:6px; }
+  .elo-head { display:flex; align-items:center; gap:10px; }
+  .tier { --tc:#64748B; --tbg:#F1F5F9; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--tbg); color:var(--tc); flex:none; }
+  .tier svg { width:20px; height:20px; }
+  .tier.pop { animation:tierpop .6s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes tierpop { 0%{transform:scale(.6) rotate(-12deg); opacity:.3} 100%{transform:none; opacity:1} }
+  .t-bronze { --tc:#9A3412; --tbg:#FFEDD5; } .t-silver { --tc:#475569; --tbg:#E2E8F0; } .t-gold { --tc:#B45309; --tbg:#FEF3C7; }
+  .t-platinum { --tc:#0F766E; --tbg:#CCFBF1; } .t-diamond { --tc:#1D4ED8; --tbg:#DBEAFE; } .t-master { --tc:#6D28D9; --tbg:#EDE9FE; }
+  :root[data-theme="dark"] .t-bronze { --tc:#FDBA74; --tbg:#2A1C12; } :root[data-theme="dark"] .t-silver { --tc:#E2E8F0; --tbg:#1D2738; }
+  :root[data-theme="dark"] .t-gold { --tc:#FCD34D; --tbg:#2B230F; } :root[data-theme="dark"] .t-platinum { --tc:#5EEAD4; --tbg:#0F2A2A; }
+  :root[data-theme="dark"] .t-diamond { --tc:#93C5FD; --tbg:#10223F; } :root[data-theme="dark"] .t-master { --tc:#C4B5FD; --tbg:#221A3D; }
+  .elo-meta { display:grid; line-height:1.2; }
+  .elo-meta .tn { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--tc, var(--muted)); }
+  .elo-top { display:flex; align-items:baseline; gap:8px; }
+  .elo-lbl { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .elo-num { font-size:20px; font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; }
+  .elo-chip { font-size:12px; font-weight:600; border-radius:999px; padding:1px 8px; opacity:0; transform:translateY(6px); animation:chip .45s .15s cubic-bezier(.2,.9,.3,1.2) forwards; }
+  .res.ok .elo-chip { background:var(--em); color:#fff; }
+  .res.bad .elo-chip { background:var(--surface); color:var(--ro-tx); border:1px solid var(--ro-bd); }
+  @keyframes chip { to { opacity:1; transform:none; } }
+  .elo-track { height:5px; border-radius:99px; background:rgba(100,116,139,.2); overflow:hidden; }
+  .elo-track i { display:block; height:100%; border-radius:99px; width:var(--from); transition:width .7s cubic-bezier(.3,.8,.3,1); }
+  .res.ok .elo-track i { background:var(--em); } .res.bad .elo-track i { background:var(--ro); }
+  .elo-sub { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; }
+  .res .btn.primary { padding:8px 14px; }
+  .acts { display:flex; align-items:center; gap:8px; }
+  .btn.bm { padding:8px 10px; position:relative; }
+  .btn.bm.on { color:var(--em-tx); border-color:var(--em-bd); background:var(--em-bg); cursor:default; }
+  .btn.bm::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); right:0; white-space:nowrap; font-size:11px; background:var(--text); color:var(--bg); border-radius:6px; padding:3px 8px; opacity:0; pointer-events:none; transition:opacity .15s; }
+  .btn.bm:hover::after { opacity:1; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,12px); opacity:0; pointer-events:none; background:var(--surface); border:1px solid var(--em-bd); color:var(--em-tx); padding:8px 14px; border-radius:12px; font-size:13px; font-weight:500; box-shadow:0 8px 24px rgba(15,23,42,.18); transition:all .25s; z-index:40; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+
+  /* bảng câu hỏi bên phải (desktop) */
+  aside { display:none; }
+  @media (min-width:900px){ aside { display:block; min-height:0; } }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; position:sticky; top:0; }
+  .panel h3 { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin-bottom:10px; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .nb { aspect-ratio:1; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12px; font-weight:500; color:var(--muted); display:grid; place-items:center; transition:all .15s; }
+  .strip .nb { width:34px; flex:none; }
+  .nb:hover { border-color:var(--blue-bd); }
+  .nb.ok { background:var(--em-bg); border-color:var(--em-bd); color:var(--em-tx); }
+  .nb.bad { background:var(--ro-bg); border-color:var(--ro-bd); color:var(--ro-tx); }
+  .nb.cur { box-shadow:0 0 0 2px var(--blue); color:var(--text); }
+  .legend { display:flex; gap:12px; margin-top:12px; font-size:11px; color:var(--muted); }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:3px; margin-right:5px; }
+  .submit-side { width:100%; margin-top:14px; }
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Đổi giao diện sáng/tối"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+
+<div class="app">
+  <header>
+    <div class="hrow">
+      <button class="back" aria-label="Danh sách bài"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h1 class="title">Bài kiểm tra 12 thì trong tiếng Anh</h1>
+      <span class="streak" id="streak" hidden><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg><span id="streakN"></span></span>
+      <span class="cnt mono" id="cnt"></span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+  </header>
+
+  <div class="layout">
+    <div class="main" id="main">
+      <div class="strip" id="strip"></div>
+      <section class="card">
+        <div class="tags"><span class="badge" id="skill"></span><span class="badge n" id="lvl"></span><span class="qn mono" id="qn"></span></div>
+        <p class="q" id="q"></p>
+        <div class="opts" id="opts"></div>
+        <div id="fb"></div>
+      </section>
+      <div class="nav">
+        <button class="btn icon" id="prev" aria-label="Câu trước"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <span class="hint"><kbd>1</kbd>–<kbd>4</kbd> chọn · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>Enter</kbd> tiếp</span>
+        <button class="btn" id="skip" style="margin-left:auto">Bỏ qua</button>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>Câu hỏi</h3>
+        <div class="grid" id="grid"></div>
+        <div class="legend"><span><i style="background:var(--em)"></i>Đúng</span><span><i style="background:var(--ro)"></i>Sai</span><span><i style="background:var(--blue)"></i>Đang xem</span></div>
+        <button class="btn submit-side" id="submitSide"></button>
+      </div>
+    </aside>
+  </div>
+
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+  const Q = [
+    {s:'Ngữ pháp', l:'B1', q:'By the time she arrived, we ______ for two hours.', o:['waited','had been waiting','have waited','were waiting'], a:1, ex:'Hành động kéo dài đến một thời điểm trong quá khứ dùng quá khứ hoàn thành tiếp diễn: had been + V-ing.'},
+    {s:'Từ vựng', l:'A2', q:'Which word means a place where tourists stay overnight?', o:['Destination','Accommodation','Luggage','Departure'], a:1, ex:'Accommodation là chỗ ở như khách sạn, nhà nghỉ.'},
+    {s:'Ngữ pháp', l:'B1', q:'She ______ in Hanoi since 2019.', o:['lives','lived','has lived','is living'], a:2, ex:'Since + mốc thời gian đi với hiện tại hoàn thành.'},
+    {s:'Ngữ pháp', l:'B2', q:'If I ______ you, I would apologise to her.', o:['am','was','were','be'], a:2, ex:'Câu điều kiện loại 2 dùng were cho mọi ngôi.'},
+    {s:'Từ vựng', l:'B1', q:'He decided to ______ the job offer because the salary was too low.', o:['turn down','turn up','turn on','turn over'], a:0, ex:'Turn down = từ chối.'}
+  ];
+  const st = Q.map(() => ({pick:null}));
+  let cur = 0, streak = 0, elo = 1095, saved = {}, submitted = false;
+  const $ = id => document.getElementById(id);
+  const I = {
+    ok:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>',
+    no:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+    bm:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    bmOn:'<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    flag:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+  const L = 'ABCD';
+  const answered = () => st.filter(x => x.pick != null).length;
+  const stateOf = i => st[i].pick == null ? '' : (st[i].pick === Q[i].a ? 'ok' : 'bad');
+
+  function nav(cls){ return Q.map((_, i) => `<button class="nb ${stateOf(i)} ${i===cur?'cur':''}" data-i="${i}" aria-label="Câu ${i+1}">${i+1}</button>`).join(''); }
+
+  function render(){
+    const q = Q[cur], p = st[cur].pick, done = p != null;
+    $('cnt').textContent = `${answered()}/${Q.length}`;
+    $('barFill').style.width = (answered()/Q.length*100) + '%';
+    $('skill').textContent = q.s; $('lvl').textContent = q.l; $('qn').textContent = `Câu ${cur+1}/${Q.length}`;
+    $('q').textContent = q.q;
+    $('opts').innerHTML = q.o.map((t,i) => {
+      let c = 'opt';
+      if (done){ if (i===q.a) c+=' ok'; else if (i===p) c+=' bad'; else c+=' dim'; }
+      return `<button class="${c}" data-o="${i}" ${done?'disabled':''}><span class="k mono">${L[i]}</span><span class="t">${t}</span>${done&&i===q.a?I.ok:''}${done&&i===p&&i!==q.a?I.no:''}</button>`;
+    }).join('');
+
+    if (done){
+      const good = p === q.a, e = st[cur].elo, last = cur === Q.length - 1;
+      $('fb').innerHTML = `<div class="res ${good?'ok':'bad'}">
+        <div class="res-head">
+          <div class="h">${good?I.ok:I.no}${good?'Chính xác':`Đáp án đúng: ${L[q.a]}`}</div>
+          <span class="acts">
+            <button class="btn icon bm ${saved[cur]?'on':''}" id="save" aria-label="${saved[cur]?'Đã trong danh sách ôn':'Thêm vào ôn tập'}" aria-pressed="${!!saved[cur]}" data-tip="${saved[cur]?'Đã thêm vào ôn tập':'Thêm vào ôn tập'}">${saved[cur]?I.bmOn:I.bm}</button>
+            <button class="btn primary" id="next">${last?I.flag+'Nộp bài ('+answered()+'/'+Q.length+')':'Câu tiếp'+I.arrow}</button>
+          </span>
+        </div>
+        <div class="res-grid">
+          <div class="mini elo-box">
+            <div class="elo-head">
+              ${tierIcon(rank(e.from))}
+              <div class="elo-meta"><span class="tn t-${TIERS[rank(e.from)][0]}" id="tierName">${TIERS[rank(e.from)][1]}</span>
+                <span class="elo-top"><span class="elo-num mono" id="eloNum">${e.from}</span><span class="elo-chip mono">${e.d>0?'+':'−'}${Math.abs(e.d)}</span></span></div>
+            </div>
+            <div class="elo-track"><i id="eloBar" style="--from:${tierPct(e.from)}%"></i></div>
+            <div class="elo-sub mono" id="eloSub"><span>${TIERS[rank(e.from)+1] ? (TIERS[rank(e.from)+1][2]-e.from)+' nữa lên '+TIERS[rank(e.from)+1][1] : 'Hạng cao nhất'}</span></div>
+          </div>
+          <div class="mini">
+            <span class="elo-lbl">Giải thích</span>
+            <p class="ex" id="ex">${q.ex}</p>
+            <div class="row"><button class="link" id="more">Xem thêm</button></div>
+          </div>
+        </div>
+      </div>`;
+      const ex = $('ex'); requestAnimationFrame(() => { if (ex.scrollHeight <= ex.clientHeight + 1) $('more').style.display='none'; });
+      $('more').onclick = () => { ex.classList.toggle('open'); $('more').textContent = ex.classList.contains('open') ? 'Thu gọn' : 'Xem thêm'; };
+      $('save').onclick = () => { if (saved[cur]) return; saved[cur] = true; st[cur].animated = true; render(); toast('Đã thêm vào danh sách ôn tập'); };
+      $('next').onclick = () => last ? submit() : go(cur+1);
+      if (!st[cur].animated){ st[cur].animated = true; animateElo(e); }
+      else finalElo(e);
+    } else $('fb').innerHTML = '';
+
+    $('strip').innerHTML = nav(); $('grid').innerHTML = nav();
+    $('prev').disabled = cur === 0;
+    $('skip').style.display = (done || cur === Q.length-1) ? 'none' : '';
+    $('submitSide').className = 'btn submit-side' + (answered()===Q.length ? ' primary submit' : '');
+    $('submitSide').style.maxWidth = 'none'; $('submitSide').style.marginLeft = '0';
+    $('submitSide').innerHTML = `${I.flag}Nộp bài (${answered()}/${Q.length})`;
+    $('streak').hidden = streak < 2; $('streakN').textContent = streak;
+    // cuộn dải số mobile tới câu hiện tại
+    const c = $('strip').querySelector('.cur'); if (c) c.scrollIntoView({inline:'center', block:'nearest'});
+  }
+
+  function pick(i){
+    if (st[cur].pick != null) return;
+    const good = i === Q[cur].a, d = good ? 12 : -8;
+    st[cur].pick = i; st[cur].elo = {from:elo, to:elo+d, d}; elo += d;
+    streak = good ? streak + 1 : 0; render();
+  }
+  const P = {
+    bronze:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    silver:'<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/>',
+    gold:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+    platinum:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+    diamond:'<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+    master:'<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5.5 21h13"/>'
+  };
+  // Khớp ELO_TIERS thật của hệ thống
+  const TIERS = [['bronze','Đồng',0],['silver','Bạc',1000],['gold','Vàng',1100],['platinum','Bạch Kim',1200],['diamond','Kim Cương',1350],['master','Cao Thủ',1500]];
+  const rank = v => { let i = 0; TIERS.forEach((t,k) => { if (v >= t[2]) i = k; }); return i; };
+  const tierPct = v => { const i = rank(v), n = TIERS[i+1]; return n ? Math.round((v - TIERS[i][2]) / (n[2] - TIERS[i][2]) * 100) : 100; };
+  const tierIcon = (i, cls='') => `<span class="tier t-${TIERS[i][0]} ${cls}" id="tierIc"><svg viewBox="0 0 24 24">${P[TIERS[i][0]]}</svg></span>`;
+  // số đếm lên/xuống mượt + thanh chạy tới vị trí mới, ~0.7s
+  function setTier(v, pop){
+    const i = rank(v), n = TIERS[i+1];
+    $('tierIc').outerHTML = tierIcon(i, pop ? 'pop' : '');
+    $('tierName').textContent = TIERS[i][1]; $('tierName').className = 'tn t-' + TIERS[i][0];
+    $('eloSub').innerHTML = `<span>${n ? (n[2]-v)+' nữa lên '+n[1] : 'Hạng cao nhất'}</span>`;
+  }
+  function finalElo(e){ $('eloNum').textContent = e.to; $('eloBar').style.width = tierPct(e.to)+'%'; setTier(e.to, false); }
+  function animateElo(e){
+    const num = $('eloNum'), bar = $('eloBar'), t0 = performance.now(), dur = 700, up = rank(e.to) !== rank(e.from);
+    requestAnimationFrame(() => { bar.style.width = (up ? 100 : tierPct(e.to)) + '%'; });
+    (function tick(now){
+      const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+      num.textContent = Math.round(e.from + (e.to - e.from) * ease);
+      if (k < 1) requestAnimationFrame(tick);
+      else if (up){ // lên hạng: đổi icon + thanh về vị trí mới
+        setTier(e.to, true); bar.style.transition = 'none'; bar.style.width = '0%';
+        requestAnimationFrame(() => { bar.style.transition = ''; bar.style.width = tierPct(e.to) + '%'; });
+      }
+    })(t0);
+  }
+  let tt; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600); }
+  function go(n){ cur = Math.max(0, Math.min(Q.length-1, n)); render(); }
+  function submit(){ alert(`Nộp bài: ${answered()}/${Q.length} câu đã làm (mẫu)`); }
+
+  $('opts').onclick = e => { const b = e.target.closest('.opt'); if (b) pick(+b.dataset.o); };
+  document.addEventListener('click', e => { const b = e.target.closest('.nb'); if (b) go(+b.dataset.i); });
+  $('prev').onclick = () => go(cur-1);
+  $('skip').onclick = () => go(cur+1);
+  $('submitSide').onclick = submit;
+  document.addEventListener('keydown', e => {
+    if (e.key >= '1' && e.key <= '4') pick(+e.key - 1);
+    else if (e.key === 'ArrowLeft') go(cur-1);
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && st[cur].pick != null)) cur === Q.length-1 ? null : go(cur+1);
+  });
+  const root = document.documentElement;
+  $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+  render();
+</script>
+</body>
+</html>

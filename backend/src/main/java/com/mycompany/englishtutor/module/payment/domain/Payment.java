@@ -1,6 +1,7 @@
 package com.mycompany.englishtutor.module.payment.domain;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -42,30 +43,23 @@ public class Payment {
     @Column(name = "payment_method", length = 20)
     PaymentMethod paymentMethod;
 
-    @Column(name = "proof_url", length = 500)
-    String proofUrl;
-
-    @Column(name = "received_amount", precision = 12, scale = 0)
-    BigDecimal receivedAmount;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     PaymentStatus status;
 
-    @Column(name = "reject_reason", columnDefinition = "TEXT")
-    String rejectReason;
+    /** Mã trong link thanh toán công khai của học phí phụ huynh; NULL khi chưa yêu cầu đóng. */
+    @Column(name = "public_token", length = 64)
+    String publicToken;
 
-    @Column(name = "uploaded_by")
-    Long uploadedBy;
+    /** Hạn nộp phí nhận lớp của gia sư; NULL với khoản không có hạn. */
+    @Column(name = "due_date")
+    LocalDate dueDate;
 
-    @Column(name = "uploaded_at")
-    OffsetDateTime uploadedAt;
+    @Column(name = "paid_at")
+    OffsetDateTime paidAt;
 
-    @Column(name = "reviewed_by")
-    Long reviewedBy;
-
-    @Column(name = "reviewed_at")
-    OffsetDateTime reviewedAt;
+    @Column(name = "paid_transaction_id")
+    Long paidTransactionId;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     OffsetDateTime createdAt;

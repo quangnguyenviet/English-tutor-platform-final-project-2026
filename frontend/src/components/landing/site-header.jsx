@@ -1,11 +1,31 @@
-import { Link } from "react-router-dom";
-import { GraduationCap } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { GraduationCap, LogOut } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "../theme-toggle";
+import ParentMenu from "./ParentMenu";
+import NotificationBell from "../notifications/NotificationBell";
+import { ROLE_LABELS, ROLE_ROUTES } from "../../lib/authRoutes";
 
-export function SiteHeader({ onOpenContactModal }) {
+const PUBLIC_LINKS = [
+  { to: "/tutors", label: "Gia sư" },
+  { to: "/classes", label: "Lớp cần gia sư" },
+  { to: "/faq", label: "Hỏi đáp" },
+];
+
+const navLinkClass = ({ isActive }) =>
+  "inline-flex items-center gap-1.5 whitespace-nowrap transition-colors " +
+  (isActive ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground");
+
+export function SiteHeader() {
+  const { session, logout } = useAuth();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  // Đăng nhập xong quay lại đúng trang đang xem (trang chủ, danh sách hay hồ sơ gia sư).
+  const loginHref = `/login?returnTo=${encodeURIComponent(pathname + search)}`;
+  const isParent = session?.role === "parent";
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 h-16 flex items-center justify-between">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="p-2 rounded-xl bg-primary text-primary-foreground group-hover:bg-primary/90 transition-colors">
@@ -17,42 +37,53 @@ export function SiteHeader({ onOpenContactModal }) {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-          <Link to="/tutors" className="hover:text-foreground transition-colors font-semibold text-primary">
-            Gia sư
-          </Link>
-          <Link to="/classes" className="hover:text-foreground transition-colors">
-            Lớp cần gia sư
-          </Link>
-          <Link to="/faq"className="hover:text-foreground transition-colors">
-            Hỏi đáp
-          </Link>
-          {/* UC-P05 & UC-P06: Tạm ẩn tab Phụ huynh theo dõi, triển khai sau
-          <Link to="/parent-view" className="hover:text-foreground transition-colors text-emerald-600 dark:text-emerald-400 font-semibold">
-            Phụ huynh theo dõi
-          </Link>
-          */}
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground lg:translate-x-32">
+          {PUBLIC_LINKS.map(({ to, label }) => (
+            <NavLink key={to} to={to} className={navLinkClass}>{label}</NavLink>
+          ))}
+          {isParent && <ParentMenu />}
         </nav>
-
 
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <Link
-            to="/login"
-            className="hidden sm:inline-flex px-4 py-2 rounded-xl border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
-          >
-            Đăng nhập
-          </Link>
-          <button
-            type="button"
-            onClick={onOpenContactModal}
-            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm cursor-pointer"
-          >
-            Đăng ký
-          </button>
+          {isParent && <NotificationBell />}
+          {session ? (
+            <>
+              <Link
+                to={isParent ? "/parent/profile" : (ROLE_ROUTES[session.role] ?? "/")}
+                className="hidden sm:block max-w-[12rem] text-right leading-tight"
+                title="Vào khu vực của tôi"
+              >
+                <span className="block truncate text-sm font-medium text-foreground">{session.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{ROLE_LABELS[session.role] ?? session.role}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => { logout(); navigate("/"); }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" /> Đăng xuất
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to={loginHref}
+                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Đăng nhập
+              </Link>
+            </>
+          )}
         </div>
       </div>
+      {isParent && (
+        <nav className="md:hidden flex items-center gap-5 border-t border-border px-4 py-2 text-sm font-medium text-muted-foreground">
+          <NavLink to="/tutors" className={navLinkClass}>Gia sư</NavLink>
+          <ParentMenu />
+        </nav>
+      )}
     </header>
   );
 }

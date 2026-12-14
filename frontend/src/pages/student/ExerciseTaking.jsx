@@ -1,666 +1,701 @@
-import { useMemo, useState, useEffect } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRight,
+  Bookmark,
   CheckCircle2,
+  ListChecks,
+  Loader2,
+  RotateCcw,
+  Trophy,
   XCircle,
-  Clock,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
-  TrendingUp,
-  AlertTriangle,
-  PencilLine,
-  Info,
-  BookOpen,
-  FileCheck
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { getStudentById } from "../../data/mockData";
-import { useStudentMatching } from "../../context/StudentMatchingContext";
+import {
+  apiAddReviewCard,
+  apiRemoveReviewCard,
+  apiAnswerQuestion,
+  apiGetQuizDetail,
+  apiGetQuizResult,
+  apiStartAttempt,
+  apiSubmitAttempt,
+} from "../../lib/studentApi";
+import { getEloRank, resultHeadline } from "../../lib/eloModel";
+import {
+  formatEloChange,
+  normalizeQuestion,
+  quizProgressPercent,
+} from "../../lib/studentModel";
+import Badge from "../../components/ui/Badge";
+import Button from "../../components/ui/Button";
+import Card from "../../components/ui/Card";
+import ProgressBar from "../../components/ui/ProgressBar";
+import { ErrorBox, SkeletonRows } from "../../components/student/AsyncBlock";
+import EloAnswerReward, { EloStreakChip } from "../../components/student/elo/EloAnswerReward";
+import EloResultPanel from "../../components/student/elo/EloResultPanel";
+import EloTierUpModal from "../../components/student/elo/EloTierUpModal";
+import { EloBurst } from "../../components/student/elo/EloParts";
 
-/**
- * Giao diện làm bài trực tuyến — UC-S02 / UC-S03
- * UC-ST-04 (làm bài), UC-ST-05 (nộp bài), UC-ST-06 (xem kết quả), UC-ST-07 (giải thích AI)
- *
- * Hai chế độ:
- *   practice   → kiểm tra & giải thích từng câu (Per-question mode)
- *   assessment → đồng hồ đếm ngược, nộp toàn bài (Submit-all mode)
- */
+/** Diễn biến của lượt làm bài đang mở (không lưu lại), dùng cho hiệu ứng Elo. */
+const EMPTY_RUN = { freshId: null, streak: 0, bestStreak: 0, startElo: null, finished: false };
 
-export default function ExerciseTaking() {
-  const { exerciseId } = useParams();
-  const navigate = useNavigate();
-  const { session } = useAuth();
-  const { submitPlacementTest } = useStudentMatching();
+function optionClass({ locked, selected, feedback, optionKey }) {
+  const base = "relative flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[15px] transition-all";
+  if (!locked) {
+    return `${base} cursor-pointer border-slate-200 bg-white text-slate-900 hover:border-blue-300 hover:bg-blue-50/60 active:scale-[0.995] dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-800 dark:hover:bg-blue-950/30`;
+  }
+  if (feedback && optionKey === feedback.correctAnswer) {
+    return `${base} border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400`;
+  }
+  if (selected && feedback && !feedback.isCorrect) {
+    return `${base} border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400`;
+  }
+  return `${base} cursor-default border-slate-200 bg-white text-slate-500 opacity-55 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400`;
+}
 
-  const isPlacementTest = exerciseId === "placement-test";
-  const student = getStudentById(session?.studentId || "s1");
+/** Ô số câu trong bảng điều hướng: xanh = đúng, đỏ = sai, viền xanh dương = đang xem. */
+function navCellClass(item, active) {
+  const base = "flex aspect-square min-w-[34px] cursor-pointer items-center justify-center rounded-lg border text-xs font-medium transition-all active:scale-95";
+  const tone = !item.answered
+    ? "border-slate-200 bg-white text-slate-500 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+    : item.feedback?.isCorrect
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+      : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400";
+  return `${base} ${tone}${active ? " ring-2 ring-blue-500 ring-offset-1 ring-offset-transparent" : ""}`;
+}
 
-  const exercise = isPlacementTest
-    ? {
-        id: "placement-test",
-        title: "Bài Kiểm Tra Khảo Sát Năng Lực Đầu Vào (Placement Test)",
-        skill: "Đánh giá tổng hợp 5 kỹ năng",
-        difficulty: "Phân loại trình độ",
-        mode: "assessment",
-        type: "4 Dạng Chuẩn PRD",
-        status: "assigned",
-      }
-    : student?.exercises?.find((e) => e.id === exerciseId) || student?.exercises?.[0];
-
-  const mode = exercise?.mode || "practice"; // "practice" | "assessment"
-
-  // Ngân hàng 4 câu hỏi đại diện cho 4 định dạng chuẩn
-  const questions = useMemo(() => {
-    if (exercise?.questions && exercise.questions.length > 0) {
-      return exercise.questions;
-    }
-
-    return [
-      {
-        id: "q1",
-        kind: "mcq",
-        title: "Câu 1: Trắc nghiệm khách quan (MCQ)",
-        prompt: "The scientist ______ invented the new clean energy technology was awarded the prestigious prize.",
-        options: ["A. who", "B. which", "C. whose", "D. whom"],
-        correct: "A. who",
-        aiExplanation: {
-          rule: "Đại từ quan hệ 'who' thay thế cho danh từ chỉ người làm chủ ngữ trong mệnh đề quan hệ.",
-          whyCorrect: "'The scientist' là danh từ chỉ người, phía sau là động từ vị ngữ 'invented' nên cần đại từ làm chủ ngữ 'who'.",
-          distractors: "'Which' dùng cho vật; 'Whose' chỉ quyền sở hữu; 'Whom' chỉ đóng vai trò tân ngữ."
+function toNavigableQuestion(raw) {
+  const question = normalizeQuestion(raw);
+  if (!question) return null;
+  const answered = Boolean(raw?.answered);
+  return {
+    ...question,
+    answered,
+    selectedAnswer: answered ? raw.selectedAnswer : null,
+    feedback: answered
+      ? {
+          isCorrect: Boolean(raw.isCorrect),
+          selectedAnswer: raw.selectedAnswer,
+          correctAnswer: raw.correctAnswer,
+          explanation: raw.explanation,
         }
-      },
-      {
-        id: "q2",
-        kind: "fill",
-        title: "Câu 2: Điền từ vào chỗ trống (Fill-in the blank)",
-        prompt: "Điền một động từ thích hợp vào chỗ trống để tạo cụm collocation học thuật chuẩn:",
-        sentence: "The municipal government decided to ______ measures to tackle air pollution in urban areas.",
-        correct: "take",
-        aiExplanation: {
-          rule: "Collocation học thuật cố định: 'take measures' = thực hiện các biện pháp quyết liệt.",
-          whyCorrect: "Trong ngữ cảnh xử lý vấn đề, động từ chuẩn đi cùng với 'measures' bắt buộc là 'take'.",
-          distractors: "Không sử dụng 'make' hay 'do' vì vi phạm quy ước tự nhiên của văn phong Anh ngữ."
-        }
-      },
-      {
-        id: "q3",
-        kind: "error_correction",
-        title: "Câu 3: Sửa lỗi sai trong câu (Error Correction)",
-        prompt: "Tìm và gõ từ thay thế chính xác cho giới từ bị dùng sai trong câu dưới đây:",
-        sentence: "She was deeply interested on exploring modern Vietnamese literature and poetry.",
-        wrongPart: "on",
-        correct: "in",
-        aiExplanation: {
-          rule: "Cụm tính từ đi kèm giới từ cố định: 'interested IN something / doing something'.",
-          whyCorrect: "'interested on' là lỗi sai phổ biến do dịch nghĩa thô từ tiếng Việt. Giới từ chuẩn xác duy nhất là 'in'.",
-          distractors: "Không kết hợp tính từ 'interested' với giới từ 'on', 'at' hoặc 'for'."
-        }
-      },
-      {
-        id: "q4",
-        kind: "sentence_transformation",
-        title: "Câu 4: Viết lại câu không đổi nghĩa (Sentence Transformation)",
-        prompt: "Viết lại câu sau sử dụng từ liên từ gợi ý 'Although':",
-        originalSentence: "Despite the heavy rain, the outdoor football match continued until sunset.",
-        givenStart: "Although",
-        correct: "Although it rained heavily, the outdoor football match continued until sunset.",
-        aiExplanation: {
-          rule: "Cấu trúc chuyển đổi tương đương: 'Despite + Noun Phrase' → 'Although + Mệnh đề (S + V)'.",
-          whyCorrect: "Cụm danh từ 'the heavy rain' chuyển thành mệnh đề có vị ngữ 'it rained heavily' giữ nguyên thì quá khứ đơn.",
-          distractors: "Không viết 'Although the heavy rain' vì liên từ 'Although' bắt buộc phải đi cùng một mệnh đề hoàn chỉnh."
-        }
-      }
-    ];
-  }, [exercise]);
-
-  // State
-  const [answers, setAnswers] = useState({});
-  const [checkedQuestions, setCheckedQuestions] = useState({}); // Dùng cho Practice mode
-  const [expandedExplanation, setExpandedExplanation] = useState({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState(mode === "assessment" ? 15 * 60 : 0);
-  const [answerWarning, setAnswerWarning] = useState(null);
-
-  const backUrl = exercise?.tutorId ? `/student/exercises?tutor=${exercise.tutorId}` : "/student/exercises";
-
-  // Đồng hồ đếm ngược cho Assessment Mode
-  useEffect(() => {
-    if (mode !== "assessment" || isSubmitted) return;
-    const timer = setInterval(() => {
-      setTimeLeftSeconds((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmitAll(); // Tự động nộp khi hết giờ
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [mode, isSubmitted]);
-
-  const formatTimer = (seconds) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+      : null,
   };
+}
 
-  // Kiểm tra câu đơn lẻ trong PRACTICE MODE (Per-question mode)
-  const handleCheckQuestion = (index) => {
-    const q = questions[index];
-    const userAns = (answers[index] || "").trim().toLowerCase();
-
-    if (!userAns) {
-      setAnswerWarning(index);
-      return;
-    }
-    setAnswerWarning(null);
-
-    let isRight = false;
-    if (q.kind === "mcq") {
-      isRight = answers[index] === q.correct;
-    } else if (q.kind === "fill" || q.kind === "error_correction") {
-      isRight = userAns === q.correct.toLowerCase();
-    } else if (q.kind === "sentence_transformation") {
-      isRight = userAns.length > 10;
-    }
-
-    setCheckedQuestions((prev) => ({
-      ...prev,
-      [index]: { checked: true, isRight }
-    }));
-
-    // Tự động bung Lời giải thích AI khi vừa kiểm tra
-    setExpandedExplanation((prev) => ({
-      ...prev,
-      [index]: true
-    }));
-  };
-
-  // Nộp toàn bài trong ASSESSMENT MODE (Submit-all mode)
-  const handleSubmitAll = () => {
-    setShowConfirmModal(false);
-    setIsSubmitted(true);
-
-    const allChecked = {};
-    const allExpanded = {};
-
-    questions.forEach((q, i) => {
-      const userAns = (answers[i] || "").trim().toLowerCase();
-      let isRight = false;
-      if (q.kind === "mcq") {
-        isRight = answers[i] === q.correct;
-      } else if (q.kind === "fill" || q.kind === "error_correction") {
-        isRight = userAns === q.correct.toLowerCase();
-      } else {
-        isRight = userAns.length > 5;
-      }
-      allChecked[i] = { checked: true, isRight };
-      allExpanded[i] = true;
-    });
-
-    setCheckedQuestions(allChecked);
-    setExpandedExplanation(allExpanded);
-
-    // Xử lý Placement test đầu vào
-    if (isPlacementTest) {
-      setTimeout(() => {
-        submitPlacementTest?.({
-          score: 85,
-          totalScore: 100,
-          skillBreakdown: { Nghe: 85, Đọc: 90, Viết: 75, "Từ vựng": 88, "Ngữ pháp": 82 },
-          recommendedLevel: "B1+ (Foundation IELTS)",
-          tutorComment: "Nền tảng khá tốt. Cần rèn thêm kỹ năng viết lại câu và khắc phục bẫy ngữ pháp collocation."
-        });
-        navigate("/student/chat");
-      }, 3000);
-    }
-  };
-
-  // Tính điểm tổng kết
-  const answeredCount = Object.keys(answers).filter((k) => (answers[k] || "").trim().length > 0).length;
-  const correctCount = Object.values(checkedQuestions).filter((c) => c.isRight).length;
-  const scoreOver10 = Math.round((correctCount / (questions.length || 1)) * 10);
+function ResultSummary({ result, run, onReview, onRetake, canRetake }) {
+  const correct = result?.correctCount ?? 0;
+  const total = result?.totalQuestions ?? 0;
+  const wrong = result?.wrongCount ?? Math.max(0, total - correct);
+  const eloChange = result?.totalEloChange ?? result?.eloChange ?? 0;
 
   return (
-    <div className="space-y-6 pb-24 max-w-4xl mx-auto">
-      {/* ══════════════════════════════════════════════════
-          TOP NAVIGATION
-      ══════════════════════════════════════════════════ */}
-      <div className="flex items-center justify-between">
-        <Link
-          to={backUrl}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
-        >
-          <ArrowLeft size={16} />
-          <span>Quay lại danh sách bài tập</span>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-            {mode === "practice" ? (
-              <>
-                <PencilLine size={13} strokeWidth={1.75} /> Chế độ Luyện tập
-              </>
-            ) : (
-              <>
-                <FileCheck size={13} strokeWidth={1.75} /> Chế độ Kiểm tra
-              </>
-            )}
-          </span>
-
-          {mode === "assessment" && !isSubmitted && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold font-mono">
-              <Clock size={14} />
-              <span>{formatTimer(timeLeftSeconds)}</span>
-            </div>
-          )}
+    <Card className="space-y-5 p-6 text-center">
+      <span className="elo-pop relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+        <Trophy size={30} />
+        {run.finished && correct * 2 >= total && <EloBurst count={20} distance={90} />}
+      </span>
+      <div>
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">{resultHeadline(correct, total)}</h1>
+        {result?.title && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{result.title}</p>}
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
+          <p className="font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400">{correct}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Câu đúng</p>
+        </div>
+        <div className="rounded-xl bg-rose-50 p-3 dark:bg-rose-950/40">
+          <p className="font-mono text-2xl font-bold text-rose-700 dark:text-rose-400">{wrong}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Câu sai</p>
+        </div>
+        <div className="rounded-xl bg-blue-50 p-3 dark:bg-blue-950/40">
+          <p className="font-mono text-2xl font-bold text-blue-700 dark:text-blue-400">
+            {formatEloChange(eloChange)}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Elo thay đổi</p>
         </div>
       </div>
-
-      {/* Thông tin bài tập */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            {exercise?.title || "Bài luyện tập"}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
-            <span>Kỹ năng: <strong>{exercise?.skill || "Ngữ pháp & Từ vựng"}</strong></span>
-            <span>•</span>
-            <span>Gia sư giao: <strong>{exercise?.tutorName || "Nguyễn Lan Anh"}</strong></span>
-            <span>•</span>
-            <span>Độ khó: <strong>{exercise?.difficulty || "Cơ bản"}</strong></span>
-          </p>
-        </div>
-
-        {mode === "practice" && (
-          <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs flex items-start gap-2">
-            <Info size={14} className="mt-0.5 shrink-0" strokeWidth={1.75} />
-            <span>
-              <strong className="font-semibold">Chế độ Luyện tập:</strong> Làm từng câu và nhận lời giải thích AI tức thì.
-            </span>
-          </div>
+      {result?.currentElo != null && (
+        <EloResultPanel
+          currentElo={result.currentElo}
+          fromElo={run.finished ? run.startElo : null}
+          bestStreak={run.bestStreak}
+        />
+      )}
+      <div className="flex flex-col justify-center gap-2 sm:flex-row">
+        {total > 0 && (
+          <Button type="button" variant="outline" onClick={onReview}>
+            <ListChecks size={16} />
+            Xem lại từng câu
+          </Button>
         )}
+        {canRetake && (
+          <Button type="button" variant="outline" onClick={onRetake}>
+            <RotateCcw size={16} />
+            Làm lại
+          </Button>
+        )}
+        {wrong > 0 && (
+          <Button as={Link} to="/student/exercises/review" variant="outline">
+            <RotateCcw size={16} />
+            Ôn tập ngắt quãng
+          </Button>
+        )}
+        <Button as={Link} to="/student/exercises">
+          Về danh sách bài
+          <ArrowRight size={16} />
+        </Button>
       </div>
+    </Card>
+  );
+}
 
-      {/* Thanh tiến độ làm bài — học sinh luôn biết mình đang ở đâu */}
-      <div className="flex items-center gap-3">
-        <div className="flex flex-1 items-center gap-1.5">
-          {questions.map((q, i) => {
-            const done = (answers[i] || "").trim().length > 0;
-            const checked = !!checkedQuestions[i]?.checked;
-            return (
-              <span
-                key={q.id || i}
-                className={`h-1.5 flex-1 rounded-full transition-colors ${
-                  checked
-                    ? checkedQuestions[i].isRight
-                      ? "bg-emerald-500"
-                      : "bg-rose-500"
-                    : done
-                    ? "bg-blue-500"
-                    : "bg-slate-200 dark:bg-slate-700"
-                }`}
-              />
-            );
-          })}
-        </div>
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-          {answeredCount}/{questions.length}
-        </span>
-      </div>
+export default function ExerciseTaking() {
+  const { exerciseId: quizId } = useParams();
+  const { token } = useAuth();
 
-      {/* ══════════════════════════════════════════════════
-          ASSESSMENT SCORECARD (Khi đã nộp bài kiểm tra)
-      ══════════════════════════════════════════════════ */}
-      {mode === "assessment" && isSubmitted && (
-        <div className="p-6 rounded-2xl bg-blue-50/60 border border-blue-200 dark:border-blue-900/60 dark:bg-blue-950/20 space-y-4 animate-fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow-sm font-mono">
-                {scoreOver10}/10
-              </div>
-              <div>
-                <span className="text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider">
-                  Bảng kết quả đánh giá năng lực
-                </span>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Đúng {correctCount}/{questions.length} câu ({Math.round((correctCount / questions.length) * 100)}%)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Thời gian hoàn thành: {formatTimer(15 * 60 - timeLeftSeconds)}
-                </p>
-              </div>
-            </div>
+  const [phase, setPhase] = useState("loading");
+  const [error, setError] = useState("");
+  const [answerError, setAnswerError] = useState("");
+  const [attempt, setAttempt] = useState(null);
+  const [questions, setQuestions] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [submittingQuestionId, setSubmittingQuestionId] = useState(null);
+  const [submittingAttempt, setSubmittingAttempt] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState(null);
+  const [result, setResult] = useState(null);
+  const [addingReviewQuestionId, setAddingReviewQuestionId] = useState(null);
+  // Các câu đã nằm trong danh sách ôn tập (do tự thêm hoặc đã có sẵn).
+  const [reviewSaved, setReviewSaved] = useState(() => new Map());
+  const [run, setRun] = useState(EMPTY_RUN);
+  const [tierUpElo, setTierUpElo] = useState(null);
+  // Hạng cao nhất đã ăn mừng trong lượt này, tránh mừng lại khi điểm lên xuống quanh mốc.
+  const celebratedTier = useRef(-1);
 
-            <div className="p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[11px] text-slate-400 block font-semibold">Biến động Elo Rating</span>
-              <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-center mt-0.5">
-                <TrendingUp size={15} strokeWidth={1.75} /> +6 điểm
-              </span>
-            </div>
-          </div>
+  const loadResult = useCallback(async () => {
+    const summary = await apiGetQuizResult(token, quizId);
+    setResult(summary);
+    return summary;
+  }, [token, quizId]);
 
-          <p className="text-xs text-slate-600 dark:text-slate-300 border-t border-blue-100 dark:border-blue-900/60 pt-3">
-            Dưới đây là bảng phân tích chi tiết từng câu hỏi kèm <strong>lời giải thích chi tiết AI</strong>.
-          </p>
+  // "Xem kết quả" từ trang giới thiệu: chỉ đọc lượt đã nộp, không tạo lượt làm lại.
+  const viewOnly = useSearchParams()[0].get("view") === "result";
 
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-blue-200 dark:border-blue-900/60">
-            <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1.5">
-              <CheckCircle2 size={15} strokeWidth={1.75} />
-              <span>Đã tự động gửi kết quả đến gia sư {exercise?.tutorName || "phụ trách"}.</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                to={backUrl}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all active:scale-[0.98]"
-              >
-                Về danh sách bài tập
-              </Link>
-              <Link
-                to="/student/progress"
-                className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-              >
-                Xem hồ sơ năng lực
-              </Link>
-            </div>
-          </div>
+  const start = useCallback(async () => {
+    if (!token) return;
+    setPhase("loading");
+    setError("");
+    setAnswerError("");
+    setPendingSelection(null);
+    setRun(EMPTY_RUN);
+    setTierUpElo(null);
+    celebratedTier.current = -1;
+    try {
+      // Đọc chi tiết trước (mất hiện theo lượt mới nhất) để biết trạng thái thật của quiz
+      // mà không cần tạo một lượt mới ngay khi chỉ xem kết quả.
+      const detail = await apiGetQuizDetail(token, quizId);
+      const nextQuestions = (detail?.questions || []).map(toNavigableQuestion).filter(Boolean);
+      setQuestions(nextQuestions);
+      const base = {
+        title: detail?.title ?? "",
+        totalQuestions: detail?.totalQuestions ?? nextQuestions.length,
+        answeredCount: detail?.answeredCount ?? 0,
+        completed: false,
+        attemptId: null,
+      };
+
+      if (viewOnly) {
+        setAttempt({ ...base, completed: true });
+        await loadResult();
+        setCurrentIndex(0);
+        setPhase("summary");
+        return;
+      }
+
+      // Chưa hoàn thành thì làm tiếp; đã hoàn thành thì bắt đầu lượt retake mới.
+      const state = await apiStartAttempt(token, quizId);
+      setResult(null);
+
+      // Đọc lại detail sau khi start để lấy câu hỏi/tiến độ của attempt vừa resume hoặc tạo mới.
+      const currentDetail = await apiGetQuizDetail(token, quizId);
+      const currentQuestions = (currentDetail?.questions || []).map(toNavigableQuestion).filter(Boolean);
+      setQuestions(currentQuestions);
+      setAttempt({
+        ...base,
+        title: currentDetail?.title ?? base.title,
+        totalQuestions: currentDetail?.totalQuestions ?? currentQuestions.length,
+        attemptId: state?.attemptId ?? null,
+        answeredCount: state?.answeredCount ?? currentDetail?.answeredCount ?? 0,
+        completed: Boolean(state?.completed),
+      });
+
+      if (state?.completed) {
+        await loadResult();
+        setCurrentIndex(0);
+        setPhase("summary");
+        return;
+      }
+
+      const nextId = state?.nextQuestion?.id ?? state?.question?.id;
+      const nextIndex = currentQuestions.findIndex((item) => item.id === nextId);
+      const firstUnanswered = currentQuestions.findIndex((item) => !item.answered);
+      setCurrentIndex(nextIndex >= 0 ? nextIndex : Math.max(0, firstUnanswered));
+      setPhase("question");
+    } catch (err) {
+      setError(err.message);
+      setPhase("error");
+    }
+  }, [token, quizId, loadResult, viewOnly]);
+
+  /** Làm lại: tạo một lượt mới (lượt COMPLETED không chặn), giữ nguyên lịch sử lượt trước. */
+  const retake = useCallback(async () => {
+    if (!token) return;
+    setPhase("loading");
+    setAnswerError("");
+    setPendingSelection(null);
+    setRun(EMPTY_RUN);
+    setTierUpElo(null);
+    setResult(null);
+    celebratedTier.current = -1;
+    try {
+      const state = await apiStartAttempt(token, quizId);
+      const detail = await apiGetQuizDetail(token, quizId);
+      const nextQuestions = (detail?.questions || []).map(toNavigableQuestion).filter(Boolean);
+      setQuestions(nextQuestions);
+      setAttempt({
+        title: detail?.title ?? state?.title ?? "",
+        totalQuestions: detail?.totalQuestions ?? state?.totalQuestions ?? nextQuestions.length,
+        answeredCount: 0,
+        completed: false,
+        attemptId: state?.attemptId ?? null,
+      });
+      const nextId = state?.nextQuestion?.id;
+      const nextIndex = nextId != null ? nextQuestions.findIndex((item) => item.id === nextId) : -1;
+      setCurrentIndex(nextIndex >= 0 ? nextIndex : 0);
+      setPhase("question");
+    } catch (err) {
+      setError(err.message);
+      setPhase("error");
+    }
+  }, [token, quizId]);
+
+  useEffect(() => {
+    start();
+  }, [start]);
+
+  async function handleSelect(optionKey) {
+    const current = questions[currentIndex];
+    if (!current || current.answered || submittingQuestionId != null) return;
+    setPendingSelection(optionKey);
+    setSubmittingQuestionId(current.id);
+    setAnswerError("");
+    try {
+      const feedback = await apiAnswerQuestion(token, quizId, current.id, optionKey);
+      setQuestions((items) =>
+        items.map((item) =>
+          item.id === current.id
+            ? { ...item, answered: true, selectedAnswer: feedback.selectedAnswer ?? optionKey, feedback }
+            : item,
+        ),
+      );
+      recordRun(current.id, feedback);
+      setReviewSaved((prev) => new Map(prev).set(current.id, Boolean(feedback.inReview)));
+      setAttempt((previous) => ({
+        ...previous,
+        answeredCount:
+          feedback.answeredCount
+          ?? Math.min((previous?.answeredCount ?? 0) + 1, previous?.totalQuestions ?? 0),
+        completed: Boolean(feedback.completed),
+      }));
+    } catch (err) {
+      setAnswerError(err.message || "Không thể lưu câu trả lời. Vui lòng thử lại.");
+    } finally {
+      setSubmittingQuestionId(null);
+      setPendingSelection(null);
+    }
+  }
+
+  /** Cập nhật chuỗi đúng và kiểm tra lên hạng sau câu vừa trả lời. */
+  function recordRun(questionId, feedback) {
+    setRun((previous) => {
+      const streak = feedback.isCorrect ? previous.streak + 1 : 0;
+      return {
+        freshId: questionId,
+        streak,
+        bestStreak: Math.max(previous.bestStreak, streak),
+        startElo: previous.startElo ?? feedback.eloBefore ?? null,
+        finished: Boolean(feedback.completed),
+      };
+    });
+    if (feedback.eloBefore == null || feedback.eloAfter == null) return;
+    const before = getEloRank(feedback.eloBefore).index;
+    const after = getEloRank(feedback.eloAfter).index;
+    if (after > before && after > celebratedTier.current) {
+      celebratedTier.current = after;
+      setTierUpElo(feedback.eloAfter);
+    }
+  }
+
+  function moveQuestion(offset) {
+    setRun((previous) => ({ ...previous, freshId: null }));
+    setCurrentIndex((index) => Math.max(0, Math.min(questions.length - 1, index + offset)));
+    setAnswerError("");
+    setPendingSelection(null);
+  }
+
+  /** Bật/tắt lưu một câu vào ôn tập; câu sai mặc định đã lưu sẵn, học sinh có thể bỏ lưu. */
+  async function toggleReview(questionId, saved) {
+    if (addingReviewQuestionId != null) return;
+    setAddingReviewQuestionId(questionId);
+    setAnswerError("");
+    try {
+      if (saved) await apiRemoveReviewCard(token, quizId, questionId);
+      else await apiAddReviewCard(token, quizId, questionId);
+      setReviewSaved((prev) => new Map(prev).set(questionId, !saved));
+    } catch (err) {
+      setAnswerError(err.message || "Không thể cập nhật danh sách ôn tập.");
+    } finally {
+      setAddingReviewQuestionId(null);
+    }
+  }
+
+  async function submitAttempt() {
+    if (submittingAttempt || submittingQuestionId != null || !attempt || attempt.completed) return;
+    const unanswered = Math.max(0, total - answered);
+    const message = unanswered > 0
+      ? `Bạn còn ${unanswered} câu chưa trả lời. Các câu này sẽ được tính là chưa đúng. Bạn vẫn muốn nộp bài?`
+      : "Bạn đã trả lời đủ các câu. Bạn có chắc muốn nộp bài?";
+    if (!window.confirm(message)) return;
+    setSubmittingAttempt(true);
+    setAnswerError("");
+    try {
+      await apiSubmitAttempt(token, quizId);
+      await loadResult();
+      setAttempt((previous) => ({ ...previous, completed: true }));
+      setRun((previous) => ({ ...previous, finished: true }));
+      setPhase("summary");
+    } catch (err) {
+      setAnswerError(err.message || "Không thể nộp bài. Vui lòng thử lại.");
+    } finally {
+      setSubmittingAttempt(false);
+    }
+  }
+
+  async function showSummary() {
+    try {
+      if (!result) await loadResult();
+      setPhase("summary");
+    } catch (err) {
+      setAnswerError(err.message || "Không thể tải kết quả bài làm.");
+    }
+  }
+
+  const question = questions[currentIndex] ?? null;
+  const feedback = question?.feedback ?? null;
+  const selected = question?.selectedAnswer
+    ?? (submittingQuestionId === question?.id ? pendingSelection : null);
+  const total = attempt?.totalQuestions ?? questions.length;
+  const answered = attempt?.answeredCount ?? 0;
+  const isSubmitting = submittingQuestionId === question?.id;
+  const isFresh = question != null && run.freshId === question.id && feedback?.eloChange != null;
+
+  const locked = question?.answered || isSubmitting;
+  const isLast = currentIndex >= questions.length - 1;
+  const hasElo = feedback?.eloChange != null && feedback?.eloBefore != null && feedback?.eloAfter != null;
+  const inReview = question != null && (reviewSaved.get(question.id) ?? Boolean(feedback?.inReview));
+
+  /** Nút chính sau khi trả lời: câu tiếp, nộp bài (câu cuối) hoặc xem tổng kết (bài đã nộp). */
+  function goNext() {
+    if (!isLast) moveQuestion(1);
+    else if (attempt?.completed) showSummary();
+    else submitAttempt();
+  }
+
+  // Phím tắt: 1-4 chọn đáp án, ←/→ chuyển câu, Enter sang câu tiếp khi đã trả lời.
+  useEffect(() => {
+    if (phase !== "question" || !question || tierUpElo != null) return undefined;
+    function onKey(event) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (/^(input|textarea|select)$/i.test(event.target?.tagName ?? "")) return;
+      if (event.key >= "1" && event.key <= "4") {
+        const option = question.options[Number(event.key) - 1];
+        if (option) handleSelect(option.key);
+      } else if (event.key === "ArrowLeft" && currentIndex > 0) {
+        moveQuestion(-1);
+      } else if (event.key === "ArrowRight" && !isLast) {
+        moveQuestion(1);
+      } else if (event.key === "Enter" && question.answered && event.target?.tagName !== "BUTTON") {
+        goNext();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const submitLabel = submittingAttempt ? "Đang nộp bài..." : `Nộp bài (${answered}/${total})`;
+
+  return (
+    <div className="mx-auto min-h-[100dvh] max-w-5xl space-y-4 px-4 py-5 pb-10 lg:px-8 lg:py-6">
+      {phase === "loading" && <SkeletonRows rows={3} className="h-24" />}
+      {phase === "error" && <ErrorBox message={error} onRetry={start} />}
+      {phase === "summary" && (
+        <div className="mx-auto max-w-3xl">
+          <ResultSummary
+            result={result}
+            run={run}
+            canRetake
+            onReview={() => {
+              setRun((previous) => ({ ...previous, freshId: null }));
+              setCurrentIndex(0);
+              setPhase("question");
+            }}
+            onRetake={retake}
+          />
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════
-          DANH SÁCH CÂU HỎI
-      ══════════════════════════════════════════════════ */}
-      <div className="space-y-6">
-        {questions.map((q, idx) => {
-          const checkStatus = checkedQuestions[idx];
-          const hasChecked = !!checkStatus?.checked;
-          const isRight = checkStatus?.isRight;
-          const isExp = !!expandedExplanation[idx];
+      {phase === "question" && question && (
+        <>
+          <header className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <Link
+                to="/student/exercises"
+                aria-label="Danh sách bài"
+                title="Danh sách bài"
+                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <ArrowLeft size={18} />
+              </Link>
+              <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+                {attempt?.title}
+              </h1>
+              <EloStreakChip streak={run.streak} />
+              <span className="shrink-0 font-mono text-sm text-slate-500 dark:text-slate-400">
+                {answered}/{total}
+              </span>
+            </div>
+            <ProgressBar value={quizProgressPercent(answered, total)} size="sm" />
+          </header>
 
-          return (
-            <div
-              key={q.id || idx}
-              className={`p-5 sm:p-6 rounded-3xl border transition-all space-y-4 ${
-                hasChecked
-                  ? isRight
-                    ? "border-emerald-300 dark:border-emerald-800 bg-emerald-50/20"
-                    : "border-rose-300 dark:border-rose-800 bg-rose-50/20"
-                  : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
-              }`}
-            >
-              {/* Question Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  {q.title}
-                </span>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
+            <div className="min-w-0 space-y-3">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden" aria-label="Danh sách câu">
+                {questions.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setCurrentIndex(index)}
+                    aria-label={`Câu ${index + 1}`}
+                    aria-current={index === currentIndex}
+                    className={`${navCellClass(item, index === currentIndex)} w-[34px] shrink-0`}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
+              </div>
 
-                {hasChecked && (
-                  <div className="flex items-center gap-1.5 text-xs font-bold">
-                    {isRight ? (
-                      <span className="text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 size={16} /> Chính xác
+              <Card className="space-y-3.5 p-4 sm:p-5">
+                <div className="flex items-center gap-2">
+                  {question.skillName && <Badge skill={question.skillName}>{question.skillName}</Badge>}
+                  {question.cefrLevel && <Badge tone="slate">{question.cefrLevel}</Badge>}
+                  <span className="ml-auto font-mono text-xs text-slate-400">
+                    Câu {currentIndex + 1}/{questions.length}
+                  </span>
+                </div>
+                <p className="text-[17px] font-medium leading-relaxed text-slate-900 dark:text-white">
+                  {question.content}
+                </p>
+
+                <div className="space-y-2" role="radiogroup" aria-label="Các đáp án">
+                  {question.options.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected === option.key}
+                      disabled={locked}
+                      onClick={() => handleSelect(option.key)}
+                      className={`${optionClass({
+                        locked,
+                        selected: selected === option.key,
+                        feedback,
+                        optionKey: option.key,
+                      })}${isFresh && selected === option.key && !feedback.isCorrect ? " elo-shake" : ""}`}
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current/30 font-mono text-xs font-semibold">
+                        {option.key}
                       </span>
-                    ) : (
-                      <span className="text-rose-600 flex items-center gap-1">
-                        <XCircle size={16} /> Chưa chính xác
-                      </span>
+                      <span className="min-w-0 flex-1">{option.text}</span>
+                      {isSubmitting && selected === option.key && <Loader2 size={16} className="shrink-0 animate-spin" />}
+                      {feedback && option.key === feedback.correctAnswer && <CheckCircle2 size={18} className="shrink-0" />}
+                      {feedback && selected === option.key && !feedback.isCorrect && <XCircle size={18} className="shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+
+                {answerError && <ErrorBox message={answerError} />}
+
+                {feedback && (
+                  <div className="elo-pop space-y-3 pt-1" key={question.id}>
+                    <div className="flex items-center justify-between gap-3">
+                      <p
+                        className={`flex items-center gap-2 text-[15px] font-semibold ${
+                          feedback.isCorrect
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
+                        }`}
+                      >
+                        {feedback.isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
+                        {feedback.isCorrect ? "Chính xác" : `Đáp án đúng: ${feedback.correctAnswer}`}
+                      </p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={addingReviewQuestionId !== null}
+                          onClick={() => toggleReview(question.id, inReview)}
+                          aria-label={inReview ? "Bỏ khỏi danh sách ôn tập" : "Lưu vào ôn tập"}
+                          aria-pressed={inReview}
+                          title={inReview ? "Bấm để bỏ lưu khỏi ôn tập" : "Lưu vào ôn tập"}
+                          className={`flex cursor-pointer items-center justify-center rounded-xl border p-2 transition-all active:scale-[0.97] ${
+                            inReview
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-800"
+                          }`}
+                        >
+                          {addingReviewQuestionId === question.id ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <Bookmark size={16} className={inReview ? "fill-current" : ""} />
+                          )}
+                        </button>
+                        <Button type="button" size="sm" onClick={goNext} disabled={submittingAttempt}>
+                          {isLast ? (
+                            attempt?.completed ? (
+                              <>
+                                <Trophy size={15} />
+                                Xem tổng kết
+                              </>
+                            ) : (
+                              <>
+                                {submittingAttempt ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
+                                {submitLabel}
+                              </>
+                            )
+                          ) : (
+                            <>
+                              Câu tiếp
+                              <ArrowRight size={15} />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {(hasElo || feedback.explanation) && (
+                      <div className={`grid gap-2.5 ${hasElo && feedback.explanation ? "sm:grid-cols-[220px_minmax(0,1fr)]" : ""}`}>
+                        {hasElo && <EloAnswerReward key={question.id} feedback={feedback} fresh={isFresh} />}
+                        {feedback.explanation && (
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
+                            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Giải thích
+                            </p>
+                            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                              {feedback.explanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
-              </div>
+              </Card>
 
-              {/* Prompt */}
-              <div className="space-y-2">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white leading-relaxed">
-                  {q.prompt}
+              <div className="flex items-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentIndex === 0}
+                  onClick={() => moveQuestion(-1)}
+                  aria-label="Câu trước"
+                  title="Câu trước"
+                >
+                  <ArrowLeft size={17} />
+                </Button>
+                <p className="hidden text-xs text-slate-400 lg:block">
+                  Phím <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">1</kbd>–
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">4</kbd> chọn đáp án ·{" "}
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">←</kbd>
+                  <kbd className="rounded border border-slate-200 px-1 font-mono dark:border-slate-700">→</kbd> chuyển câu
                 </p>
-
-                {/* DẠNG 1: MCQ */}
-                {q.kind === "mcq" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                    {q.options.map((opt) => {
-                      const isSelected = answers[idx] === opt;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          disabled={hasChecked && mode === "practice"}
-                          onClick={() => setAnswers({ ...answers, [idx]: opt })}
-                          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-medium text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? "border-blue-600 bg-blue-50 text-blue-900 dark:bg-blue-950/60 dark:text-blue-200 font-bold ring-2 ring-blue-500/20"
-                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
-                          } ${hasChecked && opt === q.correct ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold" : ""}`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
+                {!feedback && !isLast && (
+                  <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => moveQuestion(1)}>
+                    Bỏ qua
+                  </Button>
                 )}
-
-                {/* DẠNG 2: FILL-IN */}
-                {q.kind === "fill" && (
-                  <div className="space-y-2 pt-2">
-                    <p className="text-sm p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
-                      {q.sentence}
-                    </p>
-                    <input
-                      type="text"
-                      disabled={hasChecked && mode === "practice"}
-                      value={answers[idx] || ""}
-                      onChange={(e) => setAnswers({ ...answers, [idx]: e.target.value })}
-                      placeholder="Nhập từ chính xác vào đây..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                )}
-
-                {/* DẠNG 3: ERROR CORRECTION */}
-                {q.kind === "error_correction" && (
-                  <div className="space-y-2 pt-2">
-                    <p className="text-sm italic p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium">
-                      &quot;{q.sentence}&quot;
-                    </p>
-                    <input
-                      type="text"
-                      disabled={hasChecked && mode === "practice"}
-                      value={answers[idx] || ""}
-                      onChange={(e) => setAnswers({ ...answers, [idx]: e.target.value })}
-                      placeholder="Gõ từ sửa lại đúng (thay thế cho từ bị sai)..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                )}
-
-                {/* DẠNG 4: SENTENCE TRANSFORMATION */}
-                {q.kind === "sentence_transformation" && (
-                  <div className="space-y-2 pt-2">
-                    <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1">
-                      <p className="text-xs text-slate-500">Câu gốc:</p>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {q.originalSentence}
-                      </p>
-                      <p className="text-xs text-blue-600 dark:text-blue-400 font-bold pt-1">
-                        Từ gợi ý bắt đầu: {q.givenStart} ...
-                      </p>
-                    </div>
-                    <textarea
-                      rows={2}
-                      disabled={hasChecked && mode === "practice"}
-                      value={answers[idx] || ""}
-                      onChange={(e) => setAnswers({ ...answers, [idx]: e.target.value })}
-                      placeholder="Gõ lại câu hoàn chỉnh bắt đầu bằng từ gợi ý..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-500 text-slate-900 dark:text-white resize-none"
-                    />
-                  </div>
+                {!feedback && isLast && !attempt?.completed && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="ml-auto"
+                    disabled={submittingAttempt || submittingQuestionId != null}
+                    onClick={submitAttempt}
+                  >
+                    <CheckCircle2 size={15} />
+                    {submitLabel}
+                  </Button>
                 )}
               </div>
+            </div>
 
-              {/* Nút Kiểm tra câu này trong Chế độ Luyện tập */}
-              {mode === "practice" && !hasChecked && (
-                <div className="pt-2 space-y-2">
-                  {answerWarning === idx && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
-                      <AlertTriangle size={13} strokeWidth={1.75} />
-                      Vui lòng chọn hoặc nhập câu trả lời trước khi kiểm tra.
-                    </p>
-                  )}
-                  <div className="flex justify-end">
+            <aside className="hidden lg:block">
+              <div className="sticky top-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Câu hỏi</p>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {questions.map((item, index) => (
                     <button
+                      key={item.id}
                       type="button"
-                      onClick={() => handleCheckQuestion(idx)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                      onClick={() => setCurrentIndex(index)}
+                      aria-label={`Câu ${index + 1}`}
+                      aria-current={index === currentIndex}
+                      className={navCellClass(item, index === currentIndex)}
                     >
-                      <Sparkles size={14} strokeWidth={1.75} />
-                      <span>Kiểm tra câu này &amp; xem giải thích AI</span>
+                      {index + 1}
                     </button>
-                  </div>
+                  ))}
                 </div>
-              )}
-
-              {/* HỘP THOẠI LỜI GIẢI THÍCH CHI TIẾT AI (AI EXPLANATION ACCORDION) */}
-              {hasChecked && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <button
+                <div className="flex gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-emerald-500" />Đúng</span>
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-rose-500" />Sai</span>
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-blue-500" />Đang xem</span>
+                </div>
+                {attempt?.completed ? (
+                  <Button type="button" size="sm" className="w-full" onClick={showSummary}>
+                    <Trophy size={15} />
+                    Xem tổng kết
+                  </Button>
+                ) : (
+                  <Button
                     type="button"
-                    onClick={() =>
-                      setExpandedExplanation((prev) => ({
-                        ...prev,
-                        [idx]: !prev[idx]
-                      }))
-                    }
-                    className="w-full p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60 border border-blue-200 dark:border-blue-900 flex items-center justify-between text-xs font-bold text-blue-900 dark:text-blue-200 transition-colors cursor-pointer"
+                    size="sm"
+                    variant={answered >= total ? "primary" : "outline"}
+                    className="w-full"
+                    disabled={submittingAttempt || submittingQuestionId != null}
+                    onClick={submitAttempt}
                   >
-                    <span className="flex items-center gap-2">
-                      <Sparkles size={15} className="text-amber-500" />
-                      <span>Lời Giải Thích Chi Tiết AI (AI Explanation)</span>
-                    </span>
-                    {isExp ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                  </button>
-
-                  {isExp && q.aiExplanation && (
-                    <div className="mt-2 p-4 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-blue-900/60 text-xs space-y-3 text-slate-700 dark:text-slate-300 animate-fade-in leading-relaxed">
-                      <div className="flex items-start gap-2">
-                        <BookOpen size={14} className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" strokeWidth={1.75} />
-                        <div>
-                          <strong className="text-blue-900 dark:text-blue-300 block mb-0.5">
-                            Quy tắc ngữ pháp / Kiến thức trọng tâm
-                          </strong>
-                          <p>{q.aiExplanation.rule}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2">
-                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={1.75} />
-                        <div>
-                          <strong className="text-emerald-800 dark:text-emerald-300 block mb-0.5">
-                            Vì sao đáp án này đúng
-                          </strong>
-                          <p>{q.aiExplanation.whyCorrect}</p>
-                        </div>
-                      </div>
-
-                      {q.aiExplanation.distractors && (
-                        <div className="flex items-start gap-2">
-                          <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-500" strokeWidth={1.75} />
-                          <div>
-                            <strong className="text-amber-800 dark:text-amber-300 block mb-0.5">
-                              Phân tích bẫy sai thường gặp
-                            </strong>
-                            <p className="text-slate-500 dark:text-slate-400">{q.aiExplanation.distractors}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ══════════════════════════════════════════════════
-          THANH ĐIỀU KHIỂN GHIM ĐÁY (BOTTOM BAR)
-      ══════════════════════════════════════════════════ */}
-      {mode === "assessment" && !isSubmitted && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-4 shadow-xl">
-          <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
-            <div className="text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Tiến độ bài làm: </span>
-              <strong className="text-slate-900 dark:text-white font-mono">
-                {answeredCount}/{questions.length} câu đã trả lời
-              </strong>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowConfirmModal(true)}
-              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer"
-            >
-              Nộp toàn bộ bài kiểm tra
-            </button>
-
-            {answeredCount < questions.length && (
-              <span className="hidden items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 sm:flex">
-                <AlertTriangle size={12} /> Còn {questions.length - answeredCount} câu chưa trả lời
-              </span>
-            )}
+                    <CheckCircle2 size={15} />
+                    {submitLabel}
+                  </Button>
+                )}
+              </div>
+            </aside>
           </div>
-        </div>
+        </>
       )}
 
-      {/* Nút Hoàn tất buổi luyện tập trong Practice Mode */}
-      {mode === "practice" && (
-        <div className="pt-6 flex justify-center">
-          <Link
-            to={backUrl}
-            className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 flex items-center gap-2"
-          >
-            <CheckCircle2 size={18} />
-            <span>Hoàn tất buổi luyện tập & Trở về</span>
-          </Link>
-        </div>
-      )}
-
-      {/* MODAL XÁC NHẬN NỘP BÀI KIỂM TRA */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl text-slate-900 dark:text-white space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <FileCheck size={24} strokeWidth={1.75} />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Xác nhận nộp bài kiểm tra?
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Bạn đã làm <strong>{answeredCount}/{questions.length}</strong> câu hỏi. Hệ thống sẽ tự động chấm điểm tức thì và cập nhật điểm Elo Rating của bạn.
-            </p>
-
-            <div className="flex gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setShowConfirmModal(false)}
-                className="px-4 py-2 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Tiếp tục làm bài
-              </button>
-              <button
-                type="button"
-                onClick={handleSubmitAll}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm"
-              >
-                Xác nhận nộp bài ngay
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {tierUpElo != null && <EloTierUpModal elo={tierUpElo} onClose={() => setTierUpElo(null)} />}
     </div>
   );
 }

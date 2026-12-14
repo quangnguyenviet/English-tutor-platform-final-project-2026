@@ -1,6 +1,31 @@
 **ĐẶC TẢ USE CASE**  
   **LỄ TÂN (RECEPTIONIST)**
 
+Phiên bản: v1.5 (09/12/2026) — bản v1.4 (02/12), v1.3 (01/12), v1.2 (chỉnh khớp mã nguồn) và v1.1 (08/11).
+
+Nội dung cập nhật v1.5 (09/12/2026): UC-REC-14, UC-REC-15, UC-REC-16 viết lại theo luồng **hủy lớp / ghép lại gia sư trong tháng đầu** (Quy định website I.7/II.7): đối tượng là lớp học, bỏ loại "Hoàn tiền / Không hoàn tiền" và bỏ hạn 7 ngày; hệ thống tự tính tiền, Kế toán chỉ chuyển đúng số tiền hệ thống tính; thêm trạng thái "Cần bổ sung", "Đã từ chối", "Đã rút", khóa gia sư bỏ lớp; phí nhận lớp có hạn nộp 37 ngày; phí mặc định 35% (25% cho lớp dưới 3 tháng). Lớp đã học chính thức không còn hủy ở trang "Lớp cần gia sư" (UC-REC-04).
+
+Nội dung cập nhật v1.4 (đối chiếu mã nguồn nhánh `feature/project-docs`, 02/12/2026):
+
+- UC-REC-01, UC-REC-10: ghi đúng hiện trạng giao diện — thẻ dashboard và trang `/receptionist/payments` vẫn dùng nhãn/trạng thái cũ (`NOT_SUBMITTED`...) mà backend không còn nhận, nên các tab lọc và thẻ KPI phí báo lỗi; trang chưa có modal chi tiết khoản phí. Phần "thiết kế mục tiêu" giữ lại để sửa code theo.
+- UC-REC-04: bổ sung khoản phí của lớp đang dạy thử (chưa `PAID`) tự chuyển `CANCELLED` khi hủy lớp.
+- UC-REC-07: bổ sung đường "Ghép lại" trực tiếp trên lớp "Đang dạy thử" tại trang Lớp cần gia sư.
+- UC-REC-08, UC-REC-09: sửa tên nút, câu xác nhận và thông báo theo trang Quản lý Gia sư.
+- UC-REC-18, UC-REC-19, UC-REC-20: trang "Hội thoại" (`/receptionist/chat`) đã viết lại (migration V4): chỉ còn danh sách hội thoại; Lễ tân **nhận xử lý** hội thoại rồi được nhắn tin trong phòng. Các tab Tin đăng, Kiểm duyệt, Lớp dạy thử, Bảng phí đã gỡ khỏi giao diện — API vẫn còn nhưng chưa có màn hình gọi. Viết lại ba UC theo hiện trạng.
+
+Nội dung cập nhật v1.3 (đối chiếu mã nguồn hiện tại, 01/12/2026):
+
+- Luồng phí nhận lớp đổi sang **thanh toán tự động qua PayOS**: mã nguồn đã bỏ các API nộp minh chứng, thu hộ tại quầy, chỉnh tỷ lệ phí trên khoản phí và xác nhận thủ công. UC-REC-10 viết lại thành "Theo dõi khoản phí nhận lớp" (chỉ xem); §1.1–§1.3 và UC-REC-01 sửa tương ứng.
+- UC-REC-01: bỏ thẻ "Phí chưa nộp minh chứng" (thay bằng "Phí chưa thanh toán"); ghi chú khối "Thông báo" chưa có API đọc thông báo.
+- UC-REC-02: sửa tiền điều kiện — phụ huynh không còn gửi form công khai; phụ huynh đăng tin sau khi đăng nhập Google (UC-REC-18).
+- UC-REC-06.1: lớp tạo từ nhắn tin trực tiếp (không có đơn) được xác nhận chính thức qua `POST /api/v1/staff/chat/classes/{id}/complete`, không phải `complete-match`.
+- UC-REC-16: yêu cầu hoàn tiền dựa trên khoản phí đã thanh toán (`PAID`) thay vì "đã được Kế toán xác nhận".
+- Bổ sung UC-REC-18 (Duyệt tin đăng của phụ huynh), UC-REC-19 (Giám sát hội thoại và kiểm duyệt tin bị chặn), UC-REC-20 (Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp).
+- Ghi chú chung: các mã migration (V27, V31…) trong tài liệu là mã lịch sử lúc phát triển; thư mục migration hiện đã gộp thành V1–V3.
+- Ghi chú mã nguồn: trang `/receptionist/payments` phía frontend vẫn còn nút "Thu hộ" / "Chỉnh tỷ lệ" gọi API cũ đã bị xóa — cần gỡ khỏi giao diện cho khớp UC-REC-10.
+
+Lịch sử v1.2 (tóm tắt): bỏ chức năng gia sư chỉ định (UC-REC-06), viết lại UC-REC-05, UC-REC-07, sửa tab Quản lý Gia sư/Học sinh, ghi chú phạm vi khiếu nại (UC-REC-14/15/16).
+
 # **PHẦN I. MÔ TẢ VAI TRÒ RECEPTIONIST TRONG HỆ THỐNG**
 
 ## **1.1 Định nghĩa vai trò**
@@ -9,28 +34,30 @@ Receptionist (Lễ tân trung tâm) là nhân sự thường trực tại văn p
 
 Trong mô hình vận hành thực tế, Quản trị viên (Admin) không thể trực tiếp xử lý tất cả các nghiệp vụ phát sinh hàng ngày. Lễ tân được phân quyền để giảm tải cho Admin, đảm trách:
 
-•     Tiếp nhận và xử lý nhanh các yêu cầu ghép lớp mới từ trang chủ.
+•     Tiếp nhận yêu cầu tìm gia sư: tạo lớp cần gia sư khi phụ huynh liên hệ trực tiếp, duyệt tin đăng do phụ huynh tự đăng sau khi đăng nhập Google, đăng lớp và chọn gia sư từ danh sách ứng tuyển.
 
-•     Kiểm tra và phê duyệt minh chứng nộp phí nhận lớp từ gia sư.
+•     Theo dõi trạng thái khoản phí nhận lớp (chỉ xem). Gia sư tự thanh toán qua mã QR PayOS, hệ thống tự ghi nhận; Lễ tân không thu hộ và không xác nhận khoản phí. Tỷ lệ phí được Lễ tân nhập ở form lớp cần gia sư (UC-REC-02/05) hoặc khi xác nhận ghép thành công (UC-REC-06.1).
+
+•     Giám sát kênh nhắn tin phụ huynh – gia sư: xem hội thoại, nhận phụ trách hội thoại và nhắn tin trong phòng khi cần can thiệp (UC-REC-19).
 
 •     Hỗ trợ tra cứu, cập nhật thông tin hồ sơ gia sư và học sinh.
 
-•     Đặc biệt: Là đầu mối trực tiếp tiếp nhận, lập biên bản ghi nhận và xử lý các vụ khiếu nại trực tiếp tại quầy (Hoàn tiền cho gia sư hoặc Ghép lại lớp cho phụ huynh).
+•     Đặc biệt: Là đầu mối trực tiếp tiếp nhận, lập biên bản ghi nhận và xử lý các vụ khiếu nại trực tiếp tại quầy (Hoàn tiền với lớp Online, hoặc Không hoàn tiền: hủy lớp hoặc ghép lại gia sư cho lớp cần gia sư).
 
 ## **1.2 Trách nhiệm chính**
 
 | Trách nhiệm | Mô tả  |
 | :---- | :---- |
-| Quản lý Lớp cần gia sư | Tiếp nhận yêu cầu đăng ký học từ Phụ huynh, trường hợp Phụ huynh chưa xác định được gia sư nào phù hợp, cần trung tâm hỗ trợ tìm giúp. Tạo các lớp cần gia sư để các gia sư tham gia đăng ký. |
-| Quản lý Đơn ghép lớp | Tiếp nhận yêu cầu đăng ký học từ Phụ huynh, trường hợp Phụ huynh xác định được gia sư phù hợp. Đơn ghép lớp là các lớp đã xác định được gia sư. |
+| Quản lý Lớp cần gia sư | Tiếp nhận yêu cầu đăng ký học từ Phụ huynh trên một trang duy nhất, đăng lớp để gia sư ứng tuyển và chọn gia sư từ danh sách ứng tuyển. Theo dõi dạy thử, xác nhận ghép thành công, ghép lại, hủy lớp. |
 | Quản lý hồ sơ Gia sư | Duyệt hồ sơ gia sư đăng ký mới, quản lý trạng thái hoạt động, chỉnh sửa thông tin |
-| Quản lý hồ sơ Học sinh | Duyệt hồ sơ học sinh, tạo tài khoản học sinh sau khi thanh toán được xác nhận |
-| Phê duyệt phí nhận lớp (QR Proof) | Kiểm tra minh chứng chuyển khoản (ảnh biên lai), duyệt/yêu cầu gửi lại minh chứng |
-| Giám sát vận hành & báo cáo | Theo dõi doanh thu, tỷ lệ ghép lớp, số lượng gia sư/học sinh mới, xuất báo cáo |
-| Quản lý thông báo | Nhận & xử lý thông báo từ gia sư, phụ huynh, hệ thống |
-| Kiểm soát nhật ký hoạt động | Giám sát audit trail, theo dõi mọi thao tác quan trọng trong hệ thống |
-| Quản lý nhân sự Lễ tân | Thêm mới, chỉnh sửa thông tin, phân quyền và quản lý trạng thái hoạt động của nhân viên Lễ tân |
-| Xử lý khiếu nại & Đối soát tài chính | Giám sát toàn bộ khiếu nại (Hoàn tiền / Ghép lại lớp) do Lễ tân tiếp nhận, duyệt xử lý và đối soát dòng tiền thu \- chi |
+| Quản lý hồ sơ Học sinh | Tra cứu, cập nhật thông tin hồ sơ học sinh; tài khoản học sinh được tạo tự động khi lớp được ghép gia sư (UC-REC-03) |
+| Theo dõi phí nhận lớp | Xem danh sách và chi tiết khoản phí, trạng thái thanh toán PayOS (Chưa thanh toán / Đang chờ / Đã đóng) để giải đáp cho gia sư; không thu hộ, không xác nhận. Giao dịch PayOS bất thường do Kế toán/Admin xử lý (UC-ACC-03) |
+| Duyệt tin đăng & giám sát nhắn tin | Đăng/hủy tin đăng "Lớp cần gia sư" của phụ huynh tại trang Lớp cần gia sư (UC-REC-18); xem và nhận phụ trách hội thoại (UC-REC-19); xác nhận hoặc hủy lớp dạy thử tạo từ nhắn tin trực tiếp (UC-REC-20 — mới có API, chưa có giao diện) |
+| Giám sát vận hành | Theo dõi số liệu trên Dashboard Lễ tân (UC-REC-01); chưa có chức năng xuất báo cáo |
+| Quản lý thông báo | Nhận thông báo từ hệ thống (gia sư ứng tuyển, tin đăng mới, dạy thử thất bại...). Backend đã ghi thông báo vào bảng `notifications` nhưng chưa có API đọc danh sách — trang Thông báo hiện là giao diện mẫu |
+| Kiểm soát nhật ký hoạt động | Thao tác quan trọng được ghi vào `audit_logs`; chưa có màn hình/API cho Lễ tân đọc nhật ký |
+| Quản lý nhân sự Lễ tân | Trách nhiệm thuộc Admin (UC-ADM-11, UC-ADM-12): thêm mới, đổi trạng thái nhân viên. Lễ tân không có quyền quản lý nhân sự. |
+| Xử lý khiếu nại & Đối soát tài chính | Giám sát toàn bộ khiếu nại (Hoàn tiền / Không hoàn tiền) do Lễ tân tiếp nhận, duyệt xử lý và đối soát dòng tiền thu \- chi |
 
 ##  
 
@@ -40,12 +67,13 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 
 | Luồng | Tên luồng | Mô tả ngắn |
 | :---- | :---- | :---- |
-| REC-1 | Tạo lớp cần gia sư, đơn ghép lớp | Từ yêu cầu PH → Tư vấn (\<12h) → Tạo Offer → GS chấp nhận → Lớp ACTIVE (nếu dạy thử thất bại: Phụ huynh chọn ghép lại → Đơn REMATCH → chọn gia sư mới) |
-| REC-2 | Duyệt phí nhận lớp (QR Proof) | Sau 1 tháng dạy → GS nộp MC → Duyệt / Yêu cầu gửi lại |
+| REC-1 | Quản lý lớp cần gia sư | Từ yêu cầu PH → Tư vấn → Đăng lớp cho gia sư ứng tuyển (chọn gia sư từ danh sách ứng tuyển) → Đang dạy thử → Ghép thành công (nếu dạy thử thất bại: Phụ huynh chọn ghép lại → Đang ghép lại → chọn gia sư mới) |
+| REC-2 | Theo dõi phí nhận lớp (PayOS) | Hệ thống tự sinh khoản phí khi ghép lớp và tính lại khi lớp chính thức → Gia sư quét mã QR PayOS → Hệ thống tự đóng khoản phí khi PayOS báo thành công. Lễ tân chỉ tra cứu trạng thái (UC-REC-10) |
 | REC-3 | Quản lý Gia sư | Duyệt hồ sơ mới → Quản lý trạng thái → Sửa/Xóa thông tin |
-| REC-4 | Quản lý Học sinh | Duyệt hồ sơ → Tạo tài khoản sau khi thanh toán OK |
-| REC-5 | Giám sát & Báo cáo vận hành | Dashboard thống kê, biểu đồ doanh thu, xuất báo cáo |
-| REC-6 | Giám sát khiếu nại & Đối soát thu chi | Tiếp nhận khiếu nại tại quầy → Phân loại hoàn tiền/đổi lớp → Đối soát doanh thu thực |
+| REC-4 | Quản lý Học sinh | Tra cứu, cập nhật hồ sơ học sinh; tài khoản học sinh được tạo tự động khi lớp được ghép gia sư (UC-REC-03) |
+| REC-5 | Giám sát vận hành | Dashboard tổng quan (UC-REC-01) |
+| REC-6 | Giám sát khiếu nại & Đối soát thu chi | Tiếp nhận khiếu nại tại quầy → Phân loại hoàn tiền/không hoàn tiền → Đối soát doanh thu thực |
+| REC-7 | Tin đăng & nhắn tin phụ huynh – gia sư | Phụ huynh đăng tin → Lễ tân duyệt (UC-REC-18) → Gia sư ứng tuyển → Phụ huynh chat và đồng ý đề xuất → lớp `TRIAL` được tạo tự động; Lễ tân giám sát và nhận phụ trách hội thoại (UC-REC-19), xử lý lớp dạy thử tạo từ nhắn tin trực tiếp (UC-REC-20). Chi tiết: `Usecase_Messaging_Parent_Tutor.md` |
 
  
 
@@ -58,8 +86,8 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 | **Tên UC** | Xem Receptionist Dashboard tổng quan |
 | **Actor** | Receptionist (Lễ tân) |
 | **Tiền điều kiện** | Lễ tân đã đăng nhập vào hệ thống với tài khoản vai trò receptionist |
-| **Hậu điều kiện** | Lễ tân nắm được toàn bộ khối lượng công việc cần xử lý trong ca trực: số yêu cầu ghép lớp đang chờ, số thanh toán chờ duyệt, và số khiếu nại chưa xử lý |
-| **Kịch bản chính** | 1\. Lễ tân đăng nhập và truy cập trang Tổng quan (/receptionist) 2\. Hệ thống hiển thị lời chào kèm tên và mã nhân viên lễ tân, hiển thị các thẻ KPI thống kê nhiệm vụ trọng tâm: Yêu cầu ghép lớp chờ xử lý (số lượng match request trạng thái "Chờ xử lý") Thanh toán phí chờ duyệt (số lượng payment proof trạng thái SUBMITTED) Khiếu nại chưa xử lý (số đơn khiếu nại tại quầy trạng thái Chưa xử lí) Tổng số gia sư đang hoạt động trong hệ thống Danh sách các lối tắt (Quick Actions): "Xử lý khiếu nại ngay", "Duyệt yêu cầu ghép lớp", "Kiểm tra thanh toán", "Danh sách gia sư" |
+| **Hậu điều kiện** | Lễ tân nắm được toàn bộ khối lượng công việc cần xử lý trong ca trực: số yêu cầu ghép lớp đang chờ, số khoản phí chưa thanh toán, số khiếu nại chưa xử lý và số thông báo mới chưa đọc |
+| **Kịch bản chính** | 1\. Lễ tân đăng nhập và truy cập trang Tổng quan (/receptionist). 2\. Hệ thống hiển thị tiêu đề "Bảng điều khiển lễ tân" (thông điệp mô tả ngắn, không có lời chào kèm tên hay mã nhân viên), nút "Đồng bộ" để làm mới dữ liệu và các thẻ KPI: (a) Yêu cầu ghép lớp — tổng số đơn và số đơn "Chờ xử lý"; (b) Phí chưa thanh toán — số khoản phí trạng thái "Chưa thanh toán" (`UNPAID`) *(hiện trạng: thẻ vẫn ghi "Phí chưa nộp minh chứng" và lọc theo trạng thái cũ `NOT_SUBMITTED`, backend từ chối giá trị này nên thẻ không hiển thị đúng số liệu — cần sửa giao diện)*; (c) Khiếu nại chưa xử lý — số khiếu nại "Chờ xử lý" kèm số khiếu nại "Chờ hoàn tiền"; (d) Thông báo mới — số thông báo chưa đọc (hiện là dữ liệu mẫu phía giao diện, backend chưa có API đọc thông báo). 3\. Hệ thống hiển thị khối thao tác nhanh gồm 6 thẻ: Ghép lớp, Phí nhận lớp, Quản lý Gia sư, Quản lý Học sinh, Xử lý khiếu nại, Thông báo; mỗi thẻ kèm số liệu tóm tắt (đơn chờ xử lý, khoản phí chưa thanh toán, số gia sư, số học sinh, khiếu nại chưa xử lý, tin mới). 4\. Nếu có khiếu nại gần đây, hệ thống hiển thị khối tóm tắt các khiếu nại mới nhất. |
 | **Ngoại lệ** |  |
 
 ## **UC-REC-02: Tạo lớp cần gia sư**
@@ -68,21 +96,21 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 | :---- | :---- |
 | **Tên UC** | Tạo lớp cần gia sư |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại yêu cầu tìm gia sư từ phụ huynh (Điền form, liên hệ) tới trung tâm, phụ huynh chưa biết cần chọn gia sư nào. |
-| **Hậu điều kiện** | Tạo ra lớp cần gia sư, đăng lên trên trang gia sư để họ vào đăng ký lớp. |
-| **Kịch bản chính** | 1\. Lễ tân chọn mục “Lớp cần gia sư” từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách lớp cần gia sư (Sắp xếp theo thời gian đăng sớm nhất, số lượng gia sư ứng tuyển nhiều nhất), phân thành 5 mục: Chờ xử lý, Đã đăng, Đang ghép lại (REMATCH), Đã xử lý, Đã hủy và nút Tạo mới lớp. 3\. Lễ tân nhấn vào nút Tạo mới lớp. 4\. Hệ thống hiển thị ra form tạo lớp gồm các ô input: Họ tên PH (Chưa public), SDT (Chưa public), Họ tên HS (Chưa public), yêu cầu lớp học, hình thức học, mức phí theo buổi, số buổi/ tuần, thời gian học, yêu cầu gia sư. Và 2 nút Tạo lớp, Hủy. 5\. Lễ tân điền thông tin và bấm nút  “Tạo lớp”. 6\. Hệ thống hiển thị popup xác nhận: "Bạn xác nhận tạo lớp học này chứ?" kèm 2 nút Đồng ý/Hủy 7\. Lễ tân bấm "Đồng ý". 8\. Hệ thống hiển thị thông báo thao tác thành công, đồng thời chuyển trạng thái đơn thành "Chưa đủ thời gian”. |
-| **Ngoại lệ** | 4.1. Lễ tân bấm nút “Hủy lớp” 4.1.1. Hệ thống hiển thị thông báo xác nhận: “Bạn muốn hủy tạo lớp này?” và 2 nút “Đồng ý”, “Hủy”. 4.1.1.1. Lễ tân bấm nút “Đồng ý”. 4.1.1.1.1. Hệ thống thông báo đã hủy yêu cầu ghép lớp và quay lại trang Lớp cần gia sư. 4.1.1.2. Lễ tân bấm nút “Hủy” 4.1.1.2.1. Hệ thống quay lại với form tạo lớp. 7.1. Lễ tân bấm "Hủy" tại popup xác nhận. 7.1.1. Hệ thống quay trở lại form tạo lớp. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Phụ huynh liên hệ trực tiếp trung tâm (gọi điện, đến quầy) để tìm gia sư. Phụ huynh tự đăng tin trên website (sau khi đăng nhập Google) thì tin đã ở "Chờ xử lý" và được bổ sung rồi đăng theo UC-REC-18, không cần Lễ tân tạo lại. Form công khai cho khách gửi yêu cầu không còn được dùng. |
+| **Hậu điều kiện** | Xuất hiện lớp cần gia sư mới ở trạng thái "Chờ xử lý". |
+| **Kịch bản chính** | 1\. Lễ tân chọn mục "Quản lý lớp cần gia sư". 2\. Hệ thống hiển thị danh sách lớp với các tab: Tất cả, Chờ xử lý, Đã đăng, Đang dạy thử, Ghép thành công, Đang ghép lại, Đã hủy; có tìm kiếm, sắp xếp theo thời gian và số gia sư ứng tuyển, và nút "Tạo mới lớp". 3\. Lễ tân bấm "Tạo mới lớp". 4\. Hệ thống hiển thị form gồm: Họ tên phụ huynh, SĐT, Họ tên học sinh, Khối lớp, Trường học, Yêu cầu lớp học, Mục tiêu học tập, Hình thức học, Học phí/buổi, Số buổi/tuần, Tỷ lệ phí nhận lớp, Lịch học mong muốn, Yêu cầu đối với gia sư; và 2 nút "Tạo lớp", "Hủy". Thông tin phụ huynh và học sinh không công khai với gia sư. 5\. Lễ tân nhập thông tin và bấm "Tạo lớp". 6\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 7\. Lễ tân bấm "Đồng ý". 8\. Hệ thống thông báo thành công, lớp xuất hiện ở tab "Chờ xử lý". Chưa tạo tài khoản học sinh ở bước này. |
+| **Ngoại lệ** | 4.1. Lễ tân bấm "Hủy": hệ thống đóng form, không tạo lớp. 5.1. Thiếu thông tin bắt buộc hoặc SĐT sai định dạng: hệ thống báo lỗi, giữ nguyên dữ liệu đã nhập. 7.1. Lễ tân bấm "Hủy" tại popup: hệ thống quay lại form. 5.2. Số điện thoại thuộc về phụ huynh khác tên: hệ thống hiện cảnh báo kèm tên phụ huynh đó và khóa nút "Tạo lớp". Lễ tân xác nhận lại với phụ huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì bấm "Dùng phụ huynh [tên]". Đúng họ tên và số điện thoại đã có thì không cảnh báo, lớp mới gắn với phụ huynh đó. |
 
-## **UC-REC-03: Chọn gia sư từ danh sách đăng ký** 
+## **UC-REC-03: Chọn gia sư từ danh sách ứng tuyển**
 
 | Mã UC | UC-REC-03 |
 | :---- | :---- |
-| **Tên UC** | Chọn gia sư từ danh sách đăng ký trên hệ thống |
+| **Tên UC** | Chọn gia sư từ danh sách ứng tuyển |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | Lễ tân đã đăng nhập, đang ở trang Lớp cần gia sư. Lớp cần gia sư đã đủ thời gian và có gia sư đăng ký lớp này. Lễ tân đã trao đổi với phụ huynh và chọn ra được 1 bạn gia sư phù hợp. Bạn gia sư đã được trung tâm liên hệ, cung cấp thông tin phụ huynh để liên hệ. Bạn gia sư liên hệ với phụ huynh xong, chốt được lịch dạy thử thì liên hệ lại với trung tâm để thông báo. |
-| **Hậu điều kiện** | Tự động tạo mới 1 đơn ghép lớp, ở trạng thái “Đang dạy thử”. |
-| **Kịch bản chính** | Lễ tân bấm nút "Danh sách gia sư” để xem list gia sư đã đăng ký lớp ở trong 1 lớp cần gia sư. Hệ thống mở modal hiển thị danh sách gia sư đã đăng ký apply, gồm: Tên GS, Thời gian đăng ký, Lời nhắn của GS và 2 nút “Chọn gia sư”, “Hủy”. Lễ tân chọn gia sư mà phụ huynh đã chọn từ trong danh sách và bấm nút "Chọn gia sư". Hệ thống hiển thị popup xác nhận: "Bạn xác nhận chọn gia sư chứ?" kèm 2 nút Đồng ý/Hủy Lễ tân bấm "Đồng ý". Hệ thống thông báo thao tác thành công, tự động tạo mới 1 đơn ghép lớp, ở trạng thái “Đang dạy thử”. |
-| **Ngoại lệ** | 1.1. Không có gia sư nào đăng ký, hệ thống không cho bấm nút “Danh sách gia sư”  5.1. Lễ tân chọn gia sư nhưng ấn nút Hủy. 5.1.1. Hệ thống quay lại trang “Danh sách gia sư”.  |
+| **Tiền điều kiện** | Lễ tân đã đăng nhập. Lớp ở "Đã đăng" hoặc "Đang ghép lại". Có gia sư ứng tuyển. Lễ tân đã trao đổi với phụ huynh và gia sư, hai bên đồng ý. |
+| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nhận lớp "Chưa thanh toán" (`UNPAID`, số tiền tạm tính theo 1 buổi/tuần) được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư còn lại được thông báo không được chọn. |
+| **Kịch bản chính** | 1\. Lễ tân bấm "Danh sách ứng tuyển" tại lớp tương ứng. 2\. Hệ thống mở modal gồm: Tên gia sư, Thời gian ứng tuyển, Lời nhắn, nút "Chọn gia sư", "Xem chi tiết". 3\. Lễ tân bấm "Chọn gia sư". 4\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 5\. Lễ tân bấm "Đồng ý". 6\. Hệ thống thông báo thành công và hiển thị tài khoản học sinh, mật khẩu mặc định nếu vừa tạo để bàn giao cho gia đình. |
+| **Ngoại lệ** | 1.1. Chưa có gia sư ứng tuyển: nút "Danh sách ứng tuyển" bị khóa. 5.1. Lễ tân bấm "Hủy" tại popup: hệ thống quay lại danh sách ứng tuyển. 6.1. Chưa có họ tên học sinh hoặc gia sư không còn hoạt động: hệ thống báo lỗi, không đổi dữ liệu. |
 
 ## **UC-REC-04: Hủy lớp cần gia sư**
 
@@ -90,54 +118,57 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 | :---- | :---- |
 | **Tên UC** | Hủy lớp cần gia sư |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | Lễ tân đã đăng nhập, đang ở trang Lớp cần gia sư. Phụ huynh gọi điện thông báo là không còn nhu cầu tìm gia sư nữa. |
-| **Hậu điều kiện** | Lớp cần gia sư chuyển sang trạng thái "Đã hủy". Lớp cần gia sư hiển thị ở trên trang gia sư cũng bị gỡ xuống, thông báo cho các gia sư đã apply lớp về sự việc.  |
-| **Kịch bản chính** | 1\. Hệ thống đang hiển thị danh sách các lớp cần gia sư.  2\. Lễ tân bấm nút "Hủy lớp”. 3\. Hệ thống hiển thị input để nhập lí do hủy và xác nhận: "Bạn chắc chắn muốn hủy lớp này?" kèm 2 nút Hủy/Đồng ý 4\. Lễ tân nhập lí do và bấm "Đồng ý". 5\. Hệ thống cập nhật trạng thái → "Đã hủy", gửi lí do hủy tới các gia sư (nếu đã đăng ký lớp). |
-| **Ngoại lệ** | 4.1. Lễ tân bấm "Hủy" tại popup 4.1.1. Hệ thống quay lại trang cũ, không thay đổi |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Lớp ở bất kỳ trạng thái nào trừ "Đã hủy" và "Ghép thành công". 3\. Lớp "Ghép thành công" (đã học chính thức) không hủy được ở đây, chỉ hủy hoặc ghép lại qua đơn ở UC-REC-14 đến UC-REC-16 (trong tháng đầu). |
+| **Hậu điều kiện** | Lớp chuyển "Đã hủy" và gỡ khỏi trang gia sư. Lớp học đang `TRIAL`/`ACTIVE` bị hủy, gia sư đang dạy bị loại khỏi lớp. Gia sư đã ứng tuyển, gia sư đang dạy và học sinh nhận được thông báo kèm lý do. Tiền dạy do phụ huynh và gia sư tự thanh toán. Khoản phí của lớp đang dạy thử (`TRIAL`) chưa thanh toán chuyển "Đã hủy" (`CANCELLED`); khoản phí của lớp đã chính thức (`ACTIVE`) không tự hủy. |
+| **Kịch bản chính** | 1\. Hệ thống hiển thị danh sách lớp kèm nút "Hủy lớp". Lớp "Ghép thành công" hiển thị đếm ngược "Còn N ngày để hủy lớp, đến hết ngày dd/mm/yyyy". 2\. Lễ tân bấm "Hủy lớp". 3\. Hệ thống hiển thị ô nhập lý do. 4\. Lễ tân nhập lý do và bấm "Đồng ý hủy". 5\. Hệ thống hiển thị popup xác nhận kèm 2 nút. 6\. Lễ tân bấm "Đồng ý hủy". 7\. Hệ thống cập nhật trạng thái, gửi thông báo và báo thành công. |
+| **Ngoại lệ** | 1.1. Lớp "Ghép thành công": nút "Hủy đơn" bị làm mờ kèm hướng dẫn tạo đơn ở trang "Hủy lớp / ghép lại gia sư"; nếu vẫn gửi yêu cầu thì hệ thống từ chối (`CLASS_REQUEST_CANCEL_EXPIRED`). 4.1. Để trống lý do: nút xác nhận bị khóa. 6.1. Lễ tân bấm "Hủy" tại popup: hệ thống quay lại, không thay đổi. |
 
-## **UC-REC-05: Tạo Đơn ghép lớp** 
+## **UC-REC-05: Bổ sung thông tin và đăng lớp**
 
 | Mã UC | UC-REC-05 |
 | :---- | :---- |
-| **Tên UC** | Tạo đơn ghép lớp |
+| **Tên UC** | Bổ sung thông tin và đăng lớp |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại yêu cầu ghép lớp chỉ đích danh gia sư từ phụ huynh.  |
-| **Hậu điều kiện** | Xuất hiện đơn ghép lớp mới |
-| **Kịch bản chính** | Lễ tân chọn mục Đơn ghép lớp từ trang chủ Lễ tân. Hệ thống hiển thị danh sách yêu cầu với 6 tab trạng thái: Chờ xử lý, Đã gửi lên hệ thống, Đang dạy thử, Đã ghép thành công, Đang ghép lại, Đã hủy. Và nút Tạo mới đơn ghép lớp. Lễ tân click nút Tạo mới đơn ghép lớp. Hệ thống hiển thị form đăng ký lớp: Họ tên phụ huynh, SDT, họ tên học sinh, mã gia sư, họ tên gia sư, Tên lớp, số buổi/ tuần, thời gian mỗi buổi, hình thức học, học phí. Và 2 nút Tạo đơn, Hủy. Lễ tân nhập thông tin vào form, sau đó ấn nút Tạo đơn. Hệ thống hiển thị popup xác nhận: "Bạn xác nhận thao tác của mình chứ?" kèm 2 nút Đồng ý/Hủy. Lễ tân bấm "Đồng ý". Hệ thống hiển thị thông báo thao tác thành công, đồng thời tạo mới đơn ghép lớp. |
-| **Ngoại lệ** | 5.1. Lễ tân bấm nút “Hủy” 5.1.1. Hệ thống hiển thị thông báo xác nhận: “Bạn muốn hủy tạo đơn ghép lớp này?” và 2 nút “Đồng ý”, “Hủy”. 5.1.1.1. Lễ tân bấm nút “Đồng ý”. 5.1.1.1.1. Hệ thống quay trở lại trang Đơn ghép lớp. 5.1.1.2. Lễ tân bấm nút “Hủy” 5.1.1.2.1. Hệ thống quay lại form tạo đơn ghép lớp 7.1. Lễ tân bấm "Hủy" tại popup xác nhận 7.1.1. Hệ thống quay lại form tạo đơn ghép lớp. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Lớp ở "Chờ xử lý". Lễ tân đã gọi tư vấn phụ huynh. |
+| **Hậu điều kiện** | Thông tin lớp được cập nhật. Lớp đủ thông tin được đăng lên trang gia sư, chuyển "Đã đăng". |
+| **Kịch bản chính** | 1\. Lễ tân mở tab "Chờ xử lý" và bấm "Đăng lớp" (không còn nút "Xác nhận đơn" hay "Bổ sung thông tin" riêng). 2\. Hệ thống hiển thị form bổ sung thông tin phụ huynh, học sinh, yêu cầu lớp, hình thức, học phí, tỷ lệ phí, lịch học, yêu cầu gia sư. SĐT không sửa được. 3\. Lễ tân nhập thông tin rồi bấm "Lưu và đăng lớp"; bấm "Chỉ lưu" nếu chưa đủ thông tin để chuyển trạng thái. 4\. Hệ thống hiển thị popup xác nhận "Lưu thông tin và đăng lớp" kèm 2 nút Đồng ý/Hủy. 5\. Lễ tân bấm "Đồng ý". 6\. Hệ thống lưu thông tin và đăng lớp, lớp chuyển "Đã đăng", hiển thị trên trang gia sư và trang công khai. |
+| **Ngoại lệ** | 3.1. Thiếu họ tên phụ huynh, họ tên học sinh hoặc email sai định dạng: hệ thống báo lỗi. 5.1. Lễ tân bấm "Hủy" tại popup: hệ thống quay lại form. 6.1. Lớp thiếu họ tên học sinh, yêu cầu lớp, hình thức hoặc học phí: hệ thống báo chưa đủ thông tin để đăng. |
 
-## **UC-REC-06: Duyệt Đơn ghép lớp** 
+## **UC-REC-06: Xác nhận lớp có gia sư chỉ định** (Đã loại khỏi hệ thống — 20/11, V27)
+
+> **Lưu ý v1.2:** Chức năng "gia sư chỉ định" đã được loại bỏ hoàn toàn (migration V27: DROP COLUMN `class_requests.requested_tutor_id`; nút "Xác nhận đơn" và modal tương ứng đã xóa khỏi trang Lớp cần gia sư; không còn endpoint xác nhận đơn chỉ định). Khi phụ huynh đã chọn sẵn gia sư, gia sư được ghép qua UC-REC-03 (từ danh sách ứng tuyển). Nội dung dưới đây chỉ còn giá trị tham khảo, không mô tả luồng hiện tại.
 
 | Mã UC | UC-REC-06 |
 | :---- | :---- |
-| **Tên UC** | Duyệt đơn ghép lớp |
+| **Tên UC** | Xác nhận lớp có gia sư chỉ định |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại đơn ghép lớp ở trạng thái “Chờ xử lý”. 3\. Gia sư đã nhận được offer khi phụ huynh đăng ký. 4\. Trung tâm đã trao đổi với gia sư và nhận được sự đồng ý nhận lớp. |
-| **Hậu điều kiện** | Yêu cầu chuyển "Chờ xử lý" → "Đang dạy thử" |
-| **Kịch bản chính** | 1\. Lễ tân chọn mục Đơn ghép lớp từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách yêu cầu với 5 tab trạng thái: Chờ xử lý, Đang dạy thử, Ghép thành công, Đang ghép lại, Đã hủy. 3\. Lễ tân chọn vào mục Chờ xử lý. 4\. Hệ thống hiển thị ra list danh sách đơn ghép lớp và nút "Xác nhận đơn",  “Hủy đơn”. 5\. Lễ tân đọc thông tin đơn và bấm nút  "Xác nhận đơn". 6\. Hệ thống hiển thị popup xác nhận: "Bạn xác nhận thao tác của mình chứ?" kèm 2 nút Đồng ý/Hủy. 7\. Lễ tân bấm "Đồng ý". 8\. Hệ thống hiển thị thông báo thao tác thành công, đồng thời chuyển trạng thái đơn thành "Đang dạy thử”. |
-| **Ngoại lệ** | 5.1. Lễ tân bấm nút “Hủy đơn” 5.1.1. Hệ thống hiển thị thông báo xác nhận: “Bạn muốn hủy đơn ghép lớp này?” và 2 nút “Đồng ý”, “Hủy”. 5.1.1.1. Lễ tân bấm nút “Đồng ý”. 5.1.1.1.1. Hệ thống thông báo đã hủy yêu cầu ghép lớp và chuyển đơn sang mục “Đã hủy”. 5.1.1.2. Lễ tân bấm nút “Hủy” 5.1.1.2.1. Hệ thống quay lại trang “Chờ xử lý”. 7.1. Lễ tân bấm "Hủy" tại popup xác nhận 7.1.1. Hệ thống quay lại trang yêu cầu, không có thay đổi. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Lớp ở "Chờ xử lý" hoặc "Đang ghép lại" và có gia sư chỉ định. 3\. Lễ tân đã trao đổi, phụ huynh và gia sư đồng ý. |
+| **Hậu điều kiện** | Lớp chuyển "Đang dạy thử". Lớp học `TRIAL` và khoản phí nhận lớp "Chưa thanh toán" (`UNPAID`, số tiền tạm tính theo 1 buổi/tuần) được tạo. Tài khoản học sinh được tạo nếu chưa có. Các gia sư đang ứng tuyển (nếu có) được thông báo không được chọn. |
+| **Kịch bản chính** | 1\. Lễ tân bấm "Xác nhận đơn" tại lớp tương ứng. 2\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 3\. Lễ tân bấm "Đồng ý". 4\. Hệ thống thông báo thành công, gửi thông báo tới gia sư, hiển thị tài khoản học sinh và mật khẩu mặc định nếu vừa tạo. |
+| **Ngoại lệ** | 1.1. Chưa có họ tên học sinh hoặc học phí: hệ thống yêu cầu bổ sung và mở form thông tin. 3.1. Lễ tân bấm "Hủy" tại popup: hệ thống quay lại, không thay đổi. 4.1. Gia sư không còn hoạt động: hệ thống báo lỗi, Lễ tân đổi gia sư theo UC-REC-05. |
 
-## **UC-REC-06.1: Duyệt đơn ghép lớp từ dạy thử sang ghép thành công** 
+## **UC-REC-06.1: Xác nhận ghép thành công**
 
 | Mã UC | UC-REC-06.1 |
 | :---- | :---- |
-| **Tên UC** | Duyệt đơn ghép lớp từ dạy thử sang ghép thành công |
+| **Tên UC** | Xác nhận ghép thành công |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Tồn tại đơn ghép lớp ở trạng thái “Đang dạy thử”. 3\. Gia sư đã hoàn thành buổi dạy thử và hai bên (phụ huynh, gia sư) thống nhất tiếp tục học chính thức. |
-| **Hậu điều kiện** | 1\. Đơn ghép lớp chuyển từ "Đang dạy thử" → "Ghép thành công". 2\. Lớp học tương ứng chuyển từ `TRIAL` sang `ACTIVE`. |
-| **Kịch bản chính** | 1\. Lễ tân chọn mục Quản lý đơn ghép lớp từ menu điều hướng. 2\. Hệ thống hiển thị danh sách yêu cầu với các tab: Tất cả, Chờ xử lý, Đang dạy thử, Ghép thành công, Đang ghép lại, Đã hủy. 3\. Lễ tân chọn tab “Đang dạy thử”. 4\. Hệ thống hiển thị danh sách đơn đang dạy thử kèm nút "Xác nhận ghép thành công", "Ghép lại", "Hủy đơn", "Xem chi tiết". 5\. Lễ tân bấm nút "Xác nhận ghép thành công". 6\. Hệ thống hiển thị popup xác nhận: "Bạn xác nhận thao tác của mình chứ? Xác nhận hoàn tất dạy thử và chuyển đơn sang trạng thái Ghép thành công?" kèm 2 nút Đồng ý/Hủy. 7\. Lễ tân bấm "Đồng ý". 8\. Hệ thống hiển thị thông báo thao tác thành công, chuyển đơn sang tab "Ghép thành công" và cập nhật lớp học sang trạng thái chính thức (ACTIVE). |
-| **Ngoại lệ** | 5.1. Lễ tân bấm nút “Hủy đơn”. 5.1.1. Hệ thống chuyển sang luồng UC-REC-07 (Hủy đơn ghép lớp). 5.2. Dạy thử thất bại, Lễ tân bấm nút “Ghép lại”. 5.2.1. Hệ thống hỏi ý phụ huynh: nếu phụ huynh chọn tìm gia sư khác thì đơn chuyển trạng thái “Đang ghép lại” (REMATCH), mở lại vòng ứng tuyển với gia sư mới; khi ghép được gia sư mới thì đơn chuyển “Đã ghép” (MATCHED). Nếu phụ huynh không muốn tìm gia sư nữa thì chuyển sang luồng UC-REC-07 (Hủy đơn ghép lớp). 7.1. Lễ tân bấm "Hủy" tại popup xác nhận. 7.1.1. Hệ thống quay lại trang danh sách, không có thay đổi. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Lớp ở "Đang dạy thử". 3\. Gia sư đã hoàn thành buổi dạy thử và hai bên thống nhất học chính thức. |
+| **Hậu điều kiện** | 1\. Lớp chuyển "Ghép thành công". 2\. Lớp học chuyển từ `TRIAL` sang `ACTIVE`, ghi ngày chính thức. 3\. Khoản phí nhận lớp được tính lại theo số buổi/tuần và học phí chính thức, ở trạng thái "Chưa thanh toán" (`UNPAID`) để gia sư thanh toán qua PayOS. 4\. Bắt đầu đếm ngược 7 ngày được hủy lớp. |
+| **Kịch bản chính** | 1\. Ưu tiên chính (V31): Gia sư tự gửi **báo cáo kết quả dạy thử** "Thành công" (`POST /classes/{id}/trial-report`); hệ thống tự kích hoạt lớp `TRIAL` → `ACTIVE`, không cần Lễ tân thao tác. Modal "Xác nhận ghép thành công" chỉ hiển thị lý do đã báo (nếu có) ở dạng tham khảo. 2\. Trường hợp gia sư chưa gửi báo cáo: Lễ tân mở chi tiết lớp ở tab "Đang dạy thử", bấm "Xác nhận ghép thành công", nhập (nếu lớp còn thiếu) số buổi/tuần, học phí/buổi, có thể ghi đè tỷ lệ phí nhận lớp (0–50%), rồi xác nhận (endpoint `POST /api/v1/class-requests/{id}/complete-match`). Lớp tạo từ nhắn tin trực tiếp (không có đơn) được xác nhận theo UC-REC-20. 3\. Hệ thống thông báo thành công và chuyển lớp sang tab "Ghép thành công". |
+| **Ngoại lệ** | 2.1. Lễ tân bấm "Ghép lại": chuyển sang UC-REC-07. 2.2. Lễ tân bấm "Hủy lớp": chuyển sang UC-REC-04. 3.1. Lớp đã có báo cáo chính thức: hệ thống không kích hoạt lại (báo cáo đóng một lần cho mỗi lớp); với kết quả "Không thành công" lớp ở `TRIAL_FAIL`, xử lý theo UC-REC-17. 5.1. Thiếu số buổi/tuần hoặc học phí: hệ thống báo lỗi, không kích hoạt. |
 
-## **UC-REC-07: Hủy đơn ghép lớp**
+## **UC-REC-07: Ghép lại lớp**
 
 | Mã UC | UC-REC-07 |
 | :---- | :---- |
-| **Tên UC** | Hủy đơn ghép lớp |
+| **Tên UC** | Ghép lại lớp khi dạy thử không thành công |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Tồn tại yêu cầu ghép lớp ở trạng thái "Chờ xử lý" hoặc “Đang dạy thử” hoặc “Ghép thành công”. 3\. Gia sư hoặc Phụ huynh yêu cầu ghép lại lớp. |
-| **Hậu điều kiện** | 1\. Đơn ghép lớp bị đổi trạng thái sang “Đã hủy”. 2\. Thông báo hủy lớp được thông báo đến các bên liên quan. (Ngoài ra, khi dạy thử thất bại mà phụ huynh chọn tìm gia sư khác thì đơn không hủy mà chuyển “Đang ghép lại” (REMATCH) — xem nhánh 5.2 của UC-REC-06.1 và kịch bản 5a dưới đây.) |
-| **Kịch bản chính** | 1\. Lễ tân chọn mục Đơn ghép lớp từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách yêu cầu với 5 tab trạng thái: Chờ xử lý, Đang dạy thử, Ghép thành công, Đang ghép lại, Đã hủy. 3\. Lễ tân mở yêu cầu ghép lớp ở mục “Chờ xử lý” hoặc "Đang dạy thử" hoặc “Ghép thành công”. 4\. Hệ thống hiển thị ra danh sách các đơn và nút “Xác nhận đơn”, “Hủy đơn”. 5\. Lễ tân bấm nút "Hủy đơn". 6\. Hệ thống hiển thị ô input nhập lí do hủy và popup xác nhận: "Bạn chắc chắn hủy đơn ghép lớp này chứ?" kèm 2 nút Hủy/Đồng ý 7\. Lễ tân nhập lí do hủy và bấm "Đồng ý". 8\. Hệ thống hiển thị kết quả thao tác thành công, gửi thông báo tới gia sư. 5a. Khi lớp đang dạy thử thất bại và phụ huynh không muốn tìm gia sư khác nữa: Lễ tân xử lý hủy đơn tại đây — đơn chuyển “Đã hủy” (CANCELLED), lượt ứng tuyển SELECTED của gia sư cũ chuyển TERMINATED. Nếu phụ huynh chọn tìm gia sư khác thì không hủy đơn mà chuyển nhánh “Ghép lại” tại UC-REC-06.1 (đơn REMATCH, gia sư cũ bị loại khỏi đơn do ràng buộc UNIQUE nên không thể ứng tuyển lại đơn đó). |
-| **Ngoại lệ** | 7.1. Lễ tân bấm nút Hủy. 7.1.1. Hệ thống quay lại giao diện trang Đơn ghép lớp. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Dạy thử không thành công, gia sư đã báo cáo kết quả "Không thành công" (lớp chuyển `TRIAL_FAIL`, hệ thống tạo task trong hàng đợi). 3\. Lễ tân đã xử lý task và hỏi ý kiến phụ huynh. |
+| **Hậu điều kiện** | Đơn `class_request` chuyển "Đang ghép lại" (`REMATCH`), gia sư cũ bị loại và không ứng tuyển lại được (lượt ứng tuyển `TERMINATED`). Các gia sư trước đó không được chọn tự quay lại danh sách ứng tuyển và nhận thông báo. Lớp cũ giữ `TRIAL_FAIL`. Gia sư và khách thấy đơn như đơn đăng tuyển bình thường. |
+| **Kịch bản chính** | 1\. Lễ tân mở task "Dạy thử thất bại cần xử lý" (UC-REC-17) và xử lý trạng thái task. 2\. Phụ huynh đồng ý tìm gia sư khác (Lễ tân hỏi ý kiến ngoài hệ thống). 3\. Lễ tân bấm **"Ghép lại"** tại chi tiết task (hệ thống mở lại đơn `class_request`, đưa đơn về `REMATCH` — thao tác an toàn lặp lại nếu đơn đã `OPEN`/`REMATCH`; thao tác này không đổi trạng thái task). 4\. Đơn hiển thị trong tab "Đang ghép lại"; nếu phụ huynh không muốn tìm nữa, Lễ tân hủy đơn theo UC-REC-04 (đơn `CANCELLED`, điền sẵn lý do). 5\. Lễ tân chọn gia sư từ danh sách ứng tuyển (UC-REC-03); nếu phụ huynh tự liên hệ được gia sư, gia sư đó ứng tuyển vào đơn rồi Lễ tân chọn theo UC-REC-03. |
+| **Luồng thay thế: Ghép lại khi gia sư chưa báo cáo** | 1a. Lớp vẫn ở "Đang dạy thử" (gia sư chưa gửi báo cáo) nhưng phụ huynh báo dạy thử không thành công. 1a.1. Lễ tân bấm "Ghép lại" ngay tại lớp trên trang Lớp cần gia sư, nhập lý do và xác nhận (`POST /api/v1/class-requests/{id}/rematch`). 1a.2. Hệ thống hủy lớp `TRIAL` (lớp chuyển `CANCELLED`, không phải `TRIAL_FAIL`), hủy khoản phí chưa thanh toán, loại gia sư cũ (`TERMINATED`), đưa đơn về `REMATCH`, đưa các gia sư từng ứng tuyển quay lại danh sách và gửi thông báo cho gia sư cũ, học sinh, các gia sư được mở lại. Tiếp tục bước 4. |
+| **Ngoại lệ** | 3.1. Phụ huynh chọn "Không tìm nữa": chuyển sang UC-REC-04, điền sẵn lý do. 3.2. Lớp không có đơn (tạo từ nhắn tin trực tiếp, không có `class_request_id`): không thể ghép lại qua task; phụ huynh liên hệ gia sư khác qua tin nhắn trực tiếp. 5.1. Đơn "Đang ghép lại" hiển thị với gia sư và khách như đơn đăng tuyển bình thường (trạng thái "Đã đăng"), mọi gia sư đang hoạt động đều có thể ứng tuyển; không có cơ chế ẩn đơn theo gia sư chỉ định (chức năng đã loại khỏi hệ thống theo UC-REC-06). 5.2. Lễ tân bấm "Sửa thông tin": chỉ sửa được học phí, yêu cầu lớp, mục tiêu học tập, yêu cầu gia sư; gia sư đang ứng tuyển nhận thông báo thay đổi. |
 
 ## **UC-REC-08: Duyệt hồ sơ Gia sư đăng ký mới**
 
@@ -147,8 +178,8 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 | **Actor** | Lễ tân |
 | **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại ít nhất 1 hồ sơ Gia sư ở trạng thái Chờ duyệt |
 | **Hậu điều kiện** | 1\. Nếu Duyệt: Hồ sơ GS chuyển trạng thái → Đang hoạt động, GS có thể nhận Match Offer 2\. Nếu Từ chối: Hồ sơ bị loại, GS nhận thông báo từ chối |
-| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Gia sư", chọn tab "Chờ duyệt" 2\. Hệ thống hiển thị danh sách Gia sư chờ duyệt. 3\. Lễ tân bấm vào một hồ sơ GS. 4\. Hệ thống hiển thị thông tin chi tiết: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm. Và 2 nút Duyệt, Không duyệt. 5\. Lễ tân bấm nút "Duyệt". 6\. Hệ thống hiển thị popup xác nhận kèm 2 nút Đồng ý/Hủy. 7\. Lễ tân bấm "Đồng ý". 8\. Hệ thống cập nhật trạng thái GS, ghi Audit Log. |
-| **Ngoại lệ** | 5.1. Lễ tân bấm nút “Không duyệt”. 5.1.1. Hệ thống hiển thị pop up xác nhận và 2 nút Đồng ý/ Hủy. 5.1.1.1. Lễ tân bấm nút Đồng ý. 5.1.1.1.1. Hệ thống hiển thị thông báo đã từ chối hồ sơ của Gia sư. 5.1.1.2. Lễ tân bấm nút Hủy. 5.1.1.2.1. Hệ thống quay trở lại trang cũ. (Trang chờ duyệt) 7.1. Gia sư bấm nút Hủy 7.1.1. Hệ thống quay trở lại trang cũ (Trang chờ duyệt). |
+| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Gia sư", chọn tab "Chờ duyệt" 2\. Hệ thống hiển thị danh sách Gia sư chờ duyệt. 3\. Lễ tân bấm vào một hồ sơ GS. 4\. Hệ thống hiển thị thông tin chi tiết: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm. Và 2 nút "Duyệt", "Từ chối" (cũng có trên từng dòng danh sách). 5\. Lễ tân bấm nút "Duyệt". 6\. Hệ thống hiển thị popup "Xác nhận duyệt hồ sơ gia sư" kèm 2 nút "Duyệt hồ sơ"/Hủy. 7\. Lễ tân bấm "Duyệt hồ sơ". 8\. Hệ thống cập nhật trạng thái GS sang "Đang hoạt động", ghi Audit Log và báo "Đã duyệt thành công hồ sơ của gia sư [tên]!". |
+| **Ngoại lệ** | 5.1. Lễ tân bấm nút “Từ chối”. 5.1.1. Hệ thống hiển thị modal từ chối, yêu cầu nhập lý do (bắt buộc) và 2 nút Đồng ý/Hủy. 5.1.1.1. Lễ tân bấm nút Đồng ý: hồ sơ GS chuyển "Bị từ chối" (REJECTED), hệ thống hiển thị thông báo đã từ chối hồ sơ của Gia sư. 5.1.1.2. Lễ tân bấm nút Hủy: hệ thống quay trở lại trang cũ (Trang chờ duyệt). 7.1. Lễ tân bấm nút Hủy tại popup xác nhận duyệt: hệ thống quay trở lại trang cũ (Trang chờ duyệt). |
 
 ## **UC-REC-09: Quản lý thông tin gia sư**
 
@@ -158,50 +189,120 @@ Tóm tắt các luồng nghiệp vụ Lễ tân:
 | **Actor** | Lễ tân |
 | **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại ít nhất 1 Gia sư trong hệ thống |
 | **Hậu điều kiện** | 1\. Hồ sơ gia sư sẽ không thay đổi nếu chỉ xem.2\. Hồ sơ gia sư sẽ được cập nhật thay đổi khi Lễ tân chỉnh sửa. |
-| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Gia sư" từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách GS với 3 tab: Chờ duyệt / Đang hoạt động / Ngưng hoạt động và 2 button Xem GS. 3\. Lễ tân bấm button “Xem GS" ở 1 hồ sơ gia sư bất kỳ. 4\. Hệ thống hiển thị modal thông tin chi tiết GS gồm:  họ tên, SĐT, ngày tháng năm sinh, quê quán, email, trạng thái hoạt động, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm. Và 2 nút Lưu, Đóng. 5\. Lễ tân xem chi tiết được thông tin GS, đồng thời cũng có thể chỉnh sửa thông tin GS ở trường như trạng thái hoạt động. Sau đó ấn nút Lưu. 6\. Hệ thống hiển thị xác nhận: “Bạn có xác nhận thay đổi thông tin của gia sư không?” và 2 nút Đồng ý/ Hủy. 7\. Lễ tân ấn nút Đồng ý. 8\. Hệ thống hiển thị thông báo “Đã lưu thông tin gia sư” và quay lại trang Quản lý GS. |
-| **Ngoại lệ** | 7.1. Lễ tân bấm nút Hủy. 7.1.1. Hệ thống quay lại trang modal thông tin chi tiết GS. |
+| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Gia sư" từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách GS với 4 tab: Tất cả / Chờ duyệt / Đang hoạt động / Ngưng hoạt động và nút Xem GS; hồ sơ đã từ chối hiển thị nhãn "Bị từ chối" (REJECTED) khi xem tại tab Tất cả. 3\. Lễ tân bấm nút xem chi tiết (biểu tượng mắt) ở 1 hồ sơ gia sư bất kỳ. 4\. Hệ thống hiển thị modal thông tin chi tiết GS gồm: họ tên, SĐT, ngày tháng năm sinh, quê quán, email, trạng thái hoạt động, chuyên môn, kinh nghiệm, khu vực dạy, bảng giá, bằng cấp/chứng chỉ, ảnh đính kèm, gói lưu trữ; kèm nút thao tác theo trạng thái (Chờ duyệt: "Duyệt"/"Từ chối"; Đang hoạt động: "Ngưng hoạt động"; Ngưng hoạt động: "Kích hoạt lại") và nút Đóng. 5\. Đổi trạng thái: Lễ tân bấm "Ngưng hoạt động" hoặc "Kích hoạt lại" (trong modal hoặc trên dòng danh sách). 6\. Hệ thống hiển thị popup "Xác nhận đổi trạng thái hoạt động": “Bạn chắc chắn muốn chuyển trạng thái gia sư [tên] sang "[trạng thái mới]"?” và 2 nút "Lưu thay đổi"/Hủy. 7\. Lễ tân bấm "Lưu thay đổi". 8\. Hệ thống cập nhật và báo “Đã cập nhật trạng thái gia sư [tên] thành "[trạng thái mới]".” |
+| **Luồng thay thế: Sửa thông tin hồ sơ** | 5a. Với hồ sơ đang hoạt động, Lễ tân bấm nút sửa trên dòng danh sách. 5a.1. Hệ thống mở form sửa thông tin hồ sơ (kèm chọn gói lưu trữ). 5a.2. Lễ tân chỉnh sửa và bấm "Lưu thay đổi". 5a.3. Hệ thống hiển thị popup "Xác nhận lưu thay đổi thông tin": “Bạn có chắc chắn muốn cập nhật thông tin hồ sơ gia sư [tên]?” và 2 nút "Xác nhận lưu"/Hủy. 5a.4. Lễ tân bấm "Xác nhận lưu", hệ thống lưu (`PATCH /api/v1/tutors/{id}`) và báo “Cập nhật thông tin hồ sơ gia sư thành công!”. |
+| **Ngoại lệ** | 7.1. Lễ tân bấm nút Hủy tại popup. 7.1.1. Hệ thống đóng popup, không thay đổi dữ liệu. |
 
-## **UC-REC-10: Tạo đơn xác minh phí nhận lớp** 
+## **UC-REC-10: Theo dõi khoản phí nhận lớp**
+
+> Cập nhật v1.3: thay cho "Thu hộ phí nhận lớp và chỉnh tỷ lệ phí". Mã nguồn hiện tại đã bỏ các API thu hộ (`collect-proof`), nộp minh chứng, chỉnh tỷ lệ phí trên khoản phí (`fee-percentage`) và xác nhận thủ công. Gia sư tự thanh toán qua mã QR PayOS (UC-T03); Lễ tân chỉ tra cứu.
 
 | Mã UC | UC-REC-10 |
 | :---- | :---- |
-| **Tên UC** | Tạo đơn xác minh phí nhận lớp |
+| **Tên UC** | Theo dõi khoản phí nhận lớp |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Phụ huynh đóng tiền trước cho lớp Onine và đã gửi ảnh minh chứng chuyển khoản hoặc đến tận nơi đóng tiền mặt.  |
-| **Hậu điều kiện** | Đơn đang ở trạng thái “Chờ duyệt” |
-| **Kịch bản chính** | 1\. Lễ tân chọn mục "Quản lý phí ghép lớp" từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách thanh toán với các tab: Chưa nộp minh chứng, Chờ duyệt, Đã duyệt, Yêu cầu nộp lại và nút tạo đơn. 3\. Lễ tân nhấn nút tạo đơn. 4\. Hệ thống hiển thị form để nhập minh chứng vào:  \- Thông tin lớp học: Mã lớp, Tên môn/khối lớp, Hình thức dạy, Địa chỉ. \- Thông tin các bên: Gia sư phụ trách, Học sinh, Phụ huynh. \- Lịch học cố định đã chốt: Các thứ trong tuần, khung giờ học, ngày bắt đầu. \- Tỷ lệ phí: Hiển thị tỷ lệ phí của đơn ghép lớp này (mặc định 40%, chỉnh được trong khoảng 0–50% trước khi lớp có gia sư được chọn; sau đó chỉ đọc). \- Học phí mỗi buổi: Số tiền VNĐ. \- Số buổi mỗi tuần: Số lượng buổi. \- Tổng số tiền phải nộp: Được tính tự động và hiển thị cố định dạng chữ và số. \- Thông tin minh chứng (nếu có): Ảnh biên lai, người tải lên, thời điểm tải lên. \- 2 nút Gửi, Hủy. 5\. Lễ tân điền đầy đủ thông tin vào và ấn nút Gửi 6\. Hệ thống hiển thị popup xác nhận: "Bạn chắc chắn muốn gửi minh chứng thanh toán này không?” kèm 2 nút Đồng ý/Hủy. 7\. Lễ tân bấm nút Đồng ý 8\. Hệ thống thông báo duyệt thành công, cập nhật trạng thái phí thành "Đã duyệt", mở khóa liên hệ và ghi Audit Log. |
-| **Ngoại lệ** | 5.1. Lễ tân điền thiếu thông tin và bấm nút Gửi. 5.1.1. Hệ thống yêu cầu gia sư nhập đầy đủ thông tin trước khi gửi. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Tồn tại khoản phí nhận lớp: hệ thống tự tạo khoản phí "Chưa thanh toán" khi lớp được ghép gia sư (lớp dạy thử, số tiền tạm tính theo 1 buổi/tuần) và tính lại số tiền khi lớp chuyển chính thức (UC-REC-06.1 hoặc báo cáo dạy thử thành công của gia sư). |
+| **Hậu điều kiện** | Lễ tân nắm được trạng thái thanh toán của khoản phí để giải đáp cho gia sư; dữ liệu không thay đổi. |
+| **Kịch bản chính** | 1\. Lễ tân chọn mục "Phí nhận lớp" từ trang chủ Lễ tân. 2\. Hệ thống hiển thị danh sách khoản phí (`GET /api/v1/payments`) theo các tab trạng thái: Chưa thanh toán (`UNPAID`) / Đang chờ (`PENDING` — gia sư đã mở mã QR) / Đã đóng (`PAID`), kèm ô tìm kiếm theo mã lớp, tên gia sư, SĐT phụ huynh. 3\. Lễ tân bấm vào một khoản phí. 4\. Hệ thống hiển thị chi tiết: lớp, gia sư, học viên, phụ huynh, tỷ lệ phí, học phí/buổi, số buổi/tuần, số tiền phải nộp, trạng thái, thời điểm tạo và thời điểm thanh toán (nếu có). Mọi trường chỉ đọc. 5\. Khi gia sư hỏi về khoản phí, Lễ tân hướng dẫn gia sư vào Cổng Gia sư → "Phí nhận lớp" để thanh toán bằng mã QR PayOS (UC-T03). *(Bước 2–4 là thiết kế mục tiêu. Hiện trạng `ReceptionistPaymentApproval.jsx`: tab "Tất cả" và ô tìm kiếm hoạt động; các tab còn lại vẫn là bộ cũ "Chưa nộp minh chứng / Yêu cầu gửi lại / Chờ xác nhận / Đã xác nhận" — backend không nhận các trạng thái này nên chọn tab sẽ báo lỗi; dòng khoản phí không mở được chi tiết; nút "Thu hộ"/"Chỉnh tỷ lệ" gọi API đã xóa. Cần sửa giao diện cho khớp UC.)* |
+| **Ngoại lệ** | 2.1. Không có khoản phí phù hợp bộ lọc: hệ thống hiển thị "Không tìm thấy khoản phí nào phù hợp.". 5.1. Gia sư báo đã chuyển tiền nhưng khoản phí chưa "Đã đóng": Lễ tân ghi nhận thông tin (số tài khoản gửi, số tiền, thời gian) và chuyển Kế toán xử lý giao dịch bất thường theo UC-ACC-03; Lễ tân không có quyền gắn giao dịch. 5.2. Cần điều chỉnh tỷ lệ phí: chỉ làm được trước khi lớp chính thức, tại form lớp cần gia sư (UC-REC-05) hoặc khi xác nhận ghép thành công (UC-REC-06.1); không chỉnh trên khoản phí. |
 
-## **UC-REC-11: Quản lý thông tin Học sinh** 
+## **UC-REC-11: Quản lý thông tin Học sinh** (chạy trên dữ liệu mock)
 
 | Mã UC | UC-REC-11 |
 | :---- | :---- |
 | **Tên UC** | Quản lý thông tin Học sinh |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại ít nhất 1 hồ sơ học sinh trong hệ thống. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập 2\. Tồn tại ít nhất 1 hồ sơ học sinh trong hệ thống. Trang hiện chạy trên dữ liệu mock (chưa có backend quản lý hồ sơ học sinh của Admin/Lễ tân); trong khi đó, tài khoản học sinh thật được hệ thống tạo tự động khi lớp được ghép gia sư (UC-REC-03), không phải thao tác thủ công tại đây. |
 | **Hậu điều kiện** | Lễ tân nắm được chi tiết hồ sơ học sinh, thông tin phụ huynh và gia sư phụ trách hiện tại. |
-| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Học sinh".  2\. Hệ thống hiển thị danh sách học sinh (phân thành Đang hoạt động và Dừng hoạt động), thanh tìm kiếm/bộ lọc và nút Xem chi tiết. 3\. Lễ tân bấm nút Xem chi tiết của 1 học sinh cần xem. 4\. Hệ thống hiển thị modal chi tiết gồm: Họ tên học sinh, ngày tháng năm sinh, địa chỉ, trường đang theo học, tên phụ huynh, SDT, Email, các lớp đã tham gia, các lớp đang tham gia, thời gian tạo account, trạng thái hoạt động. Và 2 nút Lưu, Đóng. 5\. Lễ tân xem chi tiết được thông tin Học sinh, đồng thời cũng có thể chỉnh sửa thông tin HS như trạng thái hoạt động. Sau đó ấn nút Lưu. 6\. Hệ thống hiển thị xác nhận: “Bạn có xác nhận thay đổi thông tin của HS không?” và 2 nút Đồng ý/ Hủy. 7\. Lễ tân ấn nút Đồng ý. 8\. Hệ thống hiển thị thông báo “Đã lưu thông tin HS” và quay lại trang Quản lý HS.  |
-| **Ngoại lệ** | 7.1. Lễ tân bấm nút Hủy. 7.1.1. Hệ thống quay lại trang modal thông tin chi tiết HS. |
+| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Quản lý Học sinh".  2\. Hệ thống hiển thị danh sách học sinh với các thẻ thống kê (Tổng số học sinh, Chờ duyệt, Đã duyệt, Đã tạo account), 3 tab theo trạng thái duyệt: Chờ duyệt / Đã duyệt (gồm "Đã tạo account") / Tất cả, cùng thanh tìm kiếm và bộ lọc theo gia sư phụ trách. 3\. Lễ tân bấm nút Xem chi tiết của 1 học sinh cần xem. 4\. Hệ thống hiển thị modal chi tiết gồm: Họ tên học sinh, trình độ/khối lớp, mục tiêu, lịch học, ghi chú, thông tin phụ huynh (họ tên, SĐT/Zalo, Telegram, tỉnh/quận), gia sư phụ trách và tiến độ học tập. 5\. Đối với học sinh đã duyệt nhưng chưa có tài khoản, nút "Tạo account" chỉ đánh dấu trạng thái "Đã tạo account" trên dữ liệu mock (username = SĐT phụ huynh, mật khẩu mặc định 123456789). Lễ tân cũng có thể chỉnh sửa thông tin học sinh (form modal) và lưu. 6\. Hệ thống hiển thị xác nhận: “Bạn xác nhận lưu thay đổi thông tin học sinh này chứ?” và 2 nút Lưu thay đổi/Hủy. 7\. Lễ tân bấm nút Đồng ý. 8\. Hệ thống hiển thị thông báo “Đã cập nhật thông tin học sinh” và quay lại trang Quản lý Học sinh.  |
+| **Ngoại lệ** | 7.1. Lễ tân bấm nút Hủy. 7.1.1. Hệ thống quay lại trang/modal chi tiết, giữ nguyên dữ liệu. 4.1. Học sinh đang ở tab Chờ duyệt: không có nút chỉnh sửa/xóa/tạo account, chỉ xem chi tiết. |
 
-## **UC-REC-14: Tạo đơn khiếu nại** 
+## **UC-REC-14: Tạo đơn hủy lớp / ghép lại gia sư**
+
+> Cập nhật v1.5 (đợt khiếu nại theo Quy định website I.7/II.7): đơn khiếu nại cũ (loại "Hoàn tiền" / "Không hoàn tiền") được thay bằng **đơn yêu cầu hủy lớp hoặc ghép lại gia sư trong tháng đầu**. Đối tượng của đơn là một **lớp học** đang dạy thử hoặc còn trong một tháng kể từ ngày chính thức.
 
 | Mã UC | UC-REC-14 |
 | :---- | :---- |
-| **Tên UC** | Tạo đơn khiếu nại |
+| **Tên UC** | Tạo đơn hủy lớp / ghép lại gia sư |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập hệ thống 2\. Phụ huynh/ gia sư có yêu cầu khiếu nại |
-| **Hậu điều kiện** | Khiếu nại chuyển trạng thái sang "Chưa xử lý", lưu nội dung cần xử lý, người tạo đơn và thời điểm tạo đơn |
-| **Kịch bản chính** | Lễ tân truy cập trang "Xử lý khiếu nại" Hệ thống hiển thị danh sách các khiếu nại chia thành 3 loại: “Chờ xử lý”, “Đã xử lý”, “Đã hủy” và cả nút Tạo đơn. Lễ tân bấm nút “Tạo đơn” để tạo những khiếu nại mới.. Hệ thống hiển thị modal đơn khiếu nại gồm thông tin đơn: Họ tên người khiếu nại, SDT, Role, Mã lớp đang tham gia, Lí do khiếu nại và 2 nút "Tạo khiếu nại", "Hủy". Lễ tân nhập các thông tin vào, và ấn nút “Tạo khiếu nại”. Hệ thống hiển thị thông báo đã tạo khiếu nại thành công, chuyển đơn về trạng thái “Chờ xử lý” |
-| **Ngoại lệ** | 5.1. Lễ tân click nút Hủy. 5.1.1. Hệ thống hiển thị thông báo “Bạn xác nhận hủy đi đơn khiếu nại này chứ?” và 2 nút Đồng ý, Hủy. 5.1.1.1. Lễ tân click nút Đồng ý. 5.1.1.1.1. Hệ thống quay trở lại trang Quản lý đơn khiếu nại. 5.1.1.2. Lễ tân click nút Hủy 5.1.1.2.1. Hệ thống quay trở lại Modal đơn khiếu nại. |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập hệ thống. 2\. Phụ huynh hoặc gia sư liên hệ yêu cầu hủy lớp hoặc ghép lại gia sư. 3\. Lớp đang dạy thử (`TRIAL`) hoặc còn trong một tháng kể từ ngày học chính thức. |
+| **Hậu điều kiện** | Đơn ở trạng thái "Chờ xử lý" (`PENDING`), lưu người yêu cầu, vai trò (Phụ huynh / Gia sư), nội dung, mong muốn (Hủy lớp hoặc Ghép lại), người tạo và thời điểm tạo. Trạng thái lớp chưa thay đổi. |
+| **Kịch bản chính** | 1\. Lễ tân truy cập trang "Hủy lớp / ghép lại gia sư". 2\. Hệ thống hiển thị 4 thẻ thống kê và 6 tab: "Chờ xử lý", "Chờ kế toán", "Cần bổ sung", "Đã xử lý", "Đã từ chối", "Đã rút", cùng nút "Tạo đơn". 3\. Lễ tân bấm "Tạo đơn". 4\. Hệ thống hiển thị modal gồm: họ tên và SĐT người yêu cầu, vai trò, **chọn lớp** (tìm theo tên lớp, học sinh, phụ huynh, gia sư; lớp hết hạn tháng đầu hoặc đã có đơn đang mở bị làm mờ kèm lý do), **mong muốn** (Hủy lớp / Ghép lại) và nội dung. 5\. Lễ tân nhập thông tin và bấm "Tạo đơn". 6\. Hệ thống báo "Đã tạo đơn", đơn ở "Chờ xử lý". |
+| **Ngoại lệ** | 4.1. Lớp đã quá một tháng kể từ ngày chính thức: hệ thống không cho chọn và báo `COMPLAINT_WINDOW_EXPIRED`. 4.2. Lớp đã có đơn đang mở: không cho chọn (`COMPLAINT_ALREADY_OPEN`). 4.3. Lớp tạo từ nhắn tin trực tiếp (không có đơn "Lớp cần gia sư"): chỉ chọn được "Hủy lớp", không có "Ghép lại". 5.1. Lễ tân bấm "Hủy" hoặc "X": đóng modal, không lưu. |
 
-## **UC-REC-15: Xem, sửa các đơn khiếu nại**
+## **UC-REC-15: Xem, sửa, rút các đơn hủy lớp / ghép lại**
 
 | Mã UC | UC-REC-15 |
 | :---- | :---- |
-| **Tên UC** | Xem, sửa các đơn khiếu nại |
+| **Tên UC** | Xem, sửa, rút đơn |
 | **Actor** | Lễ tân |
-| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập hệ thống 2\. Tồn tại khiếu nại được tiếp nhận bởi Lễ tân tại quầy |
-| **Hậu điều kiện** | 1\. Lễ tân nắm được toàn bộ chi tiết đơn khiếu nại. 2\. Đơn khiếu nại có thể bị thay đổi khi admin thay đổi nó. |
-| **Kịch bản chính** | Lễ tân chọn mục "Xử lý khiếu nại" từ menu Lễ tân. Hệ thống hiển thị danh sách các khiếu nại chia thành 2 loại: “Chờ xử lý”, “Đã xử lý”, “Đã hủy” và cả nút Tạo đơn. Lễ tân bấm nút "Xem chi tiết" ở một đơn khiếu nại. Hệ thống hiển thị modal chi tiết gồm: Mã đơn khiếu nại, loại khiếu nại,họ tên người gửi, vai trò, SĐT, mã lớp khiếu nại, Lễ tân tiếp nhận, ngày giờ tiếp nhận, số tiền hoàn (nếu là hoàn tiền), nội dung chi tiết và trạng thái hiện tại.  Lễ tân xem xong bấm nút "Đóng" hoặc icon "X". Hoặc có thể chỉnh sửa về nội dung, trạng thái hiện tại, sau đó bấm nút Lưu. Hệ thống hiển thị thông báo: “Bạn xác nhận thay đổi thông tin đơn khiếu nại này chứ?” và 2 nút Đồng ý/ Hủy. Lễ tân bấm nút Đồng ý. Hệ thống hiển thị thông báo thao tác thành công, chuyển về trang “Xử lý khiếu nại”. |
-| **Ngoại lệ** | 2.1. Không có khiếu nại nào trong hệ thống. 2.1.1. Hệ thống hiển thị thông báo "Chưa có khiếu nại nào". |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập hệ thống. 2\. Tồn tại đơn trong hệ thống. |
+| **Hậu điều kiện** | 1\. Lễ tân nắm được chi tiết đơn, các khoản tiền phát sinh và tiến trình chuyển khoản. 2\. Đơn "Chờ xử lý" có thể được sửa hoặc rút; đơn rút chuyển "Đã rút", lớp giữ nguyên. |
+| **Kịch bản chính** | 1\. Lễ tân chọn mục "Hủy lớp / ghép lại gia sư". 2\. Hệ thống hiển thị danh sách theo 6 tab, tìm theo tên người yêu cầu, học sinh, phụ huynh, gia sư, tên lớp. 3\. Lễ tân bấm "Xem chi tiết". 4\. Hệ thống hiển thị modal gồm: mã đơn (KN-x), lớp, vai trò và mong muốn của người yêu cầu, tình huống đã chọn, kết quả xử lý, minh chứng, mục "Khoản tiền phát sinh" (khoản chuyển cho phụ huynh, hoàn phí gia sư, tiền công chi cho gia sư kèm trạng thái) và lý do từ chối (nếu có). 5\. Khi đơn "Chờ xử lý", Lễ tân có thể **Sửa** (người yêu cầu, mong muốn, nội dung), **Rút đơn**, **Từ chối** hoặc **Giải quyết**. Mọi thao tác ghi thay đổi đều qua popup xác nhận. |
+| **Ngoại lệ** | 2.1. Chưa có đơn: "Chưa có đơn nào". 5.1. Đơn không còn "Chờ xử lý": các nút Sửa/Rút/Từ chối/Giải quyết bị ẩn. 5.2. Đơn cũ (trước thay đổi) không có "mong muốn": chỉ xem và rút. |
 
+## **UC-REC-16: Giải quyết đơn, tính tiền và theo dõi chuyển khoản**
+
+| Mã UC | UC-REC-16 |
+| :---- | :---- |
+| **Tên UC** | Giải quyết đơn hủy lớp / ghép lại |
+| **Actor** | Lễ tân |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Đơn ở "Chờ xử lý". 3\. Lễ tân đã liên hệ bên còn lại (gia sư hoặc phụ huynh) để xác nhận. |
+| **Hậu điều kiện** | 1\. Lớp được hủy hoặc ghép lại (gia sư cũ bị loại khỏi lớp; lớp "Lớp cần gia sư" về "Đang ghép lại"); khoản phí của lớp dạy thử chưa thanh toán tự hủy. 2\. Hệ thống tự tính các khoản tiền theo tình huống; có khoản Kế toán phải chuyển thì đơn sang "Chờ kế toán" (`PROCESSING`), không có thì "Đã xử lý" (`RESOLVED`). 3\. Ghi audit `RESOLVE_COMPLAINT`, gửi thông báo cho các bên. |
+| **Kịch bản chính** | 1\. Lễ tân mở tab "Chờ xử lý", bấm "Giải quyết" ở đơn cần xử lý. 2\. Hệ thống hiển thị modal gồm: thông tin lớp, **Tình huống** (Dạy thử không phù hợp / Phụ huynh yêu cầu / Gia sư yêu cầu: phụ huynh vi phạm / Gia sư yêu cầu: bất khả kháng / Gia sư bỏ lớp), **Số buổi đã dạy** (gợi ý từ nhật ký dạy), **Kết quả với lớp** (Hủy lớp / Ghép lại), ô "Kết quả xử lý", minh chứng (tối đa 5 tệp). 3\. Hệ thống **xem trước các khoản tiền** theo lớp Online/Offline, số buổi đã dạy, tỷ lệ phí 25% (lớp dưới 3 tháng) hoặc 35%; hiển thị ô tài khoản nhận (tên, ngân hàng, số tài khoản) theo từng người nhận: **phụ huynh** khi có hoàn tiền, **gia sư** khi có công gia sư (lớp Online) hoặc hoàn phí nhận lớp (lớp Offline); thiếu một tài khoản thì không xác nhận được. 4\. Lễ tân nhập và bấm "Xác nhận"; popup liệt kê từng khoản tiền sẽ phát sinh, Lễ tân bấm "Đồng ý". 5\. Hệ thống thực hiện trong một giao dịch: hủy/ghép lại lớp, tạo khoản chuyển cho phụ huynh hoặc hoàn phí gia sư, ghi khoản chi công cho gia sư, cập nhật trạng thái đơn. |
+| **Kịch bản thay thế: Từ chối đơn** | 4a. Lễ tân thấy đơn không hợp lệ, bấm "Từ chối", nhập lý do bắt buộc và xác nhận. 4a.1. Đơn chuyển "Đã từ chối" (`REJECTED`), lớp giữ nguyên, người yêu cầu được thông báo kèm lý do. |
+| **Kịch bản thay thế: Bổ sung thông tin nhận tiền** | 6a. Kế toán "Trả lại" khoản chuyển vì sai thông tin nhận tiền: đơn sang "Cần bổ sung" (`NEEDS_INFO`). 6a.1. Lễ tân mở đơn, bấm "Bổ sung thông tin nhận tiền", nhập lại tên, ngân hàng, số tài khoản và xác nhận. 6a.2. Hệ thống tạo lại khoản chuyển "Chờ chuyển", đơn quay về "Chờ kế toán". Lưu ý: chỉ sửa được thông tin tài khoản, không sửa số buổi đã dạy. |
+| **Kịch bản thay thế: Khóa gia sư** | 6b. Với tình huống "Gia sư bỏ lớp" đã xử lý, Lễ tân (hoặc Admin) bấm "Khóa gia sư". 6b.1. Hệ thống hiện danh sách các lớp khác của gia sư, Lễ tân xác nhận. 6b.2. Tài khoản gia sư chuyển "Ngừng hoạt động" (`INACTIVE`), ghi audit `LOCK_TUTOR_BY_COMPLAINT`. Với lớp Offline, gia sư còn phí chưa nộp thì khoản phí đó bị hủy. |
+| **Phân quyền** | Lễ tân nào cũng tạo, sửa, rút đơn. **Giải quyết** và **Từ chối** chỉ do lễ tân phụ trách lớp (hoặc Admin) thực hiện; người khác thấy nút bị khóa kèm tên người phụ trách, nếu vẫn gọi thì báo `COMPLAINT_NOT_RESPONSIBLE`. |
+| **Ngoại lệ** | 2.1. Chưa nhập "Kết quả xử lý": "Vui lòng nhập kết quả xử lý." 2.2. Số buổi đã dạy ngoài khoảng 0..tổng số buổi: báo lỗi `COMPLAINT_SESSIONS_INVALID`. 2.3. Có khoản phải chuyển mà thiếu thông tin tài khoản: "Vui lòng nhập đủ thông tin nhận tiền" (`COMPLAINT_BANK_REQUIRED`). 2.4. Tình huống không đúng vai trò người yêu cầu: `COMPLAINT_CASE_INVALID`. 2.5. Công gia sư của lớp đã chi trước đó: `COMPLAINT_PAYOUT_ALREADY_PAID`. 5.1. Lớp không còn xử lý được hoặc đã quá một tháng đầu: báo lỗi, không đổi dữ liệu. 5.2. Lớp đã học chính thức không hủy được ở trang "Lớp cần gia sư"; chỉ hủy hoặc ghép lại qua đơn này. |
+
+---
+
+## **UC-REC-17: Xử lý hàng đợi dạy thử thất bại**
+
+| Mã UC | UC-REC-17 |
+| :---- | :---- |
+| **Tên UC** | Xử lý hàng đợi dạy thử thất bại |
+| **Actor** | Lễ tân |
+| **Tiền điều kiện** | 1. Lễ tân đã đăng nhập. 2. Tồn tại task từ báo cáo `FAILED` của gia sư. |
+| **Hậu điều kiện** | Task được theo dõi qua `PENDING`, `IN_PROGRESS`, `RESOLVED`. Khi vào `RESOLVED`, hệ thống ghi `resolved_by`/`resolved_at`; khi mở lại thì xóa hai trường này. Lớp cũ giữ `TRIAL_FAIL`. |
+| **Kịch bản chính** | 1. Lễ tân mở **Quản lý lớp học → Dạy thử thất bại cần xử lý**. 2. Hệ thống hiển thị thống kê, danh sách phân trang và bộ lọc trạng thái/người phụ trách. 3. Lễ tân xem chi tiết lớp, học viên, gia sư, ca thử, lý do báo cáo và lịch sử. 4. Lễ tân gán cho mình/bỏ gán; gán không tự đổi trạng thái. 5. Lễ tân đổi trạng thái bằng dropdown ba trạng thái. 6. Lễ tân liên hệ phụ huynh ngoài hệ thống. 7. Nếu phụ huynh muốn tìm gia sư khác, Lễ tân bấm **Ghép lại**. 8. Hệ thống mở lại `class_request` và đưa request về `REMATCH` theo lifecycle, thao tác lặp lại an toàn nếu request đã `OPEN`/`REMATCH`. |
+| **Ngoại lệ** | 3.1. Lớp không có `class_request_id`: không cho Ghép lại. 5.1. Trạng thái ngoài ba giá trị cho phép: từ chối. 7.1. Task không tồn tại: báo lỗi. Nếu phụ huynh không muốn tìm nữa, chuyển sang UC-REC-04. |
+
+---
+
+## **UC-REC-18: Duyệt tin đăng "Lớp cần gia sư" của phụ huynh**
+
+| Mã UC | UC-REC-18 |
+| :---- | :---- |
+| **Tên UC** | Duyệt tin đăng "Lớp cần gia sư" của phụ huynh |
+| **Actor** | Lễ tân (Admin có cùng quyền) |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Phụ huynh đã đăng nhập Google, hoàn tất hồ sơ và đăng tin; tin ở trạng thái `NEW` (nguồn `POSTING`). Hệ thống đã gửi thông báo tin mới cho Lễ tân. |
+| **Hậu điều kiện** | 1\. **Đăng:** tin chuyển `OPEN`, hiển thị cho gia sư ứng tuyển (UC-T02); ghi audit `PUBLISH_CLASS_REQUEST`. 2\. **Hủy:** tin chuyển `CANCELLED` kèm lý do; các lượt ứng tuyển `APPLIED` (nếu có) chuyển `REJECTED` và gia sư ứng tuyển nhận thông báo; phụ huynh có thể đăng tin mới. *(API hủy tin riêng `.../postings/{id}/reject` — có gửi thông báo cho phụ huynh — chưa có giao diện gọi.)* |
+| **Kịch bản chính** | *(Hiện trạng v1.4: trang "Hội thoại" đã gỡ tab Tin đăng; API duyệt/hủy tin `POST /api/v1/staff/chat/postings/{id}/approve` và `.../reject` vẫn còn nhưng chưa có màn hình gọi. Tin đăng của phụ huynh hiện được xử lý trên trang Lớp cần gia sư như sau.)* 1\. Lễ tân mở "Quản lý lớp cần gia sư", tab "Chờ xử lý". 2\. Hệ thống hiển thị cả tin phụ huynh tự đăng (nguồn `POSTING`, trạng thái `NEW`) lẫn lớp do trung tâm tạo. 3\. Lễ tân đọc nội dung tin (có thể gọi phụ huynh để làm rõ). 4\. Lễ tân bấm "Đăng lớp", bổ sung các trường bắt buộc để đăng (họ tên học sinh, yêu cầu lớp, hình thức, học phí/buổi) và bấm "Lưu và đăng lớp" (UC-REC-05). 5\. Hệ thống chuyển tin `NEW` → `OPEN` (`POST /api/v1/class-requests/{id}/publish`, audit `PUBLISH_CLASS_REQUEST`) và báo thành công; gia sư thấy tin và ứng tuyển (UC-T02). |
+| **Luồng rẽ nhánh** | 4a. Tin không hợp lệ (trùng, nội dung vi phạm, phụ huynh không còn nhu cầu): Lễ tân bấm "Hủy lớp", nhập lý do (bắt buộc) và xác nhận theo UC-REC-04 (`POST /api/v1/class-requests/{id}/cancel`); tin chuyển `CANCELLED`, các lượt ứng tuyển `APPLIED` chuyển `REJECTED`. |
+| **Ngoại lệ** | 5.1. Tin không còn ở `NEW`: hệ thống từ chối (`CLASS_REQUEST_NOT_NEW`). 5.2. Thiếu họ tên học sinh, yêu cầu lớp, hình thức hoặc học phí: hệ thống báo chưa đủ thông tin để đăng (`CLASS_REQUEST_NOT_READY`). 4a.1. Để trống lý do: nút xác nhận bị khóa. |
+
+## **UC-REC-19: Giám sát và phụ trách hội thoại phụ huynh – gia sư**
+
+| Mã UC | UC-REC-19 |
+| :---- | :---- |
+| **Tên UC** | Giám sát và phụ trách hội thoại phụ huynh – gia sư |
+| **Actor** | Lễ tân (Admin có cùng quyền) |
+| **Tiền điều kiện** | Lễ tân đã đăng nhập. Tồn tại phòng chat phụ huynh – gia sư. |
+| **Hậu điều kiện** | Lễ tân xem được nội dung hội thoại. Nếu nhận xử lý: phòng được gán cho Lễ tân (`chat_rooms.assigned_staff_id`, lịch sử ở `chat_room_assignments`, migration V4) và Lễ tân được gửi tin trong phòng (tin hiển thị là của nhân viên trung tâm). Tin bị chặn do chứa thông tin liên hệ **không bao giờ** được công khai lại. |
+| **Kịch bản chính** | 1\. Lễ tân mở mục "Hội thoại" (`/receptionist/chat`). 2\. Hệ thống hiển thị danh sách hội thoại phân trang (`GET /api/v1/staff/chat/rooms?search=&page=`), mỗi dòng gồm "Phụ huynh ↔ Gia sư", loại phòng ("Trực tiếp" / "Từ tin #mã"), thời điểm tin cuối và nhãn: số đề xuất đang chờ, "Đã có lớp", số tin bị chặn (PII); có ô tìm theo tên phụ huynh/gia sư. 3\. Lễ tân chọn một hội thoại. 4\. Hệ thống hiển thị nội dung phòng (tin nhắn, thẻ đề xuất) và dòng "Phụ trách: [tên nhân viên] / Chưa phân công". 5\. Nếu cần can thiệp, Lễ tân bấm "Nhận xử lý" (`POST /api/v1/staff/chat/rooms/{roomId}/assign`); hệ thống gán phòng cho Lễ tân, báo "Đã nhận phụ trách hội thoại". 6\. Lễ tân nhắn tin trong phòng (`POST /api/v1/chat/rooms/{roomId}/messages`); tin vẫn qua bộ lọc thông tin liên hệ như tin của phụ huynh/gia sư. |
+| **Ngoại lệ** | 4.1. Không tải được nội dung từ hệ thống nhắn tin (Rocket.Chat tạm lỗi): hệ thống báo lỗi và cho thử lại. 5.1. Phòng đang do nhân viên khác phụ trách: bấm "Nhận xử lý" sẽ chuyển phòng sang mình. 6.1. Gửi tin khi chưa nhận phụ trách: hệ thống từ chối (`CHAT_STAFF_NOT_ASSIGNED`, 403); giao diện khóa ô nhập. 6.2. Không tìm thấy hội thoại theo bộ lọc: hệ thống hiển thị "Chưa có hội thoại phù hợp" kèm nút "Xóa bộ lọc". |
+| **Ghi chú hiện trạng** | API trả phòng về trạng thái chưa phân công (`POST .../rooms/{roomId}/release`), API log kiểm duyệt (`GET /api/v1/staff/chat/pii-events`, `POST .../pii-events/{eventId}/review`) và transcript (`GET .../rooms/{roomId}/transcript`) vẫn còn trong backend nhưng chưa có nút/màn hình gọi. |
+
+## **UC-REC-20: Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp**
+
+| Mã UC | UC-REC-20 |
+| :---- | :---- |
+| **Tên UC** | Xử lý lớp dạy thử tạo từ nhắn tin trực tiếp |
+| **Actor** | Lễ tân (Admin có cùng quyền) |
+| **Tiền điều kiện** | 1\. Lễ tân đã đăng nhập. 2\. Có lớp `TRIAL` được tạo khi phụ huynh đồng ý đề xuất trong phòng chat `DIRECT` (lớp có `proposal_id`, không có `class_request_id`). 3\. Lễ tân đã liên hệ phụ huynh/gia sư về kết quả dạy thử. |
+| **Hậu điều kiện** | 1\. **Xác nhận chính thức:** lớp chuyển `ACTIVE`, khoản phí nhận lớp được tính lại (`UNPAID`), gửi thông báo. 2\. **Hủy lớp dạy thử:** lớp chuyển `CANCELLED` kèm lý do, khoản phí chưa thanh toán chuyển `CANCELLED`. |
+| **Kịch bản chính** | *(Hiện trạng v1.4: chưa có giao diện — tab "Lớp dạy thử" đã gỡ khỏi trang "Hội thoại". Luồng dưới đây mô tả các API backend đang có; trong thực tế lớp loại này chủ yếu được kích hoạt khi gia sư tự gửi báo cáo dạy thử thành công — UC-T09b.)* 1\. Lễ tân lấy danh sách lớp `TRIAL` tạo từ đề xuất (`GET /api/v1/staff/chat/trial-classes`). 2\. Nếu hai bên đồng ý học chính thức và gia sư chưa gửi báo cáo, Lễ tân xác nhận chính thức (`POST /api/v1/staff/chat/classes/{classId}/complete`; số buổi/tuần, học phí/buổi lấy từ lớp, thiếu thì gửi kèm trong body). 3\. Hệ thống chuyển lớp sang `ACTIVE`, tính lại khoản phí (`UNPAID`). |
+| **Luồng rẽ nhánh** | 2a. Dạy thử không thành công: Lễ tân hủy lớp dạy thử kèm lý do bắt buộc (`POST /api/v1/staff/chat/classes/{classId}/cancel-trial`); lớp `CANCELLED`, khoản phí chưa thanh toán `CANCELLED`, gia sư nhận thông báo. Phụ huynh có thể nhắn gia sư khác hoặc đăng tin mới (lớp không có đơn nên không ghép lại qua UC-REC-07). |
+| **Ngoại lệ** | 2.1. Lớp không còn `TRIAL` hoặc có `class_request_id`: hệ thống từ chối (`MATCH_REQUEST_NOT_TRIAL`). 2a.1. Thiếu lý do: hệ thống từ chối (lỗi kiểm tra dữ liệu). |

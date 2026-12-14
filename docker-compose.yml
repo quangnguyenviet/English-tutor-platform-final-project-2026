@@ -41,83 +41,216 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Rocket.Chat messaging engine — chỉ chạy khi bật profile "messaging".
+  # Rocket.Chat 8.9 LTS yêu cầu MongoDB replica set 8.x.
+  rocketchat-mongodb-fix-permissions:
+    image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
+    profiles: ["messaging"]
+    user: "0"
+    restart: "no"
+    volumes:
+      - rocketchat_mongodb_data:/data/db
+    environment:
+      MONGODB_USER_ID: 1001
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        owner="$$(stat -c %u /data/db)"
+        if [ "$$owner" != "$$MONGODB_USER_ID" ]; then
+          chown -R "$$MONGODB_USER_ID" /data/db
+        fi
+
+  rocketchat-mongodb:
+    image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
+    container_name: tutor-rocketchat-mongodb
+    profiles: ["messaging"]
+    user: "1001"
+    restart: unless-stopped
+    depends_on:
+      rocketchat-mongodb-fix-permissions:
+        condition: service_completed_successfully
+    command: mongod --replSet rs0 --bind_ip_all
+    ports:
+      - "${ROCKETCHAT_MONGODB_PORT:-27018}:27017"
+    volumes:
+      - rocketchat_mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "mongodb://localhost:27017/?directConnection=true", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  rocketchat-mongodb-init:
+    image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
+    profiles: ["messaging"]
+    restart: "no"
+    depends_on:
+      rocketchat-mongodb:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        mongosh "mongodb://rocketchat-mongodb:27017/?directConnection=true" --quiet --eval '
+          try {
+            rs.status();
+          } catch (error) {
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "rocketchat-mongodb:27017" }] });
+          }
+        '
+        until mongosh "mongodb://rocketchat-mongodb:27017/?replicaSet=rs0" --quiet --eval "db.hello().isWritablePrimary" | grep -q true; do
+          sleep 2
+        done
+
+  rocketchat-nats:
+    image: nats:${ROCKETCHAT_NATS_VERSION:-2.11-alpine}
+    container_name: tutor-rocketchat-nats
+    profiles: ["messaging"]
+    restart: unless-stopped
+    command: --http_port 8222
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rocketchat:
+    image: registry.rocket.chat/rocketchat/rocket.chat:${ROCKETCHAT_VERSION:-8.9.1}
+    container_name: tutor-rocketchat
+    profiles: ["messaging"]
+    restart: unless-stopped
+    depends_on:
+      rocketchat-mongodb-init:
+        condition: service_completed_successfully
+      rocketchat-nats:
+        condition: service_healthy
+    ports:
+      - "${ROCKETCHAT_PORT:-3001}:3000"
+    environment:
+      ROOT_URL: ${ROCKETCHAT_ROOT_URL:-http://localhost:3001}
+      PORT: 3000
+      DEPLOY_METHOD: docker
+      DEPLOY_PLATFORM: compose
+      RC_DISABLE_STATISTICS_REPORTING: ${ROCKETCHAT_DISABLE_STATISTICS_REPORTING:-false}
+      MONGO_URL: mongodb://rocketchat-mongodb:27017/rocketchat?replicaSet=rs0
+      TRANSPORTER: monolith+nats://rocketchat-nats:4222
+      CREATE_TOKENS_FOR_USERS_SECRET: ${ROCKETCHAT_CREATE_TOKENS_SECRET:-dev-only-change-me}
+      ADMIN_USERNAME: ${ROCKETCHAT_ADMIN_USERNAME:-ep_admin}
+      ADMIN_PASS: ${ROCKETCHAT_ADMIN_PASSWORD:-ChangeMe123!}
+      ADMIN_NAME: ${ROCKETCHAT_ADMIN_NAME:-EnglishPath Admin}
+      ADMIN_EMAIL: ${ROCKETCHAT_ADMIN_EMAIL:-admin@englishpath.local}
+      OVERWRITE_SETTING_Accounts_RegistrationForm: Disabled
+      OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
+      OVERWRITE_SETTING_FileUpload_Enabled: "false"
+      OVERWRITE_SETTING_Show_Setup_Wizard: completed
+      # Backend gọi thay cho mọi người dùng từ cùng một địa chỉ IP, mức mặc định 10 lần/phút mỗi API
+      # làm nhắn tin báo "tạm thời không khả dụng".
+      OVERWRITE_SETTING_API_Enable_Rate_Limiter_Limit_Calls_Default: "${ROCKETCHAT_API_RATE_LIMIT:-600}"
+      # Đánh dấu tin của lễ tân và tin riêng: audience 0 = cả phòng, 1 = phụ huynh, 2 = gia sư.
+      # blocked = tin chứa thông tin liên hệ, đã gửi nhưng ẩn với bên kia.
+      OVERWRITE_SETTING_Message_CustomFields_Enabled: "true"
+      OVERWRITE_SETTING_Message_CustomFields: >-
+        {"properties":{"fromStaff":{"type":"boolean"},"audience":{"type":"integer","enum":[0,1,2]},"blocked":{"type":"boolean"}},"required":["audience"]}
+    healthcheck:
+      test: ["CMD", "nc", "-zv", "-w", "10", "127.0.0.1", "3000"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
   #   networks:
   #     - app-network
 
-  # # Backend Service — Spring Boot 3.x
-  # backend:
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   container_name: tutor-backend
-  #   restart: always
-  #   ports:
-  #     - "${SERVER_PORT:-8080}:8080"
-  #   environment:
-  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tutor_db}
-  #     POSTGRES_USER: ${POSTGRES_USER:-tutor_user}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tutor_password_123}
-  #     S3_ENDPOINT: http://minio:9000
-  #     S3_BUCKET: ${S3_BUCKET:-englishpath}
-  #     S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minio_user}
-  #     S3_SECRET_KEY: ${S3_SECRET_KEY:-minio_password_123}
-  #     AI_SERVICE_URL: http://ai:8000
-  #     AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     minio:
-  #       condition: service_healthy
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/api/v1/health || exit 1"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #     start_period: 15s
-  #   networks:
-  #     - app-network
+  # Backend Service — Spring Boot 3.x
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tutor-backend
+    ports:
+      - "${SERVER_PORT}:8080"
+    environment:
+      DBMS_CONNECTION: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DBMS_USERNAME: ${POSTGRES_USER}
+      DBMS_PASSWORD: ${POSTGRES_PASSWORD}
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      AI_SERVICE_URL: http://ai:8000
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
+      GOOGLE_OAUTH_REDIRECT_URIS: ${GOOGLE_OAUTH_REDIRECT_URIS}
+      ROCKETCHAT_URL: http://rocketchat:3000
+      ROCKETCHAT_ADMIN_USERNAME: ${ROCKETCHAT_ADMIN_USERNAME}
+      ROCKETCHAT_ADMIN_PASSWORD: ${ROCKETCHAT_ADMIN_PASSWORD}
+      ROCKETCHAT_CREATE_TOKENS_SECRET: ${ROCKETCHAT_CREATE_TOKENS_SECRET}
+      MESSAGING_INTERNAL_HMAC_SECRET: ${MESSAGING_INTERNAL_HMAC_SECRET}
+      MESSAGING_JOBS_ENABLED: ${MESSAGING_JOBS_ENABLED}
+      PAYOS_ENABLED: ${PAYOS_ENABLED}
+      PAYOS_BASE_URL: ${PAYOS_BASE_URL}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID}
+      PAYOS_API_KEY: ${PAYOS_API_KEY}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY}
+      PAYOS_RETURN_URL: ${PAYOS_RETURN_URL}
+      PAYOS_CANCEL_URL: ${PAYOS_CANCEL_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
-  # # AI Service — Python & FastAPI
-  # ai:
-  #   build:
-  #     context: ./ai
-  #     dockerfile: Dockerfile
-  #   container_name: tutor-ai
-  #   restart: always
-  #   ports:
-  #     - "${AI_PORT:-8000}:8000"
-  #   environment:
-  #     LLM_PROVIDER: ${LLM_PROVIDER:-openai}
-  #     LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
-  #     LLM_API_KEY: ${LLM_API_KEY:-}
-  #     LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD:-10}
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #     start_period: 5s
-  #   networks:
-  #     - app-network
+  # AI Service — Python & FastAPI (AD-2: stateless, backend là cổng duy nhất)
+  ai:
+    build:
+      context: ./ai
+      dockerfile: Dockerfile
+    container_name: tutor-ai
+    ports:
+      - "${AI_PORT:-8000}:8000"
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
-  # # Frontend Service — ReactJS + Vite (Nginx)
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: tutor-frontend
-  #   restart: always
-  #   ports:
-  #     - "${FRONTEND_PORT:-3000}:80"
-  #   depends_on:
-  #     - backend
-  #     - ai
-  #   networks:
-  #     - app-network
+  # Frontend Service — ReactJS + Vite (Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    container_name: tutor-frontend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
+      - ai
 
 volumes:
   postgres_data:
   minio_data:
+  rocketchat_mongodb_data:
 
 # networks:
 #   app-network:

@@ -40,9 +40,6 @@ export default function ParentProgressViewPage() {
           <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Theo dõi Tiến độ Thực chất của Con
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
-            Minh bạch hóa kết quả học tập thông qua biểu đồ định lượng, tỷ lệ hoàn thành bài tập về nhà và chỉ số tiến bộ năng lực Elo.
-          </p>
         </div>
 
         {/* Lookup Box */}

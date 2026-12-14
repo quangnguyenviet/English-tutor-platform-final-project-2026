@@ -31,10 +31,10 @@ public class ApplicationInitConfig {
     static final String ADMIN_PASSWORD = "admin";
 
     @NonFinal
-    static final String RECEPTIONIST_USER_NAME = "receptionist";
+    static final String SUPPORT_STAFF_USER_NAME = "support-staff";
 
     @NonFinal
-    static final String RECEPTIONIST_PASSWORD = "receptionist";
+    static final String SUPPORT_STAFF_PASSWORD = "support-staff";
 
     @NonFinal
     static final String TUTOR_USER_NAME = "tutor";
@@ -57,7 +57,7 @@ public class ApplicationInitConfig {
         log.info("Initializing application.....");
         return args -> {
             seedUser(userRepository, ADMIN_USER_NAME, ADMIN_PASSWORD, UserRole.ADMIN);
-            seedUser(userRepository, RECEPTIONIST_USER_NAME, RECEPTIONIST_PASSWORD, UserRole.RECEPTIONIST);
+            seedUser(userRepository, SUPPORT_STAFF_USER_NAME, SUPPORT_STAFF_PASSWORD, UserRole.SUPPORT_STAFF);
             seedUser(userRepository, TUTOR_USER_NAME, TUTOR_PASSWORD, UserRole.TUTOR);
             seedUser(userRepository, STUDENT_USER_NAME, STUDENT_PASSWORD, UserRole.STUDENT);
 
