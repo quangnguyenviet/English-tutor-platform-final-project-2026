@@ -159,9 +159,6 @@ export default function TutorClasses() {
                       <p className="font-bold text-violet-800 dark:text-violet-300">
                         [Học thử] {cls.trialSession.dateLabel} · {cls.trialSession.timeLabel}
                       </p>
-                      <p className="text-[11px] text-violet-600 dark:text-violet-400">
-                        {cls.trialSession.modeLabel}
-                      </p>
                     </div>
                     <Badge tone={cls.trialSession.statusTone}>{cls.trialSession.statusLabel}</Badge>
                   </div>

@@ -202,10 +202,10 @@ ALTER TABLE public.contracts ENABLE TRIGGER ALL;
 
 ALTER TABLE public.classes DISABLE TRIGGER ALL;
 
-INSERT INTO public.classes VALUES (2, 3, 4, 5, 'Lop hoc thu giao tiep tieng Anh - Offline', 'TRIAL', 'AT_HOME', NULL, 10000, 'Buoi hoc thu offline tai nha hoc sinh.', '2026-12-14 02:24:36.250505+00', '2026-12-14 02:24:36.250505+00', 2, '2026-12-16', '18:30:00', '20:00:00', 'AT_HOME', NULL, '123 Nguyen Trai, Thanh Xuan, Ha Noi', 2, 'REGULAR', 35.00, NULL);
-INSERT INTO public.classes VALUES (3, 4, 4, 5, 'Lop hoc thu IELTS Speaking - Online', 'TRIAL', 'ONLINE', NULL, 10000, 'Buoi hoc thu online tap trung vao IELTS Speaking.', '2026-12-14 02:24:36.250505+00', '2026-12-14 02:24:36.250505+00', 2, '2026-12-17', '19:00:00', '20:00:00', 'ONLINE', 'https://meet.google.com/englishpath-trial-tutor', NULL, 3, 'REGULAR', 35.00, NULL);
+INSERT INTO public.classes VALUES (2, 3, 4, 5, 'Lop hoc thu giao tiep tieng Anh - Offline', 'TRIAL', 'AT_HOME', NULL, 10000, 'Buoi hoc thu offline tai nha hoc sinh.', '2026-12-14 02:24:36.250505+00', '2026-12-14 02:24:36.250505+00', '2026-12-16', '18:30:00', '20:00:00', 2, 'REGULAR', NULL);
+INSERT INTO public.classes VALUES (3, 4, 4, 5, 'Lop hoc thu IELTS Speaking - Online', 'TRIAL', 'ONLINE', NULL, 10000, 'Buoi hoc thu online tap trung vao IELTS Speaking.', '2026-12-14 02:24:36.250505+00', '2026-12-14 02:24:36.250505+00', '2026-12-17', '19:00:00', '20:00:00', 3, 'REGULAR', NULL);
 
-INSERT INTO public.classes VALUES (1, 1, 4, 5, 'IELTS 6.5 - Anh Hoc Sinh', 'ACTIVE', 'ONLINE', '2026-10-01', 10000, 'Hoc sinh cham chi, can cai thien phan xa Speaking.', '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00', NULL, '2026-09-25', '19:00:00', '20:00:00', 'ONLINE', 'https://meet.google.com/sample-trial', NULL, 1, 'REGULAR', 40.00, NULL);
+INSERT INTO public.classes VALUES (1, 1, 4, 5, 'IELTS 6.5 - Anh Hoc Sinh', 'ACTIVE', 'ONLINE', '2026-10-01', 10000, 'Hoc sinh cham chi, can cai thien phan xa Speaking.', '2026-11-29 02:24:36.250505+00', '2026-11-29 02:24:36.250505+00', '2026-09-25', '19:00:00', '20:00:00', 1, 'REGULAR', NULL);
 
 
 ALTER TABLE public.classes ENABLE TRIGGER ALL;

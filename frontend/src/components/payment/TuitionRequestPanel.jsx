@@ -11,7 +11,7 @@ import { formatVnd } from "../../lib/paymentModel";
  * Học phí tháng đầu trong hộp thoại xác nhận ghép (nhân viên hỗ trợ / admin).
  * onLoaded nhận null khi lớp không thu học phí phụ huynh.
  */
-export default function TuitionRequestPanel({ classId, reportedSuccess, sessionsPerWeek, pricePerSession, onLoaded }) {
+export default function TuitionRequestPanel({ classId, reportedSuccess, pricePerSession, onLoaded }) {
   const [tuition, setTuition] = useState(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -42,7 +42,7 @@ export default function TuitionRequestPanel({ classId, reportedSuccess, sessions
     setBusy(true);
     setError("");
     try {
-      apply(await apiRequestTuition(classId, { sessionsPerWeek, pricePerSession }));
+      apply(await apiRequestTuition(classId, { pricePerSession }));
     } catch (e) {
       setError(e.message);
     } finally {

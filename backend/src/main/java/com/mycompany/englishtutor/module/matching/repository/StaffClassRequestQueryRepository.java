@@ -46,7 +46,8 @@ public class StaffClassRequestQueryRepository {
     /** Một đơn có thể có nhiều lớp sau khi ghép lại, chỉ lấy lớp mới nhất để mỗi đơn là một dòng. */
     private static final String LATEST_CLASS_JOIN = """
             LEFT JOIN LATERAL (
-                SELECT lc.id, lc.status, lc.tutor_id, lc.sessions_per_week, lc.price_per_session, lc.active_from
+                SELECT lc.id, lc.status, lc.tutor_id, lc.price_per_session, lc.active_from,
+                       (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = lc.contract_id) AS sessions_per_week
                 FROM classes lc
                 WHERE lc.class_request_id = cr.id
                 ORDER BY lc.id DESC LIMIT 1

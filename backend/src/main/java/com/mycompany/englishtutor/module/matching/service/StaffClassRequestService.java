@@ -501,10 +501,10 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.PARENT_TUITION_UNPAID);
         }
 
-        // Ghi lại giá trị đã chốt lên lớp để hiển thị/vận hành (lịch dạy, báo cáo...); phí vẫn tính từ hợp đồng.
+        // Ghi lại giá đã chốt lên lớp để hiển thị/vận hành (lịch dạy, báo cáo...); số buổi/tuần và phí vẫn tính từ hợp đồng.
         jdbcTemplate.update(
-                "UPDATE classes SET sessions_per_week = ?, price_per_session = ?, updated_at = NOW() WHERE id = ?",
-                sessionsPerWeek, pricePerSession, classId);
+                "UPDATE classes SET price_per_session = ?, updated_at = NOW() WHERE id = ?",
+                pricePerSession, classId);
 
         Long currentUserId = getCurrentUserId();
         jdbcTemplate.update(

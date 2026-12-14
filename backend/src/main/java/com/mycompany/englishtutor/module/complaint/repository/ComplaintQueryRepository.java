@@ -170,9 +170,10 @@ public class ComplaintQueryRepository {
                         """
                         SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, c.class_request_id,
                                c.tutor_id, c.student_id,
-                               COALESCE(c.sessions_per_week, cr.sessions_per_week) AS sessions_per_week,
+                               COALESCE(NULLIF((SELECT COUNT(*) FROM contract_schedule_slots s
+                                   WHERE s.contract_id = c.contract_id), 0), cr.sessions_per_week) AS sessions_per_week,
                                COALESCE(c.price_per_session, cr.price_per_session) AS price_per_session,
-                               COALESCE(c.fee_percentage, pp.fee_percentage, cr.fee_percentage) AS fee_percentage,
+                               COALESCE(ctr.fee_percentage, pp.fee_percentage, cr.fee_percentage) AS fee_percentage,
                                su.full_name AS student_name, tu.full_name AS tutor_name,
                                pa.full_name AS parent_name, pa.phone AS parent_phone,
                                pp.id AS parent_payment_id, pp.status AS parent_payment_status,
@@ -181,6 +182,7 @@ public class ComplaintQueryRepository {
                                tp.amount AS tutor_payment_amount, tp.fee_percentage AS tutor_fee_percentage
                         FROM classes c
                         LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+                        LEFT JOIN contracts ctr ON ctr.id = c.contract_id
                         JOIN users su ON su.id = c.student_id
                         LEFT JOIN students st ON st.id = c.student_id
                         LEFT JOIN parents pa ON pa.id = st.parent_id

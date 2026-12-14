@@ -206,9 +206,6 @@ public class ClassOccurrenceService {
                                                 .startTime(trial.startTime())
                                                 .endTime(trial.endTime())
                                                 .trial(true)
-                                                .teachingMode(trial.teachingMode())
-                                                .meetingUrl(trial.meetingUrl())
-                                                .location(trial.location())
                                                 .log(log != null ? toLogMini(log) : null)
                                                 .build());
                             }

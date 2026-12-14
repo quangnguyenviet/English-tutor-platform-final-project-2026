@@ -114,8 +114,6 @@ class TutorClassServiceTest {
                 .sessionDate(FUTURE_DATE)
                 .startTime(SLOT_START)
                 .endTime(SLOT_END)
-                .teachingMode("ONLINE")
-                .meetingUrl("https://meet.google.com/abc-defg-hij")
                 .build();
     }
 
@@ -174,8 +172,6 @@ class TutorClassServiceTest {
                         .sessionDate(FUTURE_DATE)
                         .startTime(SLOT_START)
                         .endTime(SLOT_END)
-                        .teachingMode("ONLINE")
-                        .meetingUrl("https://meet.google.com/abc-defg-hij")
                         .status("SCHEDULED")
                         .build()));
 
@@ -184,19 +180,16 @@ class TutorClassServiceTest {
 
         assertNotNull(result);
         assertEquals(FUTURE_DATE, result.getSessionDate());
-        assertEquals("ONLINE", result.getTeachingMode());
         assertEquals("SCHEDULED", result.getStatus());
         verify(classroomRepository)
-                .upsertTrialSlot(
-                        eq(CLASS_ID), any(UpsertTrialSessionRequest.class),
-                        eq("ONLINE"), eq("https://meet.google.com/abc-defg-hij"), eq(null));
+                .upsertTrialSlot(eq(CLASS_ID), any(UpsertTrialSessionRequest.class));
         verify(auditLogService)
                 .log(eq(TUTOR_ID), eq("UPSERT_TRIAL_SLOT"), eq("CLASS"), eq(CLASS_ID), any(), eq(httpRequest));
     }
 
     @Test
     void upsertTrialSlot_idempotentEvenIfSlotExists() {
-        // V16: ca thử là 6 cột trên classes → upsert ghi đè, không còn "đã tồn tại".
+        // V16: ca thử là 3 cột trên classes → upsert ghi đè, không còn "đã tồn tại".
         when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
         mockNoTrialConflict();
         when(classroomRepository.findTrialSession(CLASS_ID))
@@ -204,7 +197,6 @@ class TutorClassServiceTest {
                         .sessionDate(FUTURE_DATE)
                         .startTime(SLOT_START)
                         .endTime(SLOT_END)
-                        .teachingMode("ONLINE")
                         .status("SCHEDULED")
                         .build()));
 
@@ -212,7 +204,7 @@ class TutorClassServiceTest {
                 tutorClassService.upsertTrialSlot(CLASS_ID, validRequest(), httpRequest);
 
         assertEquals(FUTURE_DATE, result.getSessionDate());
-        verify(classroomRepository).upsertTrialSlot(eq(CLASS_ID), any(), any(), any(), any());
+        verify(classroomRepository).upsertTrialSlot(eq(CLASS_ID), any());
     }
 
     @Test
@@ -260,7 +252,7 @@ class TutorClassServiceTest {
         assertEquals(ErrorCode.SCHEDULE_CONFLICT, ex.getErrorCode());
         assertTrue(ex.getMessage().contains("IELTS 1 kèm 1"));
         assertTrue(ex.getMessage().contains("Lê Hoàng Nam"));
-        verify(classroomRepository, never()).upsertTrialSlot(anyLong(), any(), any(), any(), any());
+        verify(classroomRepository, never()).upsertTrialSlot(anyLong(), any());
     }
 
     @Test
@@ -275,31 +267,10 @@ class TutorClassServiceTest {
                 .thenReturn(List.of(
                         new com.mycompany.englishtutor.module.classroom.repository
                                 .ClassroomQueryRepository.TrialSlotRow(
-                                        FUTURE_DATE, LocalTime.of(19, 30), LocalTime.of(20, 30),
-                                        "ONLINE", "https://meet.google.com/other", null)));
+                                        FUTURE_DATE, LocalTime.of(19, 30), LocalTime.of(20, 30))));
 
         assertErrorCode(() -> tutorClassService.upsertTrialSlot(CLASS_ID, validRequest(), httpRequest),
                 ErrorCode.SCHEDULE_CONFLICT);
-    }
-
-    @Test
-    void upsertTrialSlot_onlineWithoutMeetingUrl_shouldThrow400() {
-        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
-        UpsertTrialSessionRequest request = validRequest();
-        request.setMeetingUrl(null);
-
-        assertErrorCode(() -> tutorClassService.upsertTrialSlot(CLASS_ID, request, httpRequest),
-                ErrorCode.TRIAL_SESSION_MISSING_MEETING_URL);
-    }
-
-    @Test
-    void upsertTrialSlot_atHomeWithoutLocation_shouldThrow400() {
-        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
-        UpsertTrialSessionRequest request = validRequest();
-        request.setTeachingMode("AT_HOME");
-
-        assertErrorCode(() -> tutorClassService.upsertTrialSlot(CLASS_ID, request, httpRequest),
-                ErrorCode.TRIAL_SESSION_MISSING_LOCATION);
     }
 
     @Test

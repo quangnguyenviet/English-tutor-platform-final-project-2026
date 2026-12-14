@@ -2392,7 +2392,6 @@ export function ClassRequestManagement() {
                 key={activateDetail?.classId || activateReq.classId}
                 classId={activateDetail?.classId || activateReq.classId}
                 reportedSuccess={activateDetail?.trialReportOutcome === "SUCCESS"}
-                sessionsPerWeek={activateDetail?.classSessionsPerWeek}
                 pricePerSession={activateDetail?.classPricePerSession}
                 onLoaded={setActivateTuition}
               />

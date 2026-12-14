@@ -70,9 +70,8 @@ export function apiGetClassDetail(token, classId) {
 }
 
 /**
- * Thiết lập / cập nhật ca dạy thử (V16: 6 cột trial_* trên classes, lớp TRIAL).
- * @param {Object} payload - { sessionDate: "YYYY-MM-DD", startTime: "HH:mm", endTime: "HH:mm",
- *                            teachingMode: "ONLINE" | "AT_HOME", meetingUrl?, location? }
+ * Thiết lập / cập nhật ca dạy thử (V16: 3 cột trial_* trên classes, lớp TRIAL).
+ * @param {Object} payload - { sessionDate: "YYYY-MM-DD", startTime: "HH:mm", endTime: "HH:mm" }
  */
 export function apiUpsertTrialSlot(token, classId, payload) {
   return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/trial`, {
@@ -426,7 +425,6 @@ export function mapTrialSession(item) {
     timeLabel: `${formatSessionTime(item.startTime)} - ${formatSessionTime(item.endTime)}`,
     statusLabel: SESSION_STATUS_META[item.status]?.label || item.status,
     statusTone: SESSION_STATUS_META[item.status]?.tone || "slate",
-    modeLabel: TEACHING_MODE_LABELS[item.teachingMode] || item.teachingMode,
     isPast: !isTrialUpcoming(item),
   };
 }

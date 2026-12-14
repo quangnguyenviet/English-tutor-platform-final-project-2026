@@ -43,7 +43,7 @@ public class PaymentQueryRepository {
                    c.class_name, c.teaching_mode, c.price_per_session, c.active_from, c.tutor_id,
                    tu.full_name AS tutor_name, tu.phone AS tutor_phone,
                    su.full_name AS student_name, pa.full_name AS parent_name, pa.phone AS parent_phone,
-                   c.sessions_per_week AS slots_per_week,
+                   (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS slots_per_week,
                    """ + TrialContactLock.sql("c") + """
                     AS contact_locked
             """;
@@ -64,15 +64,15 @@ public class PaymentQueryRepository {
     public record ClassFeeInfo(Long classId, Long tutorId, BigDecimal pricePerSession, long slotsPerWeek) {}
 
     /**
-     * slotsPerWeek đọc từ {@code classes.sessions_per_week} (V11) — nguồn duy nhất tính phí
-     * (kế hoạch mục 4.5.1, ràng buộc 6.1). NULL = chưa có → 0.
+     * slotsPerWeek đếm từ {@code contract_schedule_slots} của hợp đồng tạo lớp — nguồn duy nhất tính phí
+     * (kế hoạch mục 4.5.1, ràng buộc 6.1). Lớp chưa có hợp đồng/lịch → 0.
      */
     public Optional<ClassFeeInfo> findClassFeeInfo(Long classId) {
         return jdbcTemplate
                 .query(
                         """
                         SELECT c.id, c.tutor_id, c.price_per_session,
-                               COALESCE(c.sessions_per_week, 0) AS slots
+                               (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS slots
                         FROM classes c WHERE c.id = ?
                         """,
                         (rs, i) -> new ClassFeeInfo(

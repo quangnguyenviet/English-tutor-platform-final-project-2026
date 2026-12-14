@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { AlertCircle, Loader2, MapPin, Video } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import Button from "../ui/Button";
-import clsx from "clsx";
 
 function todayISO() {
   const now = new Date();
@@ -14,24 +13,10 @@ function todayISO() {
  * Biểu mẫu thiết lập / chỉnh sửa lịch dạy thử (UC-T08).
  * Dùng chung cho modal tạo mới và chỉnh sửa trong workspace lớp học.
  */
-export default function TrialSessionForm({
-  initial,
-  parentAddress = "",
-  unlockedAddress = "",
-  submitting,
-  serverError,
-  onCancel,
-  onSubmit,
-}) {
-  // Địa chỉ chi tiết chỉ mở khóa với lớp từ tin đăng; còn lại gia sư chỉ biết khu vực (nếu có).
-  const parentArea = (parentAddress || "").trim();
+export default function TrialSessionForm({ initial, submitting, serverError, onCancel, onSubmit }) {
   const [sessionDate, setSessionDate] = useState(initial?.sessionDate || "");
   const [startTime, setStartTime] = useState(initial?.startTime || "");
   const [endTime, setEndTime] = useState(initial?.endTime || "");
-  const [teachingMode, setTeachingMode] = useState(initial?.teachingMode || "ONLINE");
-  const [meetingUrl, setMeetingUrl] = useState(initial?.meetingUrl || "");
-  const [location, setLocation] = useState(initial?.location || "");
-  const [locationSource, setLocationSource] = useState(initial?.location ? "CUSTOM" : "PARENT");
   const [localError, setLocalError] = useState("");
 
   const error = localError || serverError;
@@ -52,25 +37,8 @@ export default function TrialSessionForm({
       setLocalError("Thời gian dạy thử đã qua. Vui lòng chọn khung giờ chưa diễn ra.");
       return;
     }
-    if (teachingMode === "ONLINE" && !meetingUrl.trim()) {
-      setLocalError("Vui lòng nhập liên kết phòng học cho buổi học online.");
-      return;
-    }
-    // Để trống địa chỉ nghĩa là dùng địa chỉ nhà phụ huynh.
-    const selectedLocation = locationSource === "PARENT" ? null : location.trim();
-    if (teachingMode === "AT_HOME" && locationSource === "CUSTOM" && !selectedLocation) {
-      setLocalError("Vui lòng nhập địa chỉ cho buổi học thử.");
-      return;
-    }
 
-    onSubmit({
-      sessionDate,
-      startTime,
-      endTime,
-      teachingMode,
-      meetingUrl: teachingMode === "ONLINE" ? meetingUrl.trim() : null,
-      location: teachingMode === "AT_HOME" ? selectedLocation : null,
-    });
+    onSubmit({ sessionDate, startTime, endTime });
   };
 
   const inputClass =
@@ -117,111 +85,6 @@ export default function TrialSessionForm({
           />
         </div>
       </div>
-
-      <div>
-        <p className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-          Hình thức học <span className="text-rose-500">*</span>
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setTeachingMode("ONLINE")}
-            className={clsx(
-              "flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-all",
-              teachingMode === "ONLINE"
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
-            )}
-          >
-            <Video size={14} /> Online
-          </button>
-          <button
-            type="button"
-            onClick={() => setTeachingMode("AT_HOME")}
-            className={clsx(
-              "flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-all",
-              teachingMode === "AT_HOME"
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
-            )}
-          >
-            <MapPin size={14} /> Tại nhà
-          </button>
-        </div>
-      </div>
-
-      {teachingMode === "ONLINE" ? (
-        <div>
-          <label htmlFor="trial-meeting-url" className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-            Liên kết phòng học (Zoom / Google Meet) <span className="text-rose-500">*</span>
-          </label>
-          <input
-            id="trial-meeting-url"
-            type="url"
-            value={meetingUrl}
-            onChange={(event) => setMeetingUrl(event.target.value)}
-            placeholder="https://meet.google.com/abc-defg-hij"
-            className={inputClass}
-          />
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-            Địa điểm học thử <span className="text-rose-500">*</span>
-          </p>
-
-          <button
-            type="button"
-            aria-pressed={locationSource === "PARENT"}
-            onClick={() => setLocationSource("PARENT")}
-            className={clsx(
-              "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-all",
-              locationSource === "PARENT"
-                ? "border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
-                : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
-            )}
-          >
-            <MapPin size={16} className="mt-0.5 shrink-0" />
-            <span>
-              <span className="block text-xs font-bold">Dùng địa chỉ nhà phụ huynh</span>
-              <span className="mt-0.5 block text-[11px] font-medium opacity-80">
-                {unlockedAddress
-                  ? `Địa chỉ: ${unlockedAddress}`
-                  : `${parentArea ? `Khu vực: ${parentArea}. ` : ""}Liên hệ phụ huynh qua số điện thoại để biết địa chỉ.`}
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={locationSource === "CUSTOM"}
-            onClick={() => setLocationSource("CUSTOM")}
-            className={clsx(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-bold transition-all",
-              locationSource === "CUSTOM"
-                ? "border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
-                : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
-            )}
-          >
-            <MapPin size={16} className="shrink-0" />
-            Nhập địa chỉ khác
-          </button>
-
-          {locationSource === "CUSTOM" && (
-            <div>
-              <label htmlFor="trial-location" className="sr-only">Địa chỉ học thử khác</label>
-              <input
-                id="trial-location"
-                type="text"
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                placeholder="Số nhà, đường, quận/huyện, tỉnh/thành phố"
-                className={inputClass}
-              />
-            </div>
-          )}
-        </div>
-      )}
 
       {error && (
         <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[11px] text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
