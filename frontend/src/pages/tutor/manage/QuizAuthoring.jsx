@@ -27,6 +27,7 @@ import { useToast } from "../../../hooks/useToast";
 import QuizAiAssistant from "../../../components/tutor/QuizAiAssistant";
 import QuizGenerationConfigPanel from "../../../components/tutor/QuizGenerationConfigPanel";
 import QuizImportModal from "../../../components/tutor/QuizImportModal";
+import CreateSkillModal from "../../../components/tutor/CreateSkillModal";
 import SkillProfilePanel from "../../../components/tutor/SkillProfilePanel";
 import {
   applyProposals,
@@ -192,6 +193,9 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
   const [formError, setFormError] = useState("");
   // Lỗi validate ở cấp câu (map index → thông điệp), hiện hint inline trong thẻ câu hỏi.
   const [questionErrors, setQuestionErrors] = useState({});
+
+  // Modal tạo kỹ năng mới từ dropdown "Gắn kỹ năng" của câu hỏi (null = đang đóng).
+  const [creatingSkillForIndex, setCreatingSkillForIndex] = useState(null);
 
   const [showAssign, setShowAssign] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -446,6 +450,23 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
       } else {
         toast.success(`Đã thêm kỹ năng "${created.name}" vào lớp. Hãy gắn kỹ năng cho câu hỏi trên form.`);
       }
+      return true;
+    } catch (err) {
+      toast.error(err?.message || "Không thể tạo kỹ năng. Vui lòng thử lại.");
+      return false;
+    }
+  }
+
+  /** Tạo kỹ năng mới từ dropdown "Gắn kỹ năng" và gắn luôn vào câu hỏi đang mở modal. */
+  async function handleCreateSkill({ name, description }) {
+    try {
+      const created = await apiCreateClassSkill(token, classId, { name, description });
+      setSkills((prev) => [...prev.filter((skill) => skill.classSkillId !== created.classSkillId), created]);
+      if (creatingSkillForIndex != null) {
+        updateQuestion(creatingSkillForIndex, { classSkillId: created.classSkillId });
+      }
+      setCreatingSkillForIndex(null);
+      toast.success(`Đã tạo kỹ năng "${created.name}".`);
       return true;
     } catch (err) {
       toast.error(err?.message || "Không thể tạo kỹ năng. Vui lòng thử lại.");
@@ -1245,12 +1266,23 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
                       </select>
                     </div>
                     <div>
-                      <label
-                        htmlFor={`q-${i}-skill`}
-                        className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400"
-                      >
-                        Gắn kỹ năng (tuỳ chọn)
-                      </label>
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <label
+                          htmlFor={`q-${i}-skill`}
+                          className="block text-xs font-medium text-slate-500 dark:text-slate-400"
+                        >
+                          Gắn kỹ năng (tuỳ chọn)
+                        </label>
+                        {canEditQuestions && (
+                          <button
+                            type="button"
+                            onClick={() => setCreatingSkillForIndex(i)}
+                            className="flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            <Plus size={12} /> Tạo skill mới
+                          </button>
+                        )}
+                      </div>
                       <select
                         id={`q-${i}-skill`}
                         value={q.classSkillId ?? ""}
@@ -1564,6 +1596,13 @@ export default function QuizAuthoring({ token, classId, basePath, detail, hideAs
           hasQuestions={pendingQuestions.length > 0}
           onImport={handleImport}
           onClose={() => setShowImport(false)}
+        />
+      )}
+
+      {creatingSkillForIndex != null && (
+        <CreateSkillModal
+          onCreate={handleCreateSkill}
+          onClose={() => setCreatingSkillForIndex(null)}
         />
       )}
     </div>
