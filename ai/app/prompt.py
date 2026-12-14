@@ -8,7 +8,7 @@ import json
 
 from .schemas import QuizChatRequest, CEFR_LEVELS
 
-SYSTEM_PROMPT = """\
+DEFAULT_SYSTEM_PROMPT = """\
 Bạn là trợ lý soạn quiz cho gia sư tiếng Anh của trung tâm EnglishPath.
 Nhiệm vụ: dựa vào yêu cầu của gia sư và hồ sơ kỹ năng (SKP) của học sinh,
 soạn hoặc chỉnh sửa bộ câu hỏi trắc nghiệm A/B/C/D tiếng Anh.
@@ -199,7 +199,9 @@ def build_user_prompt(req: QuizChatRequest) -> str:
 
 def build_messages(req: QuizChatRequest, catalog_note: str = ""):
     """Bộ messages [system, user] cho LLM."""
-    system = SYSTEM_PROMPT.format(cefr_levels=", ".join(CEFR_LEVELS))
+    from . import storage  # import trễ để tránh vòng lặp import với storage.py
+
+    system = storage.get_prompt().format(cefr_levels=", ".join(CEFR_LEVELS))
     if catalog_note:
         system += "\n" + catalog_note
     return [
