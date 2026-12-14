@@ -6,7 +6,7 @@ UC-01: Đăng tin tìm gia sư và duyệt tin.
 
 ## Actor:
 
-Phụ huynh, Lễ tân hoặc Quản trị viên.
+Phụ huynh, nhân viên hỗ trợ hoặc quản trị viên.
 
 ## Description:
 
@@ -16,12 +16,12 @@ Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra v
 
 - Phụ huynh đã đăng nhập bằng Google hoặc số điện thoại.
 - Phụ huynh đang ở trang **Tin của tôi**.
-- Lễ tân hoặc Quản trị viên đã đăng nhập để duyệt tin.
+- Nhân viên hỗ trợ hoặc quản trị viên đã đăng nhập để duyệt tin.
 
 ## Postconditions:
 
 - Tin xuất hiện trong **Tin của tôi** của phụ huynh.
-- Tin có một Lễ tân phụ trách; chỉ người này và Quản trị viên được thao tác trên tin.
+- Tin có một nhân viên hỗ trợ phụ trách; chỉ người này và quản trị viên được thao tác trên tin.
 - Tin được duyệt có trạng thái **Đang nhận ứng tuyển** và gia sư xem được.
 - Phụ huynh nhận thông báo lớp đã được duyệt.
 
@@ -30,10 +30,10 @@ Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra v
 1. Phụ huynh chọn **Đăng tin mới**.
 2. Hệ thống kiểm tra phụ huynh đã có số điện thoại và hiển thị form nhập gồm 4 bước.
 3. Phụ huynh nhập lần lượt: thông tin con (họ tên, khối lớp, mục đích học), yêu cầu gia sư (số buổi mỗi tuần), lớp học (hình thức, học phí mỗi buổi) và địa điểm (tỉnh/thành, phường/xã, địa chỉ), sau đó chọn **Gửi tin**.
-4. Hệ thống kiểm tra thông tin, lưu tin ở trạng thái **Chờ duyệt**, phân công một Lễ tân phụ trách và thông báo cho Lễ tân đó.
-5. Lễ tân phụ trách mở tin ở mục **Chờ xử lý** và chọn **Đăng lớp**.
+4. Hệ thống kiểm tra thông tin, lưu tin ở trạng thái **Chờ duyệt**, phân công một nhân viên hỗ trợ phụ trách và thông báo cho nhân viên hỗ trợ đó.
+5. Nhân viên hỗ trợ phụ trách mở tin ở mục **Chờ xử lý** và chọn **Đăng lớp**.
 6. Hệ thống hiển thị form thông tin của tin để kiểm tra.
-7. Lễ tân bổ sung hoặc chỉnh sửa thông tin và chọn **Lưu và đăng lớp**.
+7. Nhân viên hỗ trợ bổ sung hoặc chỉnh sửa thông tin và chọn **Lưu và đăng lớp**.
 8. Hệ thống kiểm tra thông tin bắt buộc, chuyển tin sang **Đang nhận ứng tuyển** và thông báo cho phụ huynh.
 
 ## Alternative Flow
@@ -51,7 +51,7 @@ Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra v
 
 **A3. Trung tâm không duyệt tin**
 
-1. Lễ tân chọn **Hủy lớp**, nhập lý do và xác nhận.
+1. Nhân viên hỗ trợ chọn **Hủy lớp**, nhập lý do và xác nhận.
 2. Hệ thống chuyển tin sang **Đã hủy**; phụ huynh xem được lý do trong **Tin của tôi**.
 
 **A4. Phụ huynh hủy, đóng hoặc xóa tin**
@@ -61,14 +61,14 @@ Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra v
 3. Phụ huynh xác nhận.
 4. Hệ thống đóng hoặc xóa tin khỏi danh sách và thông báo cho gia sư đang chờ kết quả, nếu có.
 
-**A5. Lễ tân không phụ trách xem tin**
+**A5. Nhân viên hỗ trợ không phụ trách xem tin**
 
-1. Lễ tân không phụ trách mở tin đã đăng.
+1. Nhân viên hỗ trợ không phụ trách mở tin đã đăng.
 2. Hệ thống chỉ cho xem, không cho thao tác và không hiển thị đoạn chat. Tin chờ duyệt không hiển thị với người này.
 
-**A6. Đổi Lễ tân phụ trách tin**
+**A6. Đổi nhân viên hỗ trợ phụ trách tin**
 
-1. Quản trị viên chọn **Đổi lễ tân** trên tin và chọn người mới.
+1. Quản trị viên chọn **Đổi nhân viên hỗ trợ** trên tin và chọn người mới.
 2. Hệ thống chuyển tin và mọi đoạn chat của tin cho người mới.
 
 ## Exception
@@ -86,7 +86,7 @@ Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra v
 **E3. Tin chưa đủ thông tin để đăng**
 
 1. Hệ thống không đăng tin khi thiếu học sinh, yêu cầu lớp, hình thức học hoặc học phí.
-2. Lễ tân bổ sung rồi đăng lại.
+2. Nhân viên hỗ trợ bổ sung rồi đăng lại.
 
 ---
 
@@ -98,7 +98,7 @@ UC-02: Ứng tuyển và chọn gia sư.
 
 ## Actor:
 
-Gia sư, Phụ huynh, Lễ tân hoặc Quản trị viên.
+Gia sư, phụ huynh, nhân viên hỗ trợ hoặc quản trị viên.
 
 ## Description:
 
@@ -106,7 +106,7 @@ Gia sư ứng tuyển vào tin đang tuyển. Phụ huynh xem ứng viên, chọ
 
 ## Preconditions:
 
-- Tin đang nhận ứng tuyển và đã có Lễ tân phụ trách.
+- Tin đang nhận ứng tuyển và đã có nhân viên hỗ trợ phụ trách.
 - Gia sư đã đăng nhập, hồ sơ đang hoạt động.
 - Gia sư đang bật **Đang mở nhận lớp**.
 - Phụ huynh là chủ của tin.
@@ -114,19 +114,19 @@ Gia sư ứng tuyển vào tin đang tuyển. Phụ huynh xem ứng viên, chọ
 ## Postconditions:
 
 - Đơn ứng tuyển được ghi nhận.
-- Cuộc trò chuyện giữa Phụ huynh và Gia sư được chọn đã mở.
-- Lễ tân phụ trách tin được gán vào cuộc trò chuyện.
+- Cuộc trò chuyện giữa phụ huynh và gia sư được chọn đã mở.
+- Nhân viên hỗ trợ phụ trách tin được gán vào cuộc trò chuyện.
 
 ## Main Flow
 
 1. Gia sư mở danh sách lớp đang tuyển và chọn một lớp.
 2. Hệ thống hiển thị chi tiết lớp.
 3. Gia sư chọn **Ứng tuyển nhận lớp**, nhập lời nhắn (không bắt buộc) và chọn **Xác nhận gửi đơn**.
-4. Hệ thống ghi nhận đơn ở trạng thái **Chờ duyệt** và thông báo cho Phụ huynh và Lễ tân phụ trách.
+4. Hệ thống ghi nhận đơn ở trạng thái **Chờ duyệt** và thông báo cho phụ huynh và nhân viên hỗ trợ phụ trách.
 5. Phụ huynh mở tin của mình và chọn **Xem ứng viên**.
 6. Hệ thống hiển thị danh sách ứng viên kèm hồ sơ và lời nhắn.
 7. Phụ huynh chọn một gia sư và chọn **Nhắn tin**.
-8. Hệ thống mở cuộc trò chuyện và gán Lễ tân phụ trách tin vào đó.
+8. Hệ thống mở cuộc trò chuyện và gán nhân viên hỗ trợ phụ trách tin vào đó.
 
 ## Alternative Flow
 
@@ -137,9 +137,9 @@ Gia sư ứng tuyển vào tin đang tuyển. Phụ huynh xem ứng viên, chọ
 
 **A2. Trung tâm chọn gia sư**
 
-1. Lễ tân phụ trách chọn **Danh sách ứng tuyển** của tin.
+1. Nhân viên hỗ trợ phụ trách chọn **Danh sách ứng tuyển** của tin.
 2. Hệ thống hiển thị các gia sư đã ứng tuyển.
-3. Lễ tân chọn **Chọn gia sư** và xác nhận.
+3. Nhân viên hỗ trợ chọn **Chọn gia sư** và xác nhận.
 4. Hệ thống tạo lớp học thử, tạo tài khoản học sinh nếu chưa có và thông báo cho các gia sư.
 
 ## Exception
@@ -158,7 +158,7 @@ Gia sư ứng tuyển vào tin đang tuyển. Phụ huynh xem ứng viên, chọ
 
 **E4. Chưa có ứng viên**
 
-1. Hệ thống báo cho Phụ huynh chưa có gia sư ứng tuyển và sẽ thông báo khi có.
+1. Hệ thống báo cho phụ huynh chưa có gia sư ứng tuyển và sẽ thông báo khi có.
 
 ---
 
@@ -170,46 +170,46 @@ UC-03: Nhắn tin và đề xuất lớp học.
 
 ## Actor:
 
-Phụ huynh, Gia sư, Lễ tân hoặc Quản trị viên.
+Phụ huynh, gia sư, nhân viên hỗ trợ hoặc quản trị viên.
 
 ## Description:
 
-Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình, có Lễ tân phụ trách tin theo dõi. Gia sư gửi đề xuất lớp học. Khi Phụ huynh đồng ý, lớp học thử được tạo.
+Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình, có nhân viên hỗ trợ phụ trách tin theo dõi. Gia sư gửi đề xuất lớp học. Khi phụ huynh đồng ý, lớp học thử được tạo.
 
 ## Preconditions:
 
 - Phụ huynh đã đăng nhập và là chủ của tin.
 - Gia sư đã ứng tuyển vào tin, hồ sơ đang hoạt động.
-- Tin đang nhận ứng tuyển và đã có Lễ tân phụ trách.
+- Tin đang nhận ứng tuyển và đã có nhân viên hỗ trợ phụ trách.
 
 ## Postconditions:
 
 - Nội dung trao đổi được lưu trong cuộc trò chuyện.
 - Lớp học thử được tạo kèm lịch học theo đề xuất.
-- Gia sư xem được số điện thoại của Phụ huynh.
-- Khoản phí nhận lớp của Gia sư được ghi nhận.
+- Gia sư xem được số điện thoại của phụ huynh.
+- Khoản phí nhận lớp của gia sư được ghi nhận.
 - Tin chuyển sang **Đã có lớp**.
 
 ## Main Flow
 
 1. Phụ huynh chọn **Nhắn tin** với một ứng viên của tin.
-2. Hệ thống kiểm tra số điện thoại, mở cuộc trò chuyện, gán Lễ tân phụ trách tin vào đó và hiển thị **Lưu ý trước khi trò chuyện**.
+2. Hệ thống kiểm tra số điện thoại, mở cuộc trò chuyện, gán nhân viên hỗ trợ phụ trách tin vào đó và hiển thị **Lưu ý trước khi trò chuyện**.
 3. Phụ huynh chọn **Tôi đã hiểu và đồng ý**.
 4. Hệ thống hiển thị khung trò chuyện.
-5. Phụ huynh và Gia sư nhắn tin trao đổi về nhu cầu, học phí và lịch học.
+5. Phụ huynh và gia sư nhắn tin trao đổi về nhu cầu, học phí và lịch học.
 6. Hệ thống kiểm tra nội dung và chuyển tin nhắn cho bên còn lại.
 7. Gia sư chọn **Tạo đề xuất**, nhập học sinh, loại lớp, học phí, lịch học, ngày bắt đầu, hình thức dạy và chọn **Gửi đề xuất**.
-8. Hệ thống kiểm tra lịch, tính buổi học thử, hiển thị đề xuất trong cuộc trò chuyện và thông báo cho Phụ huynh.
+8. Hệ thống kiểm tra lịch, tính buổi học thử, hiển thị đề xuất trong cuộc trò chuyện và thông báo cho phụ huynh.
 9. Phụ huynh xem đề xuất và chọn **Đồng ý**.
 10. Hệ thống tạo lớp học thử và tạo tài khoản học sinh nếu là học sinh mới.
-11. Hệ thống mở số điện thoại của Phụ huynh cho Gia sư và thông báo cho hai bên.
+11. Hệ thống mở số điện thoại của phụ huynh cho gia sư và thông báo cho hai bên.
 
 ## Alternative Flow
 
 **A1. Phụ huynh từ chối đề xuất**
 
 1. Phụ huynh chọn **Từ chối**, nhập lý do (không bắt buộc) và xác nhận.
-2. Hệ thống báo cho Gia sư; hai bên tiếp tục trao đổi và có thể có đề xuất mới.
+2. Hệ thống báo cho gia sư; hai bên tiếp tục trao đổi và có thể có đề xuất mới.
 
 **A2. Gia sư rút đề xuất**
 
@@ -223,20 +223,20 @@ Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình,
 
 **A4. Trung tâm hỗ trợ và kiểm soát cuộc trò chuyện**
 
-1. Lễ tân phụ trách tin hoặc Quản trị viên mở cuộc trò chuyện và nhắn cho cả hai hoặc riêng một bên.
-2. Hệ thống hiển thị tin cho đúng người nhận; Phụ huynh hoặc Gia sư có thể **Trả lời riêng lễ tân**.
+1. Nhân viên hỗ trợ phụ trách tin hoặc quản trị viên mở cuộc trò chuyện và nhắn cho cả hai hoặc riêng một bên.
+2. Hệ thống hiển thị tin cho đúng người nhận; phụ huynh hoặc gia sư có thể **Trả lời riêng nhân viên hỗ trợ**.
 3. Khi cần, người phụ trách chọn **Vô hiệu đoạn chat** và nhập lý do.
 4. Hệ thống không cho hai bên mở đoạn chat cho đến khi được mở lại.
 
-**A5. Đổi Lễ tân của một đoạn chat**
+**A5. Đổi nhân viên hỗ trợ của một đoạn chat**
 
-1. Quản trị viên chọn **Đổi lễ tân** trong đoạn chat.
+1. Quản trị viên chọn **Đổi nhân viên hỗ trợ** trong đoạn chat.
 2. Hệ thống chỉ đổi người phụ trách đoạn chat đó; người phụ trách tin giữ nguyên.
 
 **A6. Chat trực tiếp từ hồ sơ gia sư**
 
 1. Phụ huynh chọn **Nhắn tin** trên hồ sơ một gia sư.
-2. Hệ thống mở đoạn chat không gắn với tin và phân công một Lễ tân; các bước trao đổi và đề xuất như Main Flow.
+2. Hệ thống mở đoạn chat không gắn với tin và phân công một nhân viên hỗ trợ; các bước trao đổi và đề xuất như Main Flow.
 
 ## Exception
 
@@ -250,14 +250,14 @@ Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình,
 1. Hệ thống không nhận đề xuất khi hai bên chưa trò chuyện, học sinh đã có đề xuất đang chờ hoặc đang học với gia sư này, hoặc lịch bị trùng.
 2. Gia sư điều chỉnh rồi gửi lại.
 
-**E3. Lịch gia sư bị trùng khi Phụ huynh đồng ý**
+**E3. Lịch gia sư bị trùng khi phụ huynh đồng ý**
 
-1. Hệ thống không tạo lớp, đánh dấu đề xuất hết hiệu lực và báo cho Gia sư gửi đề xuất mới.
+1. Hệ thống không tạo lớp, đánh dấu đề xuất hết hiệu lực và báo cho gia sư gửi đề xuất mới.
 
 **E4. Không thể đồng ý đề xuất**
 
-1. Hệ thống không cho đồng ý khi Phụ huynh thiếu số điện thoại, gia sư ngừng hoạt động hoặc tin đã đóng.
-2. Hệ thống thông báo lý do cho Phụ huynh.
+1. Hệ thống không cho đồng ý khi phụ huynh thiếu số điện thoại, gia sư ngừng hoạt động hoặc tin đã đóng.
+2. Hệ thống thông báo lý do cho phụ huynh.
 
 
 # UC-04: Gia sư Quản lý bài giảng
@@ -266,10 +266,10 @@ Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình,
 Gia sư Quản lý bài giảng của lớp học.
 
 ## Actor:
-Gia sư (tác nhân chính), Học sinh và Phụ huynh (tác nhân phụ xem nội dung được công khai).
+Gia sư (tác nhân chính), học sinh và phụ huynh (tác nhân phụ xem nội dung được công khai).
 
 ## Description:
-Cho phép Gia sư tạo và quản lý các bài giảng gắn với lớp học. Mỗi bài giảng có tiêu đề, tài liệu học tập và có thể liên kết với quiz ôn tập; Gia sư có thể công khai, ẩn, chỉnh sửa hoặc xóa bài giảng theo nhu cầu giảng dạy.
+Cho phép gia sư tạo và quản lý các bài giảng gắn với lớp học. Mỗi bài giảng có tiêu đề, tài liệu học tập và có thể liên kết với quiz ôn tập; gia sư có thể công khai, ẩn, chỉnh sửa hoặc xóa bài giảng theo nhu cầu giảng dạy.
 
 Bài giảng là nội dung học tập của lớp, không gắn cố định với một ngày hoặc khung giờ cụ thể. Việc ghi nhận nội dung đã dạy theo từng buổi được thực hiện trong nhật ký buổi học.
 
@@ -285,9 +285,9 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 
 - Bài giảng được tạo hoặc cập nhật và gắn với đúng lớp học.
 - Tài liệu học tập được lưu và hiển thị trong bài giảng nếu tải lên thành công.
-- Bài giảng có trạng thái **Đang công khai** hoặc **Đang ẩn** theo lựa chọn của Gia sư.
-- Học sinh và Phụ huynh chỉ nhìn thấy bài giảng đang công khai.
-- Quiz được tạo từ bài giảng nếu Gia sư chọn chức năng soạn quiz.
+- Bài giảng có trạng thái **Đang công khai** hoặc **Đang ẩn** theo lựa chọn của gia sư.
+- Học sinh và phụ huynh chỉ nhìn thấy bài giảng đang công khai.
+- Quiz được tạo từ bài giảng nếu gia sư chọn chức năng soạn quiz.
 
 ## Main Flow
 
@@ -301,16 +301,16 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 8. Gia sư chọn **Đính kèm tài liệu**, chọn một hoặc nhiều tệp phù hợp và xác nhận tải lên.
 9. Hệ thống kiểm tra tệp, lưu tài liệu và hiển thị danh sách tài liệu trong bài giảng.
 10. Gia sư kiểm tra nội dung, sau đó chọn **Công khai bài giảng**.
-11. Hệ thống chuyển bài giảng sang trạng thái **Đang công khai** và cho phép Học sinh, Phụ huynh xem bài giảng.
+11. Hệ thống chuyển bài giảng sang trạng thái **Đang công khai** và cho phép học sinh, phụ huynh xem bài giảng.
 
 ## Alternative Flow
 
 ### A1. Tạo bài giảng chưa công khai
 
-1. Gia sư tạo bài giảng nhưng chưa muốn Học sinh hoặc Phụ huynh xem.
+1. Gia sư tạo bài giảng nhưng chưa muốn học sinh hoặc phụ huynh xem.
 2. Gia sư chọn **Lưu bản nháp** hoặc giữ bài giảng ở trạng thái **Đang ẩn**.
-3. Hệ thống lưu bài giảng và chỉ hiển thị bài giảng cho Gia sư.
-4. Khi nội dung hoàn tất, Gia sư chọn **Công khai bài giảng** để chuyển sang trạng thái có thể xem.
+3. Hệ thống lưu bài giảng và chỉ hiển thị bài giảng cho gia sư.
+4. Khi nội dung hoàn tất, gia sư chọn **Công khai bài giảng** để chuyển sang trạng thái có thể xem.
 
 ### A2. Chỉnh sửa bài giảng
 
@@ -323,13 +323,13 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 
 1. Gia sư mở một bài giảng đang công khai và chọn **Ẩn bài giảng**.
 2. Hệ thống yêu cầu xác nhận việc ẩn nội dung.
-3. Gia sư xác nhận; hệ thống không còn hiển thị bài giảng cho Học sinh và Phụ huynh nhưng vẫn giữ dữ liệu cho Gia sư.
+3. Gia sư xác nhận; hệ thống không còn hiển thị bài giảng cho học sinh và phụ huynh nhưng vẫn giữ dữ liệu cho gia sư.
 4. Gia sư có thể chọn **Công khai lại** để cho phép xem lại bài giảng.
 
 ### A4. Soạn quiz từ bài giảng
 
 1. Gia sư mở chi tiết bài giảng và chọn **Soạn quiz**.
-2. Hệ thống chuyển Gia sư đến chức năng soạn và giao quiz.
+2. Hệ thống chuyển gia sư đến chức năng soạn và giao quiz.
 3. Sau khi quiz được lưu, quiz hiển thị trong danh sách nội dung liên quan của bài giảng.
 
 ### A5. Xóa bài giảng
@@ -337,7 +337,7 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 1. Gia sư chọn **Xóa bài giảng** đối với bài giảng không còn sử dụng.
 2. Hệ thống hiển thị cảnh báo rằng tài liệu và nội dung quiz gắn với bài giảng cũng có thể không còn truy cập từ bài giảng.
 3. Gia sư xác nhận xóa.
-4. Hệ thống xóa bài giảng khỏi danh sách và không cho Học sinh, Phụ huynh tiếp tục truy cập bài giảng đó.
+4. Hệ thống xóa bài giảng khỏi danh sách và không cho học sinh, phụ huynh tiếp tục truy cập bài giảng đó.
 
 ## Exception
 
@@ -349,13 +349,13 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 
 ### E2. Tài liệu không hợp lệ hoặc vượt giới hạn lưu trữ
 
-1. Hệ thống phát hiện tệp không được hỗ trợ, vượt dung lượng cho phép hoặc vượt dung lượng lưu trữ của Gia sư.
+1. Hệ thống phát hiện tệp không được hỗ trợ, vượt dung lượng cho phép hoặc vượt dung lượng lưu trữ của gia sư.
 2. Hệ thống không lưu tệp lỗi và thông báo lý do.
 3. Gia sư chọn tệp khác, giảm dung lượng hoặc giải phóng dung lượng trước khi thử lại.
 
 ### E3. Bài giảng không còn khả dụng khi thao tác
 
-1. Hệ thống phát hiện lớp học đã kết thúc, bài giảng đã bị xóa hoặc Gia sư không còn quyền quản lý lớp.
+1. Hệ thống phát hiện lớp học đã kết thúc, bài giảng đã bị xóa hoặc gia sư không còn quyền quản lý lớp.
 2. Hệ thống từ chối thao tác và thông báo **"Bài giảng không còn khả dụng hoặc bạn không có quyền thực hiện thao tác này."**
 3. Gia sư quay lại danh sách lớp hoặc tải lại dữ liệu.
 
@@ -363,7 +363,7 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 
 1. Hệ thống không thể tải, lưu bài giảng hoặc tải tài liệu.
 2. Hệ thống thông báo thao tác chưa hoàn tất, giữ lại dữ liệu đã nhập nếu có và cho phép **Thử lại**.
-3. Nếu phiên đăng nhập hết hạn, Gia sư đăng nhập lại trước khi tiếp tục.
+3. Nếu phiên đăng nhập hết hạn, gia sư đăng nhập lại trước khi tiếp tục.
 
 
 # UC-05: Gia sư Quản lý nhật ký buổi học
@@ -372,18 +372,18 @@ Bài giảng là nội dung học tập của lớp, không gắn cố định v
 Gia sư Quản lý nhật ký buổi học.
 
 ## Actor:
-Gia sư (tác nhân chính), Học sinh và Phụ huynh (tác nhân phụ nhận kết quả nhật ký).
+Gia sư (tác nhân chính), học sinh và phụ huynh (tác nhân phụ nhận kết quả nhật ký).
 
 ## Description:
-Cho phép Gia sư tạo, xem, cập nhật và xóa nhật ký cho từng buổi học của học sinh. Gia sư có thể bắt đầu từ menu **Nhật ký buổi học** trong workspace của học sinh hoặc chọn trực tiếp một chip buổi học trên lịch; khi đi từ lịch, hệ thống tự điền ngày và khung giờ để Gia sư chỉ cần bổ sung nội dung giảng dạy và dặn dò.
+Cho phép gia sư tạo, xem, cập nhật và xóa nhật ký cho từng buổi học của học sinh. Gia sư có thể bắt đầu từ menu **Nhật ký buổi học** trong workspace của học sinh hoặc chọn trực tiếp một chip buổi học trên lịch; khi đi từ lịch, hệ thống tự điền ngày và khung giờ để gia sư chỉ cần bổ sung nội dung giảng dạy và dặn dò.
 
-Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổi học, đồng thời được cung cấp cho Học sinh và Phụ huynh theo quyền truy cập.
+Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổi học, đồng thời được cung cấp cho học sinh và phụ huynh theo quyền truy cập.
 
 ## Preconditions:
 
 - Gia sư đã đăng nhập và tài khoản đang hoạt động.
 - Gia sư đang phụ trách học sinh và lớp học tương ứng.
-- Lớp học có workspace của học sinh để Gia sư truy cập.
+- Lớp học có workspace của học sinh để gia sư truy cập.
 - Nếu tạo từ lịch, buổi học được chọn thuộc lịch của lớp và có ngày, giờ hợp lệ.
 - Gia sư có quyền quản lý nhật ký của lớp học.
 
@@ -391,7 +391,7 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 
 - Nhật ký được lưu gắn với đúng học sinh, lớp học và buổi học.
 - Nhật ký hiển thị trong menu **Nhật ký buổi học** của workspace học sinh.
-- Học sinh và Phụ huynh có thể xem nội dung nhật ký theo quyền được cấp.
+- Học sinh và phụ huynh có thể xem nội dung nhật ký theo quyền được cấp.
 - Nếu là cập nhật hoặc xóa, nội dung hiển thị được đồng bộ theo kết quả thao tác.
 
 ## Main Flow
@@ -409,7 +409,7 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 7. Gia sư chọn **Lưu nhật ký**.
 8. Hệ thống kiểm tra dữ liệu bắt buộc và xác nhận buổi học hợp lệ.
 9. Hệ thống lưu nhật ký, hiển thị nhật ký trong danh sách và thông báo **"Đã lưu nhật ký buổi học."**
-10. Hệ thống cung cấp nhật ký cho Học sinh và Phụ huynh có quyền xem.
+10. Hệ thống cung cấp nhật ký cho học sinh và phụ huynh có quyền xem.
 
 ## Alternative Flow
 
@@ -437,7 +437,7 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 ### A4. Xóa nhật ký
 
 1. Gia sư mở nhật ký và chọn **Xóa**.
-2. Hệ thống yêu cầu xác nhận vì thao tác sẽ làm nhật ký không còn hiển thị cho Học sinh và Phụ huynh.
+2. Hệ thống yêu cầu xác nhận vì thao tác sẽ làm nhật ký không còn hiển thị cho học sinh và phụ huynh.
 3. Gia sư xác nhận xóa.
 4. Hệ thống xóa nhật ký, cập nhật danh sách và hiển thị thông báo **"Đã xóa nhật ký buổi học."**
 
@@ -451,7 +451,7 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 
 ### E2. Buổi học không thuộc workspace hoặc không còn khả dụng
 
-1. Hệ thống phát hiện lớp, học sinh hoặc buổi học được chọn không thuộc quyền quản lý của Gia sư, hoặc buổi học đã bị hủy/đổi lịch.
+1. Hệ thống phát hiện lớp, học sinh hoặc buổi học được chọn không thuộc quyền quản lý của gia sư, hoặc buổi học đã bị hủy/đổi lịch.
 2. Hệ thống không cho lưu nhật ký và thông báo **"Buổi học không còn khả dụng để ghi nhật ký."**
 3. Gia sư quay lại lịch hoặc chọn buổi học khác.
 
@@ -464,7 +464,7 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 ### E4. Lỗi kết nối hoặc phiên đăng nhập hết hạn
 
 1. Hệ thống không thể tải hoặc lưu nhật ký.
-2. Hệ thống thông báo thao tác chưa hoàn tất, giữ lại nội dung Gia sư đã nhập nếu có và cho phép **Thử lại** hoặc đăng nhập lại.
+2. Hệ thống thông báo thao tác chưa hoàn tất, giữ lại nội dung gia sư đã nhập nếu có và cho phép **Thử lại** hoặc đăng nhập lại.
 3. Nhật ký chỉ được xem là đã lưu sau khi hệ thống hiển thị thông báo thành công.
 
 

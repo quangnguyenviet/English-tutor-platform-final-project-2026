@@ -12,7 +12,7 @@ Mô hình gia sư 1-1 đáp ứng tốt nhu cầu này nhờ cho phép gia sư �
 
 ### 1.1.2. Quy trình vận hành hiện tại của trung tâm gia sư
 
-Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng cách đăng ký làm gia sư cho trung tâm và đóng vai phụ huynh để liên hệ tới trung tâm, kết hợp trao đổi thêm với các bạn đang làm gia sư tại các trung tâm khác như Bảo Bình, GreenGrown,... Mục này chỉ trình bày về Gia sư Bảo Châu. Nhóm nhận thấy trung tâm đã có website riêng để giới thiệu dịch vụ, đăng lớp mới và nhận đăng ký. Tuy vậy, website chủ yếu dùng để đăng tin. Các bước nghiệp vụ còn lại do nhân viên trung tâm (lễ tân) xử lý trực tiếp, qua các kênh hỗ trợ như điện thoại, Zalo, Facebook. Ở hầu hết các bước, nhân viên là người đứng giữa chuyển thông tin qua lại giữa phụ huynh và gia sư (Bảng 1.1).
+Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng cách đăng ký làm gia sư cho trung tâm và đóng vai phụ huynh để liên hệ tới trung tâm, kết hợp trao đổi thêm với các bạn đang làm gia sư tại các trung tâm khác như Bảo Bình, GreenGrown,... Mục này chỉ trình bày về Gia sư Bảo Châu. Nhóm nhận thấy trung tâm đã có website riêng để giới thiệu dịch vụ, đăng lớp mới và nhận đăng ký. Tuy vậy, website chủ yếu dùng để đăng tin. Các bước nghiệp vụ còn lại do nhân viên trung tâm (nhân viên hỗ trợ) xử lý trực tiếp, qua các kênh hỗ trợ như điện thoại, Zalo, Facebook. Ở hầu hết các bước, nhân viên là người đứng giữa chuyển thông tin qua lại giữa phụ huynh và gia sư (Bảng 1.1).
 
 *Bảng 1.1. Quy trình vận hành hiện tại của trung tâm gia sư được khảo sát*
 
@@ -22,7 +22,7 @@ Nhóm đã tìm hiểu quy trình của trung tâm Gia sư Bảo Châu bằng c�
 | 2. Phụ huynh tạo yêu cầu | Phụ huynh nêu môn, lớp, hình thức, khu vực, lịch, ngân sách | Gọi lại cho phụ huynh để chốt nhu cầu |
 | 3. Ghép lớp | Trung tâm đăng lớp lên website, Facebook để gia sư ứng tuyển | Sàng lọc ứng viên, gửi danh sách cho phụ huynh chọn, báo kết quả cho gia sư, chuyển số điện thoại phụ huynh cho gia sư |
 | 4. Dạy thử, chốt lớp | Gia sư dạy thử; thành công thì chốt lớp, không thì đổi gia sư | Hỏi kết quả từ hai bên; nếu không thành công thì tìm gia sư khác và lặp lại bước 3 |
-| 5. Thu phí nhận lớp | Phí 25 - 50% học phí tháng đầu (tùy lớp) | Liên hệ gia sư nộp phí |
+| 5. Thu phí nhận lớp | Phí 25% học phí tháng đầu với lớp 1 tháng, 50% với lớp thông thường (30% đối khu vực TP.HCM, Đà Nẵng, Khánh Hòa) | Liên hệ gia sư nộp phí |
 | 6. Theo dõi | Phụ huynh phản hồi chất lượng giảng dạy | Tiếp nhận phản hồi và chuyển cho gia sư |
 
 ### 1.1.3. Vấn đề cần giải quyết
@@ -47,29 +47,30 @@ Một nhóm vấn đề liên quan đến hoạt động vận hành, nhóm còn
 | Cổng | Người dùng | Chức năng chính |
 | --- | --- | --- |
 | Công khai | Khách | Xem website, tìm gia sư, gửi yêu cầu tư vấn, đăng ký làm gia sư |
-| Phụ huynh | Phụ huynh | Hồ sơ, theo dõi các yêu cầu tìm gia sư đã đăng, nhắn tin với gia sư, xem nhật ký buổi học của con |
-| Gia sư | Gia sư | Hồ sơ, ứng tuyển lớp, lịch dạy, soạn quiz với trợ lý AI, nhật ký dạy học, nộp phí, nhắn tin |
+| Phụ huynh | Phụ huynh | Theo dõi các yêu cầu tìm gia sư đã đăng, nhắn tin với gia sư, xác nhận hợp đồng lớp học, đóng học phí lớp online, xem tiến độ và nhật ký buổi học của con |
+| Gia sư | Gia sư | Nộp hồ sơ, ứng tuyển lớp, nhắn tin và lập hợp đồng lớp học, lịch dạy, soạn quiz với trợ lý AI, nhật ký dạy học, nộp phí nhận lớp |
 | Học sinh | Học sinh | Lịch học, tài liệu, làm quiz, xem tiến độ học tập, ôn tập và nhật ký buổi học |
-| Lễ tân | Lễ tân | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, theo dõi trao đổi giữa phụ huynh và gia sư, theo dõi khoản phí nhận lớp, quản lý học sinh và gia sư |
-| Kế toán | Kế toán | Xem khoản phí và giao dịch thanh toán, theo dõi, xử lý những giao dịch bất thường |
-| Quản trị | Quản trị viên | Quyền của lễ tân và kế toán, quản lý nhân sự |
+| Nhân viên hỗ trợ | Nhân viên hỗ trợ | Tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp và đăng lớp, theo dõi trao đổi giữa phụ huynh và gia sư, theo dõi khoản phí nhận lớp, lập đơn khiếu nại |
+| Kế toán | Kế toán | Xem và xuất danh sách khoản phí, giao dịch thanh toán, xác minh và xử lý giao dịch thanh toán bất thường, trả tiền cho gia sư, hoàn tiền cho phụ huynh |
+| Quản trị | Quản trị viên | Quyền của nhân viên hỗ trợ và kế toán, quản lý nhân sự, sửa chính sách hợp đồng, theo dõi thống kê |
 
 **Số hóa vận hành.**
 
 - **Tập trung dữ liệu:** yêu cầu, hồ sơ gia sư, ứng tuyển, lớp học và khoản phí nằm trong một hệ thống.
-- **Nhắn tin trong nền tảng:** phụ huynh và gia sư có thể trao đổi trực tiếp và gửi đề xuất lớp học trong cuộc trò chuyện, giảm việc nhân viên phải chuyển lời qua lại. Tin nhắn trên nền tảng được kiểm tra thông tin liên hệ như số điện thoại, email hoặc tài khoản mạng xã hội; các trường hợp vi phạm được ghi nhận để nhân viên phụ trách xử lý.
-- **Báo cáo kết quả dạy thử trên hệ thống:** gia sư có thể gửi báo cáo kết quả dạy thử trực tiếp trên hệ thống; lễ tân có thể xem và tiếp tục xử lý dựa trên báo cáo đó, thay cho việc phải gọi điện báo lại.
-- **Theo dõi trạng thái lớp:** gia sư, phụ huynh và lễ tân có thể theo dõi được trạng thái của lớp học, kể từ khi bắt đầu có yêu cầu cho tới khi lớp học kết thúc.
-- **Xác nhận thanh toán phí nhận lớp tự động:** hệ thống tự động ghi nhận và xác nhận khoản phí nhận lớp khi thanh toán hợp lệ.
+- **Nhắn tin trong nền tảng:** phụ huynh và gia sư có thể trao đổi trực tiếp, gia sư lập hợp đồng lớp học ngay trong cuộc trò chuyện để phụ huynh xác nhận, giảm việc nhân viên phải chuyển lời qua lại. Tin nhắn trên nền tảng được kiểm tra thông tin liên hệ như số điện thoại, email hoặc tài khoản mạng xã hội; các trường hợp vi phạm được ghi nhận để nhân viên phụ trách xử lý.
+- **Báo cáo kết quả dạy thử trên hệ thống:** gia sư có thể gửi báo cáo kết quả dạy thử trực tiếp trên hệ thống; nhân viên hỗ trợ có thể xem và tiếp tục xử lý dựa trên báo cáo đó, thay cho việc phải gọi điện báo lại.
+- **Theo dõi trạng thái lớp:** gia sư, phụ huynh và nhân viên hỗ trợ có thể theo dõi được trạng thái của lớp học, kể từ khi bắt đầu có yêu cầu cho tới khi lớp học kết thúc.
+- **Xác nhận thanh toán tự động:** hệ thống tự động ghi nhận và xác nhận khoản phí nhận lớp của gia sư và phụ huynh khi thanh toán hợp lệ.
+- **Xử lý khiếu nại và giao dịch bất thường trên hệ thống:** đơn khiếu nại hủy lớp, ghép lại và đơn hoàn tiền do chuyển sai được lập và theo dõi đến khi chuyển tiền xong. Với khiếu nại, nhân viên hỗ trợ giải quyết đơn, hệ thống tính tiền, kế toán chuyển khoản kèm biên lai.
 
 ## 1.2. Yêu cầu hệ thống
 
 ### 1.2.1. Mục đích hệ thống
 
-- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, tổ chức dạy thử, báo cáo kết quả dạy thử, chốt lịch và thu phí nhận lớp; mọi thao tác quan trọng được ghi lịch sử.
-- Minh bạch nghiệp vụ tài chính: thu phí nhận lớp qua mã QR của cổng thanh toán, tự ghi nhận khoản phí khi có thông báo giao dịch hợp lệ, tách riêng giao dịch bất thường để kế toán xử lý.
+- Số hóa quy trình vận hành của trung tâm, từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: tiếp nhận yêu cầu, duyệt hồ sơ gia sư, ghép lớp, lập hợp đồng lớp học, tổ chức dạy thử, báo cáo kết quả dạy thử, thu phí nhận lớp và học phí; mọi thao tác quan trọng được ghi lịch sử.
+- Minh bạch nghiệp vụ tài chính: thu phí nhận lớp và học phí qua mã QR của cổng thanh toán, tự ghi nhận khoản phí khi có thông báo giao dịch hợp lệ, tách riêng giao dịch thanh toán lệch để kế toán xử lý; các khoản hoàn tiền từ khiếu nại và giao dịch bất thường có minh chứng chuyển khoản.
 - Hỗ trợ gia sư soạn bài tập bằng AI.
-- Hỗ trợ học sinh luyện tập qua quiz và nhận phản hồi sau mỗi câu trả lời; điểm Elo được sử dụng để ghi nhận kết quả luyện tập và tạo động lực, đồng thời hệ thống hỗ trợ ôn tập ngắt quãng bằng các thẻ ôn tập do học sinh lưu hoặc tự thêm.
+- Hỗ trợ học sinh luyện tập qua quiz và nhận phản hồi sau mỗi câu trả lời; điểm Elo được sử dụng để ghi nhận kết quả luyện tập và tạo động lực, đồng thời hệ thống hỗ trợ ôn tập ngắt quãng các câu học sinh làm sai hoặc chủ động lưu.
 - Cho phép gia sư ghi lại nội dung đã học, nhận xét, dặn dò và bài tập sau mỗi buổi học; phụ huynh có thể xem nhật ký để theo dõi quá trình học tập của con.
 
 ### 1.2.2. Phạm vi hệ thống
@@ -77,15 +78,17 @@ Một nhóm vấn đề liên quan đến hoạt động vận hành, nhóm còn
 **Trong phạm vi:**
 
 - Nền tảng Web cho một trung tâm gia sư (single-tenant) với các cổng ở Bảng 1.3.
-- Luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp bằng mã QR qua cổng thanh toán PayOS, kèm xử lý giao dịch bất thường.
-- Nhắn tin phụ huynh – gia sư, có đề xuất lớp học trong cuộc trò chuyện.
-- Quiz trắc nghiệm A/B/C/D, hồ sơ kỹ năng, điểm Elo phục vụ trò chơi hóa, nhật ký buổi học và ôn tập ngắt quãng.
-- Ôn tập ngắt quãng theo bộ thẻ, lịch ôn tiếp theo dựa trên mức tự đánh giá của học sinh.
+- Luồng ghép lớp, dạy thử, chốt lịch, thu phí nhận lớp và học phí lớp online bằng mã QR qua cổng thanh toán PayOS, kèm xử lý giao dịch thanh toán lệch.
+- Nhắn tin phụ huynh – gia sư; hợp đồng lớp học do gia sư hoặc nhân viên hỗ trợ lập.
+- Khiếu nại hủy lớp hoặc ghép lại gia sư trong thời gian học thử và tháng đầu, tính và chuyển các khoản tiền phát sinh.
+- Đơn giao dịch bất thường: nhân viên hỗ trợ lập, kế toán xác minh và hoàn tiền.
+- Xuất danh sách thanh toán, gia sư, học sinh ra Excel; thống kê hợp đồng lớp học.
+- Quiz trắc nghiệm A/B/C/D, hồ sơ kỹ năng, điểm Elo phục vụ trò chơi hóa, nhật ký buổi học.
+- Ôn tập ngắt quãng theo SM-2: câu sai tự vào bộ thẻ, lịch ôn do hệ thống tính từ kết quả và thời gian trả lời.
 
 **Ngoài phạm vi:**
 
-- Thống kê doanh thu và xuất báo cáo Excel cho kế toán.
-- Kế toán tổng hợp (sổ sách, thuế, lương gia sư, hóa đơn).
+- Kế toán tổng hợp (sổ sách, thuế, lương gia sư, hóa đơn); riêng các khoản chuyển phát sinh từ khiếu nại và đơn giao dịch bất thường thuộc phạm vi.
 - Dạy học trực tuyến tích hợp (buổi học online dùng Zoom, Google Meet bên ngoài).
 - Các dạng bài tập ngoài trắc nghiệm; ứng dụng di động riêng.
 
@@ -95,7 +98,7 @@ Một nhóm vấn đề liên quan đến hoạt động vận hành, nhóm còn
 
 **Học tập thích ứng** (adaptive learning) là cách tổ chức việc học trong đó nội dung, mức độ hoặc hoạt động tiếp theo được lựa chọn dựa trên trạng thái và nhu cầu của từng người học. Một hệ thống học tập thích ứng thường sử dụng hồ sơ người học, mô hình nội dung và cơ chế lựa chọn hoạt động phù hợp [2]. Trong phạm vi đề tài, hệ thống chưa tự động điều chỉnh toàn bộ lộ trình, độ khó và nhịp độ học. Thay vào đó, hệ thống triển khai một phần tư tưởng này thông qua việc lưu kết quả quiz, tổng hợp hồ sơ kỹ năng và CEFR, xác định các kỹ năng cần củng cố, sau đó hỗ trợ gia sư lựa chọn hoặc tạo quiz phù hợp. Gia sư vẫn là người kiểm tra, chỉnh sửa và quyết định nội dung giao cho học sinh.
 
-**Phản hồi tức thì.** Theo Hattie và Timperley (2007), phản hồi có vai trò quan trọng trong học tập, đặc biệt khi giúp người học biết mình làm đúng hay sai, hiểu nguyên nhân và biết hướng cải thiện [3]. Vì vậy, trong hệ thống, học sinh nhận kết quả đúng/sai, đáp án và giải thích ngay sau khi trả lời từng câu hỏi; kết quả này đồng thời được dùng để cập nhật điểm Elo và hồ sơ kỹ năng. Bên cạnh đó, **hiệu ứng kiểm tra** (testing effect) cho thấy việc chủ động truy hồi kiến thức thông qua các bài kiểm tra có thể hỗ trợ ghi nhớ lâu dài hơn so với chỉ đọc lại tài liệu trong cùng khoảng thời gian [4]. Đây là cơ sở lý luận cho việc sử dụng quiz như một hình thức luyện tập và củng cố kiến thức trong hệ thống.
+**Phản hồi tức thì.** Theo Hattie và Timperley (2007), phản hồi có vai trò quan trọng trong học tập, đặc biệt khi giúp người học biết mình làm đúng hay sai, hiểu nguyên nhân và biết hướng cải thiện [3]. Vì vậy, trong hệ thống, học sinh nhận kết quả đúng/sai, đáp án và giải thích (nếu có) ngay sau khi trả lời từng câu hỏi; kết quả này được dùng cho hồ sơ kỹ năng, và ở lần làm đầu tiên của quiz còn dùng để cập nhật điểm Elo. Bên cạnh đó, **hiệu ứng kiểm tra** (testing effect) cho thấy việc chủ động truy hồi kiến thức thông qua các bài kiểm tra có thể hỗ trợ ghi nhớ lâu dài hơn so với chỉ đọc lại tài liệu trong cùng khoảng thời gian [4]. Đây là cơ sở lý luận cho việc sử dụng quiz như một hình thức luyện tập và củng cố kiến thức trong hệ thống.
 
 ### 1.3.2. Khung tham chiếu trình độ CEFR
 
@@ -112,7 +115,7 @@ Một nhóm vấn đề liên quan đến hoạt động vận hành, nhóm còn
 | Thành thạo | C1 | Dùng ngôn ngữ linh hoạt cho học thuật, công việc | Bậc 5 |
 | | C2 | Hiểu gần như mọi thứ; diễn đạt chính xác, tinh tế | Bậc 6 |
 
-Trong đề tài, câu hỏi được gắn bậc CEFR để gia sư và LLM có chung cách nói về độ khó ("10 câu ngữ pháp mức B1" rõ hơn "10 câu trung bình"), và bậc CEFR được quy đổi thành độ khó dạng số làm đầu vào cho công thức Elo; câu không gắn bậc (ví dụ câu nhập từ nguồn ngoài thiếu thông tin này) nhận một độ khó mặc định trong cấu hình.
+Trong đề tài, câu hỏi được gắn bậc CEFR để gia sư và LLM có chung cách nói về độ khó ("10 câu ngữ pháp mức B1" rõ hơn "10 câu trung bình"), và bậc CEFR được quy đổi thành độ khó dạng số làm đầu vào cho công thức Elo. Câu hỏi nào cũng phải gắn bậc CEFR thì mới lưu được.
 
 ### 1.3.3. Hệ thống xếp hạng Elo trong giáo dục
 
@@ -124,25 +127,45 @@ trong đó $S_A$ là kết quả thực tế (1 thắng, 0 thua) và $K$ là h�
 
 Khi áp dụng vào học tập, mỗi lần trả lời được xem là một "ván đấu" giữa học sinh (điểm năng lực) và câu hỏi (điểm độ khó): đúng câu khó thì tăng nhiều, sai câu dễ thì giảm nhiều. Pelánek (2016) tổng hợp nhiều hệ thống học tập thích ứng dùng Elo và kết luận Elo cho độ chính xác dự đoán gần với các mô hình phức tạp hơn như IRT, trong khi đơn giản hơn và cập nhật được ngay sau mỗi câu trả lời [7]. Ví dụ thực tế là Math Garden (Hà Lan) [8] và Birdbrain của Duolingo [9].
 
-Trong EnglishPath, Elo được sử dụng như một cơ chế trò chơi hóa nhằm ghi nhận kết quả luyện tập và tạo động lực cho học sinh. Mỗi học sinh được gán một mức điểm Elo, còn mỗi câu hỏi có một mức độ khó được quy đổi từ cấp độ CEFR. Sau mỗi câu trả lời, hệ thống đối chiếu kết quả thực tế với kết quả kỳ vọng dựa trên hai mức điểm này, sau đó cập nhật điểm Elo của học sinh. Điểm số mới được hiển thị trong kết quả quiz để học sinh theo dõi sự thay đổi sau mỗi lần luyện tập.
+Trong EnglishPath, Elo được sử dụng như một cơ chế trò chơi hóa nhằm ghi nhận kết quả luyện tập và tạo động lực cho học sinh. Mỗi học sinh được gán một mức điểm Elo, còn mỗi câu hỏi có một mức độ khó được quy đổi từ cấp độ CEFR. Sau mỗi câu trả lời ở lần làm đầu tiên của quiz, hệ thống đối chiếu kết quả thực tế với kết quả kỳ vọng dựa trên hai mức điểm này, sau đó cập nhật điểm Elo của học sinh. Điểm số mới được hiển thị trong kết quả quiz để học sinh theo dõi sự thay đổi sau mỗi lần luyện tập.
 
-### 1.3.4. Ôn tập ngắt quãng với câu hỏi được lưu
+### 1.3.4. Ôn tập ngắt quãng và ôn tập dựa trên câu sai
 
 Ebbinghaus (1885) là người đầu tiên đo **đường cong quên**: lượng kiến thức nhớ được giảm nhanh trong vài ngày đầu rồi chậm dần, và mỗi lần ôn đúng lúc làm tốc độ quên giảm xuống [10]. **Ôn tập ngắt quãng** (spaced repetition) ôn lại kiến thức theo khoảng cách thời gian tăng dần; phân tích tổng hợp của Cepeda và cộng sự (2006) xác nhận cách này cho kết quả ghi nhớ tốt hơn học dồn [11]. Hai cách cài đặt phổ biến là hộp Leitner (thẻ đúng lên hộp có chu kỳ dài hơn, sai về hộp đầu) và thuật toán SM-2 của SuperMemo (tính lại khoảng cách ôn cho từng thẻ sau mỗi lần ôn), được Anki dùng.
 
-Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp lại được như thẻ từ vựng. Đề tài áp dụng ôn tập ngắt quãng ở mức thẻ ôn: trong quá trình làm quiz hoặc xem lại kết quả, học sinh chủ động nhấn nút lưu những câu hỏi muốn ôn tập để tạo thành thẻ ôn. Sau mỗi lần ôn, học sinh tự đánh giá mức độ nhớ theo bốn mức *Lại*, *Khó*, *Tốt*, *Dễ*. Hệ thống sử dụng thuật toán SM-2 để tính toán khoảng thời gian đến lần ôn tiếp theo dựa trên lịch sử ôn tập và mức độ ghi nhớ của từng thẻ, nhờ đó khoảng cách ôn có thể tăng dần khi học sinh ghi nhớ tốt.
+Các thuật toán này phù hợp với đơn vị kiến thức nhỏ, lặp lại được như thẻ từ vựng. Đề tài áp dụng ôn tập ngắt quãng ở mức thẻ ôn. Câu hỏi học sinh làm sai trong quiz được tự động đưa vào bộ thẻ ôn mặc định; câu làm đúng (có thể do đoán) chỉ thành thẻ khi học sinh chủ động lưu, và học sinh có thể bỏ thẻ khỏi danh sách ôn.
+
+Khi ôn, học sinh chỉ chọn đáp án A/B/C/D, không tự đánh giá mức nhớ. SM-2 cần một điểm chất lượng $q$ từ 0 đến 5 cho mỗi lần ôn, nên hệ thống tự suy ra $q$ từ kết quả và thời gian trả lời (Bảng 1.5). Cách làm này tránh việc học sinh đánh giá chủ quan hoặc bỏ qua bước tự đánh giá.
+
+*Bảng 1.5. Quy đổi kết quả trả lời thành điểm chất lượng trong SM-2*
+
+| Kết quả | Thời gian trả lời | Điểm $q$ |
+| --- | --- | --- |
+| Đúng | dưới 3 giây | 5 |
+| Đúng | từ 3 đến 8 giây, hoặc không đo được | 4 |
+| Đúng | trên 8 giây | 3 |
+| Sai | dưới 3 giây (đoán nhanh) | 1 |
+| Sai | từ 3 giây trở lên | 2 |
+
+Với $q \geq 3$, hai lần đúng đầu tiên hẹn ôn lại sau 1 ngày và 3 ngày; từ lần thứ ba, khoảng cách mới bằng khoảng cách cũ nhân với hệ số dễ $EF$, tối đa 60 ngày. Hệ số dễ khởi đầu bằng 2,5 và được cập nhật theo công thức của SM-2:
+
+$$EF' = EF + 0{,}1 - (5 - q)\,(0{,}08 + (5 - q) \cdot 0{,}02), \qquad EF' \geq 1{,}3$$
+
+Hệ số dễ chỉ được cập nhật khi khoảng cách ôn trước đó từ 1 ngày trở lên, để việc trả lời lại ngay sau khi sai không làm thẻ bị coi là dễ hơn.
+
+Với $q < 3$, thẻ được coi là đã quên: hệ thống đưa thẻ về bước đầu, giữ nguyên hệ số dễ và cho đến hạn ôn ngay. Câu đã có thẻ mà học sinh làm sai lại trong một quiz mới cũng được xử lý như vậy. Hạn ôn được tính tròn đến 00:00 theo giờ Việt Nam của ngày đến hạn.
 
 ### 1.3.5. Mô hình ngôn ngữ lớn 
 
-**Tổng quan.** Mô hình ngôn ngữ lớn (LLM) là mô hình học sâu huấn luyện trên lượng văn bản rất lớn để dự đoán token tiếp theo, hầu hết dựa trên kiến trúc Transformer với cơ chế tự chú ý (Vaswani và cộng sự, 2017) [12]. GPT-3 (Brown và cộng sự, 2020) cho thấy mô hình đủ lớn có thể làm tác vụ mới chỉ từ vài ví dụ trong câu lệnh [13]; tinh chỉnh theo chỉ dẫn và phản hồi của con người (RLHF) như InstructGPT [14] tạo nền cho các trợ lý ChatGPT, Claude, Gemini. Các mô hình này được dùng qua API và tính phí theo số token.
+**Tổng quan.** Mô hình ngôn ngữ lớn (LLM) là mô hình học sâu huấn luyện trên lượng văn bản rất lớn để dự đoán token tiếp theo, hầu hết dựa trên kiến trúc Transformer với cơ chế tự chú ý (Vaswani và cộng sự, 2017) [12]. GPT-3 (Brown và cộng sự, 2020) cho thấy mô hình đủ lớn có thể làm tác vụ mới chỉ từ vài ví dụ trong câu lệnh [13]; InstructGPT cho thấy việc tinh chỉnh theo chỉ dẫn và phản hồi của con người (RLHF) giúp mô hình làm theo yêu cầu của người dùng tốt hơn [14]. Các mô hình này được dùng qua API và tính phí theo số token.
 
 **Hạn chế khi sinh nội dung giáo dục.** LLM có thể **ảo giác** (hallucination), tức sinh nội dung sai nhưng trình bày tự tin [15]; với quiz là đánh sai đáp án, có hai đáp án cùng đúng hoặc lời giải mâu thuẫn. Ngoài ra còn các hạn chế: gán độ khó CEFR có thể thiếu chính xác, kết quả không tất định, định dạng không ổn định. Vì vậy đề tài đặt ra nguyên tắc: gia sư luôn duyệt và kiểm tra chất lượng câu hỏi, đáp án do LLM sinh ra trước khi giao bài tập cho học sinh; LLM là công cụ hỗ trợ gia sư, không thay thế gia sư.
 
 ## 1.4. Nền tảng và công nghệ sử dụng
 
-Hệ thống EnglishPath gồm nhiều khối cùng làm việc: giao diện Web, máy chủ nghiệp vụ, dịch vụ AI, cơ sở dữ liệu, kho lưu tệp và hạ tầng nhắn tin. Các công nghệ nhóm sử dụng cho từng khối được tổng hợp ở Bảng 1.5, sau đó là lý do lựa chọn.
+Hệ thống EnglishPath gồm nhiều khối cùng làm việc: giao diện Web, máy chủ nghiệp vụ, dịch vụ AI, cơ sở dữ liệu, kho lưu tệp và hạ tầng nhắn tin. Các công nghệ nhóm sử dụng cho từng khối được tổng hợp ở Bảng 1.6, sau đó là lý do lựa chọn.
 
-*Bảng 1.5. Công nghệ sử dụng trong hệ thống và lý do lựa chọn*
+*Bảng 1.6. Công nghệ sử dụng trong hệ thống và lý do lựa chọn*
 
 | Khối | Công nghệ | Vai trò và lý do lựa chọn |
 | --- | --- | --- |

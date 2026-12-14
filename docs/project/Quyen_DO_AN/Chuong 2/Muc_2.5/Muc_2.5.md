@@ -8,7 +8,7 @@ Mục này trình bày biểu đồ tuần tự cho luồng chính của ba nghi
 
 *Hình 2.16. Biểu đồ tuần tự đăng ký gia sư*
 
-Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài khoản đến khi hồ sơ được duyệt, gồm ba phần: tạo tài khoản, hoàn thiện và gửi hồ sơ, duyệt hồ sơ. Tệp chứng chỉ được lưu ở MinIO, thông tin hồ sơ được lưu trong cơ sở dữ liệu. Hồ sơ chuyển từ `INCOMPLETE` sang `PENDING` khi gửi duyệt và sang `ACTIVE` khi được duyệt. Biểu đồ thể hiện Quản trị viên là người duyệt; Lễ tân cũng thực hiện được thao tác này.
+Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài khoản đến khi hồ sơ được duyệt, gồm ba phần: tạo tài khoản, hoàn thiện và gửi hồ sơ, duyệt hồ sơ. Tệp chứng chỉ được lưu ở MinIO, thông tin hồ sơ được lưu trong cơ sở dữ liệu. Hồ sơ chuyển từ `INCOMPLETE` sang `PENDING` khi gửi duyệt và sang `ACTIVE` khi được duyệt. Biểu đồ thể hiện quản trị viên là người duyệt; nhân viên hỗ trợ cũng thực hiện được thao tác này.
 
 **Kịch bản đăng ký gia sư**
 
@@ -72,7 +72,7 @@ Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài kho
 50. Database trả kết quả ghi thành công.
 51. `AdminTutorService` trả hồ sơ đã duyệt cho `AdminTutorController`.
 52. `AdminTutorController` trả kết quả duyệt thành công về Frontend.
-53. Frontend thông báo cho Quản trị viên đã duyệt hồ sơ.
+53. Frontend thông báo cho quản trị viên đã duyệt hồ sơ.
 
 ### 2.5.2. Đăng lớp tìm gia sư
 
@@ -80,11 +80,11 @@ Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài kho
 
 *Hình 2.17. Biểu đồ tuần tự đăng lớp tìm gia sư*
 
-Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ tân duyệt, đăng lớp. Tin mới có trạng thái `NEW`, chỉ khi được đăng (`OPEN`) gia sư mới ứng tuyển được. Sau khi phụ huynh gửi tin, Lễ tân gọi điện xác nhận thông tin với phụ huynh rồi mới đăng lớp. Cuộc gọi diễn ra ngoài hệ thống, nằm giữa bước 18 và bước 19 nên không xuất hiện trên biểu đồ.
+Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và nhân viên hỗ trợ duyệt, đăng lớp. Tin mới có trạng thái `NEW`, chỉ khi được đăng (`OPEN`) gia sư mới ứng tuyển được. Sau khi phụ huynh gửi tin, nhân viên hỗ trợ gọi điện xác nhận thông tin với phụ huynh rồi mới đăng lớp. Cuộc gọi diễn ra ngoài hệ thống, nằm giữa bước 18 và bước 19 nên không xuất hiện trên biểu đồ.
 
 **Kịch bản đăng lớp tìm gia sư**
 
-**Điều kiện trước:** phụ huynh và lễ tân đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
+**Điều kiện trước:** phụ huynh và nhân viên hỗ trợ đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
 
 **Phụ huynh đăng tin**
 
@@ -97,19 +97,19 @@ Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ
 7. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `ParentController`.
 8. `ParentController` gọi phương thức `create()` của `ParentPostingService`.
 9. `ParentPostingService` kiểm tra hồ sơ phụ huynh và nội dung tin.
-10. `ParentPostingService` chọn lễ tân phụ trách.
-11. Database trả về lễ tân được chọn.
+10. `ParentPostingService` chọn nhân viên hỗ trợ phụ trách.
+11. Database trả về nhân viên hỗ trợ được chọn.
 12. `ParentPostingService` lưu tin đăng với trạng thái `NEW`.
 13. Database trả kết quả lưu thành công.
-14. `ParentPostingService` tạo thông báo cho lễ tân và ghi nhật ký thao tác.
+14. `ParentPostingService` tạo thông báo cho nhân viên hỗ trợ và ghi nhật ký thao tác.
 15. Database trả kết quả lưu thành công.
 16. `ParentPostingService` trả tin đăng cho `ParentController`.
 17. `ParentController` trả kết quả tạo tin thành công về Frontend.
 18. Frontend thông báo cho phụ huynh tin đang chờ duyệt.
 
-**Lễ tân duyệt và đăng lớp**
+**Nhân viên hỗ trợ duyệt và đăng lớp**
 
-19. Lễ tân mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
+19. Nhân viên hỗ trợ mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
 20. Frontend gửi yêu cầu cập nhật tin tới REST API.
 21. REST API chuyển yêu cầu cho SecurityFilter để xác thực JWT token.
 22. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `StaffClassRequestController`.
@@ -131,7 +131,7 @@ Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ
 38. Database trả kết quả lưu thành công.
 39. `StaffClassRequestService` trả tin đã đăng cho `StaffClassRequestController`.
 40. `StaffClassRequestController` trả kết quả đăng lớp thành công về Frontend.
-41. Frontend thông báo cho lễ tân đã đăng lớp.
+41. Frontend thông báo cho nhân viên hỗ trợ đã đăng lớp.
 
 ### 2.5.3. Phụ huynh chọn gia sư
 

@@ -299,7 +299,7 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 | created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
 | updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
 
-#### 8.1.2. Bảng `employees` – Nhân viên
+#### 8.1.2. Bảng `employees` – nhân viên
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
@@ -307,7 +307,7 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 | employee_code | varchar(20) | Không | – | UNIQUE | Mã số nhân viên |
 | hired_date | date | Có | – | – | Ngày vào làm |
 
-#### 8.1.3. Bảng `parents` – Phụ huynh
+#### 8.1.3. Bảng `parents` – phụ huynh
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
@@ -324,7 +324,7 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 | district | varchar(100) | Có | – | – | Quận/huyện |
 | ward | varchar(100) | Có | – | – | Phường/xã |
 
-#### 8.1.4. Bảng `students` – Học sinh
+#### 8.1.4. Bảng `students` – học sinh
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
@@ -400,7 +400,7 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 
 ### 8.2. Hồ sơ gia sư
 
-#### 8.2.1. Bảng `tutors` – Gia sư
+#### 8.2.1. Bảng `tutors` – gia sư
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
