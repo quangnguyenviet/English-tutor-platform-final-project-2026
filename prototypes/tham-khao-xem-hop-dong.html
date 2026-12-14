@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ký hợp đồng gia sư online</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #f4f6fb; color: #1f2937; padding: 24px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  /* Role switcher */
+  .role-bar {
+    display: flex; gap: 8px; background: #fff; padding: 6px;
+    border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .role-bar button {
+    flex: 1; padding: 12px; border: none; background: transparent;
+    border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; color: #6b7280; transition: all .2s;
+  }
+  .role-bar button.active { background: #4f46e5; color: #fff; }
+
+  /* Card */
+  .card {
+    background: #fff; border-radius: 16px; padding: 28px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.06); margin-bottom: 20px;
+  }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title { font-size: 22px; font-weight: 700; color: #111827; }
+  .code { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+  .status-badge {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  }
+  .status-pending { background: #fef3c7; color: #b45309; }
+  .status-active  { background: #d1fae5; color: #065f46; }
+  .status-rejected{ background: #fee2e2; color: #991b1b; }
+
+  /* Info grid */
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    padding: 18px; background: #f9fafb; border-radius: 10px; margin-bottom: 20px;
+  }
+  .info-item label { font-size: 12px; color: #6b7280; display: block; margin-bottom: 4px; }
+  .info-item div { font-size: 15px; font-weight: 600; }
+
+  /* Terms */
+  .terms { border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px; max-height: 260px; overflow-y: auto; margin-bottom: 20px; }
+  .terms h4 { font-size: 14px; margin-bottom: 10px; color: #374151; }
+  .terms p, .terms li { font-size: 14px; line-height: 1.7; color: #4b5563; margin-bottom: 8px; }
+  .terms ol { padding-left: 20px; }
+
+  /* Signature area */
+  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .sig-box {
+    border: 2px dashed #e5e7eb; border-radius: 10px; padding: 16px;
+    text-align: center; transition: all .2s;
+  }
+  .sig-box.signed { border-color: #10b981; border-style: solid; background: #f0fdf4; }
+  .sig-box.rejected { border-color: #ef4444; border-style: solid; background: #fef2f2; }
+  .sig-role { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: .5px; }
+  .sig-name { font-size: 15px; font-weight: 700; margin: 6px 0; }
+  .sig-state { font-size: 13px; font-weight: 600; }
+  .sig-state.pending { color: #f59e0b; }
+  .sig-state.signed { color: #10b981; }
+  .sig-state.rejected { color: #ef4444; }
+  .sig-time { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+
+  /* Actions */
+  .actions { display: flex; gap: 12px; }
+  .btn {
+    flex: 1; padding: 14px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer; transition: all .15s;
+  }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-confirm { background: #10b981; color: #fff; }
+  .btn-confirm:hover:not(:disabled) { background: #059669; }
+  .btn-reject  { background: #fff; color: #ef4444; border: 2px solid #fee2e2; }
+  .btn-reject:hover:not(:disabled) { background: #fef2f2; }
+
+  .banner {
+    padding: 16px; border-radius: 10px; margin-bottom: 20px;
+    font-size: 14px; display: flex; gap: 10px; align-items: center;
+  }
+  .banner-info    { background: #eff6ff; color: #1e40af; }
+  .banner-success { background: #f0fdf4; color: #166534; }
+  .banner-danger  { background: #fef2f2; color: #991b1b; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; padding: 24px;
+    max-width: 420px; width: 100%;
+  }
+  .modal h3 { margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: #6b7280; margin-bottom: 16px; }
+  .modal textarea {
+    width: 100%; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px;
+    font-family: inherit; font-size: 14px; resize: vertical; min-height: 80px; margin-bottom: 16px;
+  }
+  .modal-actions { display: flex; gap: 10px; }
+  .btn-secondary { background: #f3f4f6; color: #374151; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #111827; color: #fff; padding: 14px 24px; border-radius: 10px;
+    font-size: 14px; opacity: 0; transition: all .3s; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    .info-grid, .signatures { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Role switcher -->
+  <div class="role-bar">
+    <button id="roleParent" class="active" onclick="switchRole('parent')">👨‍👩‍👧 Phụ huynh</button>
+    <button id="roleTutor" onclick="switchRole('tutor')">👨‍🏫 Gia sư</button>
+  </div>
+
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="title">Hợp đồng dịch vụ gia sư</div>
+        <div class="code" id="contractCode">Mã: HD-2024-0918</div>
+      </div>
+      <div id="statusBadge" class="status-badge status-pending">Chờ ký</div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div class="info-grid">
+      <div class="info-item"><label>Phụ huynh</label><div>Nguyễn Thị Lan</div></div>
+      <div class="info-item"><label>Gia sư</label><div>Trần Văn Minh</div></div>
+      <div class="info-item"><label>Môn học</label><div>Toán - Lớp 10</div></div>
+      <div class="info-item"><label>Học phí</label><div>250.000đ / buổi</div></div>
+      <div class="info-item"><label>Lịch học</label><div>Thứ 2, 4, 6 — 19:00–20:30</div></div>
+      <div class="info-item"><label>Số buổi / tháng</label><div>12 buổi</div></div>
+    </div>
+
+    <div class="terms">
+      <h4>Điều khoản hợp đồng</h4>
+      <ol>
+        <li>Gia sư có trách nhiệm giảng dạy đúng lịch, đảm bảo chất lượng và thái độ chuyên nghiệp.</li>
+        <li>Phụ huynh thanh toán học phí vào ngày 5 và ngày 20 hàng tháng qua chuyển khoản.</li>
+        <li>Trường hợp vắng học, phải báo trước ít nhất 4 giờ; vắng không báo sẽ tính là 1 buổi học.</li>
+        <li>Thời hạn hợp đồng: 3 tháng kể từ ngày ký. Gia hạn theo thoả thuận hai bên.</li>
+        <li>Một trong hai bên có quyền chấm dứt hợp đồng trước 15 ngày nếu có lý do chính đáng.</li>
+        <li>Mọi tranh chấp được giải quyết trên tinh thần hợp tác; nếu không thành sẽ do trung tâm hoà giải.</li>
+      </ol>
+    </div>
+
+    <div class="signatures">
+      <div class="sig-box" id="sigParent">
+        <div class="sig-role">Phụ huynh</div>
+        <div class="sig-name">Nguyễn Thị Lan</div>
+        <div class="sig-state pending" id="stateParent">Chưa ký</div>
+        <div class="sig-time" id="timeParent"></div>
+      </div>
+      <div class="sig-box" id="sigTutor">
+        <div class="sig-role">Gia sư</div>
+        <div class="sig-name">Trần Văn Minh</div>
+        <div class="sig-state pending" id="stateTutor">Chưa ký</div>
+        <div class="sig-time" id="timeTutor"></div>
+      </div>
+    </div>
+
+    <div class="actions" id="actions">
+      <button class="btn btn-reject" onclick="openRejectModal()">❌ Từ chối hợp đồng</button>
+      <button class="btn btn-confirm" onclick="openConfirmModal()">✅ Xác nhận ký</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalDesc"></p>
+    <textarea id="modalReason" placeholder="Lý do (bắt buộc nếu từ chối)..." style="display:none"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Huỷ</button>
+      <button class="btn" id="modalOk" onclick="confirmModal()">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let currentRole = 'parent'; // 'parent' | 'tutor'
+const contract = {
+  parent: { status: 'pending', time: null, reason: null },
+  tutor:  { status: 'pending', time: null, reason: null }
+};
+let modalAction = null; // 'confirm' | 'reject'
+
+// ===== ROLE SWITCH =====
+function switchRole(role) {
+  currentRole = role;
+  document.getElementById('roleParent').classList.toggle('active', role === 'parent');
+  document.getElementById('roleTutor').classList.toggle('active', role === 'tutor');
+  render();
+}
+
+// ===== RENDER =====
+function render() {
+  renderSig('parent');
+  renderSig('tutor');
+  renderStatus();
+  renderActions();
+  renderBanner();
+}
+
+function renderSig(role) {
+  const data = contract[role];
+  const box = document.getElementById('sig' + cap(role));
+  const stateEl = document.getElementById('state' + cap(role));
+  const timeEl = document.getElementById('time' + cap(role));
+  box.classList.remove('signed', 'rejected');
+  stateEl.classList.remove('pending', 'signed', 'rejected');
+  if (data.status === 'signed') {
+    box.classList.add('signed');
+    stateEl.classList.add('signed');
+    stateEl.textContent = '✔ Đã ký';
+    timeEl.textContent = data.time;
+  } else if (data.status === 'rejected') {
+    box.classList.add('rejected');
+    stateEl.classList.add('rejected');
+    stateEl.textContent = '✖ Đã từ chối';
+    timeEl.textContent = data.reason ? `Lý do: ${data.reason}` : data.time;
+  } else {
+    stateEl.classList.add('pending');
+    stateEl.textContent = 'Chưa ký';
+    timeEl.textContent = '';
+  }
+}
+
+function renderStatus() {
+  const badge = document.getElementById('statusBadge');
+  badge.className = 'status-badge';
+  const anyRejected = contract.parent.status === 'rejected' || contract.tutor.status === 'rejected';
+  const bothSigned = contract.parent.status === 'signed' && contract.tutor.status === 'signed';
+
+  if (anyRejected) {
+    badge.classList.add('status-rejected');
+    badge.textContent = 'Đã huỷ';
+  } else if (bothSigned) {
+    badge.classList.add('status-active');
+    badge.textContent = 'Có hiệu lực';
+  } else {
+    badge.classList.add('status-pending');
+    badge.textContent = 'Chờ ký';
+  }
+}
+
+function renderActions() {
+  const actions = document.getElementById('actions');
+  const anyRejected = contract.parent.status === 'rejected' || contract.tutor.status === 'rejected';
+  const bothSigned = contract.parent.status === 'signed' && contract.tutor.status === 'signed';
+  const myStatus = contract[currentRole].status;
+
+  if (anyRejected || bothSigned || myStatus !== 'pending') {
+    actions.style.display = 'none';
+  } else {
+    actions.style.display = 'flex';
+  }
+}
+
+function renderBanner() {
+  const banner = document.getElementById('banner');
+  const anyRejected = contract.parent.status === 'rejected' || contract.tutor.status === 'rejected';
+  const bothSigned = contract.parent.status === 'signed' && contract.tutor.status === 'signed';
+  const otherRole = currentRole === 'parent' ? 'tutor' : 'parent';
+
+  if (anyRejected) {
+    const who = contract.parent.status === 'rejected' ? 'Phụ huynh' : 'Gia sư';
+    banner.className = 'banner banner-danger';
+    banner.innerHTML = `⚠️ <span>Hợp đồng đã bị <b>${who}</b> từ chối. Vui lòng liên hệ trung tâm để được hỗ trợ.</span>`;
+  } else if (bothSigned) {
+    banner.className = 'banner banner-success';
+    banner.innerHTML = `🎉 <span>Hợp đồng đã có hiệu lực. Chúc bạn có những buổi học hiệu quả!</span>`;
+  } else if (contract[otherRole].status === 'signed') {
+    banner.className = 'banner banner-info';
+    const who = otherRole === 'parent' ? 'Phụ huynh' : 'Gia sư';
+    banner.innerHTML = `🔔 <span><b>${who}</b> đã ký. Đang chờ bạn xác nhận.</span>`;
+  } else {
+    banner.className = 'banner banner-info';
+    banner.innerHTML = `⏳ <span>Vui lòng đọc kỹ điều khoản và xác nhận (hoặc từ chối) hợp đồng.</span>`;
+  }
+}
+
+// ===== MODAL =====
+function openConfirmModal() {
+  modalAction = 'confirm';
+  document.getElementById('modalTitle').textContent = 'Xác nhận ký hợp đồng?';
+  document.getElementById('modalDesc').textContent = 'Bằng việc xác nhận, bạn đồng ý với toàn bộ điều khoản của hợp đồng này. Hành động này được ghi nhận cùng thời gian và địa chỉ IP.';
+  document.getElementById('modalReason').style.display = 'none';
+  document.getElementById('modalOk').textContent = 'Ký hợp đồng';
+  document.getElementById('modalOk').style.background = '#10b981';
+  document.getElementById('modalOk').style.color = '#fff';
+  document.getElementById('modalBg').classList.add('show');
+}
+
+function openRejectModal() {
+  modalAction = 'reject';
+  document.getElementById('modalTitle').textContent = 'Từ chối hợp đồng?';
+  document.getElementById('modalDesc').textContent = 'Vui lòng cho biết lý do để trung tâm và bên kia có thể hỗ trợ.';
+  document.getElementById('modalReason').value = '';
+  document.getElementById('modalReason').style.display = 'block';
+  document.getElementById('modalOk').textContent = 'Từ chối';
+  document.getElementById('modalOk').style.background = '#ef4444';
+  document.getElementById('modalOk').style.color = '#fff';
+  document.getElementById('modalBg').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('show');
+  modalAction = null;
+}
+
+function confirmModal() {
+  const now = new Date().toLocaleString('vi-VN');
+  if (modalAction === 'confirm') {
+    contract[currentRole].status = 'signed';
+    contract[currentRole].time = now;
+    showToast('✅ Ký hợp đồng thành công!');
+  } else if (modalAction === 'reject') {
+    const reason = document.getElementById('modalReason').value.trim();
+    if (!reason) {
+      alert('Vui lòng nhập lý do từ chối.');
+      return;
+    }
+    contract[currentRole].status = 'rejected';
+    contract[currentRole].reason = reason;
+    contract[currentRole].time = now;
+    showToast('Hợp đồng đã bị từ chối.');
+  }
+  closeModal();
+  render();
+}
+
+// ===== UTILS =====
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Init
+render();
+</script>
+</body>
+</html>

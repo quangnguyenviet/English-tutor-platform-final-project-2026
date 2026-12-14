@@ -33,9 +33,12 @@ public class TutorPendingSummaryResponse {
     String avatarUrl;
     String university;
     String educationStatus;
-    Integer experienceYears;
     String profileStatus;
     /** Thời điểm gia sư gửi duyệt hồ sơ lần gần nhất. */
     OffsetDateTime submittedAt;
     OffsetDateTime updatedAt;
+    /** Tên các chuyên môn (chỉ có ở API danh sách có phân trang). */
+    java.util.List<String> specialties;
+    /** Số lớp đang dạy thử / dạy chính thức (chỉ có ở API danh sách có phân trang). */
+    Integer activeClassCount;
 }

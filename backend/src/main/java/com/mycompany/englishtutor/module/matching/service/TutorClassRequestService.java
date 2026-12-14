@@ -83,7 +83,7 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.TUTOR_NOT_OPEN_TO_TEACHING);
         }
 
-        // Khóa dòng đơn để không đua với Lễ tân đang publish/cancel/select (T7-A3).
+        // Khóa dòng đơn để không đua với Nhân viên hỗ trợ đang publish/cancel/select (T7-A3).
         List<String> statuses = applicationRepository.lockRequestStatus(classRequestId);
         if (statuses.isEmpty()) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
@@ -93,8 +93,8 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_OPEN);
         }
 
-        // Mỗi gia sư chỉ một lượt cho mỗi đơn: đã bị từ chối hoặc bị loại sau dạy thử thì
-        // không ứng tuyển lại, kể cả khi đơn mở lại vòng ghép lại (REMATCH).
+        // Mỗi gia sư chỉ một lượt cho mỗi lớp. Khi ghép lại, lượt REJECTED đã được khôi phục về APPLIED,
+        // chỉ gia sư bị loại sau dạy thử (TERMINATED) là không ứng tuyển lại được.
         applicationRepository.findByRequestAndTutor(classRequestId, user.getId()).ifPresent(existing -> {
             switch (existing.status()) {
                 case "TERMINATED" -> throw new AppException(ErrorCode.APPLICATION_TERMINATED);
@@ -112,7 +112,8 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.CLASS_ALREADY_APPLIED);
         }
 
-        applicationRepository.notifyReceptionists(classRequestId, user.getFullName());
+        applicationRepository.notifySupportStaffs(classRequestId, user.getFullName());
+        applicationRepository.notifyParentNewApplicant(classRequestId, user.getFullName());
         return TutorApplicationResponse.builder()
                 .applicationId(applicationId)
                 .status("APPLIED")

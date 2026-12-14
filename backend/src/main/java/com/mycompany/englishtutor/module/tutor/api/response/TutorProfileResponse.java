@@ -32,12 +32,16 @@ public class TutorProfileResponse {
     String hometown;
     String university;
     String educationStatus;
-    Integer experienceYears;
+    String major;
     String bio;
     String videoUrl;
     String profileStatus;
     /** Cờ "Đang mở nhận lớp" — gia sư tự bật/tắt, tách biệt với profileStatus. */
     Boolean openToTeaching;
+    /** Gói lưu trữ tài liệu buổi học (V30): FREE / PRO / PREMIUM. */
+    String storageTier;
+    /** Thời điểm gói trả phí hết hạn (V30); NULL = gói FREE (vô thời hạn). */
+    OffsetDateTime storageTierExpiresAt;
     String rejectionReason;
     OffsetDateTime submittedAt;
     OffsetDateTime reviewedAt;
@@ -49,6 +53,7 @@ public class TutorProfileResponse {
     List<PriceResponse> prices;
     List<AvailabilityResponse> availabilities;
     List<CredentialResponse> credentials;
+    List<ExperienceResponse> experiences;
 
     @Data
     @Builder
@@ -101,5 +106,16 @@ public class TutorProfileResponse {
         String type;
         String score;
         String fileUrl;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ExperienceResponse {
+        Long id;
+        String role;
+        String organization;
+        String period;
     }
 }

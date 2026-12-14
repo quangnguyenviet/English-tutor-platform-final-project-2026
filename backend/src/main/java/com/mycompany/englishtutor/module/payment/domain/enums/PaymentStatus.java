@@ -6,10 +6,9 @@ package com.mycompany.englishtutor.module.payment.domain.enums;
  * SUBMITTED → APPROVED / RESUBMIT_REQUIRED; NEW → CANCELLED (hủy TRIAL).
  */
 public enum PaymentStatus {
-    NEW,
-    NOT_SUBMITTED,
-    SUBMITTED,
-    APPROVED,
-    RESUBMIT_REQUIRED,
-    CANCELLED
+    UNPAID,
+    PAID,
+    FAILED,
+    CANCELLED,
+    EXPIRED
 }

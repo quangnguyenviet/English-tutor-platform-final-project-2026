@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useParams } from "react-router-dom";
-import { AlertCircle, CalendarDays, CalendarPlus, CheckCircle2, X } from "lucide-react";
+import { AlertCircle, CalendarDays, CalendarPlus, CheckCircle2, ClipboardCheck, X } from "lucide-react";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import TrialSessionForm from "../../components/tutor/TrialSessionForm";
 import FixedScheduleForm from "../../components/tutor/FixedScheduleForm";
+import TrialReportForm from "../../components/tutor/TrialReportForm";
 import clsx from "clsx";
 import { useAuth } from "../../context/AuthContext";
 import { students } from "../../data/mockData";
 import {
-  apiCreateSession,
-  apiCreateTrialSession,
   apiFinalizeSchedule,
   apiGetClassDetail,
+  apiSubmitTrialReport,
   apiUpdateClassSchedules,
-  apiUpdateTrialSession,
+  apiUpsertTrialSlot,
   formatSessionDate,
   mapClassDetail,
 } from "../../lib/classroomApi";
@@ -23,8 +23,8 @@ import {
  * Layout provider của workspace riêng cho một lớp học (UC-T08).
  *
  * <p>Dữ liệu lớp (thông tin + lịch dạy thử) lấy từ API thật; banner thiết lập lịch
- * dạy thử và modal form hiển thị trên mọi tab. Bốn danh sách của các tab prototype
- * (lộ trình, buổi học, bài tập, tài liệu) vẫn dùng dữ liệu mock như trước.
+ * dạy thử và modal form hiển thị trên mọi tab. Bài giảng và bài tập dùng API thật;
+ * lộ trình và kho tài liệu tổng hợp vẫn đang dùng dữ liệu prototype cũ.
  */
 export default function TutorClassWorkspace() {
   const { classId } = useParams();
@@ -40,17 +40,19 @@ export default function TutorClassWorkspace() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Lịch dạy cố định (UC-T09): modal form chốt/sửa + tạo buổi học on-demand.
+  // Lịch dạy (UC-T09): modal form chốt/sửa ca dạy.
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [scheduleInitial, setScheduleInitial] = useState([]);
   const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
-  const [creatingSessionDate, setCreatingSessionDate] = useState(null);
-  const [createError, setCreateError] = useState("");
-  const [createErrorDate, setCreateErrorDate] = useState(null);
 
-  // Dữ liệu mock của các tab prototype (lộ trình, bài tập, tài liệu) — giữ nguyên.
-  // Tab "Buổi học" đã nối API thật (không dùng mock).
+  // Báo cáo kết quả dạy thử (V31): modal form báo cáo.
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState("");
+
+  // Dữ liệu prototype còn được tab lộ trình / tài liệu dùng. Tab "Bài giảng"
+  // và "Bài tập" đã nối API thật, không đọc exercisesList này nữa.
   const [demoStudent] = useState(() => students[0]);
   const [pathItems, setPathItems] = useState(demoStudent.learningPath || []);
   const [exercisesList, setExercisesList] = useState(demoStudent.exercises || []);
@@ -102,16 +104,14 @@ export default function TutorClassWorkspace() {
     setSubmitting(true);
     setFormError("");
     try {
-      if (detail.trialSession) {
-        await apiUpdateTrialSession(token, classId, payload);
-        setToast({ type: "success", message: "Đã cập nhật lịch dạy thử thành công." });
-      } else {
-        await apiCreateTrialSession(token, classId, payload);
-        setToast({
-          type: "success",
-          message: `Đã thiết lập lịch dạy thử thành công cho ngày ${formatSessionDate(payload.sessionDate)}.`,
-        });
-      }
+      // V16: ca dạy thử là 6 cột trial_* trên classes — 1 PUT upsert duy nhất.
+      await apiUpsertTrialSlot(token, classId, payload);
+      setToast({
+        type: "success",
+        message: detail.trialSession
+          ? "Đã cập nhật lịch dạy thử thành công."
+          : `Đã thiết lập lịch dạy thử thành công cho ngày ${formatSessionDate(payload.sessionDate)}.`,
+      });
       setShowForm(false);
       loadDetail();
     } catch (err) {
@@ -139,42 +139,50 @@ export default function TutorClassWorkspace() {
     try {
       if (detail.hasSchedules) {
         await apiUpdateClassSchedules(token, classId, payload);
-        setToast({ type: "success", message: "Đã cập nhật lịch dạy cố định." });
+        setToast({ type: "success", message: "Đã cập nhật lịch dạy." });
       } else {
         await apiFinalizeSchedule(token, classId, payload);
-        setToast({ type: "success", message: "Đã chốt lịch dạy cố định." });
+        setToast({ type: "success", message: "Đã chốt lịch dạy." });
       }
       closeScheduleForm();
       loadDetail();
     } catch (err) {
-      setScheduleError(err.message || "Không thể lưu lịch dạy cố định.");
+      setScheduleError(err.message || "Không thể lưu lịch dạy.");
     } finally {
       setScheduleSubmitting(false);
     }
   };
 
-  const handleCreateSession = async (sessionDate, startTime) => {
-    if (!token || creatingSessionDate) return;
-    setCreatingSessionDate(sessionDate);
-    setCreateError("");
-    setCreateErrorDate(null);
+  // ------------------------------------------------- BÁO CÁO DẠY THỬ (V31)
+  const openReportForm = () => {
+    setReportError("");
+    setShowReportForm(true);
+  };
+
+  const closeReportForm = () => {
+    setShowReportForm(false);
+    setReportError("");
+  };
+
+  const handleSubmitReport = async (payload) => {
+    if (!token || reportSubmitting) return;
+    setReportSubmitting(true);
+    setReportError("");
     try {
-      const created = await apiCreateSession(token, classId, {
-        sessionDate,
-        startTime: startTime || null,
-      });
+      await apiSubmitTrialReport(token, classId, payload);
+      closeReportForm();
+      loadDetail();
       setToast({
         type: "success",
-        message: `Đã tạo buổi học cho ngày ${formatSessionDate(sessionDate)}.`,
+        message:
+          payload.outcome === "SUCCESS"
+            ? "Đã gửi báo cáo dạy thử thành công cho trung tâm."
+            : "Đã gửi báo cáo dạy thử không thành công cho nhân viên hỗ trợ. Bạn vẫn có thể báo cáo lại sau.",
       });
-      loadDetail();
-      return created?.sessionId ?? null;
     } catch (err) {
-      setCreateError(err.message || "Không thể tạo buổi học.");
-      // Anchor lỗi ngay ô đã bấm (WP2.4), không phải đáy card.
-      setCreateErrorDate(sessionDate);
+      setReportError(err.message || "Không thể gửi báo cáo dạy thử.");
     } finally {
-      setCreatingSessionDate(null);
+      setReportSubmitting(false);
     }
   };
 
@@ -222,7 +230,7 @@ export default function TutorClassWorkspace() {
   }
 
   const needsTrialSetup = detail.status === "TRIAL" && !detail.trialSession;
-  // Banner "Thiết lập lịch dạy cố định": lớp ACTIVE chưa có class_schedules (kế hoạch Phase 3).
+  // Banner "Thiết lập lịch dạy": lớp ACTIVE chưa có class_schedules (kế hoạch Phase 3).
   const needsScheduleSetup = detail.status === "ACTIVE" && !detail.hasSchedules;
   const basePath = `/tutor/classes/${classId}`;
 
@@ -298,6 +306,8 @@ export default function TutorClassWorkspace() {
 
             <TrialSessionForm
               initial={formInitial}
+              parentAddress={detail.parentAddress}
+              unlockedAddress={detail.learningAddress}
               submitting={submitting}
               serverError={formError}
               onCancel={closeTrialForm}
@@ -307,7 +317,7 @@ export default function TutorClassWorkspace() {
         </div>
       )}
 
-      {/* Banner nhắc thiết lập lịch dạy cố định (lớp ACTIVE chưa có ca) */}
+      {/* Banner nhắc thiết lập lịch dạy (lớp ACTIVE chưa có ca) */}
       {needsScheduleSetup && (
         <div className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-4 dark:border-blue-900/60 dark:bg-blue-950/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -316,7 +326,7 @@ export default function TutorClassWorkspace() {
             </span>
             <div>
               <p className="text-xs font-bold text-blue-900 dark:text-blue-200">
-                Thiết lập lịch dạy cố định
+                Thiết lập lịch dạy
               </p>
               <p className="mt-0.5 text-xs text-blue-700 dark:text-blue-300">
                 Lớp đã được kích hoạt. Chọn các ca dạy trong tuần và khoảng hiệu lực của từng ca.
@@ -329,12 +339,12 @@ export default function TutorClassWorkspace() {
             onClick={() => openScheduleForm(null)}
             className="shrink-0 cursor-pointer bg-blue-600 px-4 text-xs font-bold text-white hover:bg-blue-700"
           >
-            <CalendarPlus size={14} /> Thiết lập lịch dạy cố định
+            <CalendarPlus size={14} /> Thiết lập lịch dạy
           </Button>
         </div>
       )}
 
-      {/* Modal form lịch dạy cố định (chốt lần đầu hoặc sửa) */}
+      {/* Modal form lịch dạy (chốt lần đầu hoặc sửa) */}
       {showScheduleForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
@@ -345,7 +355,7 @@ export default function TutorClassWorkspace() {
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                    {detail.hasSchedules ? "Cập nhật lịch dạy cố định" : "Thiết lập lịch dạy cố định"}
+                    {detail.hasSchedules ? "Cập nhật lịch dạy" : "Thiết lập lịch dạy"}
                   </h4>
                   <p className="text-[11px] text-slate-400">{detail.className}</p>
                 </div>
@@ -371,6 +381,41 @@ export default function TutorClassWorkspace() {
         </div>
       )}
 
+      {/* Modal báo cáo kết quả dạy thử (V31) */}
+      {showReportForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                  <ClipboardCheck size={18} />
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                    Báo cáo kết quả dạy thử
+                  </h4>
+                  <p className="text-[11px] text-slate-400">{detail.className}</p>
+                </div>
+              </div>
+              <button
+                onClick={closeReportForm}
+                className="cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Đóng"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <TrialReportForm
+              submitting={reportSubmitting}
+              serverError={reportError}
+              onDone={closeReportForm}
+              onSubmit={handleSubmitReport}
+            />
+          </div>
+        </div>
+      )}
+
       <Outlet
         context={{
           // API thật
@@ -380,11 +425,8 @@ export default function TutorClassWorkspace() {
           basePath,
           openTrialForm,
           openScheduleForm,
-          onCreateSession: handleCreateSession,
-          creatingSessionDate,
-          createError,
-          createErrorDate,
-          // Mock cho 4 tab prototype
+          openReportForm,
+          // Prototype còn dùng bởi lộ trình / tài liệu
           student: demoStudent,
           pathItems,
           setPathItems,

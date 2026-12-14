@@ -1,5 +1,6 @@
 package com.mycompany.englishtutor.module.payment.api.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -31,8 +32,12 @@ public class PaymentResponse {
     String studentName;
     String parentName;
 
-    /** Ẩn với gia sư cho tới khi phí được xác nhận. */
+    /** SĐT phụ huynh — gia sư xem được ngay khi lớp ghép thành công (QT-4), không phụ thuộc trạng thái phí. */
     String parentPhone;
+
+    /** Dạy thử thất bại đã được xác nhận: không trả SĐT phụ huynh cho gia sư. */
+    @JsonIgnore
+    boolean contactLocked;
 
     PayerType payerType;
     BigDecimal feePercentage;
@@ -40,16 +45,10 @@ public class PaymentResponse {
     Long slotsPerWeek;
     BigDecimal amount;
     PaymentMethod paymentMethod;
-    String proofUrl;
-    BigDecimal receivedAmount;
     PaymentStatus status;
-    String rejectReason;
-    Long uploadedBy;
-    OffsetDateTime uploadedAt;
-    Long reviewedBy;
-    OffsetDateTime reviewedAt;
+    /** Hạn nộp phí nhận lớp (37 ngày kể từ ngày chính thức), null khi chưa áp dụng. */
+    java.time.LocalDate dueDate;
+    OffsetDateTime paidAt;
+    Long paidTransactionId;
     OffsetDateTime createdAt;
-
-    /** Phí đã {@code APPROVED} thì gia sư được xem thông tin liên hệ phụ huynh. */
-    boolean contactUnlocked;
 }

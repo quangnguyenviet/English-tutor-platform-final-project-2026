@@ -34,16 +34,21 @@ public class PublicClassRequestService {
                    cr.preferred_schedule,
                    cr.tutor_requirement,
                    cr.created_at,
-                   s.grade,
-                   s.school,
-                   s.learning_goal,
+                   COALESCE(s.grade, cr.student_grade) AS grade,
+                   COALESCE(s.school, cr.student_school) AS school,
+                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   cr.sessions_per_week,
+                   cr.gender_requirement,
+                   cr.duration_type,
                    u.gender,
+                   CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END AS area_ward,
+                   COALESCE(cr.province, p.province) AS area_province,
                    p.address
             FROM class_requests cr
-            JOIN students s ON s.id = cr.student_id
-            JOIN users u ON u.id = cr.student_id
+            LEFT JOIN students s ON s.id = cr.student_id
+            LEFT JOIN users u ON u.id = cr.student_id
             JOIN parents p ON p.id = cr.parent_id
-            WHERE cr.status = 'OPEN'
+            WHERE cr.status IN ('OPEN', 'REMATCH')
             """;
 
     JdbcTemplate jdbcTemplate;
@@ -51,8 +56,8 @@ public class PublicClassRequestService {
     private static final String COUNT_QUERY = """
             SELECT COUNT(*)
             FROM class_requests cr
-            JOIN students s ON s.id = cr.student_id
-            WHERE cr.status = 'OPEN'
+            LEFT JOIN students s ON s.id = cr.student_id
+            WHERE cr.status IN ('OPEN', 'REMATCH')
             """;
 
     /** Chỉ cho phép sắp xếp theo danh sách trắng để tránh SQL injection qua tham số sort. */
@@ -84,7 +89,7 @@ public class PublicClassRequestService {
         if (!gradePatterns.isEmpty()) {
             where.append(" AND (")
                     .append(gradePatterns.stream()
-                            .map(pattern -> "unaccent(lower(s.grade)) LIKE ? ESCAPE '\\'")
+                            .map(pattern -> "unaccent(lower(COALESCE(s.grade, cr.student_grade))) LIKE ? ESCAPE '\\'")
                             .collect(Collectors.joining(" OR ")))
                     .append(")");
             gradePatterns.forEach(pattern -> params.add(PublicSearchSupport.likeContains(pattern)));
@@ -125,11 +130,16 @@ public class PublicClassRequestService {
                     .gradeLevel(resultSet.getString("grade"))
                     .studentGender(resultSet.getString("gender"))
                     .teachingMode(resultSet.getString("teaching_mode"))
-                    .generalLocation(PublicSearchSupport.toGeneralLocation(resultSet.getString("address")))
+                    .generalLocation(PublicSearchSupport.toGeneralLocation(resultSet.getString("area_ward"),
+                            resultSet.getString("area_province"), resultSet.getString("address")))
                     .pricePerSession(resultSet.getBigDecimal("price_per_session"))
                     .preferredSchedule(resultSet.getString("preferred_schedule"))
                     .tutorRequirement(resultSet.getString("tutor_requirement"))
                     .learningGoal(resultSet.getString("learning_goal"))
+                    .sessionsPerWeek((Integer) (resultSet.getObject("sessions_per_week") == null
+                            ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
+                    .genderRequirement(resultSet.getString("gender_requirement"))
+                    .durationType(resultSet.getString("duration_type"))
                     .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .build();

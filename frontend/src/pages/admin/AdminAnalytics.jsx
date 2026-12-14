@@ -90,7 +90,6 @@ export function AdminAnalytics() {
     <div className="space-y-6">
       <PageHeader
         title="Báo cáo & Phân tích hệ thống"
-        description="Tổng quan doanh thu vận hành, hoạt động giao bài tập AI và tiến độ học sinh (FR-24)."
       />
 
       {/* Revenue Stat Cards - DESIGN.md tokens */}

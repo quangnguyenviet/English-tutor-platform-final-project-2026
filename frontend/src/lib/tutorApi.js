@@ -125,6 +125,67 @@ export async function apiGetTutorProfile(token) {
 }
 
 /**
+ * Widget gói lưu trữ tài liệu buổi học (V30) — GET /api/v1/tutors/me/storage.
+ * Trả { tier, tierExpiresAt, quotaBytes, effectiveQuotaBytes, usedBytes }.
+ *
+ * @param {string} token - JWT token
+ * @returns {Promise<{tier: string, tierExpiresAt: string|null, quotaBytes: number, effectiveQuotaBytes: number, usedBytes: number}>}
+ */
+export async function apiGetTutorStorage(token) {
+  const res = await fetch(`${BASE}/api/v1/tutors/me/storage`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...bearerHeader(token),
+    },
+  });
+
+  const data = await readJson(res);
+
+  if (!res.ok) {
+    const err = new Error(
+      extractErrorMessage(data, `Không thể lấy trạng thái lưu trữ (${res.status})`),
+    );
+    err.status = res.status;
+    err.code = data?.code;
+    throw err;
+  }
+
+  return data.result ?? data;
+}
+
+/**
+ * Lịch sử thuê bao gói lưu trữ của gia sư (V30) — GET /api/v1/tutors/{id}/storage-subscriptions.
+ * Trả danh sách các lần cấp/gia hạn gói trả phí (mới nhất trước).
+ *
+ * @param {string|number} tutorId
+ * @param {string} token - JWT token (nhân viên hỗ trợ/quản trị)
+ * @returns {Promise<Array<{id: number, tier: string, durationMonths: number, grantedAt: string, expiresAt: string, grantedBy: number}>>}
+ */
+export async function apiGetTutorStorageSubscriptions(tutorId, token) {
+  const res = await fetch(`${BASE}/api/v1/tutors/${encodeURIComponent(tutorId)}/storage-subscriptions`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...bearerHeader(token),
+    },
+  });
+
+  const data = await readJson(res);
+
+  if (!res.ok) {
+    const err = new Error(
+      extractErrorMessage(data, `Không thể lấy lịch sử thuê bao lưu trữ (${res.status})`),
+    );
+    err.status = res.status;
+    err.code = data?.code;
+    throw err;
+  }
+
+  return Array.isArray(data.result) ? data.result : Array.isArray(data) ? data : [];
+}
+
+/**
  * Tải ảnh đại diện gia sư — POST /api/v1/tutors/me/profile/avatar
  * Chỉ upload file và trả URL; ảnh chưa được lưu vào hồ sơ cho đến khi gọi Lưu hồ sơ.
  *
@@ -311,7 +372,7 @@ export async function apiSubmitProfileForReview(token) {
  * Lấy danh sách gia sư có phân trang và bộ lọc — GET /api/v1/tutors
  *
  * @param {Object} params - { status, keyword, page, size }
- * @param {string} token - JWT token của Lễ tân / Admin
+ * @param {string} token - JWT token của Nhân viên hỗ trợ / Admin
  * @returns {Promise<Object>} PageResponse { items, page, size, totalItems, totalPages }
  */
 export async function apiGetTutors({ status, keyword, page = 0, size = 20 } = {}, token) {
@@ -503,3 +564,22 @@ export async function apiUpdateTutorProfile(tutorId, updateData, token) {
   return data.result ?? data;
 }
 
+
+/**
+ * Các lớp đang dạy thử / dạy chính thức của gia sư — GET /api/v1/tutors/{id}/classes
+ *
+ * @param {number|string} tutorId - ID gia sư
+ * @param {string} token - JWT token
+ * @returns {Promise<Array<{classId, className, studentId, studentName, status, startDate}>>}
+ */
+export async function apiGetTutorClasses(tutorId, token) {
+  const res = await fetch(`${BASE}/api/v1/tutors/${tutorId}/classes`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json", ...bearerHeader(token) },
+  });
+  const data = await readJson(res);
+  if (!res.ok) {
+    throw new Error(extractErrorMessage(data, `Không thể tải danh sách lớp (${res.status})`));
+  }
+  return data.result ?? data;
+}

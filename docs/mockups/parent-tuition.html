@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học phí – Phụ huynh (mẫu)</title>
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+    --blue:#2563EB; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --sub:#F1F5F9;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B;
+    --blue:#3B82F6; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --sub:#111C33;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  .wrap { max-width:880px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .eyebrow { font-size:12px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin-bottom:4px; }
+  h1 { font-size:24px; font-weight:700; }
+  .theme { cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; padding:8px 10px; display:flex; }
+
+  .summary { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; }
+  .stat small { font-size:12px; color:var(--muted); display:block; }
+  .stat b { font-size:22px; font-weight:700; display:block; margin-top:2px; }
+  .stat.due b { color:var(--am-tx); } .stat.done b { color:var(--em-tx); }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .card-head h2 { font-size:16px; font-weight:600; }
+  .card-head span.sub { font-size:12px; color:var(--muted); }
+  .badge { font-size:12px; font-weight:500; padding:4px 10px; border-radius:999px; border:1px solid; white-space:nowrap; }
+  .badge.amber { background:var(--am-bg); color:var(--am-tx); border-color:var(--am-bd); }
+  .badge.green { background:var(--em-bg); color:var(--em-tx); border-color:var(--em-bd); }
+
+  /* Nguồn gốc: Gia sư -> Đề xuất -> Học viên */
+  .origin { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; padding:16px 20px; }
+  .node { display:flex; gap:10px; align-items:center; min-width:0; position:relative; padding-right:14px; }
+  .node:not(:last-child)::after { content:""; position:absolute; right:2px; top:50%; width:8px; height:8px; border-top:2px solid var(--faint); border-right:2px solid var(--faint); transform:translateY(-50%) rotate(45deg); }
+  .ico { width:36px; height:36px; border-radius:12px; background:var(--blue-bg); color:var(--blue-tx); display:flex; align-items:center; justify-content:center; flex:none; }
+  .ico svg { width:18px; height:18px; }
+  .node small { font-size:12px; color:var(--muted); display:block; }
+  .node b { font-size:14px; font-weight:600; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .node em { font-style:normal; font-size:11px; color:var(--em-tx); }
+
+  /* Cách tính: 4 tuần x N buổi */
+  .calc { margin:0 20px; background:var(--sub); border-radius:14px; padding:16px; }
+  .calc-title { font-size:12px; font-weight:500; color:var(--muted); margin-bottom:12px; }
+  .weeks { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .week { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px; }
+  .week > small { font-size:11px; color:var(--faint); display:block; margin-bottom:8px; }
+  .lesson { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; border-radius:8px; padding:6px 8px; background:var(--blue-bg); color:var(--blue-tx); border:1px solid var(--blue-bd); }
+  .lesson + .lesson { margin-top:6px; }
+  .lesson i { font-style:normal; color:var(--muted); font-size:11px; }
+  .formula { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; font-size:14px; }
+  .formula .term { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:6px 10px; line-height:1.2; }
+  .formula .term small { display:block; font-size:11px; color:var(--muted); }
+  .formula .op { color:var(--faint); font-weight:600; }
+  .formula .res { margin-left:auto; text-align:right; }
+  .formula .res small { font-size:11px; color:var(--muted); display:block; }
+  .formula .res b { font-size:22px; }
+
+  .pay { padding:16px 20px 20px; display:grid; gap:14px; }
+  .btn { cursor:pointer; border:0; border-radius:12px; background:var(--blue); color:#fff; font:600 14px Inter,sans-serif; padding:12px 16px; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform .1s, opacity .15s; }
+  .btn:hover { opacity:.92; } .btn:active { transform:scale(.98); }
+  .paid-note { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--em-tx); }
+  .qr { display:none; grid-template-columns:140px 1fr; gap:16px; align-items:center; background:var(--sub); border-radius:14px; padding:14px; }
+  .qr.open { display:grid; }
+  .qr .code { width:140px; height:140px; background:#fff; border-radius:12px; padding:8px; }
+  .qr ol { padding-left:18px; font-size:13px; color:var(--muted); display:grid; gap:6px; }
+  .qr .exp { font-size:12px; color:var(--am-tx); margin-top:8px; }
+
+  @media (max-width:640px) {
+    .origin { grid-template-columns:1fr; gap:12px; }
+    .node:not(:last-child)::after { display:none; }
+    .weeks { grid-template-columns:repeat(2,1fr); }
+    .formula .res { margin-left:0; width:100%; text-align:left; }
+    .qr.open { grid-template-columns:1fr; justify-items:center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <a href="parent-tuition-overview.html" class="eyebrow" style="text-decoration:none;display:inline-flex;gap:4px;align-items:center">
+        <svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="m15 6-6 6 6 6"/></svg> Học phí
+      </a>
+      <h1>Chi tiết học phí</h1>
+    </div>
+    <button class="theme" onclick="toggleTheme()" aria-label="Đổi giao diện sáng/tối">
+      <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+  </div>
+
+  <article class="card">
+    <header class="card-head">
+      <div>
+        <h2>IELTS Giao tiếp – Lớp Online</h2>
+        <span class="sub mono">Mã lớp #128</span>
+      </div>
+      <span class="badge amber">Chờ đóng</span>
+    </header>
+
+    <div class="origin">
+      <div class="node">
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span>
+        <div><small>Gia sư</small><b>Trần Thu Hà</b></div>
+      </div>
+      <div class="node">
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/></svg></span>
+        <div><small>Đề xuất lớp học #2</small><b>200.000đ / buổi</b><em>Đã chấp nhận 28/11</em></div>
+      </div>
+      <div class="node">
+        <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <div><small>Học viên</small><b>Nguyễn Minh Khôi</b></div>
+      </div>
+    </div>
+
+    <section class="calc">
+      <p class="calc-title">Học phí tháng đầu = 4 tuần × 2 buổi/tuần</p>
+      <div class="weeks" id="weeks-1"></div>
+      <div class="formula">
+        <div class="term mono"><small>Giá mỗi buổi</small>200.000đ</div><span class="op">×</span>
+        <div class="term mono"><small>Buổi mỗi tuần</small>2</div><span class="op">×</span>
+        <div class="term mono"><small>Số tuần</small>4</div><span class="op">=</span>
+        <div class="res"><small>Tổng</small><b class="mono">1.600.000đ</b></div>
+      </div>
+    </section>
+
+    <div class="pay">
+      <div class="qr" id="qr-1">
+        <svg class="code" viewBox="0 0 21 21" shape-rendering="crispEdges" id="qrsvg"></svg>
+        <div>
+          <ol>
+            <li>Mở ứng dụng ngân hàng, chọn quét mã QR</li>
+            <li>Kiểm tra số tiền 1.600.000đ</li>
+            <li>Xác nhận. Trang sẽ tự cập nhật khi nhận tiền</li>
+          </ol>
+          <p class="exp mono">Mã hết hạn sau 14:52</p>
+        </div>
+      </div>
+      <button class="btn" onclick="document.getElementById('qr-1').classList.toggle('open')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20v.01"/></svg>
+        Đóng học phí bằng QR
+      </button>
+    </div>
+  </article>
+
+</div>
+
+<script>
+  // 4 tuần, mỗi tuần 2 buổi
+  const weeks = document.getElementById('weeks-1');
+  const days = [['Thứ 3','19:00'], ['Thứ 6','19:00']];
+  for (let w = 1; w <= 4; w++) {
+    weeks.insertAdjacentHTML('beforeend',
+      `<div class="week"><small>Tuần ${w}</small>` +
+      days.map(([d, t]) => `<div class="lesson"><span>${d} · ${t}</span><i class="mono">200k</i></div>`).join('') +
+      `</div>`);
+  }
+  // QR giả lập
+  const svg = document.getElementById('qrsvg');
+  let seed = 7, out = '';
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    seed = (seed * 9301 + 49297) % 233280;
+    if (!inFinder && seed / 233280 > .5) out += `<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`;
+  }
+  svg.innerHTML = `<rect width="21" height="21" fill="#fff"/>` + out + finder(0,0) + finder(14,0) + finder(0,14);
+
+  function toggleTheme() {
+    const r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark';
+  }
+</script>
+</body>
+</html>

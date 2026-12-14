@@ -1,5 +1,5 @@
 /**
- * Staff API service — wrapper gọi module Quản lý nhân sự (Lễ tân / Kế toán) của backend.
+ * Staff API service — wrapper gọi module Quản lý nhân sự (Nhân viên hỗ trợ / Kế toán) của backend.
  * Tất cả endpoint yêu cầu vai trò ADMIN. Base URL lấy từ VITE_API_BASE_URL (.env.local).
  */
 import { bearerHeader } from "./authApi";
@@ -59,7 +59,7 @@ export async function apiGetEmployees({ role, status, keyword, page = 0, size = 
 /**
  * Số lượng nhân sự theo trạng thái (badge tab) — GET /api/v1/employees/counts
  *
- * @param {string} role - Lọc theo vai trò (RECEPTIONIST/ACCOUNTANT/ALL)
+ * @param {string} role - Lọc theo vai trò (SUPPORT_STAFF/ACCOUNTANT/ALL)
  * @param {string} token - JWT token
  * @returns {Promise<Object>} { ALL, ACTIVE, INACTIVE }
  */

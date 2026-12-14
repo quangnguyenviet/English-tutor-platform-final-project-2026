@@ -10,7 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Hồ sơ nhân sự trung tâm (Lễ tân / Kế toán / Admin) — ánh xạ bảng {@code employees} (V5).
+ * Hồ sơ nhân sự trung tâm (Nhân viên hỗ trợ / Kế toán / Admin) — ánh xạ bảng {@code employees} (V5).
  * Dùng chung khóa chính với {@link User} qua {@link MapsId}: {@code employees.id} = {@code users.id}.
  */
 @Getter

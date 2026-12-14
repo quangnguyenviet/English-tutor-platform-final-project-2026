@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { GraduationCap, Lock, User, ArrowLeft, LogIn, Loader2 } from "lucide-react";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { GraduationCap, Lock, User, Users, ArrowLeft, LogIn, Loader2, ShieldCheck, BookOpen, Briefcase } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/theme-toggle";
+import { FORCE_PASSWORD_PATHS, ROLE_ROUTES } from "../lib/authRoutes";
 
-const ROLE_ROUTES = {
-  admin: "/admin",
-  tutor: "/tutor",
-  student: "/student",
-  receptionist: "/receptionist",
-  accountant: "/accountant",
-};
+const ACCOUNT_TYPES = [
+  { key: "parent", label: "Phụ huynh", icon: Users, roles: ["parent"] },
+  { key: "student", label: "Học sinh", icon: BookOpen, roles: ["student"] },
+  { key: "tutor", label: "Gia sư", icon: GraduationCap, roles: ["tutor"] },
+  { key: "staff", label: "Nhân viên", icon: Briefcase, roles: ["admin", "support-staff", "accountant"] },
+];
 
 const TUTOR_PROFILE_ACTIONABLE = ["INCOMPLETE", "REJECTED"];
 
@@ -19,22 +19,48 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [accountType, setAccountType] = useState("parent");
+  const { login, logout, loginWithGoogle } = useAuth();
+  const selectedType = ACCOUNT_TYPES.find((t) => t.key === accountType);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      await loginWithGoogle(searchParams.get("returnTo") || "/", accountType === "tutor" ? "TUTOR" : "PARENT");
+    } catch (exception) {
+      setError(exception.message || "Không thể bắt đầu đăng nhập Google.");
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setError("Vui lòng nhập tên đăng nhập và mật khẩu");
+      setError(accountType === "parent" ? "Vui lòng nhập số điện thoại và mật khẩu" : "Vui lòng nhập tên đăng nhập và mật khẩu");
       return;
     }
     setLoading(true);
     setError("");
     try {
-      const { role, profileStatus } = await login(username.trim(), password);
+      const { role, profileStatus, mustChangePassword } = await login(username.trim(), password);
+      if (!selectedType.roles.includes(role)) {
+        await logout?.();
+        setError(`Tài khoản này không phải tài khoản ${selectedType.label.toLowerCase()}. Hãy chọn đúng loại tài khoản ở trên.`);
+        return;
+      }
+      if (FORCE_PASSWORD_PATHS[role] && mustChangePassword) {
+        navigate(FORCE_PASSWORD_PATHS[role], { replace: true });
+        return;
+      }
       // Gia sư chưa có hồ sơ hoàn chỉnh (hoặc bị từ chối) phải tạo/sửa hồ sơ trước
       const needsProfile = role === "tutor" && TUTOR_PROFILE_ACTIONABLE.includes(profileStatus);
-      navigate(needsProfile ? "/tutor/profile" : (ROLE_ROUTES[role] ?? "/"), { replace: true });
+      // Phụ huynh quay lại đúng trang đang xem trước khi đăng nhập (chỉ nhận đường dẫn nội bộ).
+      const returnTo = searchParams.get("returnTo");
+      const parentTarget = role === "parent" && returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+      navigate(parentTarget ?? (needsProfile ? "/tutor/profile" : (ROLE_ROUTES[role] ?? "/")), { replace: true });
     } catch (err) {
       setError(err.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
     } finally {
@@ -62,7 +88,25 @@ export default function LoginPage() {
               <GraduationCap className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Đăng nhập EnglishPath</h1>
-            <p className="text-sm text-muted-foreground">Nhập tài khoản được cấp để tiếp tục</p>
+          </div>
+
+          <div role="tablist" aria-label="Loại tài khoản" className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
+            {ACCOUNT_TYPES.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={accountType === key}
+                disabled={loading}
+                onClick={() => { setAccountType(key); setError(""); }}
+                className={"flex cursor-pointer flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold transition-colors " + (accountType === key
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground")}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            ))}
           </div>
 
           {error && (
@@ -76,7 +120,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-primary" />
-                Tên đăng nhập
+                {accountType === "parent" ? "Số điện thoại" : "Tên đăng nhập"}
               </label>
               <input
                 id="login-username"
@@ -85,7 +129,7 @@ export default function LoginPage() {
                 disabled={loading}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Nhập tên đăng nhập"
+                placeholder={accountType === "parent" ? "Nhập số điện thoại" : "Nhập tên đăng nhập"}
                 autoComplete="username"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
               />
@@ -129,16 +173,38 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Đăng ký gia sư */}
-          <div className="mt-4 text-center text-sm text-muted-foreground">
-            Chưa có tài khoản gia sư?{" "}
-            <Link
-              to="/tutor/register"
-              className="text-primary font-semibold hover:underline"
-            >
-              Đăng ký làm gia sư
-            </Link>
-          </div>
+          {(accountType === "parent" || accountType === "tutor") && (
+            <>
+              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                hoặc
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={loading}
+                className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-semibold text-sm hover:border-blue-300 dark:hover:border-blue-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed disabled:scale-100"
+              >
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-blue-600" />}
+                <span>Đăng nhập bằng Google</span>
+              </button>
+              <p className="text-xs text-center text-muted-foreground">
+                {accountType === "parent"
+                  ? "Tài khoản đăng nhập bằng số điện thoại do trung tâm cấp. Bạn cũng có thể đăng nhập bằng Google."
+                  : "Dùng email Google trùng với email đăng ký gia sư để liên kết tài khoản. Chưa có tài khoản thì hệ thống tạo hồ sơ gia sư mới."}
+              </p>
+            </>
+          )}
+
+          {accountType === "tutor" && (
+            <div className="mt-4 text-center text-sm text-muted-foreground">
+              Chưa có tài khoản gia sư?{" "}
+              <Link to="/tutor/register" className="text-primary font-semibold hover:underline">
+                Đăng ký làm gia sư
+              </Link>
+            </div>
+          )}
         </div>
       </main>
 

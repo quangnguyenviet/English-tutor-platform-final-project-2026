@@ -1,59 +1,71 @@
-import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Bot, SlidersHorizontal, Menu, LogOut } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronRight, Menu, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { useAiAssistant } from "../../context/AiAssistantContext";
-import { useStudentMatching } from "../../context/StudentMatchingContext";
 import ThemeSwitcher from "../ui/ThemeSwitcher";
 import Avatar from "../ui/Avatar";
-import Button from "../ui/Button";
-import StudentNotificationBell from "../student/StudentNotificationBell";
+import NotificationBell from "../notifications/NotificationBell";
 
-const roleLabel = { admin: "Quản trị viên", tutor: "Gia sư", student: "Học sinh" };
+import { ROLE_LABELS } from "../../lib/authRoutes";
+
+const roleLabel = ROLE_LABELS;
 
 const routeMeta = {
   admin: {
     "/admin": { label: "Tổng quan" },
-    "/admin/match-requests": { label: "Quản lý đơn ghép lớp" },
-    "/admin/tutors": { label: "Quản lý gia sư" },
+    "/admin/class-requests": { label: "Quản lý lớp cần gia sư" },
+    "/admin/class-management": { label: "Quản lý lớp học" },
+    "/admin/class-management/trial": { label: "Dạy thử" },
+    "/admin/class-management/active": { label: "Chính thức" },
+    "/admin/class-management/cancelled": { label: "Đã hủy" },
+    "/admin/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
+    "/admin/people": { label: "Gia sư & học sinh" },
+    "/admin/fees": { label: "Phí nhận lớp" },
+    "/admin/accounting": { label: "Tổng quan kế toán" },
+    "/admin/contracts": { label: "Thống kê hợp đồng" },
+    "/admin/staff": { label: "Quản lý nhân sự" },
+    "/admin/notifications": { label: "Thông báo" },
     "/admin/settings": { label: "Cài đặt" },
   },
-  receptionist: {
-    "/receptionist": { label: "Tổng quan" },
-    "/receptionist/match-requests": { label: "Quản lý đơn ghép lớp" },
+  "support-staff": {
+    "/support-staff/class-requests": { label: "Quản lý lớp cần gia sư" },
+    "/support-staff/class-management": { label: "Quản lý lớp học" },
+    "/support-staff/class-management/trial": { label: "Dạy thử" },
+    "/support-staff/class-management/active": { label: "Chính thức" },
+    "/support-staff/class-management/cancelled": { label: "Đã hủy" },
+    "/support-staff/trial-report-tasks": { label: "Dạy thử thất bại cần xử lý" },
   },
   tutor: {
     "/tutor": { label: "Tổng quan" },
     "/tutor/classes": { label: "Lớp học của tôi" },
     "/tutor/classes/:classId": { label: "Chi tiết lớp học" },
     "/tutor/schedule": { label: "Lịch dạy" },
-    "/tutor/requests": { label: "Yêu cầu lớp" },
-    "/tutor/exercise-generator": { label: "Soạn bài tập AI" },
-    "/tutor/library/paths": { label: "Khung chương trình" },
     "/tutor/library/exercises": { label: "Kho bài tập" },
     "/tutor/library/materials": { label: "Kho video & tài liệu" },
     "/tutor/profile": { label: "Hồ sơ năng lực" },
-    "/tutor/profile/edit": { label: "Chỉnh sửa hồ sơ" },
     "/tutor/settings": { label: "Cài đặt" },
   },
   student: {
     "/student": { label: "Tổng quan" },
     "/student/marketplace": { label: "Marketplace Gia sư" },
     "/student/onboarding": { label: "Khai báo Hồ sơ" },
-    "/student/chat": { label: "Hộp thư & Bài Test" },
+    "/student/chat": { label: "Tin nhắn" },
     "/student/schedule": { label: "Lịch học" },
     "/student/exercises": { label: "Bài tập & kiểm tra" },
-    "/student/progress": { label: "Kết quả & tiến bộ" },
     "/student/materials": { label: "Tài liệu & video" },
+    "/student/progress": { label: "Kết quả & tiến bộ" },
+    "/student/profile": { label: "Trang cá nhân" },
     "/student/settings": { label: "Cài đặt" },
   },
 };
 
 const classSubTabs = {
   overview: "Tổng quan",
+  schedule: "Lịch dạy",
   path: "Lộ trình học",
-  sessions: "Nhật ký buổi học",
+  messages: "Tin nhắn",
   exercises: "Bài tập",
   materials: "Tài liệu & video",
+  skills: "Quản lý skill",
 };
 
 function buildBreadcrumbs(pathname, classId) {
@@ -65,6 +77,8 @@ function buildBreadcrumbs(pathname, classId) {
     crumbs.push({ label: "Gia sư", to: "/tutor" });
   } else if (pathname.startsWith("/student")) {
     crumbs.push({ label: "Học sinh", to: "/student" });
+  } else if (pathname.startsWith("/support-staff")) {
+    crumbs.push({ label: "Nhân viên hỗ trợ", to: "/support-staff" });
   }
 
   if (classId && pathname.startsWith("/tutor/classes/")) {
@@ -79,7 +93,7 @@ function buildBreadcrumbs(pathname, classId) {
       crumbs.push({ label: classSubTabs[segments[segments.length - 2]] });
     }
   } else {
-    const role = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/tutor") ? "tutor" : "student";
+    const role = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/tutor") ? "tutor" : pathname.startsWith("/support-staff") ? "support-staff" : "student";
     const meta = routeMeta[role];
     if (meta) {
       if (meta[pathname]) {
@@ -103,15 +117,6 @@ export default function TopBar({ onMenuToggle }) {
   const classId = classIdMatch ? classIdMatch[1] : null;
   const { session, logout } = useAuth();
   const navigate = useNavigate();
-  const { open: chatOpen, setOpen: setChatOpen } = useAiAssistant();
-  
-  // Safe student matching context consumption
-  let studentMatching = null;
-  try {
-    studentMatching = useStudentMatching();
-  } catch {
-    studentMatching = null;
-  }
 
   const isTutor = session?.role === "tutor";
   const isStudent = session?.role === "student";
@@ -122,17 +127,6 @@ export default function TopBar({ onMenuToggle }) {
   function handleLogout() {
     logout();
     navigate("/login");
-  }
-
-  function handleDemoStatusChange(e) {
-    const newStatus = e.target.value;
-    if (studentMatching) {
-      studentMatching.setStudentStatus(newStatus);
-      if (newStatus === "SEARCHING") navigate("/student/marketplace");
-      else if (newStatus === "ONBOARDING") navigate("/student/onboarding");
-      else if (newStatus === "CHAT_&_QUIZ" || newStatus === "WAITING_APPROVAL") navigate("/student/chat");
-      else if (newStatus === "MATCHED") navigate("/student");
-    }
   }
 
   return (
@@ -176,55 +170,38 @@ export default function TopBar({ onMenuToggle }) {
 
       {/* Right actions */}
       <div className="flex items-center gap-1 sm:gap-2">
-        {/* Demo Status Switcher for Student Prototype */}
-        {isStudent && studentMatching && (
-          <div className="hidden items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs border border-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-900 lg:flex">
-            <SlidersHorizontal size={13} className="text-indigo-600 dark:text-indigo-400" />
-            <span className="font-medium text-indigo-900 dark:text-indigo-200">Trạng thái Demo:</span>
-            <select
-              value={studentMatching.studentStatus}
-              onChange={handleDemoStatusChange}
-              className="bg-transparent font-bold text-indigo-700 outline-none dark:text-indigo-300 cursor-pointer"
-            >
-              <option value="SEARCHING">1. SEARCHING</option>
-              <option value="ONBOARDING">2. ONBOARDING</option>
-              <option value="CHAT_&_QUIZ">3. CHAT_&_QUIZ</option>
-              <option value="WAITING_APPROVAL">4. WAITING_APPROVAL</option>
-              <option value="MATCHED">5. MATCHED</option>
-            </select>
-          </div>
-        )}
-
-        {/* AI Assistant toggle — only for tutor */}
-        {isTutor && (
-          <Button
-            variant={chatOpen ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setChatOpen((v) => !v)}
-            className="hidden sm:flex"
-          >
-            <Bot size={16} /> <span className="hidden md:inline">Trợ lý AI</span>
-          </Button>
-        )}
-
-        {/* Mobile AI button: icon only */}
-        {isTutor && (
-          <Button
-            variant={chatOpen ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setChatOpen((v) => !v)}
-            className="sm:hidden"
-            aria-label="Trợ lý AI"
-          >
-            <Bot size={16} />
-          </Button>
-        )}
+        {/* Học sinh: nút sáng/tối, chuông, avatar (xếp theo mẫu) */}
+        {isStudent && <ThemeSwitcher variant="icon" />}
 
         {/* Notification bell — students only (UC-ST-17) */}
-        {isStudent && <StudentNotificationBell />}
+        {(isStudent || isTutor || session?.role === "support-staff" || session?.role === "admin") && <NotificationBell />}
 
         {/* Theme switcher */}
-        <ThemeSwitcher />
+        {!isStudent && <ThemeSwitcher />}
+
+        {/* Avatar học sinh → trang cá nhân */}
+        {isStudent && session && (
+          <Link
+            to="/student/profile"
+            title="Trang cá nhân"
+            aria-label={`Trang cá nhân của ${session.name}`}
+            className="cursor-pointer rounded-full transition-transform hover:scale-105 active:scale-[0.97]"
+          >
+            <Avatar
+              initials={
+                session.initials ||
+                String(session.name || "?")
+                  .trim()
+                  .split(/\s+/)
+                  .slice(-2)
+                  .map((word) => word[0])
+                  .join("")
+                  .toUpperCase()
+              }
+              size="sm"
+            />
+          </Link>
+        )}
 
         {/* Avatar + logout — tutor only */}
         {isTutor && session && (

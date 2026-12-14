@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Test API admin duyệt / từ chối hồ sơ gia sư.
  *
- * <p>Kiểm tra cả phần phân quyền ({@code RECEPTIONIST} / {@code ADMIN}),
+ * <p>Kiểm tra cả phần phân quyền ({@code SUPPORT_STAFF} / {@code ADMIN}),
  * định dạng response và mã lỗi khi hồ sơ không ở trạng thái {@code PENDING}.
  */
 @Slf4j
@@ -71,7 +71,12 @@ class AdminTutorControllerTest {
                 .profileStatus("PENDING")
                 .serviceAreas(List.of())
                 .specialties(List.of())
-                .prices(List.of())
+                .prices(List.of(TutorProfileResponse.PriceResponse.builder()
+                        .id(5L)
+                        .teachingMode("ONLINE")
+                        .pricePerSession(250000)
+                        .program("IELTS")
+                        .build()))
                 .availabilities(List.of())
                 .credentials(List.of())
                 .build();
@@ -80,12 +85,12 @@ class AdminTutorControllerTest {
     // -------------------------------------------------------------- GET pending
 
     @Test
-    void getPendingProfiles_receptionist_success() throws Exception {
+    void getPendingProfiles_supportStaff_success() throws Exception {
         // GIVEN
         when(adminTutorService.getPendingProfiles()).thenReturn(List.of(summary));
 
         // WHEN, THEN
-        mockMvc.perform(get("/api/v1/admin/tutors/pending").with(jwt().authorities(() -> "ROLE_RECEPTIONIST")))
+        mockMvc.perform(get("/api/v1/admin/tutors/pending").with(jwt().authorities(() -> "ROLE_SUPPORT_STAFF")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(1000))
                 .andExpect(jsonPath("$.result[0].tutorId").value(TUTOR_ID))
@@ -121,16 +126,24 @@ class AdminTutorControllerTest {
     // -------------------------------------------------------------- GET detail
 
     @Test
-    void getProfileDetail_receptionist_success() throws Exception {
+    void getProfileDetail_supportStaff_success() throws Exception {
         // GIVEN
         when(adminTutorService.getProfileDetail(TUTOR_ID)).thenReturn(detail);
 
         // WHEN, THEN
         mockMvc.perform(get("/api/v1/admin/tutors/{tutorId}", TUTOR_ID)
-                        .with(jwt().authorities(() -> "ROLE_RECEPTIONIST")))
+                        .with(jwt().authorities(() -> "ROLE_SUPPORT_STAFF")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.tutorId").value(TUTOR_ID))
-                .andExpect(jsonPath("$.result.profileStatus").value("PENDING"));
+                .andExpect(jsonPath("$.result.profileStatus").value("PENDING"))
+                .andExpect(jsonPath("$.result.prices[0].pricePerSession").value(250000));
+    }
+
+    @Test
+    void getProfileDetail_studentRole_forbidden() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/tutors/{tutorId}", TUTOR_ID)
+                        .with(jwt().authorities(() -> "ROLE_STUDENT")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -159,7 +172,7 @@ class AdminTutorControllerTest {
 
         // WHEN, THEN
         mockMvc.perform(post("/api/v1/admin/tutors/{tutorId}/approve", TUTOR_ID)
-                        .with(jwt().authorities(() -> "ROLE_RECEPTIONIST"))
+                        .with(jwt().authorities(() -> "ROLE_SUPPORT_STAFF"))
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.profileStatus").value("ACTIVE"));
@@ -193,7 +206,7 @@ class AdminTutorControllerTest {
 
         // WHEN, THEN
         mockMvc.perform(post("/api/v1/admin/tutors/{tutorId}/reject", TUTOR_ID)
-                        .with(jwt().authorities(() -> "ROLE_RECEPTIONIST"))
+                        .with(jwt().authorities(() -> "ROLE_SUPPORT_STAFF"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content("{\"rejectionReason\": \"Hồ sơ chưa đầy đủ\"}"))

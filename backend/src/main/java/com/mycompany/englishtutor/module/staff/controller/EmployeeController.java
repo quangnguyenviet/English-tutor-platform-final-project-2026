@@ -26,7 +26,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * API quản lý nhân sự Lễ tân / Kế toán cho Quản trị viên (API_DESIGN mục 3.10, UC-ADM-11, UC-ADM-12).
+ * API quản lý nhân sự Nhân viên hỗ trợ / Kế toán cho Quản trị viên (API_DESIGN mục 3.10, UC-ADM-11, UC-ADM-12).
  */
 @Slf4j
 @RestController
@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin - Quản lý nhân sự", description = "Thêm mới, xem và đổi trạng thái nhân sự Lễ tân / Kế toán")
+@Tag(name = "Admin - Quản lý nhân sự", description = "Thêm mới, xem và đổi trạng thái nhân sự Nhân viên hỗ trợ / Kế toán")
 public class EmployeeController {
 
     EmployeeService employeeService;
@@ -42,10 +42,10 @@ public class EmployeeController {
     @GetMapping
     @Operation(
             summary = "Danh sách nhân sự có phân trang và bộ lọc",
-            description = "Lọc theo vai trò (RECEPTIONIST/ACCOUNTANT/ALL), trạng thái (ACTIVE/INACTIVE/ALL) và từ khóa.",
+            description = "Lọc theo vai trò (SUPPORT_STAFF/ACCOUNTANT/ALL), trạng thái (ACTIVE/INACTIVE/ALL) và từ khóa.",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<EmployeeSummaryResponse>>> getEmployees(
-            @Parameter(description = "Vai trò: RECEPTIONIST, ACCOUNTANT, ALL")
+            @Parameter(description = "Vai trò: SUPPORT_STAFF, ACCOUNTANT, ALL")
             @RequestParam(required = false) String role,
             @Parameter(description = "Trạng thái: ACTIVE, INACTIVE, ALL")
             @RequestParam(required = false) String status,
@@ -79,7 +79,7 @@ public class EmployeeController {
 
     @PostMapping
     @Operation(
-            summary = "Tạo mới tài khoản nhân sự (Lễ tân / Kế toán)",
+            summary = "Tạo mới tài khoản nhân sự (Nhân viên hỗ trợ / Kế toán)",
             description = "Tự sinh mã NV, username và mật khẩu mặc định; trả về thông tin đăng nhập để bàn giao.",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<EmployeeCreatedResponse>> createEmployee(

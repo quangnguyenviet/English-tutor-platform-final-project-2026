@@ -3,6 +3,7 @@
  * Base URL lấy từ VITE_API_BASE_URL; token đọc từ localStorage (cùng khoá với AuthContext).
  */
 import { bearerHeader } from "./authApi";
+import { PAYMENT_ERROR_MESSAGES } from "./paymentModel";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
 const TOKEN_KEY = "gsa_token";
@@ -22,13 +23,18 @@ async function readJson(res) {
   }
 }
 
+/**
+ * Lấy thông báo tiếng Việt: ưu tiên message động của backend,
+ * sau đó tra mã lỗi tập trung (PAYMENT_ERROR_MESSAGES), cuối cùng là fallback.
+ */
 function errorMessage(data, fallback) {
   if (data?.message) return data.message;
   if (Array.isArray(data?.details)) return data.details.join("; ");
+  if (data?.code && PAYMENT_ERROR_MESSAGES[data.code]) return PAYMENT_ERROR_MESSAGES[data.code];
   return fallback;
 }
 
-async function request(path, { method = "GET", json, query } = {}) {
+async function request(path, { method = "GET", json, query, anonymous = false } = {}) {
   const qs = new URLSearchParams();
   Object.entries(query || {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== "") qs.set(k, v);
@@ -39,7 +45,10 @@ async function request(path, { method = "GET", json, query } = {}) {
   try {
     res = await fetch(url, {
       method,
-      headers: authHeaders(json !== undefined ? { "Content-Type": "application/json" } : {}),
+      // Trang công khai không gửi token: token hết hạn trong trình duyệt sẽ làm link bị từ chối.
+      headers: anonymous
+        ? { Accept: "application/json" }
+        : authHeaders(json !== undefined ? { "Content-Type": "application/json" } : {}),
       body: json !== undefined ? JSON.stringify(json) : undefined,
     });
   } catch {
@@ -85,13 +94,57 @@ function upload(path, file, paymentMethod, onProgress) {
   });
 }
 
-/** Gia sư: các khoản phí của mình theo tab trạng thái. */
+/** Gia sư: các khoản phí của mình theo trạng thái PayOS (UNPAID/PENDING/PAID/FAILED/CANCELLED/EXPIRED). */
+export const apiGetTutorPayments = ({ status, page = 0, size = 20 } = {}) =>
+  request("/tutor/payments", { query: { status, page, size } });
+
+/** Gia sư: tạo mã QR PayOS cho khoản phí; backend lấy tutor từ phiên, không nhận tutorId. */
+export const apiCreatePayosQr = (paymentId) =>
+  request(`/tutor/payments/${paymentId}/payos-qr`, { method: "POST" });
+
+/** Gia sư: lịch sử giao dịch của một khoản phí (mã đã che phía backend). */
+export const apiGetPaymentTransactions = (paymentId, { page = 0, size = 20 } = {}) =>
+  request(`/tutor/payments/${paymentId}/transactions`, { query: { page, size } });
+
+/** Gia sư: các khoản phí của mình theo tab trạng thái (API minh chứng cũ, giữ cho màn hình nhân viên hỗ trợ). */
 export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
   request("/tutors/me/payments", { query: { tab, page, size } });
 
-/** Lễ tân / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh. */
-export const apiSearchPayments = ({ keyword, status, month, tutorId, page = 0, size = 20 } = {}) =>
-  request("/payments", { query: { keyword: keyword?.trim(), status, month, tutorId, page, size } });
+/**
+ * Nhân viên hỗ trợ / Kế toán / Admin: tìm khoản phí. keyword = mã lớp, tên gia sư hoặc SĐT phụ huynh.
+ * payerType = TUTOR | PARENT; overdue = true chỉ lấy khoản chưa thanh toán đã qua hạn.
+ */
+export const apiSearchPayments = ({ keyword, status, month, tutorId, payerType, overdue, paidFrom, paidTo, byPayer, page = 0, size = 20 } = {}) =>
+  request("/payments", {
+    query: { keyword: keyword?.trim(), status, month, tutorId, payerType, overdue: overdue || undefined, paidFrom, paidTo, byPayer, page, size },
+  });
+
+/** Kế toán / Admin: các lần tiền về của những khoản phí (tối đa 100 id mỗi lần gọi). */
+export const apiGetPaymentTransfers = (paymentIds) =>
+  request("/payments/transfers", { query: { paymentIds: paymentIds.join(",") } });
+
+/** Kế toán / Admin: tổng tiền các khoản theo trạng thái, lọc theo ngày thu. */
+export const apiGetPaymentTotal = ({ keyword, status, paidFrom, paidTo } = {}) =>
+  request("/payments/total", { query: { keyword: keyword?.trim(), status, paidFrom, paidTo } });
+
+/** Nhân viên hỗ trợ / Admin: gửi thông báo nhắc người thanh toán đóng khoản phí còn nợ. */
+export const apiRemindPayment = (id) => request(`/payments/${id}/remind`, { method: "POST" });
+
+/** Admin / Kế toán: giao dịch thanh toán bất thường (ORPHAN + ANOMALY). */
+export const apiGetTransactionAnomalies = ({ page = 0, size = 20 } = {}) =>
+  request(`/admin/payment-transactions/anomalies`, { query: { page, size } });
+
+/** Admin / Kế toán: số giao dịch theo trạng thái để hiển thị stat card. */
+export const apiGetTransactionCounts = () =>
+  request(`/admin/payment-transactions/counts`);
+
+/** Admin / Kế toán: lịch sử sự kiện bất biến của một giao dịch (payload đã che). */
+export const apiGetTransactionTimeline = (transactionId) =>
+  request(`/admin/payment-transactions/${transactionId}/timeline`);
+
+/** Admin / Kế toán: gắn thủ công giao dịch bất thường vào khoản phí. */
+export const apiLinkTransaction = (transactionId, paymentId) =>
+  request(`/admin/payment-transactions/${transactionId}/link`, { method: "POST", json: { paymentId } });
 
 /** Chi tiết khoản phí, có proofUrl (link xem biên lai có thời hạn). */
 export const apiGetPayment = (id) => request(`/payments/${id}`);
@@ -100,11 +153,11 @@ export const apiGetPayment = (id) => request(`/payments/${id}`);
 export const apiSubmitProof = (id, file, onProgress, paymentMethod) =>
   upload(`/payments/${id}/proof`, file, paymentMethod, onProgress);
 
-/** Lễ tân / Admin thu hộ tại quầy. */
+/** Nhân viên hỗ trợ / Admin thu hộ tại quầy. */
 export const apiCollectProof = (id, file, paymentMethod, onProgress) =>
   upload(`/payments/${id}/collect-proof`, file, paymentMethod, onProgress);
 
-/** Lễ tân / Admin chỉnh tỷ lệ phí (0-50%) khi chưa có minh chứng. */
+/** Nhân viên hỗ trợ / Admin chỉnh tỷ lệ phí (0-50%) khi chưa có minh chứng. */
 export const apiUpdateFeePercentage = (id, feePercentage) =>
   request(`/payments/${id}/fee-percentage`, { method: "PATCH", json: { feePercentage } });
 
@@ -115,3 +168,52 @@ export const apiApprovePayment = (id, receivedAmount) =>
 /** Kế toán / Admin yêu cầu nộp lại biên lai kèm lý do. */
 export const apiRequestResubmit = (id, reason) =>
   request(`/payments/${id}/request-resubmit`, { method: "POST", json: { reason } });
+
+/** Học phí tháng đầu (lớp Online). Nhân viên hỗ trợ / Admin: null khi lớp không thu. */
+export const apiGetClassTuition = (classId) =>
+  request(`/staff/classes/${classId}/tuition`).then((result) => result ?? null);
+
+export const apiRequestTuition = (classId, { sessionsPerWeek, pricePerSession } = {}) =>
+  request(`/staff/classes/${classId}/tuition-request`, { method: "POST", query: { sessionsPerWeek, pricePerSession } });
+
+export const apiCreateClassTuitionQr = (classId) =>
+  request(`/staff/classes/${classId}/tuition/payos-qr`, { method: "POST" });
+
+/** Phụ huynh đăng nhập. */
+export const apiGetMyTuition = () => request("/parent/tuition");
+export const apiCreateTuitionQr = (paymentId) => request(`/parent/tuition/${paymentId}/payos-qr`, { method: "POST" });
+
+/** Link công khai nhân viên hỗ trợ gửi qua Zalo. */
+export const apiGetPublicTuition = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}`, { anonymous: true });
+export const apiCreatePublicTuitionQr = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}/payos-qr`, { method: "POST", anonymous: true });
+
+/** Khoản chi cho gia sư (học phí tháng đầu trừ phí nhận lớp). */
+export const apiGetPayouts = (status) => request("/payouts", { query: { status } });
+export const apiGetMyPayouts = () => request("/tutor/payouts");
+
+export function apiPayPayout(id, { recipientName, bankName, bankAccountNumber, file }) {
+  const form = new FormData();
+  form.append("recipientName", recipientName);
+  form.append("bankName", bankName);
+  form.append("bankAccountNumber", bankAccountNumber);
+  form.append("file", file);
+  return fetch(`${BASE}/api/v1/payouts/${id}/pay`, { method: "POST", headers: authHeaders(), body: form })
+    .then(async (res) => {
+      const data = await readJson(res);
+      if (!res.ok) throw new Error(errorMessage(data, `Gửi thất bại (${res.status})`));
+      return data.result;
+    });
+}
+
+/** Hỏi PayOS trạng thái mã đang chờ (khi webhook chưa tới). */
+export const apiSyncTuition = (paymentId) => request(`/parent/tuition/${paymentId}/sync`, { method: "POST" });
+export const apiSyncPublicTuition = (token) =>
+  request(`/public/payments/${encodeURIComponent(token)}/sync`, { method: "POST", anonymous: true });
+export const apiSyncClassTuition = (classId) => request(`/staff/classes/${classId}/tuition/sync`, { method: "POST" });
+
+/** Tài khoản nhận tiền của gia sư (công và hoàn phí): { accountName, bankName, accountNumber }. */
+export const apiGetMyBankAccount = () => request("/tutors/me/bank-account");
+export const apiSaveMyBankAccount = (payload) =>
+  request("/tutors/me/bank-account", { method: "PUT", json: payload });

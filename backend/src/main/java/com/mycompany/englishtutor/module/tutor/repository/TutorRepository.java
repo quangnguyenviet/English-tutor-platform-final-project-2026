@@ -57,10 +57,11 @@ public interface TutorRepository extends JpaRepository<Tutor, Long>, JpaSpecific
 
     /**
      * Tìm kiếm và phân trang danh sách gia sư theo profile_status và từ khóa (tên, email, SĐT, trường đại học).
+     * {@code allStatuses = true} bỏ qua lọc trạng thái; khi đó {@code statuses} chỉ cần khác rỗng.
      */
     @EntityGraph(attributePaths = "user")
     @Query(value = "SELECT t FROM Tutor t JOIN t.user u WHERE "
-            + "(:status IS NULL OR :status = '' OR t.profileStatus = :status) AND "
+            + "(:allStatuses = true OR t.profileStatus IN :statuses) AND "
             + "(:keyword IS NULL OR :keyword = '' OR ("
             + "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
             + "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
@@ -71,7 +72,7 @@ public interface TutorRepository extends JpaRepository<Tutor, Long>, JpaSpecific
             + "CASE WHEN t.profileStatus = 'PENDING' THEN t.submittedAt END ASC NULLS LAST, "
             + "t.updatedAt DESC",
             countQuery = "SELECT COUNT(t) FROM Tutor t JOIN t.user u WHERE "
-            + "(:status IS NULL OR :status = '' OR t.profileStatus = :status) AND "
+            + "(:allStatuses = true OR t.profileStatus IN :statuses) AND "
             + "(:keyword IS NULL OR :keyword = '' OR ("
             + "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
             + "LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
@@ -79,7 +80,8 @@ public interface TutorRepository extends JpaRepository<Tutor, Long>, JpaSpecific
             + "LOWER(t.university) LIKE LOWER(CONCAT('%', :keyword, '%'))"
             + "))")
     Page<Tutor> findTutorsWithFilter(
-            @Param("status") String status,
+            @Param("allStatuses") boolean allStatuses,
+            @Param("statuses") java.util.Collection<String> statuses,
             @Param("keyword") String keyword,
             Pageable pageable);
 
@@ -87,4 +89,6 @@ public interface TutorRepository extends JpaRepository<Tutor, Long>, JpaSpecific
      * Đếm số lượng gia sư theo trạng thái hồ sơ.
      */
     long countByProfileStatus(String profileStatus);
+
+    long countByProfileStatusIn(java.util.Collection<String> profileStatuses);
 }

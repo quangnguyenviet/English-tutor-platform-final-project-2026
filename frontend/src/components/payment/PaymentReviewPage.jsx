@@ -1,28 +1,24 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle, Clock, FileWarning, Loader2, Search, Upload } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Loader2, Search } from "lucide-react";
 import PageHeader from "../ui/PageHeader";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
-import StatCard from "../ui/StatCard";
-import { useAuth } from "../../context/AuthContext";
-import { useToast } from "../../hooks/useToast";
-import PaymentRow from "./PaymentRow";
-import PaymentTabs from "./PaymentTabs";
+import Pagination from "../ui/Pagination";
 import ModalShell from "./ModalShell";
-import FeeRateModal from "./FeeRateModal";
-import ProofPreview from "./ProofPreview";
-import { PaymentListSkeleton, StatRowSkeleton } from "./PaymentSkeleton";
-import { usePaymentList, useStatusCounts } from "./usePaymentData";
-import { apiApprovePayment, apiGetPayment, apiRequestResubmit, apiSearchPayments } from "../../lib/paymentApi";
+import MoneyRow from "./MoneyRow";
+import ClassPaymentGroups from "./ClassPaymentGroups";
+import PaymentTabs from "./PaymentTabs";
+import { PaymentListSkeleton } from "./PaymentSkeleton";
+import { usePaymentList } from "./usePaymentData";
+import { apiGetPayment, apiGetPaymentTotal, apiSearchPayments } from "../../lib/paymentApi";
+import { PERIOD_TYPES, customPeriod, periodOptions, todayIso } from "../../lib/periodRange";
+import { exportPayments } from "../../lib/paymentExport";
+import { useToast } from "../../hooks/useToast";
 import {
-  METHOD_LABEL,
-  PAYMENT_STATUS,
-  canConfirmPayment,
-  canEditFeeRate,
+  PAYOS_PAYMENT_STATUS,
+  PAYOS_PAYMENT_TABS,
   formatDateTime,
   formatVnd,
-  isSameActor,
-  parseMoneyInput,
 } from "../../lib/paymentModel";
 
 function useDebounced(value, delay = 400) {
@@ -34,63 +30,275 @@ function useDebounced(value, delay = 400) {
   return debounced;
 }
 
-/** Màn hình đối chiếu phí nhận lớp, dùng chung cho Kế toán và Admin. */
+const REVIEW_TABS = [
+  { key: PAYOS_PAYMENT_STATUS.UNPAID, label: "Chờ thanh toán" },
+  { key: PAYOS_PAYMENT_STATUS.PAID, label: "Đã thu" },
+];
+
+const PAGE_SIZE = 20;
+
+const viDate = (value) => new Date(value).toLocaleDateString("vi-VN");
+
+function rowProps(payment) {
+  const parent = payment.payerType === "PARENT";
+  const name = parent ? payment.parentName : payment.tutorName;
+  const phone = parent ? payment.parentPhone : payment.tutorPhone;
+  const overdue =
+    !payment.paidAt && payment.dueDate && payment.dueDate < new Date().toISOString().slice(0, 10);
+  let note = null;
+  if (payment.paidAt) note = `Thu ${viDate(payment.paidAt)}`;
+  else if (payment.dueDate) note = `${overdue ? "Quá hạn" : "Hạn"} ${viDate(`${payment.dueDate}T00:00:00`)}`;
+  return {
+    title: payment.className || `Lớp #${payment.classId}`,
+    sub: [parent ? "Phụ huynh" : "Gia sư", name, phone].filter(Boolean).join(" · "),
+    amount: formatVnd(payment.amount),
+    note,
+    alert: Boolean(overdue),
+  };
+}
+
+const fieldClass =
+  "rounded-xl border border-slate-200 bg-white py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white";
+
+/**
+ * Màn hình khoản phí dùng chung cho Kế toán và Admin: xem chỉ đọc.
+ * Thanh toán diễn ra qua QR PayOS của gia sư; xử lý giao dịch bất thường
+ * nằm ở trang "Giao dịch thanh toán".
+ */
 export default function PaymentReviewPage() {
-  const { session } = useAuth();
-  const toast = useToast();
-  const [tab, setTab] = useState(PAYMENT_STATUS.SUBMITTED);
+  const [tab, setTab] = useState(PAYOS_PAYMENT_STATUS.UNPAID);
   const [keyword, setKeyword] = useState("");
   const debouncedKeyword = useDebounced(keyword);
-  const [version, setVersion] = useState(0);
-  const [reviewing, setReviewing] = useState(null);
-  const [editingRate, setEditingRate] = useState(null);
-  // Backend chỉ cho Lễ tân / Admin chỉnh tỷ lệ phí; Kế toán chỉ đối chiếu.
-  const canEditRate = session?.role === "admin";
+  const [periodType, setPeriodType] = useState("all");
+  const [periodValue, setPeriodValue] = useState("");
+  const [day, setDay] = useState(todayIso);
+  const [rangeFrom, setRangeFrom] = useState("");
+  const [rangeTo, setRangeTo] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
+  const [page, setPage] = useState(1);
+  const [summary, setSummary] = useState(null);
+  const [viewing, setViewing] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailError, setDetailError] = useState("");
+
+  const options = periodOptions(periodType);
+  const period =
+    options.find((o) => o.value === periodValue) || options[0] || customPeriod(periodType, day, rangeFrom, rangeTo);
+  const paidFrom = period?.paidFrom;
+  const paidTo = period?.paidTo;
+  const isPaidTab = tab === PAYOS_PAYMENT_STATUS.PAID;
+  const searching = debouncedKeyword.trim() !== "";
+  const searchQuery = {
+    status: tab,
+    keyword: debouncedKeyword,
+    byPayer: true,
+    ...(isPaidTab ? { paidFrom, paidTo } : {}),
+  };
+  const otherTab = REVIEW_TABS.find((t) => t.key !== tab);
 
   const list = usePaymentList(
-    () => apiSearchPayments({ status: tab, keyword: debouncedKeyword }),
-    [tab, debouncedKeyword, version]
+    () =>
+      apiSearchPayments({
+        status: tab,
+        // Bộ lọc kỳ là lọc theo ngày thu nên chỉ áp cho khoản đã thu.
+        ...(isPaidTab ? { paidFrom, paidTo } : {}),
+        page: page - 1,
+        size: PAGE_SIZE,
+      }),
+    [tab, paidFrom, paidTo, page]
   );
-  const counts = useStatusCounts((status) => apiSearchPayments({ status, size: 1 }), version);
 
-  function done(message) {
-    toast.success(message);
-    setReviewing(null);
-    setVersion((v) => v + 1);
+  useEffect(() => {
+    let cancelled = false;
+    setSummary(null);
+    const paid = { status: PAYOS_PAYMENT_STATUS.PAID, keyword: debouncedKeyword, byPayer: true, paidFrom, paidTo };
+    const waiting = { status: PAYOS_PAYMENT_STATUS.UNPAID, keyword: debouncedKeyword, byPayer: true };
+    Promise.all([
+      apiGetPaymentTotal(paid),
+      apiGetPaymentTotal(waiting),
+      apiSearchPayments({ ...paid, size: 1 }),
+      apiSearchPayments({ ...waiting, size: 1 }),
+    ])
+      .then(([paidTotal, waitingTotal, paidPage, waitingPage]) => {
+        if (cancelled) return;
+        setSummary({
+          paidTotal,
+          waitingTotal,
+          counts: { PAID: paidPage?.totalItems ?? 0, UNPAID: waitingPage?.totalItems ?? 0 },
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setSummary({ paidTotal: null, waitingTotal: null, counts: undefined });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedKeyword, paidFrom, paidTo]);
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const range = isPaidTab ? { paidFrom, paidTo } : {};
+      const suffix = isPaidTab ? `da-thu_${paidFrom || "dau"}_${paidTo || todayIso()}` : `cho-thanh-toan_${todayIso()}`;
+      const count = await exportPayments(
+        searching ? searchQuery : { status: tab, ...range },
+        `khoan-thu_${suffix}.xlsx`
+      );
+      if (count) toast.success(`Đã xuất ${count} khoản ra Excel.`);
+      else toast.error("Không có khoản nào để xuất.");
+    } catch (err) {
+      toast.error(err.message || "Không xuất được file Excel.");
+    } finally {
+      setExporting(false);
+    }
   }
+
+  function openDetail(payment) {
+    setDetail(null);
+    setDetailError("");
+    setViewing(payment);
+    apiGetPayment(payment.id)
+      .then(setDetail)
+      .catch((err) => setDetailError(err.message || "Không tải được chi tiết khoản phí."));
+  }
+
+  const current = detail || viewing;
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-6xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
-        eyebrow="Tài chính"
-        title="Đối chiếu phí nhận lớp"
-        description="Kiểm tra biên lai, nhập số tiền thực nhận và xác nhận hoặc yêu cầu gia sư gửi lại."
+        title="Khoản thu"
+        actions={
+          <Button variant="outline" onClick={handleExport} disabled={exporting} className="cursor-pointer">
+            {exporting ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
+            Xuất Excel
+          </Button>
+        }
       />
 
-      {counts ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard icon={Upload} label="Chưa nộp minh chứng" value={counts.NOT_SUBMITTED} tone="slate" />
-          <StatCard icon={FileWarning} label="Yêu cầu gửi lại" value={counts.RESUBMIT_REQUIRED} tone="rose" />
-          <StatCard icon={Clock} label="Chờ xác nhận" value={counts.SUBMITTED} tone="amber" />
-          <StatCard icon={CheckCircle} label="Đã xác nhận" value={counts.APPROVED} tone="emerald" />
-        </div>
-      ) : (
-        <StatRowSkeleton />
-      )}
+      <div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {isPaidTab ? `Đã thu · ${period ? period.label : "Toàn thời gian"}` : "Đang chờ thanh toán"}
+        </p>
+        <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-white">
+          {formatVnd(isPaidTab ? summary?.paidTotal : summary?.waitingTotal)}
+        </p>
+      </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <PaymentTabs active={tab} onChange={setTab} counts={counts || undefined} />
-        <div className="relative w-full lg:w-80">
+      <PaymentTabs
+        active={tab}
+        onChange={(key) => {
+          setTab(key);
+          setPage(1);
+        }}
+        counts={summary?.counts}
+        tabs={REVIEW_TABS}
+      />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:w-80">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Mã lớp, tên gia sư, SĐT phụ huynh"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              setPage(1);
+            }}
+            placeholder="SĐT phụ huynh/gia sư, mã lớp, tên gia sư"
+            aria-label="Tìm khoản thu"
+            className={`${fieldClass} w-full pl-9 pr-3 placeholder:text-slate-400`}
           />
         </div>
+        {isPaidTab && (
+          <>
+            <select
+              value={periodType}
+              onChange={(e) => {
+                setPeriodType(e.target.value);
+                setPeriodValue("");
+                setPage(1);
+              }}
+              aria-label="Lọc doanh thu theo"
+              className={`${fieldClass} cursor-pointer px-3`}
+            >
+              {PERIOD_TYPES.map((t) => (
+                <option key={t.key} value={t.key}>{t.label}</option>
+              ))}
+            </select>
+            {options.length > 0 && (
+              <select
+                value={period.value}
+                onChange={(e) => {
+                  setPeriodValue(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Chọn kỳ"
+                className={`${fieldClass} cursor-pointer px-3`}
+              >
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            )}
+            {periodType === "day" && (
+              <input
+                type="date"
+                value={day}
+                max={todayIso()}
+                onChange={(e) => {
+                  setDay(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Ngày thu"
+                className={`${fieldClass} px-3 dark:[color-scheme:dark]`}
+              />
+            )}
+            {periodType === "range" && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={rangeFrom}
+                  max={rangeTo || todayIso()}
+                  onChange={(e) => {
+                    setRangeFrom(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Từ ngày"
+                  className={`${fieldClass} min-w-0 px-3 dark:[color-scheme:dark]`}
+                />
+                <span className="text-sm text-slate-500 dark:text-slate-400">đến</span>
+                <input
+                  type="date"
+                  value={rangeTo}
+                  min={rangeFrom || undefined}
+                  max={todayIso()}
+                  onChange={(e) => {
+                    setRangeTo(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Đến ngày"
+                  className={`${fieldClass} min-w-0 px-3 dark:[color-scheme:dark]`}
+                />
+              </div>
+            )}
+          </>
+        )}
       </div>
 
+      {searching ? (
+        <ClassPaymentGroups
+          query={searchQuery}
+          onOpen={openDetail}
+          otherTab={otherTab}
+          otherCount={summary?.counts?.[otherTab.key] ?? 0}
+          onSwitchTab={() => {
+            setTab(otherTab.key);
+            setPage(1);
+          }}
+        />
+      ) : (
+        <>
       <Card padded={false}>
         {list.loading ? (
           <PaymentListSkeleton />
@@ -109,236 +317,88 @@ export default function PaymentReviewPage() {
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {list.items.map((payment) => (
-              <PaymentRow
-                key={payment.id}
-                payment={payment}
-                actions={
-                  payment.status === PAYMENT_STATUS.SUBMITTED ? (
-                    <Button size="sm" onClick={() => setReviewing(payment)} className="cursor-pointer">
-                      Đối chiếu
-                    </Button>
-                  ) : canEditFeeRate(payment) ? (
-                    canEditRate && (
-                      <Button variant="outline" size="sm" onClick={() => setEditingRate(payment)} className="cursor-pointer">
-                        Chỉnh tỷ lệ
-                      </Button>
-                    )
-                  ) : (
-                    <Button variant="outline" size="sm" onClick={() => setReviewing(payment)} className="cursor-pointer">
-                      Xem chi tiết
-                    </Button>
-                  )
-                }
-                footer={
-                  payment.status === PAYMENT_STATUS.RESUBMIT_REQUIRED && payment.rejectReason ? (
-                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
-                      <span className="font-medium">Lý do: </span>
-                      {payment.rejectReason}
-                    </p>
-                  ) : null
-                }
-              />
+              <MoneyRow key={payment.id} {...rowProps(payment)} onClick={() => openDetail(payment)} />
             ))}
           </div>
         )}
       </Card>
 
-      {editingRate && (
-        <FeeRateModal
-          payment={editingRate}
-          onClose={() => setEditingRate(null)}
-          onSaved={() => {
-            setEditingRate(null);
-            setVersion((v) => v + 1);
-          }}
-        />
-      )}
-
-      {reviewing && (
-        <ReviewModal
-          payment={reviewing}
-          currentUserId={session?.userId}
-          onClose={() => setReviewing(null)}
-          onDone={done}
-        />
-      )}
-    </div>
-  );
-}
-
-function ReviewModal({ payment, currentUserId, onClose, onDone }) {
-  const toast = useToast();
-  const [detail, setDetail] = useState(null);
-  const [loadError, setLoadError] = useState("");
-  const [amountText, setAmountText] = useState("");
-  const [reason, setReason] = useState("");
-  const [mode, setMode] = useState("approve");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    apiGetPayment(payment.id)
-      .then((d) => !cancelled && setDetail(d))
-      .catch((err) => !cancelled && setLoadError(err.message || "Không tải được chi tiết khoản phí."));
-    return () => {
-      cancelled = true;
-    };
-  }, [payment.id]);
-
-  const current = detail || payment;
-  const pending = current.status === PAYMENT_STATUS.SUBMITTED;
-  const received = parseMoneyInput(amountText);
-  const sameActor = isSameActor(current, currentUserId);
-  const canConfirm = canConfirmPayment(current, received, currentUserId);
-  const shortfall = received !== null && received < Number(current.amount);
-
-  async function run(action, message) {
-    setBusy(true);
-    try {
-      const result = await action();
-      onDone(typeof message === "function" ? message(result) : message);
-    } catch (err) {
-      toast.error(err.message || "Thao tác thất bại. Vui lòng thử lại.");
-      setBusy(false);
-    }
-  }
-
-  const confirm = () =>
-    run(
-      () => apiApprovePayment(payment.id, received),
-      (r) =>
-        r?.status === PAYMENT_STATUS.APPROVED
-          ? "Đã xác nhận phí nhận lớp. Gia sư đã được mở thông tin liên hệ phụ huynh."
-          : "Số tiền thực nhận chưa đủ, đã yêu cầu gia sư nộp lại."
-    );
-  const resubmit = () =>
-    run(() => apiRequestResubmit(payment.id, reason.trim()), "Đã yêu cầu gia sư gửi lại biên lai.");
-
-  return (
-    <ModalShell
-      open
-      busy={busy}
-      title={pending ? "Đối chiếu biên lai" : "Chi tiết khoản phí"}
-      subtitle={`${current.className || `Lớp #${current.classId}`} · Gia sư ${current.tutorName || "—"}`}
-      onClose={onClose}
-      footer={
-        pending ? (
-          mode === "approve" ? (
-            <>
-              <Button variant="outline" onClick={() => setMode("resubmit")} disabled={busy} className="cursor-pointer">
-                Yêu cầu gửi lại
-              </Button>
-              <Button onClick={confirm} disabled={!canConfirm || busy} className="cursor-pointer">
-                {busy && <Loader2 size={16} className="animate-spin" />}
-                Xác nhận
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={() => setMode("approve")} disabled={busy} className="cursor-pointer">
-                Quay lại
-              </Button>
-              <Button variant="danger" onClick={resubmit} disabled={!reason.trim() || sameActor || busy} className="cursor-pointer">
-                {busy && <Loader2 size={16} className="animate-spin" />}
-                Gửi yêu cầu
-              </Button>
-            </>
-          )
-        ) : (
-          <Button variant="outline" onClick={onClose} className="cursor-pointer">
-            Đóng
-          </Button>
-        )
-      }
-    >
-      {loadError ? (
-        <p className="text-sm text-rose-600 dark:text-rose-400">{loadError}</p>
-      ) : !detail ? (
-        <div className="h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
-      ) : (
-        <>
-          <ProofPreview url={detail.proofUrl} />
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Số tiền phải nộp</dt>
-              <dd className="font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(detail.amount)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Tỷ lệ phí</dt>
-              <dd className="font-mono text-slate-900 dark:text-white">{Number(detail.feePercentage)}%</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Hình thức</dt>
-              <dd className="text-slate-900 dark:text-white">{METHOD_LABEL[detail.paymentMethod] || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Thời điểm nộp</dt>
-              <dd className="font-mono text-slate-900 dark:text-white">{formatDateTime(detail.uploadedAt)}</dd>
-            </div>
-            {detail.receivedAmount !== undefined && (
-              <div>
-                <dt className="text-xs text-slate-500 dark:text-slate-400">Số tiền thực nhận</dt>
-                <dd className="font-mono text-slate-900 dark:text-white">{formatVnd(detail.receivedAmount)}</dd>
-              </div>
-            )}
-            {detail.rejectReason && (
-              <div className="col-span-2">
-                <dt className="text-xs text-slate-500 dark:text-slate-400">Lý do gửi lại</dt>
-                <dd className="text-slate-900 dark:text-white">{detail.rejectReason}</dd>
-              </div>
-            )}
-          </dl>
-
-          {pending && sameActor && (
-            <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
-              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-              Bạn là người đã nộp hoặc thu hộ biên lai này nên không thể tự xác nhận. Hãy nhờ người khác đối chiếu.
-            </p>
-          )}
-
-          {pending && mode === "approve" && (
-            <div>
-              <label htmlFor="received-amount" className="mb-1 block text-sm font-medium text-slate-900 dark:text-white">
-                Số tiền thực nhận (₫)
-              </label>
-              <input
-                id="received-amount"
-                inputMode="numeric"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
-                disabled={sameActor || busy}
-                placeholder={`Ví dụ: ${Number(detail.amount).toLocaleString("vi-VN")}`}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-              />
-              {amountText && received === null && (
-                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">Vui lòng nhập số tiền hợp lệ.</p>
-              )}
-              {shortfall && (
-                <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                  Số tiền thực nhận nhỏ hơn số phải nộp, hệ thống sẽ yêu cầu gia sư nộp lại.
-                </p>
-              )}
-            </div>
-          )}
-
-          {pending && mode === "resubmit" && (
-            <div>
-              <label htmlFor="resubmit-reason" className="mb-1 block text-sm font-medium text-slate-900 dark:text-white">
-                Lý do yêu cầu gửi lại
-              </label>
-              <textarea
-                id="resubmit-reason"
-                rows={3}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                disabled={busy}
-                placeholder="Ví dụ: Ảnh biên lai bị mờ, không đọc được nội dung chuyển khoản."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
-              />
-            </div>
-          )}
+      <Pagination page={page} totalPages={list.totalPages} onChange={setPage} />
         </>
       )}
-    </ModalShell>
+
+      {viewing && (
+        <ModalShell
+          open
+          title="Chi tiết khoản phí"
+          subtitle={current?.className || `Lớp #${current?.classId}`}
+          onClose={() => setViewing(null)}
+          footer={
+            <Button variant="outline" onClick={() => setViewing(null)} className="cursor-pointer">
+              Đóng
+            </Button>
+          }
+        >
+          {detailError ? (
+            <p className="text-sm text-rose-600 dark:text-rose-400">{detailError}</p>
+          ) : !detail ? (
+            <div className="h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" aria-busy="true" />
+          ) : (
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Số tiền</dt>
+                <dd className="font-mono font-semibold text-slate-900 dark:text-white">{formatVnd(detail.amount)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Trạng thái</dt>
+                <dd className="text-slate-900 dark:text-white">
+                  {(PAYOS_PAYMENT_TABS.find((t) => t.key === detail.status)?.label) || detail.status || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Học viên</dt>
+                <dd className="text-slate-900 dark:text-white">{detail.studentName || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Phụ huynh</dt>
+                <dd className="text-slate-900 dark:text-white">
+                  {detail.parentName || "—"}
+                  {detail.parentPhone ? (
+                    <span className="ml-2 font-mono text-xs text-slate-500 dark:text-slate-400">{detail.parentPhone}</span>
+                  ) : null}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Gia sư</dt>
+                <dd className="text-slate-900 dark:text-white">
+                  {detail.tutorName || "—"}
+                  {detail.tutorPhone ? (
+                    <span className="ml-2 font-mono text-xs text-slate-500 dark:text-slate-400">{detail.tutorPhone}</span>
+                  ) : null}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Loại khoản</dt>
+                <dd className="text-slate-900 dark:text-white">
+                  {detail.payerType === "PARENT" ? "Học phí phụ huynh" : "Phí nhận lớp của gia sư"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Mã lớp · Mã khoản</dt>
+                <dd className="font-mono text-slate-900 dark:text-white">#{detail.classId} · #{detail.id}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Tạo lúc</dt>
+                <dd className="font-mono text-slate-900 dark:text-white">{formatDateTime(detail.createdAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Thời điểm thanh toán</dt>
+                <dd className="font-mono text-slate-900 dark:text-white">{formatDateTime(detail.paidAt)}</dd>
+              </div>
+            </dl>
+          )}
+        </ModalShell>
+      )}
+    </div>
   );
 }

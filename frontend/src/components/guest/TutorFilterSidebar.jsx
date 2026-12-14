@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, SlidersHorizontal, BookOpen, User, MapPin, GraduationCap, Laptop } from "lucide-react";
+import { X, SlidersHorizontal } from "lucide-react";
 
 export const PROVINCES_DATA = {
   "Tất cả": [],
@@ -71,76 +71,48 @@ export const DEFAULT_FILTERS = {
   gender: "",
 };
 
-function FilterSection({ title, icon: Icon, children }) {
+const selectClass = "w-full cursor-pointer rounded-[10px] border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+function FilterSection({ title, children }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-        {Icon && <Icon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
-        <span>{title}</span>
-      </div>
+    <div className="border-b border-border px-5 py-4 last:border-b-0">
+      <h4 className="mb-2.5 text-[13px] font-semibold text-foreground">{title}</h4>
       {children}
     </div>
   );
 }
 
-function PillGroup({ options, selected, onToggle, multi = true }) {
+function Pill({ active, onClick, children }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {options.map((opt) => {
-        const val = typeof opt === "object" ? opt.value : opt;
-        const label = typeof opt === "object" ? opt.label : opt;
-        const isActive = multi ? selected.includes(val) : (selected === val || (!selected && val === "Tất cả"));
-        return (
-          <button
-            type="button"
-            key={val}
-            onClick={() => onToggle(val)}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer ${
-              isActive
-                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                : "bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
+    <button type="button" onClick={onClick}
+      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-[0.98] ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-card text-foreground hover:bg-muted"
+      }`}>
+      {children}
+    </button>
   );
 }
 
+/** Bộ lọc gia sư: trạng thái do trang cha giữ (initialFilters), mọi thay đổi gửi qua onFilterChange. */
 export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FILTERS }) {
-  const [filters, setFilters] = useState(initialFilters);
+  const filters = initialFilters;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   function update(key, value) {
     const next = { ...filters, [key]: value };
-    // Nếu đổi province thì reset district
-    if (key === "province") {
-      next.district = "";
-    }
-    setFilters(next);
+    // Đổi tỉnh/thành thì bỏ quận/huyện đã chọn.
+    if (key === "province") next.district = "";
     onFilterChange?.(next);
   }
 
   function toggleMulti(key, val) {
     const arr = filters[key] || [];
-    const next = arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val];
-    update(key, next);
+    update(key, arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]);
   }
 
-  function toggleSingle(key, val) {
-    if (val === "Tất cả") {
-      update(key, "");
-    } else {
-      update(key, filters[key] === val ? "" : val);
-    }
-  }
-
-  function reset() {
-    setFilters(DEFAULT_FILTERS);
-    onFilterChange?.(DEFAULT_FILTERS);
-  }
+  const reset = () => onFilterChange?.(DEFAULT_FILTERS);
 
   const activeCount =
     (filters.province && filters.province !== "Tất cả" ? 1 : 0) +
@@ -154,151 +126,72 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
   const availableDistricts = PROVINCES_DATA[filters.province] || [];
 
   const SidebarContent = (
-    <div className="flex flex-col gap-5 h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-sm text-slate-900 dark:text-white">Bộ lọc tìm gia sư</span>
+    <div>
+      <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          Bộ lọc
           {activeCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-              {activeCount}
-            </span>
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeCount}</span>
           )}
-        </div>
+        </span>
         {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={reset}
-            className="flex items-center gap-1 text-xs text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
-          >
-            <X className="w-3 h-3" />
-            Đặt lại bộ lọc
+          <button type="button" onClick={reset} className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-primary">
+            Xóa bộ lọc
           </button>
         )}
       </div>
 
-      {/* 1. Địa điểm động 2 cấp: Tỉnh/Thành phố -> Quận/Huyện */}
-      <FilterSection title="Địa điểm hoạt động" icon={MapPin}>
+      <FilterSection title="Khu vực">
         <div className="space-y-2">
-          <div>
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 block">
-              Tỉnh / Thành phố:
-            </label>
-            <select
-              value={filters.province}
-              onChange={(e) => update("province", e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer focus:border-blue-500 outline-none"
-            >
-              {Object.keys(PROVINCES_DATA).map((prov) => (
-                <option key={prov} value={prov}>
-                  {prov}
-                </option>
-              ))}
-            </select>
-          </div>
-
+          <select value={filters.province} onChange={(e) => update("province", e.target.value)} className={selectClass} aria-label="Tỉnh / Thành phố">
+            {Object.keys(PROVINCES_DATA).map((prov) => (
+              <option key={prov} value={prov}>{prov === "Tất cả" ? "Tất cả tỉnh/thành" : prov}</option>
+            ))}
+          </select>
           {availableDistricts.length > 0 && (
-            <div>
-              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 block">
-                Quận / Huyện:
-              </label>
-              <select
-                value={filters.district}
-                onChange={(e) => update("district", e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer focus:border-blue-500 outline-none"
-              >
-                {availableDistricts.map((dist) => (
-                  <option key={dist} value={dist}>
-                    {dist}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select value={filters.district} onChange={(e) => update("district", e.target.value)} className={selectClass} aria-label="Quận / Huyện">
+              {availableDistricts.map((dist) => <option key={dist} value={dist}>{dist}</option>)}
+            </select>
           )}
         </div>
       </FilterSection>
 
-      {/* 2. Chuyên môn Tiếng Anh */}
-      <FilterSection title="Chuyên môn Tiếng Anh" icon={BookOpen}>
-        <div className="space-y-2">
-          <select
-            value={filters.subjects[0] || ""}
-            onChange={(e) => update("subjects", e.target.value ? [e.target.value] : [])}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer focus:border-blue-500 outline-none"
-          >
-            <option value="">Tất cả chuyên môn</option>
-            {SUBJECTS.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub}
-              </option>
-            ))}
-          </select>
-          <PillGroup
-            options={SUBJECTS.slice(0, 5)}
-            selected={filters.subjects}
-            onToggle={(val) => toggleMulti("subjects", val)}
-          />
-        </div>
-      </FilterSection>
-
-      {/* 3. Cấp lớp học */}
-      <FilterSection title="Cấp lớp học" icon={GraduationCap}>
-        <select
-          value={filters.gradeLevel}
-          onChange={(e) => update("gradeLevel", e.target.value)}
-          className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white cursor-pointer focus:border-blue-500 outline-none"
-        >
-          {GRADE_LEVELS.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
+      <FilterSection title="Chuyên môn">
+        <div className="space-y-0.5">
+          {SUBJECTS.map((sub) => (
+            <label key={sub} className="flex cursor-pointer items-center gap-2 py-1 text-sm text-foreground">
+              <input type="checkbox" checked={filters.subjects.includes(sub)} onChange={() => toggleMulti("subjects", sub)}
+                className="h-4 w-4 cursor-pointer accent-[var(--primary)]" />
+              {sub}
+            </label>
           ))}
-        </select>
-      </FilterSection>
-
-      {/* 4. Hình thức học (Online / Tại nhà) */}
-      <FilterSection title="Hình thức học" icon={Laptop}>
-        <div className="flex gap-1.5">
-          {LEARNING_MODES.map((mode) => {
-            const isSelected = filters.learningMode === mode;
-            return (
-              <button
-                type="button"
-                key={mode}
-                onClick={() => update("learningMode", mode)}
-                className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-                }`}
-              >
-                {mode}
-              </button>
-            );
-          })}
         </div>
       </FilterSection>
 
-      {/* 5. Giới tính gia sư */}
-      <FilterSection title="Giới tính" icon={User}>
-        <div className="flex gap-2">
-          {GENDERS.map((g) => {
-            const isSelected = (!filters.gender && g === "Tất cả") || filters.gender === g;
-            return (
-              <button
-                type="button"
-                key={g}
-                onClick={() => toggleSingle("gender", g)}
-                className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-                }`}
-              >
-                {g}
-              </button>
-            );
-          })}
+      <FilterSection title="Cấp lớp">
+        <div className="flex flex-wrap gap-2">
+          {GRADE_LEVELS.map((g) => (
+            <Pill key={g} active={filters.gradeLevel === g} onClick={() => update("gradeLevel", g)}>
+              {g === "Tất cả cấp lớp" ? "Tất cả" : g}
+            </Pill>
+          ))}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Hình thức học">
+        <div className="flex flex-wrap gap-2">
+          {LEARNING_MODES.map((mode) => (
+            <Pill key={mode} active={filters.learningMode === mode} onClick={() => update("learningMode", mode)}>{mode}</Pill>
+          ))}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Giới tính">
+        <div className="flex flex-wrap gap-2">
+          {GENDERS.map((g) => (
+            <Pill key={g} active={(!filters.gender && g === "Tất cả") || filters.gender === g}
+              onClick={() => update("gender", g === "Tất cả" ? "" : filters.gender === g ? "" : g)}>{g}</Pill>
+          ))}
         </div>
       </FilterSection>
     </div>
@@ -306,38 +199,24 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
 
   return (
     <>
-      {/* Mobile toggle button */}
-      <button
-        type="button"
-        className="lg:hidden flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white cursor-pointer hover:border-blue-500 transition-colors"
-        onClick={() => setMobileOpen(true)}
-        id="filter-mobile-toggle"
-      >
-        <SlidersHorizontal className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-        <span>Bộ lọc nâng cao</span>
+      <button type="button" id="filter-mobile-toggle" onClick={() => setMobileOpen(true)}
+        className="flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted lg:hidden">
+        <SlidersHorizontal className="h-4 w-4 text-primary" />
+        <span>Bộ lọc</span>
         {activeCount > 0 && (
-          <span className="ml-1 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
-            {activeCount}
-          </span>
+          <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{activeCount}</span>
         )}
       </button>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="absolute left-0 top-0 bottom-0 w-80 sm:w-96 max-w-[90vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-5 overflow-y-auto slide-in-left z-10">
-            <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="font-bold text-slate-900 dark:text-white text-sm">Bộ lọc tìm kiếm gia sư</h3>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="cursor-pointer text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              >
-                <X className="w-5 h-5" />
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="absolute bottom-0 left-0 top-0 z-10 w-80 max-w-[90vw] overflow-y-auto border-r border-border bg-card sm:w-96">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h3 className="text-sm font-semibold text-foreground">Bộ lọc tìm gia sư</h3>
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Đóng"
+                className="cursor-pointer text-muted-foreground hover:text-foreground">
+                <X className="h-5 w-5" />
               </button>
             </div>
             {SidebarContent}
@@ -345,8 +224,7 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
         </div>
       )}
 
-      {/* Desktop sidebar */}
-      <div className="hidden lg:block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sticky top-20 shadow-xs">
+      <div className="sticky top-24 hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
         {SidebarContent}
       </div>
     </>

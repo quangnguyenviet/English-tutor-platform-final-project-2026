@@ -28,6 +28,9 @@ public class PublicClassRequestResponse {
     String preferredSchedule;
     String tutorRequirement;
     String learningGoal;
+    Integer sessionsPerWeek;
+    String genderRequirement;
+    String durationType;
     String school;
     OffsetDateTime createdAt;
 }

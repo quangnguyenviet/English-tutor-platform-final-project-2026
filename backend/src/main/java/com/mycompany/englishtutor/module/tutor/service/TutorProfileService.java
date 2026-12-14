@@ -37,6 +37,7 @@ public class TutorProfileService {
     TutorPriceRepository tutorPriceRepository;
     TutorAvailabilityRepository tutorAvailabilityRepository;
     TutorServiceAreaRepository tutorServiceAreaRepository;
+    TutorExperienceRepository tutorExperienceRepository;
     StorageService storageService;
     TutorProfileMapper tutorProfileMapper;
 
@@ -100,7 +101,7 @@ public class TutorProfileService {
             user.setGender(request.getGender());
         }
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            changePhone(user, request.getPhone());
         }
         if (request.getAvatarUrl() != null) {
             user.setAvatarUrl(request.getAvatarUrl());
@@ -118,11 +119,11 @@ public class TutorProfileService {
         if (request.getUniversity() != null) {
             tutor.setUniversity(request.getUniversity());
         }
+        if (request.getMajor() != null) {
+            tutor.setMajor(request.getMajor());
+        }
         if (request.getEducationStatus() != null) {
             tutor.setEducationStatus(request.getEducationStatus());
-        }
-        if (request.getExperienceYears() != null) {
-            tutor.setExperienceYears(request.getExperienceYears().shortValue());
         }
         if (request.getBio() != null) {
             tutor.setBio(request.getBio());
@@ -139,10 +140,19 @@ public class TutorProfileService {
         updatePrices(tutor, request.getPrices());
         updateAvailabilities(tutor, request.getAvailabilities());
         updateCredentials(tutor, request.getCredentials());
+        updateExperiences(tutor, request.getExperiences());
 
         log.info("Tutor profile upserted for userId: {}", userId);
 
         return tutorProfileMapper.mapToResponse(user, tutor);
+    }
+
+    /** Số điện thoại là duy nhất: báo rõ thay vì để lỗi ràng buộc của database lọt ra. */
+    private void changePhone(User user, String phone) {
+        if (!phone.equals(user.getPhone()) && userRepository.existsByPhone(phone)) {
+            throw new AppException(ErrorCode.PHONE_EXISTED);
+        }
+        user.setPhone(phone);
     }
 
     /**
@@ -154,7 +164,7 @@ public class TutorProfileService {
             Tutor tutor, User user, TutorProfileUpsertRequest request) {
         // User fields cho phép sửa
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            changePhone(user, request.getPhone());
         }
         if (request.getAvatarUrl() != null) {
             user.setAvatarUrl(request.getAvatarUrl());
@@ -168,9 +178,6 @@ public class TutorProfileService {
         if (request.getEducationStatus() != null) {
             tutor.setEducationStatus(request.getEducationStatus());
         }
-        if (request.getExperienceYears() != null) {
-            tutor.setExperienceYears(request.getExperienceYears().shortValue());
-        }
         if (request.getBio() != null) {
             tutor.setBio(request.getBio());
         }
@@ -179,12 +186,13 @@ public class TutorProfileService {
         }
         tutorRepository.save(tutor);
 
-        // 5 mảng con — cho phép cập nhật tất cả
+        // 6 mảng con — cho phép cập nhật tất cả
         updateServiceAreas(tutor, request.getServiceAreas());
         updateSpecialties(tutor, request.getSpecialties());
         updatePrices(tutor, request.getPrices());
         updateAvailabilities(tutor, request.getAvailabilities());
         updateCredentials(tutor, request.getCredentials());
+        updateExperiences(tutor, request.getExperiences());
 
         log.info("Tutor profile updated (restricted fields) for userId: {}", user.getId());
 
@@ -400,6 +408,25 @@ public class TutorProfileService {
                     .build());
         }
         tutorCredentialRepository.saveAll(entities);
+    }
+
+    private void updateExperiences(Tutor tutor, List<TutorProfileUpsertRequest.ExperienceDto> dtos) {
+        tutorExperienceRepository.deleteByTutorId(tutor.getId());
+
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+
+        List<TutorExperience> entities = new ArrayList<>();
+        for (var dto : dtos) {
+            entities.add(TutorExperience.builder()
+                    .tutor(tutor)
+                    .role(dto.getRole())
+                    .organization(dto.getOrganization())
+                    .period(dto.getPeriod())
+                    .build());
+        }
+        tutorExperienceRepository.saveAll(entities);
     }
 
 }

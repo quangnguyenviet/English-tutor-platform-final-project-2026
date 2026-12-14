@@ -11,11 +11,15 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "docx-preview": "0.4.1",
     "lucide-react": "^1.26.0",
+    "pdfjs-dist": "6.5.438",
+    "qrcode": "^1.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.11.0",
-    "recharts": "^3.10.0"
+    "recharts": "^3.10.0",
+    "write-excel-file": "^4.1.13"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

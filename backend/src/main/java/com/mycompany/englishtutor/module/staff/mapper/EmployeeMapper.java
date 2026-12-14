@@ -49,7 +49,7 @@ public class EmployeeMapper {
 
     public String roleLabel(String role) {
         if (role == null) return null;
-        if (UserRole.RECEPTIONIST.name().equals(role)) return "Lễ tân";
+        if (UserRole.SUPPORT_STAFF.name().equals(role)) return "Nhân viên hỗ trợ";
         if (UserRole.ACCOUNTANT.name().equals(role)) return "Kế toán";
         if (UserRole.ADMIN.name().equals(role)) return "Quản trị viên";
         return role;

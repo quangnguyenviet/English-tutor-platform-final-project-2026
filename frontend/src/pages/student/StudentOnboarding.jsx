@@ -51,9 +51,7 @@ export default function StudentOnboarding() {
 
       <PageHeader
         className="mb-0"
-        eyebrow="Bước 2/3 · Khai báo hồ sơ"
         title="Mục tiêu & Nhu cầu Học tập"
-        description={`Cung cấp thông tin để Gia sư ${selectedTutor?.name || ""} thiết kế lộ trình cá nhân hóa cho bạn.`}
       />
 
       <Card>

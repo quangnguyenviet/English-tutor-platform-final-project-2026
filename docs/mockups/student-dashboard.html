@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan – Học sinh (mẫu)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --faint:#94A3B8; --sub:#F1F5F9;
+    --blue:#2563EB; --blue-h:#1D4ED8; --blue-bg:#EFF6FF; --blue-bd:#BFDBFE; --blue-tx:#1D4ED8;
+    --em-bg:#ECFDF5; --em-bd:#A7F3D0; --em-tx:#047857;
+    --am-bg:#FFFBEB; --am-bd:#FDE68A; --am-tx:#B45309;
+    --ro-bg:#FFF1F2; --ro-bd:#FECDD3; --ro-tx:#BE123C;
+    --vi-bg:#F5F3FF; --vi-bd:#DDD6FE; --vi-tx:#6D28D9;
+    --cyan:#0EA5E9;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --faint:#64748B; --sub:#111C33;
+    --blue:#3B82F6; --blue-h:#2563EB; --blue-bg:rgba(23,37,84,.4); --blue-bd:rgba(30,64,175,.5); --blue-tx:#60A5FA;
+    --em-bg:rgba(2,44,34,.4); --em-bd:rgba(6,95,70,.5); --em-tx:#34D399;
+    --am-bg:rgba(69,26,3,.4); --am-bd:rgba(146,64,14,.5); --am-tx:#FBBF24;
+    --ro-bg:rgba(76,5,25,.4); --ro-bd:rgba(159,18,57,.5); --ro-tx:#FB7185;
+    --vi-bg:rgba(46,16,101,.4); --vi-bd:rgba(91,33,182,.5); --vi-tx:#A78BFA;
+    --cyan:#00BFFF;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; }
+  .wrap { max-width:1152px; margin:0 auto; padding:24px 16px 56px; display:grid; grid-template-columns:minmax(0,1fr); gap:20px; min-height:100dvh; align-content:start; }
+  .wrap > *, .grid > *, .stack > * { min-width:0; }
+  @media (min-width:1024px){ .wrap { padding:32px 32px 56px; gap:24px; } }
+  svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  a { color:inherit; text-decoration:none; }
+  button { font:inherit; color:inherit; }
+
+  /* header */
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .eyebrow { font-size:12px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin-bottom:4px; }
+  h1 { font-size:24px; font-weight:700; }
+  .desc { font-size:14px; color:var(--muted); margin-top:4px; }
+  .theme { cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:12px; padding:8px 10px; display:flex; }
+
+  .actions { display:flex; align-items:center; gap:8px; }
+  .theme:hover { border-color:var(--blue-bd); color:var(--text); }
+  .bell-wrap { position:relative; }
+  .bell { position:relative; }
+  .bell-dot { position:absolute; top:-5px; right:-5px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:var(--ro-tx); color:#fff; font-size:10px; display:flex; align-items:center; justify-content:center; border:2px solid var(--bg); }
+  .pop { position:absolute; right:0; top:calc(100% + 8px); width:320px; max-width:calc(100vw - 32px); background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; box-shadow:0 12px 32px rgba(15,23,42,.14); z-index:10; }
+  .pop[hidden] { display:none; }
+  .pop-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:14px; }
+  .me { width:38px; height:38px; border-radius:50%; background:var(--blue); color:#fff; font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; border:2px solid var(--blue-bd); transition:transform .15s; }
+  .me:hover { transform:scale(1.05); } .me:active { transform:scale(.97); }
+
+  /* buttons + badges */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border:1px solid transparent; border-radius:12px; padding:9px 14px; font-size:14px; font-weight:500; transition:all .15s; white-space:nowrap; }
+  .btn:active { transform:scale(.98); }
+  .btn.primary { background:var(--blue); color:#fff; } .btn.primary:hover { background:var(--blue-h); }
+  .btn.outline { background:var(--surface); border-color:var(--border); color:var(--text); } .btn.outline:hover { border-color:var(--blue-bd); }
+  .btn.sm { padding:6px 11px; font-size:13px; border-radius:10px; }
+  .badge { display:inline-flex; align-items:center; gap:4px; border:1px solid; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .t-blue{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue-tx)} .t-em{background:var(--em-bg);border-color:var(--em-bd);color:var(--em-tx)}
+  .t-am{background:var(--am-bg);border-color:var(--am-bd);color:var(--am-tx)} .t-ro{background:var(--ro-bg);border-color:var(--ro-bd);color:var(--ro-tx)}
+  .t-vi{background:var(--vi-bg);border-color:var(--vi-bd);color:var(--vi-tx)}
+  .ico { width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:1px solid; flex:none; }
+  .ico svg { width:18px; height:18px; }
+
+  /* banner "việc cần làm bây giờ" */
+  .banner { border-radius:16px; border:1px solid var(--blue-bd); background:var(--blue-bg); padding:16px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .banner .live { width:10px; height:10px; border-radius:50%; background:var(--cyan); box-shadow:0 0 0 0 var(--cyan); animation:pulse 1.8s infinite; flex:none; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(14,165,233,.55)} 70%{box-shadow:0 0 0 10px rgba(14,165,233,0)} 100%{box-shadow:0 0 0 0 rgba(14,165,233,0)} }
+  .banner .main { flex:1; min-width:220px; }
+  .banner small { font-size:12px; font-weight:500; color:var(--blue-tx); text-transform:uppercase; letter-spacing:.05em; }
+  .banner h2 { font-size:16px; font-weight:600; margin-top:2px; }
+  .banner p { font-size:13px; color:var(--muted); margin-top:2px; }
+  .countdown { text-align:center; padding:0 8px; }
+  .countdown b { font-size:22px; font-weight:600; display:block; color:var(--blue-tx); }
+  .countdown span { font-size:11px; color:var(--muted); }
+
+  /* stats */
+  .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (min-width:1024px){ .stats { grid-template-columns:repeat(4,1fr); gap:16px; } }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; display:flex; gap:12px; align-items:center; transition:border-color .15s; }
+  .stat:hover { border-color:var(--blue-bd); }
+  .stat small { font-size:12px; color:var(--muted); display:block; }
+  .stat b { font-size:22px; font-weight:700; display:block; margin-top:1px; }
+  .stat em { font-style:normal; font-size:12px; color:var(--em-tx); }
+
+  /* layout */
+  .grid { display:grid; gap:24px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1024px){ .grid { grid-template-columns:repeat(5,minmax(0,1fr)); } .c3{grid-column:span 3} .c2{grid-column:span 2} }
+  .stack { display:grid; gap:24px; align-content:start; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+  .card-head h3 { font-size:16px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .card-head h3 svg { color:var(--blue-tx); }
+  .link { font-size:13px; font-weight:500; color:var(--blue-tx); display:inline-flex; align-items:center; gap:4px; }
+  .link:hover { text-decoration:underline; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .grow { flex:1; min-width:0; }
+  .trunc { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* class cards */
+  .classes { display:grid; gap:12px; grid-template-columns:1fr; }
+  @media (min-width:640px){ .classes { grid-template-columns:repeat(2,1fr); } }
+  .class { border:1px solid var(--border); border-radius:14px; padding:14px; display:grid; gap:10px; transition:border-color .15s; cursor:pointer; background:var(--surface); }
+  .class:hover { border-color:var(--blue-bd); }
+  .class h4 { font-size:14px; font-weight:600; }
+  .avatar { width:28px; height:28px; border-radius:50%; background:var(--blue-bg); color:var(--blue-tx); font-size:11px; font-weight:600; display:flex; align-items:center; justify-content:center; border:1px solid var(--blue-bd); flex:none; }
+  .bar { height:6px; border-radius:999px; background:var(--sub); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--cyan); border-radius:999px; }
+  .class-foot { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); }
+  .chips { display:flex; gap:4px; flex-wrap:wrap; }
+  .chip { font-size:11px; padding:2px 7px; border-radius:6px; background:var(--sub); color:var(--muted); font-family:'Geist Mono',monospace; }
+
+  /* exercise list */
+  .group-label { font-size:12px; font-weight:500; color:var(--faint); text-transform:uppercase; letter-spacing:.05em; margin:14px 0 8px; }
+  .group-label:first-of-type { margin-top:0; }
+  .task { display:flex; align-items:center; gap:12px; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:8px; }
+  .task:last-child { margin-bottom:0; }
+  .task h4 { font-size:14px; font-weight:500; }
+  .task .meta { font-size:12px; color:var(--muted); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  /* week strip */
+  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:14px; }
+  .day { border:1px solid var(--border); border-radius:12px; padding:8px 0; text-align:center; cursor:pointer; background:var(--surface); transition:all .15s; }
+  .day:hover { border-color:var(--blue-bd); }
+  .day small { display:block; font-size:11px; color:var(--faint); }
+  .day b { font-size:15px; font-weight:600; display:block; margin:2px 0 4px; }
+  .day .dot { width:6px; height:6px; border-radius:50%; background:transparent; margin:0 auto; }
+  .day.has .dot { background:var(--cyan); }
+  .day.today b { color:var(--blue-tx); }
+  .day.sel { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .day.sel small, .day.sel b { color:#fff; } .day.sel.has .dot { background:#fff; }
+  .slot { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--border); }
+  .slot:first-child { border-top:0; padding-top:0; }
+  .slot .time { width:84px; flex:none; font-size:12px; color:var(--muted); line-height:1.5; }
+  .slot h4 { font-size:14px; font-weight:500; }
+
+  /* review / lesson / notifications */
+  .review { display:flex; align-items:center; gap:14px; }
+  .review b { font-size:28px; font-weight:700; line-height:1; }
+  .note { border-left:3px solid var(--blue-bd); padding:2px 0 2px 12px; font-size:13px; color:var(--muted); margin-top:10px; line-height:1.5; }
+  .notif { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--border); font-size:13px; }
+  .notif:first-of-type { border-top:0; padding-top:0; }
+  .notif .nd { width:8px; height:8px; border-radius:50%; background:var(--blue); margin-top:6px; flex:none; }
+  .notif.read .nd { background:transparent; border:1px solid var(--border); }
+
+  /* elo */
+  .elo { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+  .elo b { font-size:30px; font-weight:600; line-height:1; }
+  .spark { width:140px; height:48px; } .spark svg { width:100%; height:100%; stroke:var(--cyan); stroke-width:2; }
+  .ghost-note { text-align:center; font-size:12px; color:var(--faint); margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Header ===== -->
+  <header class="top">
+    <div>
+      <p class="eyebrow">Tổng quan</p>
+      <h1>Xin chào, Nguyễn Minh Khôi</h1>
+    </div>
+    <div class="actions">
+      <button class="theme" id="theme" aria-label="Đổi giao diện sáng/tối">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+
+      <!-- Chuông thông báo + dropdown -->
+      <div class="bell-wrap">
+        <button class="theme bell" id="bell" aria-label="Thông báo" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          <span class="bell-dot mono">3</span>
+        </button>
+        <div class="pop" id="pop" hidden>
+          <div class="pop-head"><b>Thông báo</b><a class="link" href="#">Hộp thư<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          <div class="notif"><span class="nd"></span><div><p>Gia sư Trần Thu Hà vừa giao bài kiểm tra mới.</p><p class="small muted mono">Hôm nay · 08:15</p></div></div>
+          <div class="notif"><span class="nd"></span><div><p>Buổi học Thứ Năm được đổi sang 18:00.</p><p class="small muted mono">Hôm qua · 20:40</p></div></div>
+          <div class="notif read"><span class="nd"></span><div><p>Lớp Luyện phát âm đã được xác nhận.</p><p class="small muted mono">05/12 · 10:02</p></div></div>
+        </div>
+      </div>
+
+      <!-- Avatar -> trang cá nhân -->
+      <a class="me" href="#" aria-label="Trang cá nhân của Nguyễn Minh Khôi" title="Trang cá nhân">NK</a>
+    </div>
+  </header>
+
+  <!-- ===== Chỉ số ===== -->
+  <section class="stats" aria-label="Chỉ số">
+    <a class="stat" href="#classes"><span class="ico t-blue"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><div><small>Lớp đang học</small><b>3</b></div></a>
+    <a class="stat" href="#tasks"><span class="ico t-am"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><div><small>Bài cần làm</small><b>4</b></div></a>
+    <a class="stat" href="#week"><span class="ico t-em"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><div><small>Buổi học tuần này</small><b>5</b><em>2 buổi đã xong</em></div></a>
+    <a class="stat" href="#elo"><span class="ico t-vi"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><div><small>Elo hiện tại</small><b class="mono">1.284</b><em>+18 tuần này</em></div></a>
+  </section>
+
+  <div class="grid">
+    <!-- ===== Cột chính ===== -->
+    <div class="stack c3">
+
+      <!-- A2. Lớp học của tôi -->
+      <section class="card" id="classes">
+        <div class="card-head">
+          <h3><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Lớp học của tôi</h3>
+          <a class="link" href="#">Xem tất cả<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="classes">
+          <a class="class" href="#">
+            <div class="row"><div class="grow"><h4 class="trunc">Giao tiếp cơ bản</h4><p class="small muted">IELTS nền tảng · Online</p></div><span class="badge t-am">2 bài chờ</span></div>
+            <div class="row"><span class="avatar">TH</span><span class="small muted">Gia sư Trần Thu Hà</span></div>
+            <div class="chips"><span class="chip">T2 19:00</span><span class="chip">T4 19:00</span><span class="chip">T6 19:00</span></div>
+          </a>
+          <a class="class" href="#">
+            <div class="row"><div class="grow"><h4 class="trunc">Ngữ pháp nâng cao</h4><p class="small muted">Thì &amp; mệnh đề · Offline</p></div><span class="badge t-am">1 bài chờ</span></div>
+            <div class="row"><span class="avatar">LN</span><span class="small muted">Gia sư Lê Hoàng Nam</span></div>
+            <div class="chips"><span class="chip">T3 17:30</span><span class="chip">T5 17:30</span></div>
+          </a>
+          <a class="class" href="#">
+            <div class="row"><div class="grow"><h4 class="trunc">Luyện phát âm</h4><p class="small muted">Âm &amp; ngữ điệu · Online</p></div><span class="badge t-em">Đã xong bài</span></div>
+            <div class="row"><span class="avatar">PV</span><span class="small muted">Gia sư Phạm Gia Vy</span></div>
+            <div class="chips"><span class="chip">T7 09:00</span></div>
+          </a>
+          <a class="class" href="#" style="border-style:dashed; align-content:center; justify-items:center; text-align:center; color:var(--muted)">
+            <span class="ico t-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <h4>Tìm thêm gia sư</h4><p class="small">Khám phá gia sư phù hợp trên Marketplace</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- A4. Bài cần làm -->
+      <section class="card" id="tasks">
+        <div class="card-head">
+          <h3><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Bài cần làm</h3>
+          <a class="link" href="#">Xem tất cả<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+
+        <p class="group-label">Gấp</p>
+        <div class="task">
+          <span class="ico t-ro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+          <div class="grow"><h4 class="trunc">Bài kiểm tra thì hiện tại hoàn thành</h4><div class="meta"><span>Giao tiếp cơ bản</span><span class="badge t-ro">Quá hạn 1 ngày</span></div></div>
+          <a class="btn primary sm" href="#">Làm bài<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="task">
+          <span class="ico t-am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+          <div class="grow"><h4 class="trunc">Trắc nghiệm từ vựng chủ đề Du lịch</h4><div class="meta"><span>Giao tiếp cơ bản</span><span class="badge t-am">Hạn hôm nay 23:59</span></div></div>
+          <a class="btn primary sm" href="#">Làm bài<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+
+        <p class="group-label">Sắp tới</p>
+        <div class="task">
+          <span class="ico t-blue"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+          <div class="grow"><h4 class="trunc">Viết đoạn văn: Một ngày ở trường</h4><div class="meta"><span>Ngữ pháp nâng cao</span><span class="badge t-blue">Hạn 12/12</span></div></div>
+          <a class="btn outline sm" href="#">Làm bài</a>
+        </div>
+        <div class="task">
+          <span class="ico t-blue"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+          <div class="grow"><h4 class="trunc">Ghi âm đọc đoạn hội thoại số 3</h4><div class="meta"><span>Luyện phát âm</span><span class="badge t-blue">Hạn 14/12</span></div></div>
+          <a class="btn outline sm" href="#">Làm bài</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== Cột phụ ===== -->
+    <div class="stack c2">
+
+      <!-- A3. Lịch tuần -->
+      <section class="card" id="week">
+        <div class="card-head">
+          <h3><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Lịch tuần này</h3>
+          <a class="link" href="#">Xem lịch<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="week" id="weekStrip"></div>
+        <div id="daySlots"></div>
+      </section>
+
+      <!-- B6. Ôn tập hôm nay -->
+      <section class="card">
+        <div class="card-head">
+          <h3><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Ôn tập hôm nay</h3>
+        </div>
+        <div class="review">
+          <span class="ico t-vi"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M18 8h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9"/></svg></span>
+          <div class="grow"><b class="mono">12</b> <span class="small muted">thẻ từ vựng cần ôn</span><p class="small muted" style="margin-top:4px">Ước tính 5 phút</p></div>
+          <a class="btn primary sm" href="#">Bắt đầu ôn</a>
+        </div>
+      </section>
+
+      <!-- A5. Elo & tiến bộ -->
+      <section class="card" id="elo">
+        <div class="card-head">
+          <h3><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Elo &amp; tiến bộ</h3>
+          <a class="link" href="#">Chi tiết<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="elo">
+          <div><b class="mono">1.284</b><p class="small" style="margin-top:6px"><span class="badge t-vi">Hạng Trung cấp</span> <span style="color:var(--em-tx)">+18</span></p></div>
+          <div class="spark"><svg viewBox="0 0 140 48" preserveAspectRatio="none"><polyline points="2,40 26,34 50,36 74,24 98,26 122,14 138,8"/></svg></div>
+        </div>
+        <p class="ghost-note">6 tuần gần nhất</p>
+      </section>
+
+
+    </div>
+  </div>
+
+</div>
+<script>
+  // Giao diện sáng/tối
+  var root = document.documentElement;
+  document.getElementById('theme').addEventListener('click', function () {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+
+  // Dropdown thông báo
+  var bell = document.getElementById('bell'), pop = document.getElementById('pop');
+  bell.addEventListener('click', function (e) {
+    e.stopPropagation();
+    pop.hidden = !pop.hidden;
+    bell.setAttribute('aria-expanded', String(!pop.hidden));
+  });
+  document.addEventListener('click', function (e) {
+    if (!pop.hidden && !pop.contains(e.target)) { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); }
+  });
+
+  // Dữ liệu mẫu lịch tuần (T2 08/12 là hôm nay)
+  var days = [
+    { n: 'T2', d: 8, today: true, slots: [{ t: '19:00 – 20:30', title: 'Giao tiếp cơ bản – Buổi 12', sub: 'Gia sư Trần Thu Hà · Online', tone: 't-blue', tag: 'Sắp diễn ra' }] },
+    { n: 'T3', d: 9, slots: [{ t: '17:30 – 19:00', title: 'Ngữ pháp nâng cao – Buổi 8', sub: 'Gia sư Lê Hoàng Nam · Offline', tone: 't-blue', tag: 'Đã lên lịch' }] },
+    { n: 'T4', d: 10, slots: [{ t: '19:00 – 20:30', title: 'Giao tiếp cơ bản – Buổi 13', sub: 'Gia sư Trần Thu Hà · Online', tone: 't-blue', tag: 'Đã lên lịch' }] },
+    { n: 'T5', d: 11, slots: [{ t: '17:30 – 19:00', title: 'Ngữ pháp nâng cao – Buổi 9', sub: 'Gia sư Lê Hoàng Nam · Offline', tone: 't-blue', tag: 'Đã lên lịch' }] },
+    { n: 'T6', d: 12, slots: [{ t: '19:00 – 20:30', title: 'Giao tiếp cơ bản – Buổi 14', sub: 'Gia sư Trần Thu Hà · Online', tone: 't-blue', tag: 'Đã lên lịch' }] },
+    { n: 'T7', d: 13, slots: [] },
+    { n: 'CN', d: 14, slots: [{ t: '09:00 – 10:30', title: 'Luyện phát âm – Buổi 18', sub: 'Gia sư Phạm Gia Vy · Online', tone: 't-blue', tag: 'Đã lên lịch' }] }
+  ];
+  var strip = document.getElementById('weekStrip');
+  var slots = document.getElementById('daySlots');
+
+  function select(i) {
+    Array.prototype.forEach.call(strip.children, function (el, k) { el.classList.toggle('sel', k === i); });
+    var s = days[i].slots;
+    slots.innerHTML = s.length ? s.map(function (x) {
+      return '<div class="slot"><div class="time mono">' + x.t.replace(' – ', '<br>') + '</div><div class="grow"><h4>' + x.title +
+        '</h4><p class="small muted" style="margin:2px 0 6px">' + x.sub + '</p><span class="badge ' + x.tone + '">' + x.tag + '</span></div></div>';
+    }).join('') : '<p class="small muted" style="padding:8px 0">Không có buổi học trong ngày này.</p>';
+  }
+  days.forEach(function (x, i) {
+    var b = document.createElement('button');
+    b.className = 'day' + (x.slots.length ? ' has' : '') + (x.today ? ' today' : '');
+    b.innerHTML = '<small>' + x.n + '</small><b class="mono">' + x.d + '</b><span class="dot"></span>';
+    b.addEventListener('click', function () { select(i); });
+    strip.appendChild(b);
+  });
+  select(0);
+</script>
+</body>
+</html>

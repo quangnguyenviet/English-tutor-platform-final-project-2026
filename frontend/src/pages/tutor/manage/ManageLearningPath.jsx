@@ -18,7 +18,6 @@ import { pathTemplates, skillList, computeActualUsage } from "../../../data/mock
 import Card from "../../../components/ui/Card";
 import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
-import { useAiAssistant } from "../../../context/AiAssistantContext";
 import clsx from "clsx";
 import {
   exerciseStatus,
@@ -93,8 +92,6 @@ export default function ManageLearningPath({
     () => pathItems.reduce((max, it) => Math.max(max, it.session || 0), 0) + 1,
     [pathItems]
   );
-
-  const focusSession = useMemo(() => findFocusSession(pathItems), [pathItems]);
 
   const exercisesBySession = useMemo(() => {
     const map = {};
@@ -281,42 +278,6 @@ export default function ManageLearningPath({
     // Scroll to top after save
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  const { registerTarget, clearTarget } = useAiAssistant();
-
-  function handleApplyPathDraft(items) {
-    setPathItems((prev) => [...prev, ...items]);
-  }
-
-  function handleApplyExerciseDraft(exercise) {
-    setExercisesList((prev) => [
-      {
-        id: `ex-ai-${Date.now()}`,
-        title: exercise.title,
-        skill: exercise.skill,
-        difficulty: exercise.difficulty,
-        type: exercise.type,
-        status: "assigned",
-        assignedDate: "Hôm nay",
-        sessionId: exercise.sessionId ?? null,
-      },
-      ...prev,
-    ]);
-  }
-
-  useEffect(() => {
-    if (!student) return undefined;
-    registerTarget({
-      student,
-      nextSession,
-      pathItems,
-      focusSession,
-      onApplyPath: handleApplyPathDraft,
-      onApplyExercise: handleApplyExerciseDraft,
-    });
-    return () => clearTarget();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [student, nextSession, pathItems]);
 
   return (
     <div className="flex items-start gap-6">

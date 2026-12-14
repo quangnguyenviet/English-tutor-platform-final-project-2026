@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan lễ tân</title>
+<style>
+  :root {
+    --bg:#F7F9FC; --surface:#fff; --border:#E2E8F0; --text:#0F172A; --muted:#64748B; --hover:#F1F5F9;
+    --blue:#2563EB; --rose:#E11D48; --amber:#D97706; --emerald:#059669;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0B1220; --surface:#0F172A; --border:#1E293B; --text:#fff; --muted:#94A3B8; --hover:#162033; --blue:#60A5FA; --rose:#FB7185; --amber:#FBBF24; --emerald:#34D399; }
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+  .mono { font-family:"Geist Mono",ui-monospace,monospace; }
+  .wrap { max-width:1152px; margin:0 auto; padding:32px 16px; display:flex; flex-direction:column; gap:24px; }
+  h1 { font-size:24px; font-weight:700; }
+  h2 { font-size:15px; font-weight:600; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+  .head { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .head a { font-size:12px; color:var(--blue); text-decoration:none; font-weight:500; }
+
+  /* Hàng chỉ số */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .stat { padding:16px 20px; text-decoration:none; color:inherit; transition:border-color .15s; }
+  .stat:hover { border-color:var(--blue); }
+  .stat .label { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
+  .dot.on { background:var(--rose); }
+  .stat .num { font-size:32px; font-weight:700; margin-top:8px; line-height:1; }
+  .stat .sub { font-size:12px; color:var(--muted); margin-top:8px; }
+
+  /* Bố cục 2 cột */
+  .cols { display:grid; grid-template-columns:3fr 2fr; gap:24px; align-items:start; }
+  .col { display:flex; flex-direction:column; gap:24px; }
+
+  /* Bảng / danh sách */
+  .row { display:grid; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--border); text-decoration:none; color:inherit; }
+  .row:last-child { border-bottom:0; }
+  a.row:hover { background:var(--hover); }
+  .row.cols-3 { grid-template-columns:1fr auto auto; }
+  .row.thead { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-block:8px; }
+  .main { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .count { font-weight:600; min-width:28px; text-align:right; }
+  .count.hot { color:var(--rose); }
+  .arrow { color:var(--muted); font-size:13px; }
+
+  .tag { font-size:12px; font-weight:500; padding:2px 10px; border-radius:999px; border:1px solid var(--border); color:var(--muted); white-space:nowrap; }
+  .tag.amber { color:var(--amber); border-color:color-mix(in srgb,var(--amber) 35%,transparent); }
+  .tag.rose { color:var(--rose); border-color:color-mix(in srgb,var(--rose) 35%,transparent); }
+  .tag.blue { color:var(--blue); border-color:color-mix(in srgb,var(--blue) 35%,transparent); }
+  .tag.emerald { color:var(--emerald); border-color:color-mix(in srgb,var(--emerald) 35%,transparent); }
+
+  .quick { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:16px 20px; }
+  .quick a { padding:10px 12px; border:1px solid var(--border); border-radius:12px; text-decoration:none; color:inherit; font-weight:500; font-size:13px; transition:border-color .15s; }
+  .quick a:hover { border-color:var(--blue); }
+  .quick span { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px; }
+
+  @media (max-width:900px) { .stats { grid-template-columns:repeat(2,1fr); } .cols { grid-template-columns:1fr; } }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .row.cols-2 { grid-template-columns:1fr auto; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; padding:12px 20px; border-bottom:1px solid var(--border); }
+  .chip { font-size:12px; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:3px 10px; }
+  .chip b { color:var(--text); margin-right:4px; }
+  .chip.hot b { color:var(--rose); }
+  .sep { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding:8px 20px; background:var(--hover); border-bottom:1px solid var(--border); }
+  @media (max-width:900px) { .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tổng quan</h1>
+
+  <!-- Việc cần xử lý: mỗi ô ứng với một mục ở sidebar -->
+  <div class="stats">
+    <a class="card stat" href="#"><div class="label"><span class="dot on"></span>Lớp cần gia sư</div><div class="num mono">7</div><div class="sub">chờ ghép</div></a>
+    <a class="card stat" href="#"><div class="label"><span class="dot on"></span>Phí nhận lớp</div><div class="num mono">4</div><div class="sub">chờ xác nhận</div></a>
+    <a class="card stat" href="#"><div class="label"><span class="dot on"></span>Dạy thử</div><div class="num mono">2</div><div class="sub">cần xử lý</div></a>
+    <a class="card stat" href="#"><div class="label"><span class="dot on"></span>Khiếu nại</div><div class="num mono">3</div><div class="sub">chưa xử lý</div></a>
+  </div>
+
+  <div class="grid2">
+    <!-- 1. Quản lý lớp cần gia sư -->
+    <section class="card">
+      <div class="head"><h2>Lớp cần gia sư</h2><a href="#">Xem tất cả</a></div>
+      <a class="row cols-2" href="#"><div><div class="main">Nguyễn Minh Khôi — IELTS 6.5</div><div class="meta">Quận 7 · Online · T2, T4, T6</div></div><span class="tag amber">Chờ ghép</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Lê Hoàng Nam — Giao tiếp cơ bản</div><div class="meta">Thủ Đức · Offline · T3, T5</div></div><span class="tag amber">Chờ ghép</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Đặng Gia Bảo — Tiếng Anh lớp 9</div><div class="meta">Online · T7, CN · hôm qua</div></div><span class="tag rose">Quá hạn</span></a>
+    </section>
+
+    <!-- 2. Phí nhận lớp -->
+    <section class="card">
+      <div class="head"><h2>Phí nhận lớp</h2><a href="#">Xem tất cả</a></div>
+      <div class="chips">
+        <span class="chip"><b class="mono">5</b> Chưa nộp</span>
+        <span class="chip"><b class="mono">1</b> Gửi lại</span>
+        <span class="chip hot"><b class="mono">4</b> Chờ xác nhận</span>
+        <span class="chip"><b class="mono">18</b> Đã xác nhận</span>
+      </div>
+      <a class="row cols-2" href="#"><div><div class="main">Gia sư Trần Văn Hùng — Lớp IELTS 6.5</div><div class="meta mono">850.000₫ · 09:30 hôm nay</div></div><span class="tag amber">Chờ xác nhận</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Gia sư Lê Thu Trang — Lớp TOEIC</div><div class="meta mono">700.000₫ · hôm qua</div></div><span class="tag amber">Chờ xác nhận</span></a>
+    </section>
+
+    <!-- 3. Quản lý lớp học -->
+    <section class="card">
+      <div class="head"><h2>Quản lý lớp học</h2><a href="#">Xem tất cả</a></div>
+      <a class="row cols-3" href="#"><span class="main">Dạy thử</span><span class="tag rose">2 cần xử lý</span><span class="count mono">6</span></a>
+      <a class="row cols-3" href="#"><span class="main">Chính thức</span><span></span><span class="count mono">42</span></a>
+      <a class="row cols-3" href="#"><span class="main">Đã hủy</span><span></span><span class="count mono">9</span></a>
+      <div class="sep">Cần xử lý</div>
+      <a class="row cols-2" href="#"><div><div class="main">Lớp Giao tiếp — Lê Hoàng Nam</div><div class="meta">Báo cáo dạy thử nộp muộn</div></div><span class="tag rose">Dạy thử thất bại</span></a>
+    </section>
+
+    <!-- 4. Xử lý khiếu nại -->
+    <section class="card">
+      <div class="head"><h2>Xử lý khiếu nại</h2><a href="#">Xem tất cả (12)</a></div>
+      <div class="chips">
+        <span class="chip hot"><b class="mono">3</b> Chưa xử lý</span>
+        <span class="chip"><b class="mono">1</b> Chờ kế toán</span>
+        <span class="chip"><b class="mono">8</b> Đã xử lý</span>
+      </div>
+      <a class="row cols-2" href="#"><div><div class="main">Phạm Thị Lan — Lớp IELTS 6.5</div><div class="meta">Gia sư nghỉ buổi không báo trước</div></div><span class="tag blue">Hoàn tiền</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Võ Quốc Anh — Lớp Giao tiếp</div><div class="meta">Muốn đổi gia sư</div></div><span class="tag blue">Đổi gia sư</span></a>
+    </section>
+
+    <!-- 5. Gia sư & học sinh -->
+    <section class="card">
+      <div class="head"><h2>Gia sư &amp; học sinh</h2><a href="#">Xem tất cả</a></div>
+      <a class="row cols-3" href="#"><span class="main">Gia sư</span><span class="tag amber">2 hồ sơ chờ duyệt</span><span class="count mono">38</span></a>
+      <a class="row cols-3" href="#"><span class="main">Học sinh</span><span></span><span class="count mono">115</span></a>
+      <div class="sep">Hồ sơ chờ duyệt</div>
+      <a class="row cols-2" href="#"><div><div class="main">Hoàng Thu Hà</div><div class="meta">IELTS · 3 năm kinh nghiệm</div></div><span class="tag amber">Chờ duyệt</span></a>
+    </section>
+
+    <!-- 6. Hội thoại -->
+    <section class="card">
+      <div class="head"><h2>Hội thoại</h2><a href="#">Mở hội thoại</a></div>
+      <a class="row cols-2" href="#"><div><div class="main">Phạm Thị Lan (phụ huynh)</div><div class="meta">Em xin hỏi lịch học tuần sau có đổi không ạ?</div></div><span class="count mono hot">2</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Trần Văn Hùng (gia sư)</div><div class="meta">Em đã chuyển khoản phí nhận lớp.</div></div><span class="count mono hot">1</span></a>
+      <a class="row cols-2" href="#"><div><div class="main">Võ Quốc Anh (phụ huynh)</div><div class="meta">Cảm ơn trung tâm.</div></div><span class="meta mono">Hôm qua</span></a>
+    </section>
+  </div>
+</div>
+</body>
+</html>
