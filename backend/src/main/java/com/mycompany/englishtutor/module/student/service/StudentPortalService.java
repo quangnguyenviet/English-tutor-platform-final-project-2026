@@ -117,7 +117,6 @@ public class StudentPortalService {
             }
             for (IncomingReschedule moved : repository.findIncomingReschedules(cls.id(), monday, end)) {
                 items.add(virtualItem(cls, moved.newDate(), moved.newStart(), moved.newEnd(),
-                        null, null, null,
                         "Dời từ " + moved.originalDate().format(DAY_MONTH)));
             }
         }
@@ -172,11 +171,9 @@ public class StudentPortalService {
                 if (occurrence.getLog() != null) {
                     return null;
                 }
-                return virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(),
-                        null, null, null, null);
+                return virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(), null);
             case "TRIAL":
                 return virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(),
-                        occurrence.getTeachingMode(), occurrence.getMeetingUrl(), trialLocation(cls, occurrence),
                         "Buổi dạy thử");
             case "EXCEPTION":
                 return exceptionItem(cls, occurrence, weekStart, weekEnd);
@@ -185,20 +182,11 @@ public class StudentPortalService {
         }
     }
 
-    /** Ca thử tại nhà không ghi địa chỉ riêng thì học tại nhà của học sinh. */
-    private String trialLocation(ClassBrief cls, OccurrenceResponse occurrence) {
-        if (occurrence.getLocation() != null || !"AT_HOME".equals(occurrence.getTeachingMode())) {
-            return occurrence.getLocation();
-        }
-        return repository.findHomeAddress(cls.id()).orElse(null);
-    }
-
     private StudentSessionItem exceptionItem(
             ClassBrief cls, OccurrenceResponse occurrence, LocalDate weekStart, LocalDate weekEnd) {
         var exception = occurrence.getException();
         if (exception == null) {
-            return virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(),
-                    null, null, null, null);
+            return virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(), null);
         }
         return switch (exception.getType()) {
             case "CANCELLED" -> cancelledItem(cls, occurrence, "Buổi học đã hủy");
@@ -208,31 +196,28 @@ public class StudentPortalService {
                     yield virtualItem(cls, newDate,
                             exception.getNewStartTime() != null ? exception.getNewStartTime() : occurrence.getStartTime(),
                             exception.getNewEndTime() != null ? exception.getNewEndTime() : occurrence.getEndTime(),
-                            null, null, null,
                             "Dời từ " + occurrence.getDate().format(DAY_MONTH));
                 }
                 yield cancelledItem(cls, occurrence,
                         newDate != null ? "Đã dời sang " + newDate.format(DAY_MONTH) : "Đã dời lịch");
             }
-            default -> virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(),
-                    null, null, null, null);
+            default -> virtualItem(cls, occurrence.getDate(), occurrence.getStartTime(), occurrence.getEndTime(), null);
         };
     }
 
     private StudentSessionItem cancelledItem(ClassBrief cls, OccurrenceResponse occurrence, String note) {
         return new StudentSessionItem(null, null, cls.id(), cls.className(), cls.tutorName(), null,
                 cls.className(), occurrence.getDate(), occurrence.getDate(), occurrence.getStartTime(),
-                occurrence.getEndTime(), "CANCELLED", cls.teachingMode(), null, null, false, null, null, 0, note);
+                occurrence.getEndTime(), "CANCELLED", cls.teachingMode(), false, null, null, 0, note);
     }
 
     /** Buổi chưa tạo: ngày tương lai là "Đã lên lịch", ngày đã qua không gắn trạng thái để khỏi gây hiểu nhầm. */
     private StudentSessionItem virtualItem(
-            ClassBrief cls, LocalDate date, java.time.LocalTime start, java.time.LocalTime end,
-            String mode, String meetingUrl, String location, String note) {
+            ClassBrief cls, LocalDate date, java.time.LocalTime start, java.time.LocalTime end, String note) {
         String status = date.isBefore(LocalDate.now()) ? null : "SCHEDULED";
         return new StudentSessionItem(null, null, cls.id(), cls.className(), cls.tutorName(), null,
                 cls.className(), date, date, start, end, status,
-                mode != null ? mode : cls.teachingMode(), meetingUrl, location, false, null, null, 0, note);
+                cls.teachingMode(), false, null, null, 0, note);
     }
 
     @Transactional(readOnly = true)

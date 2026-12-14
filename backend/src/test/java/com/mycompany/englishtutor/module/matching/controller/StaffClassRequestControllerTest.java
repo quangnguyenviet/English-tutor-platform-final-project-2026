@@ -147,22 +147,10 @@ class StaffClassRequestControllerTest {
 
     @Test
     void complete_shouldReturn200() throws Exception {
-        when(service.complete(eq(1L), any(), any())).thenReturn(detailItem());
+        when(service.complete(eq(1L), any())).thenReturn(detailItem());
 
         mockMvc.perform(post("/api/v1/class-requests/1/complete-match")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Đã xác nhận ghép thành công, lớp học chuyển sang chính thức"));
-    }
-
-    @Test
-    void complete_withFeeBody_shouldReturn200() throws Exception {
-        when(service.complete(eq(1L), any(), any())).thenReturn(detailItem());
-
-        mockMvc.perform(post("/api/v1/class-requests/1/complete-match")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"sessionsPerWeek\":2,\"pricePerSession\":300000,\"feePercentage\":40}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Đã xác nhận ghép thành công, lớp học chuyển sang chính thức"));
     }

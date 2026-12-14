@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.StaffDtos.AssignRoomRequest;
@@ -162,9 +161,8 @@ public class StaffMessagingController {
 
     @PostMapping("/classes/{classId}/complete")
     @Operation(summary = "Xác nhận lớp tạo từ nhắn tin trực tiếp chuyển chính thức sau dạy thử", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<Void> complete(
-            @PathVariable Long classId, @Valid @RequestBody(required = false) CompleteMatchRequest body, HttpServletRequest http) {
-        classRequestService.completeDirectClass(classId, body, http);
+    public ApiResponse<Void> complete(@PathVariable Long classId, HttpServletRequest http) {
+        classRequestService.completeDirectClass(classId, http);
         return ApiResponse.<Void>builder().message("Lớp học đã chuyển sang chính thức").build();
     }
 

@@ -125,10 +125,10 @@ export async function apiUnpublishClassRequest(id, token, targetStatus = "WORKIN
 }
 
 /** Xác nhận ghép thành công — POST /api/v1/class-requests/{id}/complete-match */
-export async function apiCompleteClassRequest(id, token, body) {
+export async function apiCompleteClassRequest(id, token) {
   return request(
     `/api/v1/class-requests/${id}/complete-match`,
-    { method: "POST", body, token },
+    { method: "POST", token },
     "Không thể xác nhận ghép thành công"
   );
 }

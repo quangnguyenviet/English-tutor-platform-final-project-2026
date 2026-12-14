@@ -39,7 +39,6 @@ class SkillProposal(BaseModel):
 
     name: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=2000)
-    question_indexes: list[int] = Field(default_factory=list, description="Các câu 1-based cần gắn sau khi tutor xác nhận")
 
 
 class DraftQuestion(BaseModel):

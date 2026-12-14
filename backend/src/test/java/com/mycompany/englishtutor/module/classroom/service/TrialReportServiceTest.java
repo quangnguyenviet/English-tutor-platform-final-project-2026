@@ -72,8 +72,6 @@ class TrialReportServiceTest {
                     .sessionDate(java.time.LocalDate.of(2026, 11, 6))
                     .startTime(java.time.LocalTime.of(19, 30))
                     .endTime(java.time.LocalTime.of(21, 0))
-                    .teachingMode("ONLINE")
-                    .meetingUrl("https://meet.google.com/abc")
                     .status("SCHEDULED")
                     .build();
 

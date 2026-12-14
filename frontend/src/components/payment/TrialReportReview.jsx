@@ -15,7 +15,6 @@ const inputClass =
  */
 export default function TrialReportReview({ item, token, onDone }) {
   const [tuition, setTuition] = useState(null);
-  const [sessions, setSessions] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,13 +37,7 @@ export default function TrialReportReview({ item, token, onDone }) {
 
   return (
     <div className="space-y-3">
-      {!item.sessionsPerWeek && !requested && (
-        <label className="block text-xs font-semibold text-slate-900 dark:text-white">Số buổi / tuần
-          <input type="number" min={1} max={7} className={`${inputClass} mt-1`} value={sessions}
-            onChange={(e) => setSessions(e.target.value)} />
-        </label>
-      )}
-      <TuitionRequestPanel classId={item.classId} reportedSuccess sessionsPerWeek={sessions} onLoaded={setTuition} />
+      <TuitionRequestPanel classId={item.classId} reportedSuccess onLoaded={setTuition} />
 
       {paid && item.classRequestId && (
         <Button type="button" disabled={busy} className="w-full cursor-pointer justify-center"

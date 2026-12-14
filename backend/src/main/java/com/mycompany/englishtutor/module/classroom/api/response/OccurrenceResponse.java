@@ -52,15 +52,6 @@ public class OccurrenceResponse {
     @Schema(description = "Ô ca thử (lấy từ classes.trial_*), chỉ khi source = TRIAL")
     Boolean trial;
 
-    @Schema(description = "Hình thức ca thử (ONLINE | AT_HOME), chỉ khi source = TRIAL")
-    String teachingMode;
-
-    @Schema(description = "Liên kết phòng học ca thử, chỉ khi source = TRIAL và ONLINE")
-    String meetingUrl;
-
-    @Schema(description = "Địa chỉ ca thử, chỉ khi source = TRIAL và AT_HOME")
-    String location;
-
     @Schema(description = "Nhật ký dạy học khớp ô (teaching_logs); null nếu chưa ghi")
     TeachingLogMini log;
 

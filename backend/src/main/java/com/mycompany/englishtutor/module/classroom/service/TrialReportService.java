@@ -105,7 +105,7 @@ public class TrialReportService {
         boolean awaitsTuition = success && staffClassRequestService.requiresParentTuition(classId);
         boolean activated = success && !awaitsTuition;
         if (activated) {
-            // SUCCESS: kích hoạt lớp ACTIVE + payment NOT_SUBMITTED (cùng transaction)
+            // SUCCESS: kích hoạt lớp ACTIVE + tạo phí nhận lớp UNPAID (cùng transaction)
             staffClassRequestService.tutorActivateTrial(classId, httpRequest);
         } else if (!success) {
             // FAILED: lớp TRIAL_FAIL + tạo task PENDING trong hàng đợi (cùng transaction, nguyên tử)

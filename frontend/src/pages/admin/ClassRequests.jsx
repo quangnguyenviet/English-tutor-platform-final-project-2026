@@ -409,7 +409,6 @@ export function ClassRequestManagement() {
   // null: lớp không thu học phí phụ huynh (hoặc chưa tải xong).
   const [activateTuition, setActivateTuition] = useState(null);
   const [activateDetail, setActivateDetail] = useState(null);
-  const [activateForm, setActivateForm] = useState({ sessionsPerWeek: "", pricePerSession: "", feePercentage: 35 });
   const [activateError, setActivateError] = useState("");
 
   // Modal "Tạo hợp đồng": gắn sẵn với 1 gia sư đã ứng tuyển.
@@ -727,33 +726,13 @@ export function ClassRequestManagement() {
     setActivateDetail(null);
     setActivateTuition(null);
     setActivateError("");
-    setActivateForm({ sessionsPerWeek: "", pricePerSession: "", feePercentage: req.feePercentage ?? 35 });
     try {
       const detail = await apiGetClassRequestDetail(req.id, currentToken);
       setActivateDetail(detail);
-      if (detail.classSessionsPerWeek || detail.sessionsPerWeek) {
-        setActivateForm((f) => ({ ...f, sessionsPerWeek: String(detail.classSessionsPerWeek || detail.sessionsPerWeek) }));
-      }
-      if (detail.classPricePerSession) {
-        setActivateForm((f) => ({ ...f, pricePerSession: String(detail.classPricePerSession) }));
-      }
-      if (detail.feePercentage != null) {
-        setActivateForm((f) => ({ ...f, feePercentage: detail.feePercentage }));
-      }
     } catch {
       // Không tải được chi tiết vẫn mở modal với dữ liệu sẵn có trên hàng.
     }
   };
-
-    const activateFee = (() => {
-    if (!activateDetail) return null;
-    const sessions = Number(activateForm.sessionsPerWeek || activateDetail.classSessionsPerWeek) || 0;
-    const price = Number(activateForm.pricePerSession || activateDetail.classPricePerSession || activateDetail.pricePerSession) || 0;
-    const fee = Number(activateForm.feePercentage) || 0;
-    if (!sessions || !price) return null;
-    const raw = price * sessions * 4 * (fee / 100);
-    return Math.round(raw / 1000) * 1000;
-  })();
 
   const handleActivateSubmit = async (e) => {
     e.preventDefault();
@@ -761,13 +740,7 @@ export function ClassRequestManagement() {
     setActivateError("");
     setIsSubmitting(true);
     try {
-      const body = {};
-      if (activateForm.sessionsPerWeek.trim()) body.sessionsPerWeek = Number(activateForm.sessionsPerWeek);
-      if (activateForm.pricePerSession.trim()) body.pricePerSession = Number(activateForm.pricePerSession);
-      if (activateForm.feePercentage != null && activateForm.feePercentage !== "") {
-        body.feePercentage = Number(activateForm.feePercentage);
-      }
-      await apiCompleteClassRequest(activateReq.id, currentToken, Object.keys(body).length ? body : undefined);
+      await apiCompleteClassRequest(activateReq.id, currentToken);
       setActivateReq(null);
       setSuccessPopup(
         `Lớp của học sinh ${activateReq.studentName || activateReq.parentName} đã hoàn tất dạy thử và chuyển sang trạng thái "Ghép thành công". Lớp học chính thức (ACTIVE) đã được kích hoạt, ${activateTuition ? "học phí tháng đầu đã thu" : "khoản phí nhận lớp đã được tạo"} và thông báo đã gửi tới gia sư ${activateReq.tutorName} cùng học sinh.`
@@ -2419,8 +2392,7 @@ export function ClassRequestManagement() {
                 key={activateDetail?.classId || activateReq.classId}
                 classId={activateDetail?.classId || activateReq.classId}
                 reportedSuccess={activateDetail?.trialReportOutcome === "SUCCESS"}
-                sessionsPerWeek={activateForm.sessionsPerWeek}
-                pricePerSession={activateForm.pricePerSession}
+                pricePerSession={activateDetail?.classPricePerSession}
                 onLoaded={setActivateTuition}
               />
             )}
@@ -2429,75 +2401,20 @@ export function ClassRequestManagement() {
               <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 text-xs space-y-1.5">
                 <div className="font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
                   <Info size={13} />
-                  <span>Khoản phí nhận lớp sẽ được tạo</span>
+                  <span>Khoản phí nhận lớp sẽ được tạo theo hợp đồng</span>
                 </div>
                 <div className="text-blue-700/90 dark:text-blue-300/90 space-y-0.5">
                   <div>
-                    Công thức: tỷ lệ phí × số buổi/tuần × 4 × học phí/buổi (làm tròn nghìn đồng)
+                    Tỷ lệ phí: <strong>{activateDetail.feePercentage != null ? `${activateDetail.feePercentage}%` : "—"}</strong>
+                    {" · "}Số buổi/tuần: <strong>{activateDetail.classSessionsPerWeek || "—"}</strong>
+                    {" · "}Học phí: <strong>{fmtVND(activateDetail.classPricePerSession)}</strong>
                   </div>
-                  <div>
-                    Tỷ lệ phí: <strong>{Number(activateForm.feePercentage) || 0}%</strong>
-                    {" · "}Số buổi/tuần: <strong>{activateForm.sessionsPerWeek || activateDetail.classSessionsPerWeek || "chưa có"}</strong>
-                    {" · "}Học phí:{" "}
-                    <strong>{fmtVND(activateForm.pricePerSession || activateDetail.classPricePerSession || activateDetail.pricePerSession)}</strong>
-                  </div>
-                  <div>
-                    {activateFee != null ? (
-                      <>Số phí tính được: <strong className="text-emerald-600 dark:text-emerald-400">{fmtVND(activateFee)}</strong></>
-                    ) : (
-                      <>Chưa đủ thông tin tính phí — vui lòng bổ sung số buổi/tuần và học phí bên dưới.</>
-                    )}
-                  </div>
+                  <div>Số tiền được tính đúng theo hợp đồng đã ký, không chỉnh được ở đây.</div>
                 </div>
               </div>
             ) : null}
 
             <form onSubmit={handleActivateSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">Số buổi / tuần</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={activateForm.sessionsPerWeek}
-                    onChange={(e) => setActivateForm({ ...activateForm, sessionsPerWeek: e.target.value })}
-                    placeholder={activateDetail?.classSessionsPerWeek || "VD: 2"}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">Học phí / buổi (VNĐ)</label>
-                  <input
-                    type="number"
-                    min={10000}
-                    step={10000}
-                    value={activateForm.pricePerSession}
-                    onChange={(e) => setActivateForm({ ...activateForm, pricePerSession: e.target.value })}
-                    placeholder={fmtVND(activateDetail?.classPricePerSession || activateDetail?.pricePerSession)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Percent size={13} className="text-primary" />
-                  Tỷ lệ phí nhận lớp (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  step={0.5}
-                  value={activateForm.feePercentage}
-                  onChange={(e) => setActivateForm({ ...activateForm, feePercentage: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Chỉ sửa khi cần ghi đè tỷ lệ đang lưu trên lớp (mặc định 40%, dải 0–50).
-                </p>
-              </div>
-
               {activateError && (
                 <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
                   {activateError}
