@@ -30,3 +30,30 @@ Mô tả chi tiết các bước xử lý phía sau của luồng "Gia sư nhờ
 18. Frontend hiển thị nội dung AI đề xuất và lưu tin nhắn của hai bên vào lịch sử hội thoại trên màn hình; gia sư xem xét, giữ nguyên, chỉnh sửa hoặc loại bỏ từng câu trước khi lưu vào quiz.
 
 **Lặp lại** bước 1–18 mỗi khi gia sư gửi thêm yêu cầu cho Trợ lý AI (ví dụ: đổi trình độ câu hỏi, thêm câu về kỹ năng khác, sửa câu AI vừa đề xuất) cho đến khi hài lòng với nội dung quiz — mỗi lượt gửi kèm theo lịch sử hội thoại đã tích lũy từ các lượt trước.
+
+## AI đề xuất tạo kỹ năng (skill) mới cho lớp
+
+Khi gia sư yêu cầu soạn câu hỏi cho một kỹ năng mà danh mục kỹ năng của lớp (bước 8–9 ở trên) chưa có, AI không tự ý gắn bừa vào kỹ năng có sẵn mà đề xuất tạo kỹ năng mới và chờ gia sư xác nhận trước khi ghi vào Database.
+
+19. Ở bước 16 của luồng trên, thay vì chỉ trả câu hỏi, `AiQuizService` nhận từ AI Service kết quả có `skillAction = PROPOSE_NEW` kèm `proposedSkill` (tên, mô tả, danh sách số thứ tự câu hỏi liên quan); theo quy tắc, AI thường **chưa soạn câu hỏi** ở lượt này vì kỹ năng chưa tồn tại để gắn.
+20. `QuizController` trả về Frontend nội dung đề xuất kỹ năng cùng `skillAction = PROPOSE_NEW`.
+21. Frontend hiển thị thẻ đề xuất kỹ năng mới trong khung chat (tên, mô tả) kèm hai lựa chọn **Thêm kỹ năng** và **Bỏ qua**; các câu hỏi AI vừa soạn (nếu có) tạm giữ lại, chưa đẩy vào form chờ duyệt.
+
+### Gia sư chọn "Thêm kỹ năng"
+
+22. Gia sư bấm **Thêm kỹ năng**.
+23. Frontend gửi yêu cầu tạo kỹ năng riêng của lớp tới `QuizController`.
+24. `QuizController` gọi phương thức `createClassSkill()` của `QuizService`.
+25. `QuizService` kiểm tra lớp có thuộc gia sư.
+26. Database trả kết quả lớp thuộc gia sư.
+27. `QuizService` lưu kỹ năng mới vào danh mục kỹ năng của lớp.
+28. Database trả về mã kỹ năng vừa tạo.
+29. `QuizService` trả thông tin kỹ năng vừa tạo cho `QuizController`.
+30. `QuizController` trả kết quả tạo kỹ năng thành công về Frontend.
+31. Frontend thêm kỹ năng mới vào danh sách kỹ năng của lớp; nếu lượt trước AI đã kèm sẵn câu hỏi, Frontend gắn kỹ năng vừa tạo vào các câu đó và đẩy vào form chờ gia sư duyệt.
+32. Nếu lượt trước AI **chưa soạn câu hỏi** (trường hợp phổ biến), Frontend tự động gửi tiếp một yêu cầu ngầm (không hiện thành tin nhắn của gia sư) nhắc Trợ lý AI soạn câu hỏi theo đúng yêu cầu ban đầu — yêu cầu này lặp lại luồng "Soạn quiz với Trợ lý AI" ở trên (bước 2–18), lần này danh mục kỹ năng của lớp đã có kỹ năng mới nên AI gắn đúng mã kỹ năng thật cho từng câu thay vì bỏ trống hoặc đoán.
+
+### Gia sư chọn "Bỏ qua"
+
+33. Gia sư bấm **Bỏ qua**.
+34. Frontend chỉ đánh dấu đề xuất là đã bỏ qua trên giao diện, **không** gọi API tạo kỹ năng; nếu lượt trước AI có kèm sẵn câu hỏi thì các câu đó vẫn được đẩy vào form chờ duyệt nhưng không gắn kỹ năng nào.
