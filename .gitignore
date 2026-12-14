@@ -35,6 +35,7 @@ env/
 # Docker & Database
 postgres_data/
 ai/data/
+ai/logs/
 
 # Cline & Memory Bank
 .clinerules

@@ -226,10 +226,12 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD}
       PROMPT_DB_PATH: /app/data/prompt.db
+      LLM_PROMPT_LOG_PATH: /app/logs/llm_prompts.log
       ADMIN_UI_USER: ${ADMIN_UI_USER}
       ADMIN_UI_PASSWORD: ${ADMIN_UI_PASSWORD}
     volumes:
       - ai_prompt_data:/app/data
+      - ./ai/logs:/app/logs
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s

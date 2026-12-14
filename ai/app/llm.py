@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import re
+from datetime import datetime, timezone
 from typing import Iterator
 
 import requests
@@ -23,6 +24,32 @@ from .prompt import build_catalog_note, build_messages
 from .schemas import DraftQuestion, QuizChatRequest, QuizChatResponse, SkillProposal
 
 log = logging.getLogger(__name__)
+
+# File log full prompt (messages + model + tools) gửi lên LLM trước mỗi lượt
+# gọi — phục vụ debug/audit, không ảnh hưởng luồng response. Đường dẫn theo
+# cùng quy ước với PROMPT_DB_PATH (storage.py): mặc định trong ./data để
+# mount volume riêng trong docker-compose, không mất khi redeploy.
+_PROMPT_LOG_PATH = os.getenv("LLM_PROMPT_LOG_PATH", "./data/llm_prompts.log")
+
+
+def _log_prompt(provider: str, round_no: int, model: str, messages: list, tools: list) -> None:
+    """Ghi append 1 dòng JSON vào _PROMPT_LOG_PATH. Lỗi ghi log không được
+    làm hỏng luồng gọi LLM chính."""
+    try:
+        os.makedirs(os.path.dirname(_PROMPT_LOG_PATH) or ".", exist_ok=True)
+        entry = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "provider": provider,
+            "round": round_no,
+            "model": model,
+            "tools": tools,
+            "messages": messages,
+        }
+        with open(_PROMPT_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception as exc:  # không được làm fail request chính vì lỗi log
+        log.warning("Ghi llm prompt log thất bại: %s", exc)
+
 
 PROPOSE_SKILL_TOOL_NAME = "propose_class_skill"
 
@@ -237,7 +264,8 @@ def generate_openai(req: QuizChatRequest, catalog_note: str = "") -> QuizChatRes
     model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
     messages = build_messages(req, catalog_note)
     collected_tool_calls: list = []
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_no in range(MAX_TOOL_ROUNDS):
+        _log_prompt("openai", round_no, model, messages, OPENAI_TOOLS)
         resp = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -281,14 +309,16 @@ def generate_anthropic(req: QuizChatRequest, catalog_note: str = "") -> QuizChat
     messages = build_messages(req, catalog_note)
     collected_tool_calls: list = []
     # Vòng lặp tool-calling kiểu agent — xem docstring generate_openai/MAX_TOOL_ROUNDS.
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_no in range(MAX_TOOL_ROUNDS):
+        model = os.environ.get("LLM_MODEL", "claude-sonnet-5-5")
         body = {
-            "model": os.environ.get("LLM_MODEL", "claude-sonnet-5-5"),
+            "model": model,
             "max_tokens": 8192,
             "temperature": 0.4,
             "tools": ANTHROPIC_TOOLS,
             "messages": messages,
         }
+        _log_prompt("anthropic", round_no, model, messages, ANTHROPIC_TOOLS)
         resp = requests.post(base, json=body, headers=headers, timeout=120)
         if resp.status_code >= 400:
             raise LLMError(f"LLM API {resp.status_code}: {resp.text[:300]}")
@@ -446,7 +476,8 @@ def _iter_openai_chunks(
     model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
     messages = build_messages(req, catalog_note)
 
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_no in range(MAX_TOOL_ROUNDS):
+        _log_prompt("openai", round_no, model, messages, OPENAI_TOOLS)
         stream = client.chat.completions.create(
             model=model,
             messages=messages,
@@ -513,15 +544,17 @@ def _iter_anthropic_chunks(
     }
     messages = build_messages(req, catalog_note)
 
-    for _ in range(MAX_TOOL_ROUNDS):
+    for round_no in range(MAX_TOOL_ROUNDS):
+        model = os.environ.get("LLM_MODEL", "claude-sonnet-5-5")
         body = {
-            "model": os.environ.get("LLM_MODEL", "claude-sonnet-5-5"),
+            "model": model,
             "max_tokens": 8192,
             "temperature": 0.4,
             "tools": ANTHROPIC_TOOLS,
             "stream": True,
             "messages": messages,
         }
+        _log_prompt("anthropic", round_no, model, messages, ANTHROPIC_TOOLS)
         round_tool_calls: list = []
         # Block của assistant (text + tool_use) để nối lại khi cần follow-up.
         round_content_blocks: list = []
