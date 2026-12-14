@@ -89,7 +89,7 @@ export default function TutorClassWorkspace() {
   }, [toast]);
 
   const openTrialForm = (initial) => {
-    setFormInitial(initial || { teachingMode: detail?.teachingMode || "ONLINE" });
+    setFormInitial(initial || null);
     setFormError("");
     setShowForm(true);
   };
@@ -272,7 +272,7 @@ export default function TutorClassWorkspace() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => openTrialForm(null)}
+            onClick={() => openTrialForm()}
             className="shrink-0 cursor-pointer bg-amber-600 px-4 text-xs font-bold text-white hover:bg-amber-700"
           >
             <CalendarPlus size={14} /> Thiết lập lịch dạy thử
@@ -306,8 +306,6 @@ export default function TutorClassWorkspace() {
 
             <TrialSessionForm
               initial={formInitial}
-              parentAddress={detail.parentAddress}
-              unlockedAddress={detail.learningAddress}
               submitting={submitting}
               serverError={formError}
               onCancel={closeTrialForm}

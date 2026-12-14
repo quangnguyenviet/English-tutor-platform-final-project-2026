@@ -35,7 +35,8 @@ public class ParentTuitionService {
 
     private static final String SELECT = """
             SELECT p.id, p.class_id, p.amount, p.status, p.paid_at, p.public_token,
-                   c.class_name, c.price_per_session, c.sessions_per_week, c.contract_id, su.full_name AS student_name,
+                   c.class_name, c.price_per_session, c.contract_id, su.full_name AS student_name,
+                   (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                    tu.full_name AS tutor_name, pm.version AS contract_version, pm.decided_at AS contract_decided_at
             FROM payments p
             JOIN classes c ON c.id = p.class_id
@@ -62,12 +63,16 @@ public class ParentTuitionService {
      * ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
      */
     @Transactional
-    public TuitionResponse request(Long classId, Integer sessionsPerWeek, BigDecimal pricePerSession) {
+    public TuitionResponse request(Long classId, BigDecimal pricePerSession) {
         Map<String, Object> cl = jdbcTemplate.queryForList(
                         """
-                        SELECT c.status, c.teaching_mode, c.price_per_session, c.fee_percentage,
-                               COALESCE(c.sessions_per_week, cr.sessions_per_week) AS sessions_per_week
-                        FROM classes c LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+                        SELECT c.status, c.teaching_mode, c.price_per_session,
+                               COALESCE(ctr.fee_percentage, cr.fee_percentage) AS fee_percentage,
+                               COALESCE(NULLIF((SELECT COUNT(*) FROM contract_schedule_slots s
+                                   WHERE s.contract_id = c.contract_id), 0), cr.sessions_per_week) AS sessions_per_week
+                        FROM classes c
+                        LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+                        LEFT JOIN contracts ctr ON ctr.id = c.contract_id
                         WHERE c.id = ? FOR UPDATE OF c
                         """, classId)
                 .stream().findFirst().orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
@@ -86,15 +91,15 @@ public class ParentTuitionService {
         if (outcome.isEmpty() || !"SUCCESS".equals(outcome.get(0)))
             throw new AppException(ErrorCode.TRIAL_SUCCESS_REPORT_REQUIRED);
 
-        Integer sessions = sessionsPerWeek != null ? sessionsPerWeek
-                : cl.get("sessions_per_week") == null ? null : ((Number) cl.get("sessions_per_week")).intValue();
+        // Số buổi/tuần lấy từ lịch hợp đồng (contract_schedule_slots) — nguồn duy nhất, không cho sửa tay.
+        Integer sessions = cl.get("sessions_per_week") == null ? null : ((Number) cl.get("sessions_per_week")).intValue();
         BigDecimal price = pricePerSession != null ? pricePerSession : (BigDecimal) cl.get("price_per_session");
         if (sessions == null || sessions <= 0 || price == null || price.signum() <= 0)
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
 
         jdbcTemplate.update(
-                "UPDATE classes SET sessions_per_week = ?, price_per_session = ?, updated_at = NOW() WHERE id = ?",
-                sessions, price, classId);
+                "UPDATE classes SET price_per_session = ?, updated_at = NOW() WHERE id = ?",
+                price, classId);
         Payment payment = existing.orElseGet(() -> Payment.builder().classId(classId).payerType(PayerType.PARENT)
                 .feePercentage((BigDecimal) cl.get("fee_percentage")).build());
         payment.setAmount(firstMonthAmount(price, sessions));
@@ -135,7 +140,8 @@ public class ParentTuitionService {
     private Optional<TuitionResponse> pendingTuitionPlaceholder(Long classId) {
         return jdbcTemplate.query(
                         """
-                        SELECT c.id AS class_id, c.class_name, c.price_per_session, c.sessions_per_week,
+                        SELECT c.id AS class_id, c.class_name, c.price_per_session,
+                               (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                                su.full_name AS student_name, tu.full_name AS tutor_name
                         FROM classes c
                         JOIN students s ON s.id = c.student_id

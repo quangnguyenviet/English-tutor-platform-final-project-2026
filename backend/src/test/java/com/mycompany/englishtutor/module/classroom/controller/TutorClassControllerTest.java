@@ -78,8 +78,6 @@ class TutorClassControllerTest {
                 .sessionDate(LocalDate.of(2026, 10, 28))
                 .startTime(LocalTime.of(19, 0))
                 .endTime(LocalTime.of(20, 30))
-                .teachingMode("ONLINE")
-                .meetingUrl("https://meet.google.com/abc-defg-hij")
                 .status("SCHEDULED")
                 .build();
     }
@@ -130,8 +128,6 @@ class TutorClassControllerTest {
                 .sessionDate(LocalDate.of(2026, 10, 28))
                 .startTime(LocalTime.of(19, 0))
                 .endTime(LocalTime.of(20, 30))
-                .teachingMode("ONLINE")
-                .meetingUrl("https://meet.google.com/abc-defg-hij")
                 .build();
 
         mockMvc.perform(put("/api/v1/classes/1/trial")

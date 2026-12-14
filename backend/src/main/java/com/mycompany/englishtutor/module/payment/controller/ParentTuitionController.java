@@ -49,10 +49,9 @@ public class ParentTuitionController {
     @Operation(summary = "Yêu cầu phụ huynh đóng học phí sau dạy thử")
     public ApiResponse<TuitionResponse> request(
             @PathVariable Long classId,
-            @RequestParam(required = false) Integer sessionsPerWeek,
             @RequestParam(required = false) BigDecimal pricePerSession) {
         reviewService.requireOperator(classId);
-        return ok(tuitionService.request(classId, sessionsPerWeek, pricePerSession));
+        return ok(tuitionService.request(classId, pricePerSession));
     }
 
     @PostMapping("/staff/classes/{classId}/tuition/payos-qr")

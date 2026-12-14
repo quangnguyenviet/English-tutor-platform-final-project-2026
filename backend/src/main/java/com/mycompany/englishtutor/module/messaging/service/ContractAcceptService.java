@@ -208,19 +208,16 @@ public class ContractAcceptService {
 
         String studentName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, studentId);
         BigDecimal price = (BigDecimal) p.get("price_per_session");
-        BigDecimal fee = (BigDecimal) p.get("fee_percentage");
         Long classId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO classes (class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
-                                     price_per_session, sessions_per_week, trial_date, trial_start_time, trial_end_time,
-                                     class_type, fee_percentage, trial_teaching_mode)
-                VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                     price_per_session, trial_date, trial_start_time, trial_end_time,
+                                     class_type)
+                VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, classRequestId, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
-                p.get("class_mode"), price, p.get("sessions"), p.get("trial_date"), p.get("trial_time_from"),
-                p.get("trial_time_to"), p.get("class_type"), fee,
-                // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch.
-                "AT_HOME".equals(p.get("class_mode")) ? "AT_HOME" : null);
+                p.get("class_mode"), price, p.get("trial_date"), p.get("trial_time_from"),
+                p.get("trial_time_to"), p.get("class_type"));
 
         createClassSchedules(classId, contractId, p.get("trial_date"));
 

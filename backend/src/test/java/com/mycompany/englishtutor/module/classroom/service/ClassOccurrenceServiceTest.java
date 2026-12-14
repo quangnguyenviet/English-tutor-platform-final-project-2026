@@ -166,9 +166,7 @@ class ClassOccurrenceServiceTest {
     }
 
     private TrialSlotRow trialSlot() {
-        return new TrialSlotRow(
-                SAT, LocalTime.of(14, 0), LocalTime.of(15, 0),
-                "ONLINE", "https://meet.google.com/abc", null);
+        return new TrialSlotRow(SAT, LocalTime.of(14, 0), LocalTime.of(15, 0));
     }
 
     private LessonDetailRow lessonRow() {
@@ -301,8 +299,6 @@ class ClassOccurrenceServiceTest {
         assertEquals("trial_" + SAT + "_" + LocalTime.of(14, 0), trial.getOccurrenceKey());
         assertNull(trial.getScheduleId());
         assertTrue(trial.getTrial());
-        assertEquals("ONLINE", trial.getTeachingMode());
-        assertEquals("https://meet.google.com/abc", trial.getMeetingUrl());
     }
 
     @Test
@@ -336,7 +332,6 @@ class ClassOccurrenceServiceTest {
 
         assertEquals(List.of("TRIAL"),
                 result.getOccurrences().stream().map(OccurrenceResponse::getSource).toList());
-        assertEquals("https://meet.google.com/abc", result.getOccurrences().getFirst().getMeetingUrl());
     }
 
     @Test

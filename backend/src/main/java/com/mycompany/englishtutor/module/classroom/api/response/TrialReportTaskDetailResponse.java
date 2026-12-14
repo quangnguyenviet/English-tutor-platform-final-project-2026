@@ -81,9 +81,6 @@ public class TrialReportTaskDetailResponse {
         private LocalDate trialDate;
         private LocalTime startTime;
         private LocalTime endTime;
-        private String teachingMode;
-        private String meetingUrl;
-        private String location;
     }
 
     @Data

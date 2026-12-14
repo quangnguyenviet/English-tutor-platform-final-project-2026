@@ -61,8 +61,6 @@ public class TutorClassService {
     private static final String STATUS_TRIAL = "TRIAL";
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final String MODE_ONLINE = "ONLINE";
-    private static final String MODE_AT_HOME = "AT_HOME";
     private static final String LOG_STATUS_PUBLISHED = "PUBLISHED";
     private static final String LOG_STATUS_HIDDEN = "HIDDEN";
 
@@ -137,23 +135,9 @@ public class TutorClassService {
             throw new AppException(ErrorCode.TRIAL_SESSION_DATE_IN_PAST);
         }
 
-        String mode = ClassroomQueryRepository.normalizeMode(request.getTeachingMode());
-        if (!MODE_ONLINE.equals(mode) && !MODE_AT_HOME.equals(mode)) {
-            throw new AppException(ErrorCode.TRIAL_SESSION_INVALID_MODE);
-        }
-        String meetingUrl = ClassroomQueryRepository.trimToNull(request.getMeetingUrl());
-        String location = ClassroomQueryRepository.trimToNull(request.getLocation());
-        if (MODE_ONLINE.equals(mode) && meetingUrl == null) {
-            throw new AppException(ErrorCode.TRIAL_SESSION_MISSING_MEETING_URL);
-        }
-        // Tại nhà mà không nhập địa chỉ khác nghĩa là dùng địa chỉ nhà phụ huynh (gia sư không được xem chi tiết).
-        if (MODE_AT_HOME.equals(mode) && location == null && !classroomRepository.hasHomeAddress(classId)) {
-            throw new AppException(ErrorCode.TRIAL_SESSION_MISSING_LOCATION);
-        }
-
         requireNoTrialConflict(tutorId, classId, request.getSessionDate(), request.getStartTime(), request.getEndTime());
 
-        classroomRepository.upsertTrialSlot(classId, request, mode, meetingUrl, location);
+        classroomRepository.upsertTrialSlot(classId, request);
         classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
                 "Lịch học thử",
                 request.getSessionDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " "
@@ -164,7 +148,7 @@ public class TutorClassService {
                 "UPSERT_TRIAL_SLOT",
                 "CLASS",
                 classId,
-                Map.of("date", String.valueOf(request.getSessionDate()), "mode", mode),
+                Map.of("date", String.valueOf(request.getSessionDate())),
                 httpRequest);
 
         return classroomRepository
