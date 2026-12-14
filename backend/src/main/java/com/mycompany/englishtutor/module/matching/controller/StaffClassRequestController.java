@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
-import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
@@ -183,14 +182,12 @@ public class StaffClassRequestController {
     }
 
     @PostMapping("/{id}/complete-match")
-    @Operation(summary = "Xác nhận ghép thành công sau dạy thử, body tùy chọn bổ sung dữ liệu tính phí", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Xác nhận ghép thành công sau dạy thử", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> complete(
-            @PathVariable Long id,
-            @Valid @RequestBody(required = false) CompleteMatchRequest body,
-            HttpServletRequest httpRequest) {
+            @PathVariable Long id, HttpServletRequest httpRequest) {
         return ResponseEntity.ok(ApiResponse.<ClassRequestDetailResponse>builder()
                 .message("Đã xác nhận ghép thành công, lớp học chuyển sang chính thức")
-                .result(classRequestService.complete(id, body, httpRequest))
+                .result(classRequestService.complete(id, httpRequest))
                 .build());
     }
 

@@ -26,7 +26,7 @@ const withPhone = (name, phone) => [name, phone].filter(Boolean).join(" · ");
 export default function ClassDrawer({ item, token, onClose, onChanged, onFailAction }) {
   const c = item;
   const failedOpen = c?.status === "TRIAL_FAIL" && c.openTaskId;
-  const reviewSuccess = c && c.status === "TRIAL" && c.trialReportOutcome === "SUCCESS" && c.tuitionStatus;
+  const reviewSuccess = c && c.status === "TRIAL" && c.trialReportOutcome === "SUCCESS";
 
   const keyBox = !c ? null
     : c.status === "CANCELLED" ? c.cancelReason && <Box title="Lý do hủy">{c.cancelReason}</Box>
