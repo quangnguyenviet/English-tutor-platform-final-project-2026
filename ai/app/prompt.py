@@ -50,8 +50,8 @@ Nguyên tắc:
    gọi tool "propose_class_skill" ở lượt này. "reply" nói ngắn gọn là đã
    soạn xong, gia sư có thể tự gắn kỹ năng cho câu hỏi sau trên form.
    Nếu danh sách skill ACTIVE ĐÃ CÓ skill phù hợp (kể cả khi gia sư vừa xác
-   nhận tạo skill đó ở lượt chat ngay trước — xem "Lượt hội thoại gần nhất"
-   và danh sách skill ACTIVE được cập nhật mới nhất mỗi lượt), soạn câu hỏi
+   nhận tạo skill đó ở lượt chat ngay trước đó trong hội thoại — và danh
+   sách skill ACTIVE được cập nhật mới nhất mỗi lượt), soạn câu hỏi
    NGAY và ĐẦY ĐỦ theo đúng yêu cầu gốc của gia sư, gắn "class_skill_id" của
    skill đó, KHÔNG gọi tool "propose_class_skill" nữa cho skill này.
 5. Câu hỏi phải nguyên bản, sát ngữ cảnh học sinh (trường, khối lớp,
@@ -152,8 +152,10 @@ def build_catalog_note(catalog) -> str:
     return SKILL_CATALOG_NOTE.format(catalog="\n".join(lines))
 
 
-def build_user_prompt(req: QuizChatRequest) -> str:
-    """Gom toàn bộ ngữ cảnh thành 1 prompt phía user (không PII — AD-2)."""
+def build_context_note(req: QuizChatRequest) -> str:
+    """Trạng thái hiện tại (học sinh ẩn danh, SKP, bản nháp) để gắn vào
+    system — đây là DỮ LIỆU NỀN tại thời điểm gọi, không phải lời thoại của
+    ai, nên không được trộn vào các lượt user/assistant trong messages."""
     parts = []
     parts.append(
         f"Học sinh (ẩn danh): {req.student_code}"
@@ -168,8 +170,9 @@ def build_user_prompt(req: QuizChatRequest) -> str:
             d = s if isinstance(s, dict) else s.model_dump()
             rate = d.get("error_rate")
             last = d.get("last_practiced_at")
+            label = d.get("skill_name") or d.get("skill_code")
             lines.append(
-                f"- {d.get('skill_code')}: tỷ lệ sai "
+                f"- {label}: tỷ lệ sai "
                 + ("chưa có dữ liệu" if rate is None else f"{rate:.0%}")
                 + ("" if not last else f", gần nhất ôn {last[:10]}")
             )
@@ -190,26 +193,30 @@ def build_user_prompt(req: QuizChatRequest) -> str:
             + json.dumps(numbered, ensure_ascii=False)
         )
 
-    if req.recent_messages:
-        msgs = []
-        for m in req.recent_messages:
-            d = m if isinstance(m, dict) else m.model_dump()
-            who = "Gia sư" if d.get("role") == "user" else "Trợ lý"
-            msgs.append(f"{who}: {d.get('content')}")
-        parts.append("Lượt hội thoại gần nhất:\n" + "\n".join(msgs))
-
-    parts.append(f"Yêu cầu lần này: {req.message}")
     return "\n\n".join(parts)
 
 
 def build_messages(req: QuizChatRequest, catalog_note: str = ""):
-    """Bộ messages [system, user] cho LLM."""
+    """Bộ messages [system, (lượt chat trước đó...), user] cho LLM.
+
+    - system: chỉ dẫn + danh sách skill ACTIVE + ngữ cảnh/trạng thái hiện
+      tại (học sinh, SKP, bản nháp) — được dựng lại mỗi lượt gọi vì các
+      trạng thái này có thể đổi liên tục, không phải lời thoại cố định.
+    - các message còn lại: đúng lượt user/assistant thật trong hội thoại,
+      mỗi message chỉ chứa lời nói, không kèm dữ liệu nền.
+    """
     from . import storage  # import trễ để tránh vòng lặp import với storage.py
 
     system = storage.get_prompt().format(cefr_levels=", ".join(CEFR_LEVELS))
     if catalog_note:
         system += "\n" + catalog_note
-    return [
-        {"role": "system", "content": system},
-        {"role": "user", "content": build_user_prompt(req)},
-    ]
+    context_note = build_context_note(req)
+    if context_note:
+        system += "\n\n" + context_note
+
+    messages = [{"role": "system", "content": system}]
+    for m in req.recent_messages or []:
+        d = m if isinstance(m, dict) else m.model_dump()
+        messages.append({"role": d.get("role"), "content": d.get("content")})
+    messages.append({"role": "user", "content": req.message})
+    return messages
