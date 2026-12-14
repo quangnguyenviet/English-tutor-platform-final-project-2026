@@ -17,7 +17,6 @@ import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Acces
 import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewer;
 import com.mycompany.englishtutor.module.messaging.service.TrialSessionPlanner.TrialSession;
 import com.mycompany.englishtutor.module.messaging.service.TrialSessionPlanner.WeeklySlot;
-import com.mycompany.englishtutor.module.payment.service.PaymentService;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -35,7 +34,6 @@ public class ContractAcceptService {
     private final JdbcTemplate jdbcTemplate;
     private final ChatRoomService rooms;
     private final StudentAccountService studentAccounts;
-    private final PaymentService paymentService;
     private final ChatOutboxService outbox;
     private final AuditLogService auditLogService;
 
@@ -226,7 +224,10 @@ public class ContractAcceptService {
 
         createClassSchedules(classId, contractId, p.get("trial_date"));
 
-        paymentService.createDraftForClass(classId, fee, price);
+        // Chưa tạo khoản phí nào ở đây: lớp Online chỉ phát sinh phí học phí phụ huynh khi nhân viên
+        // hỗ trợ duyệt báo cáo dạy thử thành công (xem ParentTuitionService#request); lớp Offline chỉ
+        // phát sinh phí nhận lớp của gia sư khi lớp chuyển ACTIVE (xem StaffClassRequestService#activateTrialClass).
+        // Dạy thử có thể không thành công nên không nên tạo phí sớm.
 
         jdbcTemplate.update(
                 "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", contractId);

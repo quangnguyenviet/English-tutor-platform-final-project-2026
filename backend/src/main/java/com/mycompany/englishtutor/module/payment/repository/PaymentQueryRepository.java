@@ -120,13 +120,6 @@ public class PaymentQueryRepository {
                 classId);
     }
 
-    public boolean isOnlineClass(Long classId) {
-        return Boolean.TRUE.equals(jdbcTemplate.query(
-                "SELECT teaching_mode = 'ONLINE' FROM classes WHERE id = ?",
-                new Object[] {classId},
-                rs -> rs.next() && rs.getBoolean(1)));
-    }
-
     public Optional<PaymentResponse> findDetail(Long paymentId) {
         return jdbcTemplate
                 .query(SELECT_COLUMNS + FROM_JOINS + " WHERE p.id = ?", (rs, i) -> mapRow(rs), paymentId)

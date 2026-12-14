@@ -57,24 +57,26 @@ public class ParentTuitionService {
     }
 
     /**
-     * Nhân viên hỗ trợ xác nhận dạy thử đạt: chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh
-     * đóng đủ ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
+     * Nhân viên hỗ trợ xác nhận dạy thử đạt: tạo khoản học phí (lớp Online không tạo phí nào trước đó),
+     * chốt số tiền, tạo link và báo phụ huynh. Lớp chỉ mở chính thức sau khi phụ huynh đóng đủ
+     * ({@link #openClassAfterPaid}). Gọi lại không đổi số tiền đã có giao dịch.
      */
     @Transactional
     public TuitionResponse request(Long classId, Integer sessionsPerWeek, BigDecimal pricePerSession) {
         Map<String, Object> cl = jdbcTemplate.queryForList(
                         """
-                        SELECT c.status, c.price_per_session,
+                        SELECT c.status, c.teaching_mode, c.price_per_session, c.fee_percentage,
                                COALESCE(c.sessions_per_week, cr.sessions_per_week) AS sessions_per_week
                         FROM classes c LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                         WHERE c.id = ? FOR UPDATE OF c
                         """, classId)
                 .stream().findFirst().orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
         if (!"TRIAL".equals(cl.get("status"))) throw new AppException(ErrorCode.CLASS_NOT_TRIAL);
-        Payment payment = activeTuition(classId)
-                .orElseThrow(() -> new AppException(ErrorCode.PARENT_TUITION_NOT_APPLICABLE));
-        if (payment.getStatus() == PaymentStatus.PAID)
-            return findByPaymentId(payment.getId());
+        if (!"ONLINE".equals(cl.get("teaching_mode"))) throw new AppException(ErrorCode.PARENT_TUITION_NOT_APPLICABLE);
+
+        Optional<Payment> existing = activeTuition(classId);
+        if (existing.isPresent() && existing.get().getStatus() == PaymentStatus.PAID)
+            return findByPaymentId(existing.get().getId());
 
         // Nhân viên hỗ trợ chỉ duyệt thu tiền sau khi gia sư báo buổi dạy thử thành công.
         List<String> outcome = jdbcTemplate.queryForList(
@@ -93,6 +95,8 @@ public class ParentTuitionService {
         jdbcTemplate.update(
                 "UPDATE classes SET sessions_per_week = ?, price_per_session = ?, updated_at = NOW() WHERE id = ?",
                 sessions, price, classId);
+        Payment payment = existing.orElseGet(() -> Payment.builder().classId(classId).payerType(PayerType.PARENT)
+                .feePercentage((BigDecimal) cl.get("fee_percentage")).build());
         payment.setAmount(firstMonthAmount(price, sessions));
         payment.setStatus(PaymentStatus.UNPAID);
         if (payment.getPublicToken() == null) payment.setPublicToken(newToken());
@@ -113,11 +117,42 @@ public class ParentTuitionService {
         for (Long classId : classIds) classRequestService.tutorActivateTrial(classId, null);
     }
 
-    /** Rỗng khi lớp không thu học phí phụ huynh (lớp Tại nhà hoặc lớp ghép trước khi có tính năng). */
+    /** Rỗng khi lớp không thu học phí phụ huynh (lớp Tại nhà). */
     @Transactional(readOnly = true)
     public Optional<TuitionResponse> findByClass(Long classId) {
-        return jdbcTemplate.query(SELECT + " AND p.class_id = ? AND p.status <> 'CANCELLED' ORDER BY p.id DESC LIMIT 1",
-                (rs, i) -> map(rs), classId).stream().findFirst();
+        Optional<TuitionResponse> existing = jdbcTemplate
+                .query(SELECT + " AND p.class_id = ? AND p.status <> 'CANCELLED' ORDER BY p.id DESC LIMIT 1",
+                        (rs, i) -> map(rs), classId)
+                .stream().findFirst();
+        return existing.isPresent() ? existing : pendingTuitionPlaceholder(classId);
+    }
+
+    /**
+     * Lớp Online đang TRIAL chưa từng được nhân viên hỗ trợ duyệt nên chưa có khoản phí nào ({@link #request}
+     * mới tạo) — trả placeholder (amount/status/token đều null) để màn hình nhân viên hỗ trợ vẫn hiện được
+     * panel "Duyệt và yêu cầu đóng học phí" thay vì rỗng.
+     */
+    private Optional<TuitionResponse> pendingTuitionPlaceholder(Long classId) {
+        return jdbcTemplate.query(
+                        """
+                        SELECT c.id AS class_id, c.class_name, c.price_per_session, c.sessions_per_week,
+                               su.full_name AS student_name, tu.full_name AS tutor_name
+                        FROM classes c
+                        JOIN students s ON s.id = c.student_id
+                        JOIN users su ON su.id = s.id
+                        JOIN users tu ON tu.id = c.tutor_id
+                        WHERE c.id = ? AND c.teaching_mode = 'ONLINE' AND c.status = 'TRIAL'
+                        """,
+                        (rs, i) -> TuitionResponse.builder()
+                                .classId(rs.getLong("class_id"))
+                                .className(rs.getString("class_name"))
+                                .studentName(rs.getString("student_name"))
+                                .tutorName(rs.getString("tutor_name"))
+                                .pricePerSession(rs.getBigDecimal("price_per_session"))
+                                .sessionsPerWeek(rs.getObject("sessions_per_week") == null ? null : rs.getInt("sessions_per_week"))
+                                .build(),
+                        classId)
+                .stream().findFirst();
     }
 
     @Transactional(readOnly = true)

@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.service.PostingOwnerService;
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
-import com.mycompany.englishtutor.module.matching.api.request.CompleteMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
@@ -328,8 +327,7 @@ public class StaffClassRequestService {
 
 
     @Transactional
-    public ClassRequestDetailResponse complete(
-            Long id, CompleteMatchRequest body, HttpServletRequest httpRequest) {
+    public ClassRequestDetailResponse complete(Long id, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
@@ -338,8 +336,7 @@ public class StaffClassRequestService {
 
         List<Map<String, Object>> classRows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status,
-                       sessions_per_week, price_per_session
+                SELECT id, tutor_id, student_id, class_name, status, contract_id
                 FROM classes
                 WHERE class_request_id = ?
                 ORDER BY id DESC LIMIT 1
@@ -350,17 +347,17 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
 
-        activateTrialClass(classRows.get(0), row.get("fee_percentage"), body, id, httpRequest);
+        activateTrialClass(classRows.get(0), id, httpRequest);
 
         return getClassRequest(id);
     }
 
     /** Lớp tạo từ đề xuất (không có đơn): Nhân viên hỗ trợ xác nhận sau dạy thử thành công. */
     @Transactional
-    public void completeDirectClass(Long classId, CompleteMatchRequest body, HttpServletRequest httpRequest) {
+    public void completeDirectClass(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, sessions_per_week, price_per_session, class_request_id
+                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
                 FROM classes WHERE id = ? FOR UPDATE
                 """,
                 classId);
@@ -368,7 +365,7 @@ public class StaffClassRequestService {
                 || rows.get(0).get("class_request_id") != null) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
-        activateTrialClass(rows.get(0), null, body, null, httpRequest);
+        activateTrialClass(rows.get(0), null, httpRequest);
     }
 
     /**
@@ -389,6 +386,7 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
         if (trial) {
+            // Lớp Online còn cổng học phí phụ huynh (payer PARENT, chưa có phí gia sư trong TRIAL) cần hủy theo.
             paymentService.cancelDraftPayment(classId);
             jdbcTemplate.update(
                     "UPDATE lessons SET status = 'HIDDEN', updated_at = NOW() WHERE class_id = ? AND status = 'PUBLISHED'",
@@ -405,20 +403,20 @@ public class StaffClassRequestService {
                 "CLASS", classId);
     }
 
-    /** Lớp thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ nhân viên hỗ trợ duyệt và phụ huynh đóng. */
+    /**
+     * Lớp Online thu học phí phụ huynh thì gia sư báo thành công chưa kích hoạt: chờ nhân viên hỗ trợ
+     * duyệt và phụ huynh đóng (xem {@code ParentTuitionService#request}, tạo khoản phí lúc đó, không
+     * tạo sớm khi nhận lớp).
+     */
     public boolean requiresParentTuition(Long classId) {
-        return !jdbcTemplate.queryForList(
-                "SELECT id FROM payments WHERE class_id = ? AND payer_type = 'PARENT' AND status <> 'CANCELLED'",
-                Long.class, classId).isEmpty();
+        return "ONLINE".equals(jdbcTemplate.queryForObject(
+                "SELECT teaching_mode FROM classes WHERE id = ?", String.class, classId));
     }
 
     /**
      * Gia sư kích hoạt lớp sau khi báo dạy thử thành công (trial_report, V31).
      *
-     * <p>Khóa dòng lớp FOR UPDATE (chống 2 tutor bấm chồng), đọc tỷ lệ phí từ
-     * {@code class_requests} nếu có {@code class_request_id}, rồi gọi đúng
-     * {@link #activateTrialClass} — không cần body {@code CompleteMatchRequest}
-     * (gia sư không nhập thêm học phí/số buổi).</p>
+     * <p>Khóa dòng lớp FOR UPDATE (chống 2 tutor bấm chồng) rồi gọi {@link #activateTrialClass}.</p>
      *
      * <p>Callee nằm trong transaction của {@code TrialReportService} (propagation REQUIRED).</p>
      */
@@ -426,7 +424,7 @@ public class StaffClassRequestService {
     public void tutorActivateTrial(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, sessions_per_week, price_per_session, class_request_id
+                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
                 FROM classes WHERE id = ? FOR UPDATE
                 """,
                 classId);
@@ -437,22 +435,11 @@ public class StaffClassRequestService {
         if (!"TRIAL".equalsIgnoreCase((String) cl.get("status"))) {
             throw new AppException(ErrorCode.CLASS_NOT_TRIAL);
         }
-
-        // Đọc fee_percentage từ đơn nếu lớp có class_request_id
-        Object requestFee = null;
         Long classRequestId = cl.get("class_request_id") != null
                 ? ((Number) cl.get("class_request_id")).longValue()
                 : null;
-        if (classRequestId != null) {
-            List<Map<String, Object>> feeRows = jdbcTemplate.queryForList(
-                    "SELECT fee_percentage FROM class_requests WHERE id = ? FOR UPDATE",
-                    classRequestId);
-            if (!feeRows.isEmpty() && feeRows.get(0).get("fee_percentage") != null) {
-                requestFee = feeRows.get(0).get("fee_percentage");
-            }
-        }
 
-        activateTrialClass(cl, requestFee, null, classRequestId, httpRequest);
+        activateTrialClass(cl, classRequestId, httpRequest);
     }
 
     /** Dạy thử thất bại với lớp tạo từ đề xuất: hủy lớp và phí nháp, phụ huynh nhắn lại gia sư khác. */
@@ -465,6 +452,7 @@ public class StaffClassRequestService {
                 || rows.get(0).get("class_request_id") != null) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
+        // Lớp Online còn cổng học phí phụ huynh (payer PARENT, chưa có phí gia sư trong TRIAL) cần hủy theo.
         paymentService.cancelDraftPayment(classId);
         jdbcTemplate.update(
                 "UPDATE lessons SET status = 'HIDDEN', updated_at = NOW() WHERE class_id = ? AND status = 'PUBLISHED'", classId);
@@ -478,30 +466,28 @@ public class StaffClassRequestService {
     }
 
     /** Chuyển lớp {@code TRIAL} sang {@code ACTIVE} và kích hoạt phí; dùng cho lớp có đơn và lớp tạo từ đề xuất. */
-    private void activateTrialClass(
-            Map<String, Object> cl, Object requestFee, CompleteMatchRequest body, Long id, HttpServletRequest httpRequest) {
-                Long classId = ((Number) cl.get("id")).longValue();
+    private void activateTrialClass(Map<String, Object> cl, Long id, HttpServletRequest httpRequest) {
+        Long classId = ((Number) cl.get("id")).longValue();
         Long tutorId = ((Number) cl.get("tutor_id")).longValue();
         Long studentId = ((Number) cl.get("student_id")).longValue();
         String className = (String) cl.get("class_name");
+        if (cl.get("contract_id") == null) {
+            throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
+        }
+        Long contractId = ((Number) cl.get("contract_id")).longValue();
 
-        // Ưu tiên dữ liệu trên lớp, thiếu thì lấy từ body.
-        int sessionsPerWeek = cl.get("sessions_per_week") != null
-                ? ((Number) cl.get("sessions_per_week")).intValue()
-                : (body != null && body.getSessionsPerWeek() != null ? body.getSessionsPerWeek() : 0);
-        BigDecimal pricePerSession = cl.get("price_per_session") != null
-                ? new BigDecimal(cl.get("price_per_session").toString())
-                : (body != null ? body.getPricePerSession() : null);
-        // Tỷ lệ phí: body > snapshot payment NEW lúc ghép lớp > đơn class_requests.
-        BigDecimal bodyFee = body != null ? body.getFeePercentage() : null;
-        BigDecimal draftFee = paymentDraftFeePercentage(classId);
-        BigDecimal feePercentage = bodyFee != null
-                ? bodyFee
-                : draftFee != null
-                        ? draftFee
-                        : requestFee != null
-                                ? new BigDecimal(requestFee.toString())
-                                : null;
+        // Số tiền phải đúng như hợp đồng gia sư đã ký — không cho sửa qua form, tránh tranh chấp
+        // "không giống hợp đồng" nếu dữ liệu trên lớp bị chỉnh sau khi tạo.
+        Map<String, Object> contract = jdbcTemplate.queryForMap(
+                """
+                SELECT fee_percentage, price_per_session,
+                       (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.id) AS sessions_per_week
+                FROM contracts c WHERE c.id = ?
+                """,
+                contractId);
+        int sessionsPerWeek = ((Number) contract.get("sessions_per_week")).intValue();
+        BigDecimal pricePerSession = new BigDecimal(contract.get("price_per_session").toString());
+        BigDecimal feePercentage = new BigDecimal(contract.get("fee_percentage").toString());
 
         if (sessionsPerWeek <= 0 || pricePerSession == null) {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
@@ -515,7 +501,7 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.PARENT_TUITION_UNPAID);
         }
 
-        // Lưu giá trị bổ sung vào lớp, là nguồn duy nhất tính phí.
+        // Ghi lại giá trị đã chốt lên lớp để hiển thị/vận hành (lịch dạy, báo cáo...); phí vẫn tính từ hợp đồng.
         jdbcTemplate.update(
                 "UPDATE classes SET sessions_per_week = ?, price_per_session = ?, updated_at = NOW() WHERE id = ?",
                 sessionsPerWeek, pricePerSession, classId);
@@ -536,14 +522,9 @@ public class StaffClassRequestService {
                     currentUserId, id);
         }
 
-        // Kích hoạt payment NEW -> NOT_SUBMITTED (tính amount, ghi đè fee nếu body có).
+        // Lớp Offline: đây là lần đầu tạo phí nhận lớp của gia sư (tính amount theo số buổi thực tế).
         if (tuition.isEmpty()) {
             paymentService.createForClassWithFeeInfo(classId, feePercentage, sessionsPerWeek, pricePerSession);
-        } else if (bodyFee != null) {
-            // Tỷ lệ chỉ đổi phần trung tâm giữ lại, không đổi số phụ huynh đã đóng.
-            jdbcTemplate.update(
-                    "UPDATE payments SET fee_percentage = ?, updated_at = NOW() WHERE class_id = ? AND payer_type = 'PARENT'",
-                    bodyFee, classId);
         }
 
         if (!tuition.isEmpty()) {
@@ -854,18 +835,6 @@ public class StaffClassRequestService {
         return userRepository.findByUsername(context.getAuthentication().getName())
                 .map(User::getId)
                 .orElse(null);
-    }
-
-    /** Tỷ lệ phí đóng băng trên bản nháp payment {@code NEW}: sửa đơn sau đó không làm đổi phí. */
-    private BigDecimal paymentDraftFeePercentage(Long classId) {
-        List<BigDecimal> fees = jdbcTemplate.queryForList(
-                """
-                SELECT fee_percentage FROM payments
-                WHERE class_id = ? AND payer_type = 'TUTOR' AND status = 'NEW'
-                ORDER BY id DESC LIMIT 1
-                """,
-                BigDecimal.class, classId);
-        return fees.isEmpty() ? null : fees.get(0);
     }
 
     private void updatePhone(Long requestId, Long parentId, String rawPhone) {
