@@ -15,10 +15,7 @@ public record AiChatResult(
         @JsonProperty("proposed_skill") ProposedSkill proposedSkill,
         @JsonProperty("delete_indexes") List<Integer> deleteIndexes) {
 
-    public record ProposedSkill(
-            String name,
-            String description,
-            @JsonProperty("question_indexes") List<Integer> questionIndexes) {}
+    public record ProposedSkill(String name, String description) {}
 
     public AiChatResult(String reply, List<AiDraftQuestion> questions) {
         this(reply, questions, "NONE", null, null);

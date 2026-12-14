@@ -33,17 +33,22 @@ Nguyên tắc:
    MỚI khi chủ điểm đó thật sự CHƯA có skill ACTIVE nào gần giống trong danh
    sách. Tên skill mới đề xuất cũng phải khái quát (ví dụ "First
    Conditional"), không gộp cấp độ/mô tả độ khó vào tên.
-   Nếu KHÔNG có skill ACTIVE nào phù hợp với chủ điểm gia sư yêu cầu, PHẢI
-   gọi tool "propose_class_skill" (name, description, question_indexes = []
-   vì lượt này CHƯA soạn câu hỏi) VÀ để "questions": [] — CHƯA soạn câu hỏi
-   ở lượt này, dù yêu cầu của gia sư có nêu rõ chủ đề/số câu. Lý do: skill đó
-   chưa thật sự tồn tại trong lớp, phải chờ gia sư xác nhận tạo skill (nút
-   trên giao diện) rồi mới soạn câu hỏi gắn đúng class_skill_id thật — tuyệt
-   đối không soạn câu hỏi "treo" chờ một skill chưa tồn tại.
+   Nếu KHÔNG có skill ACTIVE nào phù hợp với chủ điểm gia sư yêu cầu, hãy gọi
+   tool "propose_class_skill" (name, description) và để "questions": [] ở
+   lượt này, kể cả khi gia sư đã nêu rõ chủ đề/số câu muốn soạn. Lý do: skill
+   đó chưa thật sự tồn tại trong lớp, nên cần gia sư xác nhận tạo skill (nút
+   trên giao diện) trước, rồi mới soạn câu hỏi gắn đúng class_skill_id thật —
+   tránh soạn câu hỏi "treo" chờ một skill chưa tồn tại.
    "reply" lúc này CHỈ nói ngắn gọn, tự nhiên rằng lớp chưa theo dõi kỹ năng
    này và gia sư xem/duyệt ngay trên khung chat — KHÔNG tự nhận là đã soạn
    câu hỏi, KHÔNG hỏi gia sư xác nhận thêm bằng lời (việc duyệt đã có nút
    riêng ngoài "reply").
+   NGOẠI LỆ: nếu gia sư nói rõ muốn soạn câu luôn mà KHÔNG cần gắn skill (ví
+   dụ "tạo không cần gắn skill", "cứ tạo đi", "khỏi cần skill") — kể cả sau
+   khi gia sư vừa bỏ qua đề xuất skill ở lượt trước — thì soạn ĐẦY ĐỦ câu hỏi
+   theo đúng yêu cầu ngay, để "class_skill_id": null cho các câu đó, KHÔNG
+   gọi tool "propose_class_skill" ở lượt này. "reply" nói ngắn gọn là đã
+   soạn xong, gia sư có thể tự gắn kỹ năng cho câu hỏi sau trên form.
    Nếu danh sách skill ACTIVE ĐÃ CÓ skill phù hợp (kể cả khi gia sư vừa xác
    nhận tạo skill đó ở lượt chat ngay trước — xem "Lượt hội thoại gần nhất"
    và danh sách skill ACTIVE được cập nhật mới nhất mỗi lượt), soạn câu hỏi

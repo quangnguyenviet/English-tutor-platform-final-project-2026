@@ -40,15 +40,6 @@ _PROPOSE_SKILL_PARAMETERS = {
             "type": "string",
             "description": "Mô tả ngắn, học sinh/phụ huynh có thể nhìn thấy được.",
         },
-        "question_indexes": {
-            "type": "array",
-            "items": {"type": "integer"},
-            "description": (
-                "Số thứ tự 1-based của các câu trong bộ câu hỏi lần này cần gắn"
-                " skill này sau khi gia sư xác nhận. Để trống nếu gia sư chỉ yêu"
-                " cầu tạo skill, chưa có câu hỏi nào trong lượt này."
-            ),
-        },
     },
     "required": ["name"],
 }
@@ -107,7 +98,6 @@ def _parse_propose_skill_args(args):
         {
             "name": data.get("name"),
             "description": data.get("description"),
-            "question_indexes": data.get("question_indexes") or [],
         }
     )
 
@@ -181,9 +171,8 @@ def _build_chat_response(
 
     existing_id = _find_existing_skill_id(proposal.name, class_skills) if proposal else None
     if proposal and existing_id is not None:
-        indexes = set(proposal.question_indexes or [])
-        for i, q in enumerate(questions, start=1):
-            if q.class_skill_id is None and (not indexes or i in indexes):
+        for q in questions:
+            if q.class_skill_id is None:
                 q.class_skill_id = existing_id
         if not reply:
             reply = "Đã soạn bộ câu hỏi theo yêu cầu."
