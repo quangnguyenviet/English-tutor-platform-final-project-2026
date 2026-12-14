@@ -6,26 +6,26 @@
 
 EnglishPath là nền tảng Web phục vụ một trung tâm gia sư tiếng Anh 1-1. Hệ thống gồm hai mảng nghiệp vụ dùng chung một nguồn dữ liệu:
 
-- **Vận hành:** quản lý hồ sơ gia sư, tiếp nhận nhu cầu của phụ huynh, ghép lớp, dạy thử, chốt lịch học, thu phí nhận lớp và theo dõi trạng thái từng lớp.
+- **Vận hành:** quản lý hồ sơ gia sư, tiếp nhận nhu cầu của phụ huynh, ghép lớp qua hợp đồng lớp học, dạy thử, chốt lịch học, thu phí nhận lớp và học phí, theo dõi trạng thái từng lớp, giải quyết khiếu nại và hoàn tiền.
 - **Giảng dạy:** quản lý bài giảng, tài liệu và nhật ký buổi học; soạn và giao quiz có trợ lý AI; cập nhật điểm Elo để trò chơi hóa kết quả luyện tập; ôn tập bằng thẻ ôn.
 
 Người dùng truy cập hệ thống bằng trình duyệt. Giao diện Web gọi API của Backend; Backend xử lý nghiệp vụ, phân quyền và lưu dữ liệu. Dịch vụ AI được tách riêng, chỉ sinh nội dung quiz theo yêu cầu của Backend. Dữ liệu nghiệp vụ lưu trong PostgreSQL, tệp lưu trong MinIO, nội dung tin nhắn do Rocket.Chat đảm nhận. Bên ngoài, hệ thống kết nối với Google để đăng nhập, PayOS để thanh toán và dịch vụ mô hình ngôn ngữ lớn để sinh câu hỏi. Kiến trúc và lý do lựa chọn các thành phần này được trình bày ở Chương 3.
 
 ### 2.1.2. Xác định tác nhân
 
-Hệ thống có bảy tác nhân (Bảng 2.1). Trừ Khách, mỗi tác nhân tương ứng với một vai trò tài khoản dùng để phân quyền.
+Hệ thống có bảy tác nhân (Bảng 2.1). Trừ khách, mỗi tác nhân tương ứng với một vai trò tài khoản dùng để phân quyền. Tác nhân nhân viên hỗ trợ tương ứng với vai trò `SUPPORT_STAFF` trong hệ thống; đây là một vai trò cụ thể, khác với tác nhân khái quát nhân viên trong biểu đồ use case.
 
 *Bảng 2.1. Các tác nhân của hệ thống*
 
 | STT | Tác nhân | Cách truy cập | Trách nhiệm chính trong hệ thống |
 | --- | --- | --- | --- |
 | 1 | Khách | Không đăng nhập | Xem trang giới thiệu, tìm và xem hồ sơ gia sư, gửi yêu cầu tư vấn, đăng ký làm gia sư |
-| 2 | Phụ huynh | Đăng nhập bằng Google | Hoàn thiện hồ sơ, đăng tin tìm gia sư, nhắn tin với gia sư, đồng ý hoặc từ chối đề xuất lớp học |
-| 3 | Gia sư | Tài khoản gia sư | Thiết lập hồ sơ, ứng tuyển lớp, gửi đề xuất, dạy thử và chốt lịch, quản lý bài giảng và nhật ký, soạn quiz, thanh toán phí nhận lớp |
+| 2 | Phụ huynh | Đăng nhập bằng Google, hoặc bằng số điện thoại khi tài khoản do trung tâm tạo | Hoàn thiện hồ sơ, đăng tin tìm gia sư, nhắn tin với gia sư, đồng ý hoặc từ chối hợp đồng lớp học, đóng học phí lớp online, xem tiến độ học của con |
+| 3 | Gia sư | Tài khoản gia sư | Thiết lập hồ sơ, ứng tuyển lớp, tạo hợp đồng lớp học hoặc xác nhận hợp đồng do trung tâm tạo, dạy thử và chốt lịch, quản lý bài giảng và nhật ký, soạn quiz, thanh toán phí nhận lớp |
 | 4 | Học sinh | Tài khoản được tạo khi có lớp | Xem lịch học, bài giảng và tài liệu, làm quiz, xem điểm Elo, ôn tập |
-| 5 | Lễ tân | Tài khoản nhân sự | Duyệt hồ sơ gia sư, tạo và duyệt đơn lớp cần gia sư, ghép lớp, xử lý dạy thử thất bại, giám sát hội thoại |
-| 6 | Kế toán | Tài khoản nhân sự | Theo dõi khoản phí nhận lớp, xử lý giao dịch thanh toán bất thường |
-| 7 | Quản trị viên | Tài khoản nhân sự | Thực hiện các nghiệp vụ của Lễ tân và Kế toán, quản lý nhân sự, cấu hình tỷ lệ phí |
+| 5 | Nhân viên hỗ trợ | Tài khoản nhân sự | Duyệt hồ sơ gia sư, tạo và duyệt đơn lớp cần gia sư, tạo hợp đồng lớp học cho gia sư được chọn, xử lý dạy thử thất bại, giám sát hội thoại, tiếp nhận và giải quyết khiếu nại, lập đơn giao dịch bất thường |
+| 6 | Kế toán | Tài khoản nhân sự | Theo dõi khoản phí nhận lớp và học phí, đối chiếu giao dịch thanh toán lệch, xác minh đơn giao dịch bất thường, chuyển khoản các khoản hoàn tiền và tiền công, xuất danh sách khoản thu |
+| 7 | Quản trị viên | Tài khoản nhân sự | Thực hiện các nghiệp vụ của nhân viên hỗ trợ và kế toán, quản lý nhân sự, cấu hình tỷ lệ phí, xem thống kê hợp đồng lớp học |
 
 ### 2.1.3. Quy trình nghiệp vụ tổng thể
 
@@ -35,32 +35,136 @@ Quy trình tổng thể đi từ lúc gia sư và phụ huynh tham gia hệ th�
 
 | Giai đoạn | Nội dung | Tác nhân | Kết quả |
 | --- | --- | --- | --- |
-| 1. Chuẩn bị nguồn gia sư | Gia sư đăng ký, hoàn thiện hồ sơ và gửi duyệt; Lễ tân duyệt hoặc từ chối | Gia sư, Lễ tân | Hồ sơ được duyệt, gia sư được nhận lớp |
-| 2. Ghép phụ huynh với gia sư | Theo một trong ba cách trình bày bên dưới | Phụ huynh, Gia sư, Lễ tân | Lớp dạy thử và khoản phí nhận lớp chưa thanh toán |
-| 3. Dạy thử và chốt lớp | Gia sư thiết lập lịch dạy thử, dạy và báo cáo kết quả | Gia sư, Phụ huynh, Lễ tân | Lớp chính thức, hoặc dạy thử thất bại |
-| 4. Giảng dạy | Chốt lịch cố định, quản lý bài giảng và nhật ký, giao quiz, ôn tập | Gia sư, Học sinh | Dữ liệu học tập và điểm Elo phục vụ trò chơi hóa |
-| 5. Thu phí nhận lớp | Gia sư quét mã QR; hệ thống ghi nhận theo thông báo của PayOS | Gia sư, Kế toán | Khoản phí đã thanh toán, hoặc giao dịch cần xử lý |
+| 1. Chuẩn bị nguồn gia sư | Gia sư đăng ký, hoàn thiện hồ sơ và gửi duyệt; nhân viên hỗ trợ duyệt hoặc từ chối | Gia sư, nhân viên hỗ trợ | Hồ sơ được duyệt, gia sư được nhận lớp |
+| 2. Ghép phụ huynh với gia sư | Theo một trong ba cách trình bày bên dưới; kết thúc bằng hợp đồng lớp học được xác nhận | Phụ huynh, gia sư, nhân viên hỗ trợ | Lớp dạy thử và khoản phí nhận lớp hoặc học phí chưa thanh toán |
+| 3. Dạy thử và chốt lớp | Gia sư thiết lập lịch dạy thử, dạy và báo cáo kết quả; lớp online còn chờ phụ huynh đóng học phí tháng đầu | Gia sư, phụ huynh, nhân viên hỗ trợ | Lớp chính thức, hoặc dạy thử thất bại |
+| 4. Giảng dạy | Chốt lịch cố định, quản lý bài giảng và nhật ký, giao quiz, ôn tập | Gia sư, học sinh | Dữ liệu học tập và điểm Elo phục vụ trò chơi hóa |
+| 5. Thu phí nhận lớp và học phí | Lớp offline: gia sư quét mã QR nộp phí nhận lớp. Lớp online: phụ huynh quét mã QR đóng học phí tháng đầu. Hệ thống ghi nhận theo thông báo của PayOS | Gia sư, phụ huynh, kế toán | Khoản thu đã thanh toán, hoặc giao dịch cần đối chiếu |
+
+**Khiếu nại.** Khi lớp đang dạy thử hoặc còn trong một tháng kể từ ngày học chính thức, phụ huynh hoặc gia sư có thể liên hệ trung tâm yêu cầu hủy lớp hoặc ghép lại gia sư. Nhân viên hỗ trợ lập đơn, xác minh với bên còn lại và giải quyết; hệ thống tính tiền theo lý do hủy và số buổi đã dạy, sau đó kế toán chuyển khoản (luồng chi tiết ở Hình AD-01).
+
+**Giao dịch bất thường.** Khi phụ huynh hoặc gia sư của một lớp báo một khoản tiền đã chuyển cho trung tâm là bất thường và cần hoàn lại, nhân viên hỗ trợ lập đơn giao dịch bất thường kèm số tiền, lý do và tài khoản nhận. Kế toán xác minh: từ chối kèm lý do, hoặc xác nhận kèm ảnh minh chứng rồi chuyển khoản hoàn tiền (luồng chi tiết ở Hình AD-02).
+
+![Luồng khiếu nại, hủy lớp và hoàn tiền](<Chuong 2/Muc_2.2/Activity_Diagram/AD-01 Khiếu nại, hủy lớp và hoàn tiền.png>)
+
+*Hình AD-01. Luồng khiếu nại, hủy lớp và hoàn tiền*
+
+![Luồng giao dịch bất thường và hoàn tiền](<Chuong 2/Muc_2.2/Activity_Diagram/AD-02 Giao dịch bất thường và hoàn tiền.png>)
+
+*Hình AD-02. Luồng giao dịch bất thường và hoàn tiền*
 
 **Ba cách ghép lớp ở giai đoạn 2:**
 
-- **Phụ huynh đăng tin.** Phụ huynh đăng nhập và điền thông tin lớp cần gia sư. Lễ tân gọi điện xác nhận lại với phụ huynh rồi mới đăng lớp. Gia sư ứng tuyển; phụ huynh chọn ứng viên để nhắn tin. Gia sư gửi đề xuất lớp học, phụ huynh đồng ý thì lớp dạy thử được tạo.
-- **Phụ huynh nhắn tin trực tiếp.** Phụ huynh chọn một gia sư trong danh sách và nhắn tin. Hai bên trao đổi, gia sư gửi đề xuất, phụ huynh đồng ý thì lớp dạy thử được tạo.
-- **Qua Lễ tân.** Phụ huynh liên hệ trực tiếp trung tâm, Lễ tân tạo đơn và đăng lớp. Gia sư ứng tuyển, Lễ tân trao đổi với hai bên rồi chọn gia sư.
+- **Phụ huynh đăng tin.** Phụ huynh đăng nhập và điền thông tin lớp cần gia sư. Nhân viên hỗ trợ gọi điện xác nhận lại với phụ huynh rồi mới đăng lớp. Gia sư ứng tuyển; phụ huynh chọn ứng viên để nhắn tin. Gia sư tạo hợp đồng lớp học trong phòng chat, phụ huynh đồng ý thì lớp dạy thử được tạo.
+- **Phụ huynh nhắn tin trực tiếp.** Phụ huynh chọn một gia sư trong danh sách và nhắn tin. Sau khi hai bên đã trao đổi, gia sư tạo hợp đồng lớp học, phụ huynh đồng ý thì lớp dạy thử được tạo.
+- **Qua nhân viên hỗ trợ.** Phụ huynh liên hệ trực tiếp trung tâm hoặc gửi yêu cầu tư vấn; nhân viên hỗ trợ tạo đơn và đăng lớp, hệ thống tạo luôn tài khoản phụ huynh theo số điện thoại nếu chưa có. Gia sư ứng tuyển; nhân viên hỗ trợ trao đổi với hai bên rồi tạo hợp đồng lớp học cho gia sư được chọn. Gia sư và phụ huynh cùng xác nhận thì lớp dạy thử được tạo.
 
-Trong khi trao đổi trên nền tảng, số điện thoại của phụ huynh chỉ hiển thị cho gia sư sau khi đề xuất được đồng ý; tin nhắn chứa thông tin liên hệ không được chuyển đến bên kia.
+Trong khi trao đổi trên nền tảng, số điện thoại của phụ huynh chỉ hiển thị cho gia sư sau khi hợp đồng được xác nhận; tin nhắn chứa thông tin liên hệ không được chuyển đến bên kia.
 
-### 2.1.4. Yêu cầu phi chức năng
+**Quy tắc nghiệp vụ.** Các quy tắc mà quy trình trên phải tuân theo được liệt kê ở bảng sau:
 
-Các yêu cầu phi chức năng và cách thiết kế đáp ứng được tổng hợp ở Bảng 2.3.
+*Bảng 2.3. Quy tắc nghiệp vụ*
 
-*Bảng 2.3. Yêu cầu phi chức năng*
+| Mã | Quy tắc |
+| --- | --- |
+| | **Tài khoản** |
+| BR-01 | Gia sư tự đăng ký tài khoản. Tài khoản nhân sự chỉ do quản trị viên tạo. |
+| BR-02 | Tài khoản phụ huynh được tạo tự động khi phụ huynh đăng nhập bằng Google lần đầu, hoặc khi nhân viên hỗ trợ tạo đơn lớp cần gia sư hay đăng lớp từ yêu cầu tư vấn cho số điện thoại chưa có tài khoản. Tài khoản do trung tâm tạo dùng số điện thoại làm tên đăng nhập, mật khẩu mặc định, phải đổi ở lần đăng nhập đầu. |
+| BR-03 | Học sinh không tự đăng ký. Hệ thống tạo tài khoản khi lớp được tạo, nếu phụ huynh chưa có học sinh trùng họ tên; tên đăng nhập lấy theo số điện thoại phụ huynh, mật khẩu mặc định, phải đổi ở lần đăng nhập đầu. |
+| | **Hồ sơ gia sư** |
+| BR-04 | Hồ sơ phải được gửi duyệt. Nhân viên hỗ trợ hoặc quản trị viên duyệt hoặc từ chối; từ chối phải ghi lý do. |
+| BR-05 | Chỉ gia sư có hồ sơ đang hoạt động mới được ứng tuyển và nhận lớp. |
+| | **Ghép lớp và lớp học** |
+| BR-06 | Tin do phụ huynh đăng phải được nhân viên hỗ trợ gọi điện xác nhận trước khi đăng lớp. |
+| BR-07 | Mỗi tin có một nhân viên hỗ trợ phụ trách, chỉ người này và quản trị viên được thao tác. |
+| BR-08 | Hợp đồng lớp học do gia sư tạo chỉ cần phụ huynh đồng ý, hợp đồng do nhân viên hỗ trợ tạo cần cả gia sư và phụ huynh xác nhận. Hợp đồng chưa được xác nhận đủ sau 7 ngày thì hết hạn. |
+| BR-09 | Số điện thoại phụ huynh chỉ hiển thị cho gia sư sau khi hợp đồng được xác nhận, tin nhắn chứa thông tin liên hệ bị cấm trong đoạn chat. |
+| BR-10 | Lớp chỉ được tạo khi hợp đồng lớp học được xác nhận đủ, và bắt đầu ở trạng thái dạy thử; lớp online chỉ thành chính thức khi phụ huynh đã đóng học phí tháng đầu. |
+| BR-11 | Báo cáo dạy thử không đạt phải ghi lý do. |
+| BR-12 | Lịch dạy của một gia sư không được trùng ca. |
+| | **Thanh toán** |
+| BR-13 | Lớp offline: gia sư nộp phí nhận lớp bằng tỷ lệ phí × số buổi mỗi tuần × 4 × học phí mỗi buổi, làm tròn đến nghìn đồng. |
+| BR-14 | Lớp online: phụ huynh đóng học phí tháng đầu cho trung tâm; trung tâm trả công gia sư sau khi trừ phí. |
+| BR-15 | Phí nhận lớp tính theo loại lớp: lớp dưới 3 tháng là 25%, lớp từ 3 tháng trở lên là 35%. |
+| BR-16 | Lớp offline: phí nhận lớp phải nộp trong 37 ngày kể từ ngày lớp thành chính thức. |
+| BR-17 | Khoản phí chỉ được ghi nhận đã đóng khi có thông báo giao dịch hợp lệ và đủ tiền. |
+| | **Khiếu nại và hoàn tiền** |
+| BR-18 | Chỉ nhận khiếu nại khi lớp đang dạy thử hoặc chưa quá một tháng kể từ ngày học chính thức. |
+| BR-19 | Mỗi lớp chỉ có tối đa một đơn khiếu nại đang mở. |
+| BR-20 | Giải quyết khiếu nại bắt buộc có minh chứng. |
+| BR-21 | Chỉ nhân viên hỗ trợ phụ trách lớp hoặc quản trị viên được giải quyết hoặc từ chối đơn, từ chối phải ghi lý do. |
+| BR-22 | Người lập khoản hoàn tiền là nhân viên hỗ trợ, còn mọi khoản chuyển (hoàn tiền, tiền công gia sư) sẽ do kế toán đảm nhận, và phải có biên lai. |
+| BR-23 | Tiền khi hủy lớp trong tháng đầu (lớp online): phụ huynh yêu cầu, hoặc gia sư nghỉ do lỗi phụ huynh, thì hoàn 70% tiền các buổi chưa học cho phụ huynh. Gia sư nghỉ vì bất khả kháng thì hoàn đủ tiền các buổi chưa học cho phụ huynh. Hai trường hợp này gia sư vẫn được trả công các buổi đã dạy, sau khi trừ phí. Gia sư tự ý bỏ dạy thì hoàn lại toàn bộ học phí đã đóng cho phụ huynh, gia sư không được trả công và bị khóa tài khoản. Lớp offline: phí nhận lớp tính lại theo số buổi đã dạy, riêng gia sư bỏ dạy thì không được hoàn phí đã nộp và bị khóa tài khoản. Lớp đang dạy thử chưa thu học phí thì không phát sinh tiền. |
+| BR-24 | Đơn giao dịch bất thường chỉ lập cho phụ huynh hoặc gia sư, kế toán khi xử lý phải đính kèm xác nhận bằng ảnh minh chứng, từ chối phải ghi lý do |
+| BR-25 | Chính sách hợp đồng có đánh số phiên bản và do quản trị viên sửa. Mỗi hợp đồng lưu lại điều khoản tại lúc tạo, nên sửa chính sách sau đó không làm đổi hợp đồng cũ. |
+
+### 2.1.4. Yêu cầu chức năng
+
+Bảng 2.4 liệt kê các chức năng hệ thống phải thực hiện, chia theo module, kèm tác nhân, quy tắc nghiệp vụ liên quan và use case đặc tả. Ký hiệu "—" là không có quy tắc riêng, hoặc chức năng chưa được đặc tả thành use case ở mục 2.2.
+
+*Bảng 2.4. Yêu cầu chức năng*
+
+| Mã | Yêu cầu: hệ thống cho phép | Tác nhân | Quy tắc | Use case |
+| --- | --- | --- | --- | --- |
+| | **Tài khoản và nhân sự** | | | |
+| FR-01 | Đăng nhập và mở cổng theo vai trò | Thành viên | BR-02, BR-03 | — |
+| FR-02 | Đổi mật khẩu | Thành viên | — | — |
+| FR-03 | Đăng ký tài khoản gia sư | Khách | BR-01 | — |
+| FR-04 | Thêm nhân sự và thay đổi trạng thái tài khoản nhân sự | Quản trị viên | BR-01 | — |
+| | **Hồ sơ gia sư** | | | |
+| FR-05 | Tìm kiếm và xem hồ sơ gia sư đang hoạt động | Khách, phụ huynh | BR-05 | — |
+| FR-06 | Khai hồ sơ, bằng cấp, học phí và gửi duyệt | Gia sư | BR-04 | — |
+| FR-07 | Duyệt, từ chối và quản lý trạng thái hồ sơ gia sư | Nhân viên hỗ trợ | BR-04 | — |
+| | **Yêu cầu lớp và lớp học** | | | |
+| FR-08 | Gửi yêu cầu tư vấn | Khách, phụ huynh | — | — |
+| FR-09 | Đăng tin tìm gia sư | Phụ huynh | BR-06 | UC-01 |
+| FR-10 | Tạo, duyệt, đăng và hủy lớp cần gia sư | Nhân viên hỗ trợ | BR-06, BR-07, BR-15 | UC-01 |
+| FR-11 | Ứng tuyển và hủy đơn ứng tuyển | Gia sư | BR-05 | UC-02 |
+| FR-12 | Chọn ứng viên để nhắn tin, hoặc tạo hợp đồng lớp học cho ứng viên được chọn | Phụ huynh, nhân viên hỗ trợ | BR-07, BR-08 | UC-02 |
+| FR-13 | Thiết lập ca dạy thử, báo cáo kết quả, chốt lịch cố định | Gia sư | BR-10, BR-11, BR-12 | — |
+| FR-14 | Xử lý dạy thử thất bại: ghép lại hoặc hủy | Nhân viên hỗ trợ | BR-11 | — |
+| | **Nhắn tin và hợp đồng lớp học** | | | |
+| FR-15 | Nhắn tin trao đổi về lớp học | Phụ huynh, gia sư | BR-09 | UC-03 |
+| FR-16 | Tạo hợp đồng lớp học trong phòng chat, rút hợp đồng chưa được xác nhận | Gia sư | BR-08 | UC-03 |
+| FR-17 | Xác nhận hoặc từ chối hợp đồng lớp học; khi đủ xác nhận, hệ thống tạo lớp dạy thử | Phụ huynh, gia sư | BR-03, BR-08, BR-09, BR-10 | UC-03 |
+| FR-18 | Xem, nhận phụ trách và nhắn tin trong phòng chat | Nhân viên hỗ trợ | BR-07 | — |
+| | **Học tập và quiz** | | | |
+| FR-19 | Quản lý bài giảng và tài liệu | Gia sư | — | UC-04 |
+| FR-20 | Ghi nhật ký buổi học | Gia sư | — | UC-05 |
+| FR-21 | Soạn quiz thủ công, từ JSON hoặc có trợ lý AI, rồi giao cho học sinh | Gia sư | — | UC-06 |
+| FR-22 | Xem lịch học, bài giảng và tài liệu của lớp | Học sinh | — | — |
+| FR-23 | Làm quiz, xem kết quả và điểm Elo | Học sinh | — | UC-07 |
+| FR-24 | Ôn tập ngắt quãng: câu làm sai được đưa vào ôn tập, học sinh thêm hoặc bỏ câu khi làm quiz | Học sinh | — | — |
+| | **Thanh toán** | | | |
+| FR-25 | Xem khoản phí và thanh toán bằng mã QR | Gia sư | BR-13, BR-16, BR-17 | UC-08 |
+| FR-37 | Đóng học phí tháng đầu của lớp online bằng mã QR; nhân viên hỗ trợ có thể tạo mã giúp | Phụ huynh, nhân viên hỗ trợ | BR-14, BR-17 | — |
+| FR-26 | Theo dõi trạng thái các khoản phí | Nhân viên hỗ trợ, kế toán | — | — |
+| FR-27 | Đối chiếu và gắn thủ công giao dịch thanh toán lệch với khoản thu | Kế toán | BR-17 | — |
+| FR-28 | Cấu hình tỷ lệ phí nhận lớp | Quản trị viên | BR-15 | — |
+| FR-38 | Sửa chính sách hợp đồng và xem các phiên bản cũ | Quản trị viên | BR-25 | — |
+| | **Khiếu nại và giao dịch bất thường** | | | |
+| FR-29 | Lập, sửa và rút đơn khiếu nại hủy lớp hoặc ghép lại gia sư | Nhân viên hỗ trợ | BR-18, BR-19 | UC-09 |
+| FR-30 | Xác minh, giải quyết hoặc từ chối đơn, tính các khoản phát sinh | Nhân viên hỗ trợ | BR-20, BR-21, BR-23 | UC-09 |
+| FR-31 | Chuyển khoản theo khiếu nại, nộp biên lai hoặc trả lại khi sai thông tin | Kế toán | BR-22 | UC-09 |
+| FR-32 | Lập đơn giao dịch bất thường, sửa tài khoản nhận khi bị trả lại | Nhân viên hỗ trợ | BR-24 | UC-10 |
+| FR-33 | Xác minh đơn giao dịch bất thường và chuyển khoản hoàn tiền | Kế toán | BR-22, BR-24 | UC-10 |
+| | **Theo dõi và báo cáo** | | | |
+| FR-34 | Xem tiến độ học của con: buổi học đã ghi nhật ký, quiz và kết quả | Phụ huynh | — | — |
+| FR-35 | Xuất danh sách khoản thu, gia sư, học sinh ra tệp Excel | Kế toán, nhân viên hỗ trợ | — | — |
+| FR-36 | Thống kê hợp đồng lớp học theo khoảng thời gian | Quản trị viên | — | — |
+
+### 2.1.5. Yêu cầu phi chức năng
+
+Các yêu cầu phi chức năng và cách thiết kế đáp ứng được tổng hợp ở Bảng 2.5.
+
+*Bảng 2.5. Yêu cầu phi chức năng*
 
 | Mã | Nhóm | Yêu cầu | Cách đáp ứng trong thiết kế |
 | --- | --- | --- | --- |
 | NFR-01 | Xác thực | Chỉ người dùng hợp lệ truy cập được chức năng riêng; phiên đăng nhập có thời hạn và thu hồi được | Token JWT hạn 1 giờ, làm mới trong 10 giờ; đăng xuất đưa token vào danh sách thu hồi; mật khẩu băm bằng BCrypt; phụ huynh đăng nhập qua Google |
 | NFR-02 | Phân quyền | Mỗi vai trò chỉ thực hiện được nghiệp vụ của mình | Phân quyền theo vai trò ở Backend; tài khoản không còn hoạt động bị chặn; nhân sự phải đổi mật khẩu ở lần đăng nhập đầu |
-| NFR-03 | Bảo vệ thông tin liên hệ | Không lộ số điện thoại, email qua kênh nhắn tin trước khi hai bên thỏa thuận | Quét nội dung trước khi gửi, ẩn số điện thoại phụ huynh đến khi đề xuất được đồng ý; giới hạn 10 tin mỗi phút, 2000 ký tự mỗi tin |
-| NFR-04 | Toàn vẹn thanh toán | Một thông báo giao dịch không được ghi nhận hai lần; giao dịch sai lệch không tự đóng khoản phí | Kiểm tra chữ ký webhook, khóa lũy đẳng, tách giao dịch thiếu tiền hoặc không khớp để Kế toán xử lý |
+| NFR-03 | Bảo vệ thông tin liên hệ | Không lộ số điện thoại, email qua kênh nhắn tin trước khi hai bên thỏa thuận | Quét nội dung trước khi gửi, ẩn số điện thoại phụ huynh đến khi hợp đồng lớp học được xác nhận; giới hạn 10 tin mỗi phút, 2000 ký tự mỗi tin |
+| NFR-04 | Toàn vẹn thanh toán | Một thông báo giao dịch không được ghi nhận hai lần; giao dịch sai lệch không tự đóng khoản phí | Kiểm tra chữ ký webhook, khóa lũy đẳng, tách giao dịch thiếu tiền hoặc không khớp để kế toán xử lý |
 | NFR-05 | Độ tin cậy | Lỗi của dịch vụ phụ không làm hỏng nghiệp vụ đã ghi nhận | Tin hệ thống gửi qua bảng outbox có thử lại và đối soát định kỳ |
 | NFR-06 | Truy vết | Thao tác nghiệp vụ quan trọng phải tra cứu lại được | Ghi bảng `audit_logs`; lịch sử sự kiện giao dịch thanh toán chỉ thêm, không sửa |
 | NFR-07 | Dễ sử dụng | Giao diện tiếng Việt, dùng được trên máy tính | Giao diện dễ nhìn, có chế độ sáng và tối |
@@ -71,26 +175,26 @@ Các yêu cầu phi chức năng và cách thiết kế đáp ứng được t�
 
 ### 2.2.1. Biểu đồ use case tổng quát
 
-Hình 2.1 thể hiện các tác nhân và nhóm chức năng chính của hệ thống. Tác nhân *Thành viên* là tác nhân tổng quát của mọi người dùng có tài khoản; *Nhân viên* tổng quát cho Lễ tân và Kế toán; Quản trị viên kế thừa quyền của cả Lễ tân và Kế toán.
+Hình 2.1 thể hiện các tác nhân và nhóm chức năng chính của hệ thống. Tác nhân *thành viên* là tác nhân tổng quát của mọi người dùng có tài khoản; *nhân viên* tổng quát cho nhân viên hỗ trợ và kế toán; quản trị viên kế thừa quyền của cả nhân viên hỗ trợ và kế toán.
 
-![Biểu đồ use case tổng quát](<Chương 2/Mục_2.2/UC_Diagram/UC tong quan - EnglishPath.png>)
+![Biểu đồ use case tổng quát](<Chuong 2/Muc_2.2/UC_Diagram/UC tong quan - EnglishPath.png>)
 
 *Hình 2.1. Biểu đồ use case tổng quát*
 
-Bảng 2.4 mô tả chi tiết các chức năng theo từng đối tượng.
+Bảng 2.6 mô tả chi tiết các chức năng theo từng đối tượng.
 
-*Bảng 2.4. Mô tả các chức năng của hệ thống*
+*Bảng 2.6. Mô tả các chức năng của hệ thống*
 
 | STT | Đối tượng | Tên chức năng | Mô tả |
 | --- | --- | --- | --- |
 | 1 | Thành viên | Đăng nhập | Xác thực người dùng và mở cổng theo vai trò |
 | 2 | Thành viên | Đổi mật khẩu | Thay mật khẩu của tài khoản đang đăng nhập |
 | 3 | Khách | Đăng ký làm gia sư | Tạo tài khoản gia sư để bắt đầu hoàn thiện hồ sơ |
-| 4 | Khách, Phụ huynh | Tìm kiếm và xem hồ sơ gia sư | Tra cứu gia sư đang hoạt động và xem thông tin chi tiết |
-| 5 | Khách, Phụ huynh | Gửi yêu cầu tư vấn | Để lại họ tên, số điện thoại để trung tâm liên hệ tư vấn tìm gia sư |
+| 4 | Khách, phụ huynh | Tìm kiếm và xem hồ sơ gia sư | Tra cứu gia sư đang hoạt động và xem thông tin chi tiết |
+| 5 | Khách, phụ huynh | Gửi yêu cầu tư vấn | Để lại họ tên, số điện thoại để trung tâm liên hệ tư vấn tìm gia sư |
 | 6 | Phụ huynh | Đăng tin tìm gia sư | Nhập nhu cầu học của con để trung tâm duyệt và đăng |
 | 7 | Phụ huynh | Phản hồi đề xuất lớp học | Đồng ý hoặc từ chối đề xuất do gia sư gửi |
-| 8 | Phụ huynh, Gia sư | Nhắn tin trao đổi lớp học | Trao đổi trên nền tảng về nhu cầu, học phí, lịch học |
+| 8 | Phụ huynh, gia sư | Nhắn tin trao đổi lớp học | Trao đổi trên nền tảng về nhu cầu, học phí, lịch học |
 | 9 | Gia sư | Thiết lập hồ sơ gia sư | Khai thông tin, bằng cấp, học phí và gửi duyệt |
 | 10 | Gia sư | Ứng tuyển lớp cần gia sư | Xem các lớp đang tuyển, gửi hoặc hủy đơn ứng tuyển |
 | 11 | Gia sư | Gửi đề xuất lớp học | Đề xuất học sinh, lịch học, học phí cho phụ huynh |
@@ -102,88 +206,90 @@ Bảng 2.4 mô tả chi tiết các chức năng theo từng đối tượng.
 | 17 | Học sinh | Làm quiz | Trả lời câu hỏi, nộp bài và xem kết quả |
 | 18 | Học sinh | Ôn tập ngắt quãng câu hỏi đã lưu | Ôn lại các câu hỏi học sinh đã lưu|
 | 19 | Nhân viên | Theo dõi khoản phí nhận lớp | Tra cứu trạng thái các khoản phí |
-| 20 | Lễ tân | Quản lý lớp cần gia sư | Tạo, duyệt, đăng, hủy lớp và chọn gia sư |
-| 21 | Lễ tân | Duyệt và quản lý hồ sơ gia sư | Duyệt hoặc từ chối hồ sơ, quản lý trạng thái gia sư |
-| 22 | Lễ tân | Xử lý dạy thử thất bại | Thực hiện lựa chọn ghép lại hoặc hủy của phụ huynh |
-| 23 | Lễ tân | Giám sát hội thoại | Xem, nhận phụ trách và nhắn tin trong phòng chat |
+| 20 | Nhân viên hỗ trợ | Quản lý lớp cần gia sư | Tạo, duyệt, đăng, hủy lớp và chọn gia sư |
+| 21 | Nhân viên hỗ trợ | Duyệt và quản lý hồ sơ gia sư | Duyệt hoặc từ chối hồ sơ, quản lý trạng thái gia sư |
+| 22 | Nhân viên hỗ trợ | Xử lý dạy thử thất bại | Thực hiện lựa chọn ghép lại hoặc hủy của phụ huynh |
+| 23 | Nhân viên hỗ trợ | Giám sát hội thoại | Xem, nhận phụ trách và nhắn tin trong phòng chat |
 | 24 | Kế toán | Xử lý giao dịch PayOS bất thường | Đối chiếu và gắn thủ công giao dịch không khớp |
 | 25 | Quản trị viên | Quản lý nhân sự | Thêm nhân sự, thay đổi trạng thái tài khoản |
 | 26 | Quản trị viên | Cấu hình tỷ lệ phí nhận lớp | Thiết lập tỷ lệ phí theo loại lớp |
+| 27 | Nhân viên hỗ trợ, quản trị viên | Tiếp nhận và giải quyết khiếu nại | Lập đơn hủy lớp hoặc ghép lại gia sư, xác minh tình huống, xử lý đơn |
+| 28 | Kế toán, quản trị viên | Chuyển khoản theo khiếu nại | Chuyển các khoản phát sinh, nộp biên lai hoặc trả lại khi sai thông tin |
 
-Các mục 2.2.2 đến 2.2.9 trình bày tám use case đặc trưng. Mỗi mục gồm biểu đồ use case phân rã, mô tả biểu đồ và kịch bản.
+Các mục 2.2.2 đến 2.2.10 trình bày chín use case đặc trưng. Mỗi mục gồm biểu đồ use case phân rã, mô tả biểu đồ và kịch bản.
 
 ### 2.2.2. UC-01: Đăng tin tìm gia sư và duyệt tin
 
-![UC-01](<Chương 2/Mục_2.2/UC_Diagram/UC01 - Dang tin tim gia su va duyet tin.png>)
+![UC-01](<Chuong 2/Muc_2.2/UC_Diagram/UC01 - Dang tin tim gia su va duyet tin.png>)
 
 *Hình 2.2. Biểu đồ use case UC-01: Đăng tin tìm gia sư và duyệt tin*
 
-Biểu đồ có hai tác nhân là Phụ huynh và Lễ tân. *Đăng tin tìm gia sư* bao gồm (include) đăng nhập và kiểm tra số điện thoại phụ huynh; phụ huynh cũng có thể chỉ để lại yêu cầu tư vấn. Từ *Xem tin của tôi*, phụ huynh có thể mở rộng (extend) sang xem danh sách ứng viên hoặc hủy, đóng tin. Từ *Xem tin đăng chờ duyệt*, Lễ tân có thể sửa thông tin, duyệt tin hoặc hủy tin kèm lý do; hủy tin luôn kèm thông báo kết quả cho phụ huynh.
+Biểu đồ có hai tác nhân là phụ huynh và nhân viên hỗ trợ. *Đăng tin tìm gia sư* bao gồm (include) đăng nhập và kiểm tra số điện thoại phụ huynh; phụ huynh cũng có thể chỉ để lại yêu cầu tư vấn. Từ *Xem tin của tôi*, phụ huynh có thể mở rộng (extend) sang xem danh sách ứng viên hoặc hủy, đóng tin. Từ *Xem tin đăng chờ duyệt*, nhân viên hỗ trợ có thể sửa thông tin, duyệt tin hoặc hủy tin kèm lý do; hủy tin luôn kèm thông báo kết quả cho phụ huynh.
 
-*Bảng 2.5. Kịch bản UC-01*
+*Bảng 2.7. Kịch bản UC-01*
 
 | Mã UC | UC-01 |
 | --- | --- |
 | **Tên UC** | Đăng tin tìm gia sư và duyệt tin |
-| **Actor** | Phụ huynh, Lễ tân hoặc Quản trị viên. |
+| **Actor** | Phụ huynh, nhân viên hỗ trợ hoặc quản trị viên. |
 | **Mô tả** | Phụ huynh đăng tin tìm gia sư tiếng Anh cho con. Trung tâm kiểm tra và đăng tin để gia sư xem và ứng tuyển. |
-| **Tiền điều kiện** | • Phụ huynh đã đăng nhập bằng Google hoặc số điện thoại.<br>• Phụ huynh đang ở trang **Tin của tôi**.<br>• Lễ tân hoặc Quản trị viên đã đăng nhập để duyệt tin. |
-| **Hậu điều kiện** | • Tin xuất hiện trong **Tin của tôi** của phụ huynh.<br>• Tin có một Lễ tân phụ trách; chỉ người này và Quản trị viên được thao tác trên tin.<br>• Tin được duyệt có trạng thái **Đang nhận ứng tuyển** và gia sư xem được.<br>• Phụ huynh nhận thông báo lớp đã được duyệt. |
-| **Kịch bản chính** | 1. Phụ huynh chọn **Đăng tin mới**.<br>2. Hệ thống kiểm tra phụ huynh đã có số điện thoại và hiển thị form nhập gồm 4 bước.<br>3. Phụ huynh nhập lần lượt: thông tin con (họ tên, khối lớp, mục đích học), yêu cầu gia sư (số buổi mỗi tuần), lớp học (hình thức, học phí mỗi buổi) và địa điểm (tỉnh/thành, phường/xã, địa chỉ), sau đó chọn **Gửi tin**.<br>4. Hệ thống kiểm tra thông tin, lưu tin ở trạng thái **Chờ duyệt**, phân công một Lễ tân phụ trách và thông báo cho Lễ tân đó.<br>5. Lễ tân phụ trách gọi điện cho phụ huynh để xác nhận thông tin lớp.<br>6. Lễ tân mở tin ở mục **Chờ xử lý** và chọn **Đăng lớp**.<br>7. Hệ thống hiển thị form thông tin của tin để kiểm tra.<br>8. Lễ tân bổ sung hoặc chỉnh sửa thông tin và chọn **Lưu và đăng lớp**.<br>9. Hệ thống kiểm tra thông tin bắt buộc, chuyển tin sang **Đang nhận ứng tuyển** và thông báo cho phụ huynh. |
-| **Kịch bản thay thế** | **A1. Phụ huynh chưa có số điện thoại**<br>1. Hệ thống hiển thị yêu cầu cập nhật số điện thoại ngay trong cửa sổ đang mở.<br>2. Phụ huynh nhập và lưu số điện thoại.<br>3. Hệ thống hiển thị form đăng tin để tiếp tục.<br>**A2. Phụ huynh đã có hồ sơ con**<br>1. Phụ huynh chọn con trong danh sách ở bước đầu.<br>2. Hệ thống lấy họ tên và khối lớp theo hồ sơ.<br>**A3. Trung tâm không duyệt tin**<br>1. Lễ tân chọn **Hủy lớp**, nhập lý do và xác nhận.<br>2. Hệ thống chuyển tin sang **Đã hủy**; phụ huynh xem được lý do trong **Tin của tôi**.<br>**A4. Phụ huynh hủy, đóng hoặc xóa tin**<br>1. Phụ huynh chọn **Hủy tin** (đang chờ duyệt), **Đóng tin** (đang nhận ứng tuyển) hoặc **Xóa tin** (chờ duyệt hoặc đã hủy).<br>2. Hệ thống yêu cầu xác nhận.<br>3. Phụ huynh xác nhận.<br>4. Hệ thống đóng hoặc xóa tin khỏi danh sách và thông báo cho gia sư đang chờ kết quả, nếu có.<br>**A5. Lễ tân không phụ trách xem tin**<br>1. Lễ tân không phụ trách mở tin đã đăng.<br>2. Hệ thống chỉ cho xem, không cho thao tác và không hiển thị đoạn chat. Tin chờ duyệt không hiển thị với người này.<br>**A6. Đổi Lễ tân phụ trách tin**<br>1. Quản trị viên chọn **Đổi lễ tân** trên tin và chọn người mới.<br>2. Hệ thống chuyển tin và mọi đoạn chat của tin cho người mới.<br>**A7. Phụ huynh để lại yêu cầu tư vấn**<br>1. Người cần tìm gia sư để lại họ tên và số điện thoại, không điền form đăng tin.<br>2. Hệ thống tạo đơn tư vấn ở trạng thái chờ xử lý.<br>3. Lễ tân gọi điện tư vấn, bổ sung thông tin rồi đăng lớp. |
-| **Ngoại lệ** | **E1. Thông tin thiếu hoặc không hợp lệ**<br>1. Hệ thống báo lỗi ngay tại bước đang nhập, ví dụ học phí dưới 10.000₫ hoặc học tại nhà chưa có địa chỉ.<br>2. Phụ huynh sửa và tiếp tục.<br>**E2. Mục đích học hoặc mô tả có thông tin liên hệ**<br>1. Hệ thống không nhận tin nếu có số điện thoại, email hoặc liên kết mạng xã hội.<br>2. Phụ huynh xóa thông tin đó và gửi lại.<br>**E3. Tin chưa đủ thông tin để đăng**<br>1. Hệ thống không đăng tin khi thiếu học sinh, yêu cầu lớp, hình thức học hoặc học phí.<br>2. Lễ tân bổ sung rồi đăng lại. |
+| **Tiền điều kiện** | • Phụ huynh đã đăng nhập bằng Google hoặc số điện thoại.<br>• Phụ huynh đang ở trang **Tin của tôi**.<br>• Nhân viên hỗ trợ hoặc quản trị viên đã đăng nhập để duyệt tin. |
+| **Hậu điều kiện** | • Tin xuất hiện trong **Tin của tôi** của phụ huynh.<br>• Tin có một nhân viên hỗ trợ phụ trách; chỉ người này và quản trị viên được thao tác trên tin.<br>• Tin được duyệt có trạng thái **Đang nhận ứng tuyển** và gia sư xem được.<br>• Phụ huynh nhận thông báo lớp đã được duyệt. |
+| **Kịch bản chính** | 1. Phụ huynh chọn **Đăng tin mới**.<br>2. Hệ thống kiểm tra phụ huynh đã có số điện thoại và hiển thị form nhập gồm 4 bước.<br>3. Phụ huynh nhập lần lượt: thông tin con (họ tên, khối lớp, mục đích học), yêu cầu gia sư (số buổi mỗi tuần), lớp học (hình thức, học phí mỗi buổi) và địa điểm (tỉnh/thành, phường/xã, địa chỉ), sau đó chọn **Gửi tin**.<br>4. Hệ thống kiểm tra thông tin, lưu tin ở trạng thái **Chờ duyệt**, phân công một nhân viên hỗ trợ phụ trách và thông báo cho nhân viên hỗ trợ đó.<br>5. Nhân viên hỗ trợ phụ trách gọi điện cho phụ huynh để xác nhận thông tin lớp.<br>6. Nhân viên hỗ trợ mở tin ở mục **Chờ xử lý** và chọn **Đăng lớp**.<br>7. Hệ thống hiển thị form thông tin của tin để kiểm tra.<br>8. Nhân viên hỗ trợ bổ sung hoặc chỉnh sửa thông tin và chọn **Lưu và đăng lớp**.<br>9. Hệ thống kiểm tra thông tin bắt buộc, chuyển tin sang **Đang nhận ứng tuyển** và thông báo cho phụ huynh. |
+| **Kịch bản thay thế** | **A1. Phụ huynh chưa có số điện thoại**<br>1. Hệ thống hiển thị yêu cầu cập nhật số điện thoại ngay trong cửa sổ đang mở.<br>2. Phụ huynh nhập và lưu số điện thoại.<br>3. Hệ thống hiển thị form đăng tin để tiếp tục.<br>**A2. Phụ huynh đã có hồ sơ con**<br>1. Phụ huynh chọn con trong danh sách ở bước đầu.<br>2. Hệ thống lấy họ tên và khối lớp theo hồ sơ.<br>**A3. Trung tâm không duyệt tin**<br>1. Nhân viên hỗ trợ chọn **Hủy lớp**, nhập lý do và xác nhận.<br>2. Hệ thống chuyển tin sang **Đã hủy**; phụ huynh xem được lý do trong **Tin của tôi**.<br>**A4. Phụ huynh hủy, đóng hoặc xóa tin**<br>1. Phụ huynh chọn **Hủy tin** (đang chờ duyệt), **Đóng tin** (đang nhận ứng tuyển) hoặc **Xóa tin** (chờ duyệt hoặc đã hủy).<br>2. Hệ thống yêu cầu xác nhận.<br>3. Phụ huynh xác nhận.<br>4. Hệ thống đóng hoặc xóa tin khỏi danh sách và thông báo cho gia sư đang chờ kết quả, nếu có.<br>**A5. Nhân viên hỗ trợ không phụ trách xem tin**<br>1. Nhân viên hỗ trợ không phụ trách mở tin đã đăng.<br>2. Hệ thống chỉ cho xem, không cho thao tác và không hiển thị đoạn chat. Tin chờ duyệt không hiển thị với người này.<br>**A6. Đổi nhân viên hỗ trợ phụ trách tin**<br>1. Quản trị viên chọn **Đổi nhân viên hỗ trợ** trên tin và chọn người mới.<br>2. Hệ thống chuyển tin và mọi đoạn chat của tin cho người mới.<br>**A7. Phụ huynh để lại yêu cầu tư vấn**<br>1. Người cần tìm gia sư để lại họ tên và số điện thoại, không điền form đăng tin.<br>2. Hệ thống tạo đơn tư vấn ở trạng thái chờ xử lý.<br>3. Nhân viên hỗ trợ gọi điện tư vấn, bổ sung thông tin rồi đăng lớp. |
+| **Ngoại lệ** | **E1. Thông tin thiếu hoặc không hợp lệ**<br>1. Hệ thống báo lỗi ngay tại bước đang nhập, ví dụ học phí dưới 10.000₫ hoặc học tại nhà chưa có địa chỉ.<br>2. Phụ huynh sửa và tiếp tục.<br>**E2. Mục đích học hoặc mô tả có thông tin liên hệ**<br>1. Hệ thống không nhận tin nếu có số điện thoại, email hoặc liên kết mạng xã hội.<br>2. Phụ huynh xóa thông tin đó và gửi lại.<br>**E3. Tin chưa đủ thông tin để đăng**<br>1. Hệ thống không đăng tin khi thiếu học sinh, yêu cầu lớp, hình thức học hoặc học phí.<br>2. Nhân viên hỗ trợ bổ sung rồi đăng lại. |
 
 ### 2.2.3. UC-02: Ứng tuyển và chọn gia sư
 
-![UC-02](<Chương 2/Mục_2.2/UC_Diagram/UC02 - Ung tuyen va chon gia su.png>)
+![UC-02](<Chuong 2/Muc_2.2/UC_Diagram/UC02 - Ung tuyen va chon gia su.png>)
 
 *Hình 2.3. Biểu đồ use case UC-02: Ứng tuyển và chọn gia sư*
 
 Gia sư xem các lớp cần gia sư, ứng tuyển và theo dõi các lớp đã ứng tuyển. *Ứng tuyển lớp* bao gồm việc kiểm tra lớp còn nhận ứng tuyển; hủy ứng tuyển là chức năng mở rộng. Phụ huynh xem danh sách ứng tuyển, từ đó xem hồ sơ hoặc nhắn tin với từng gia sư, và có thể hủy lớp cần gia sư.
 
-*Bảng 2.6. Kịch bản UC-02*
+*Bảng 2.8. Kịch bản UC-02*
 
 | Mã UC | UC-02 |
 | --- | --- |
 | **Tên UC** | Ứng tuyển và chọn gia sư |
-| **Actor** | Gia sư, Phụ huynh, Lễ tân hoặc Quản trị viên. |
+| **Actor** | Gia sư, phụ huynh, nhân viên hỗ trợ hoặc quản trị viên. |
 | **Mô tả** | Gia sư ứng tuyển vào tin đang tuyển. Phụ huynh xem ứng viên, chọn gia sư quan tâm và bắt đầu trò chuyện. |
-| **Tiền điều kiện** | • Tin đang nhận ứng tuyển và đã có Lễ tân phụ trách.<br>• Gia sư đã đăng nhập, hồ sơ đang hoạt động.<br>• Gia sư đang bật **Đang mở nhận lớp**.<br>• Phụ huynh là chủ của tin. |
-| **Hậu điều kiện** | • Đơn ứng tuyển được ghi nhận.<br>• Cuộc trò chuyện giữa Phụ huynh và Gia sư được chọn đã mở.<br>• Lễ tân phụ trách tin được gán vào cuộc trò chuyện. |
-| **Kịch bản chính** | 1. Gia sư mở danh sách lớp đang tuyển và chọn một lớp.<br>2. Hệ thống hiển thị chi tiết lớp.<br>3. Gia sư chọn **Ứng tuyển nhận lớp**, nhập lời nhắn (không bắt buộc) và chọn **Xác nhận gửi đơn**.<br>4. Hệ thống ghi nhận đơn ở trạng thái **Chờ duyệt** và thông báo cho Phụ huynh và Lễ tân phụ trách.<br>5. Phụ huynh mở tin của mình và chọn **Xem ứng viên**.<br>6. Hệ thống hiển thị danh sách ứng viên kèm hồ sơ và lời nhắn.<br>7. Phụ huynh chọn một gia sư và chọn **Nhắn tin**.<br>8. Hệ thống mở cuộc trò chuyện và gán Lễ tân phụ trách tin vào đó. |
-| **Kịch bản thay thế** | **A1. Gia sư hủy đơn ứng tuyển**<br>1. Gia sư chọn **Hủy đơn ứng tuyển** khi tin chưa chọn gia sư và xác nhận.<br>2. Hệ thống gỡ gia sư khỏi danh sách ứng viên.<br>**A2. Trung tâm chọn gia sư**<br>1. Lễ tân phụ trách chọn **Danh sách ứng tuyển** của tin.<br>2. Hệ thống hiển thị các gia sư đã ứng tuyển.<br>3. Lễ tân chọn **Chọn gia sư** và xác nhận.<br>4. Hệ thống tạo lớp học thử, tạo tài khoản học sinh nếu chưa có và thông báo cho các gia sư. |
-| **Ngoại lệ** | **E1. Tin không còn nhận ứng tuyển**<br>1. Hệ thống báo tin không còn mở và không ghi nhận đơn.<br>**E2. Gia sư không đủ điều kiện**<br>1. Hệ thống không cho ứng tuyển và hướng dẫn gia sư hoàn tất hồ sơ hoặc bật nhận lớp.<br>**E3. Gia sư đã ứng tuyển, bị từ chối hoặc đã bị loại**<br>1. Hệ thống không cho ứng tuyển lại và thông báo lý do.<br>**E4. Chưa có ứng viên**<br>1. Hệ thống báo cho Phụ huynh chưa có gia sư ứng tuyển và sẽ thông báo khi có. |
+| **Tiền điều kiện** | • Tin đang nhận ứng tuyển và đã có nhân viên hỗ trợ phụ trách.<br>• Gia sư đã đăng nhập, hồ sơ đang hoạt động.<br>• Gia sư đang bật **Đang mở nhận lớp**.<br>• Phụ huynh là chủ của tin. |
+| **Hậu điều kiện** | • Đơn ứng tuyển được ghi nhận.<br>• Cuộc trò chuyện giữa phụ huynh và gia sư được chọn đã mở.<br>• Nhân viên hỗ trợ phụ trách tin được gán vào cuộc trò chuyện. |
+| **Kịch bản chính** | 1. Gia sư mở danh sách lớp đang tuyển và chọn một lớp.<br>2. Hệ thống hiển thị chi tiết lớp.<br>3. Gia sư chọn **Ứng tuyển nhận lớp**, nhập lời nhắn (không bắt buộc) và chọn **Xác nhận gửi đơn**.<br>4. Hệ thống ghi nhận đơn ở trạng thái **Chờ duyệt** và thông báo cho phụ huynh và nhân viên hỗ trợ phụ trách.<br>5. Phụ huynh mở tin của mình và chọn **Xem ứng viên**.<br>6. Hệ thống hiển thị danh sách ứng viên kèm hồ sơ và lời nhắn.<br>7. Phụ huynh chọn một gia sư và chọn **Nhắn tin**.<br>8. Hệ thống mở cuộc trò chuyện và gán nhân viên hỗ trợ phụ trách tin vào đó. |
+| **Kịch bản thay thế** | **A1. Gia sư hủy đơn ứng tuyển**<br>1. Gia sư chọn **Hủy đơn ứng tuyển** khi tin chưa chọn gia sư và xác nhận.<br>2. Hệ thống gỡ gia sư khỏi danh sách ứng viên.<br>**A2. Trung tâm chọn gia sư**<br>1. Nhân viên hỗ trợ phụ trách chọn **Danh sách ứng tuyển** của tin.<br>2. Hệ thống hiển thị các gia sư đã ứng tuyển.<br>3. Nhân viên hỗ trợ chọn **Chọn gia sư** và xác nhận.<br>4. Hệ thống tạo lớp học thử, tạo tài khoản học sinh nếu chưa có và thông báo cho các gia sư. |
+| **Ngoại lệ** | **E1. Tin không còn nhận ứng tuyển**<br>1. Hệ thống báo tin không còn mở và không ghi nhận đơn.<br>**E2. Gia sư không đủ điều kiện**<br>1. Hệ thống không cho ứng tuyển và hướng dẫn gia sư hoàn tất hồ sơ hoặc bật nhận lớp.<br>**E3. Gia sư đã ứng tuyển, bị từ chối hoặc đã bị loại**<br>1. Hệ thống không cho ứng tuyển lại và thông báo lý do.<br>**E4. Chưa có ứng viên**<br>1. Hệ thống báo cho phụ huynh chưa có gia sư ứng tuyển và sẽ thông báo khi có. |
 
 ### 2.2.4. UC-03: Nhắn tin và đề xuất lớp học
 
-![UC-03](<Chương 2/Mục_2.2/UC_Diagram/UC03 - Nhan tin va de xuat lop hoc.png>)
+![UC-03](<Chuong 2/Muc_2.2/UC_Diagram/UC03 - Nhan tin va de xuat lop hoc.png>)
 
 *Hình 2.4. Biểu đồ use case UC-03: Nhắn tin và đề xuất lớp học*
 
 Phụ huynh mở phòng chat trực tiếp với gia sư (có kiểm tra số điện thoại) hoặc với ứng viên của tin. Hai bên gửi và xem tin nhắn. Gia sư tạo đề xuất, trong đó hệ thống kiểm tra trùng lịch của gia sư và học sinh, và có thể rút đề xuất. Phụ huynh đồng ý hoặc từ chối; khi đồng ý, hệ thống kiểm tra tài khoản học sinh, tạo lớp dạy thử và mở khóa số điện thoại phụ huynh.
 
-*Bảng 2.7. Kịch bản UC-03*
+*Bảng 2.9. Kịch bản UC-03*
 
 | Mã UC | UC-03 |
 | --- | --- |
 | **Tên UC** | Nhắn tin và đề xuất lớp học |
-| **Actor** | Phụ huynh, Gia sư, Lễ tân hoặc Quản trị viên. |
-| **Mô tả** | Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình, có Lễ tân phụ trách tin theo dõi. Gia sư gửi đề xuất lớp học. Khi Phụ huynh đồng ý, lớp học thử được tạo. |
-| **Tiền điều kiện** | • Phụ huynh đã đăng nhập và là chủ của tin.<br>• Gia sư đã ứng tuyển vào tin, hồ sơ đang hoạt động.<br>• Tin đang nhận ứng tuyển và đã có Lễ tân phụ trách. |
-| **Hậu điều kiện** | • Nội dung trao đổi được lưu trong cuộc trò chuyện.<br>• Lớp học thử được tạo kèm lịch học theo đề xuất.<br>• Gia sư xem được số điện thoại của Phụ huynh.<br>• Khoản phí nhận lớp của Gia sư được ghi nhận.<br>• Tin chuyển sang **Đã có lớp**. |
-| **Kịch bản chính** | 1. Phụ huynh chọn **Nhắn tin** với một ứng viên của tin.<br>2. Hệ thống kiểm tra số điện thoại, mở cuộc trò chuyện, gán Lễ tân phụ trách tin vào đó và hiển thị **Lưu ý trước khi trò chuyện**.<br>3. Phụ huynh chọn **Tôi đã hiểu và đồng ý**.<br>4. Hệ thống hiển thị khung trò chuyện.<br>5. Phụ huynh và Gia sư nhắn tin trao đổi về nhu cầu, học phí và lịch học.<br>6. Hệ thống kiểm tra nội dung và chuyển tin nhắn cho bên còn lại.<br>7. Gia sư chọn **Tạo đề xuất**, nhập học sinh, loại lớp, học phí, lịch học, ngày bắt đầu, hình thức dạy và chọn **Gửi đề xuất**.<br>8. Hệ thống kiểm tra lịch, tính buổi học thử, hiển thị đề xuất trong cuộc trò chuyện và thông báo cho Phụ huynh.<br>9. Phụ huynh xem đề xuất và chọn **Đồng ý**.<br>10. Hệ thống tạo lớp học thử và tạo tài khoản học sinh nếu là học sinh mới.<br>11. Hệ thống mở số điện thoại của Phụ huynh cho Gia sư và thông báo cho hai bên. |
-| **Kịch bản thay thế** | **A1. Phụ huynh từ chối đề xuất**<br>1. Phụ huynh chọn **Từ chối**, nhập lý do (không bắt buộc) và xác nhận.<br>2. Hệ thống báo cho Gia sư; hai bên tiếp tục trao đổi và có thể có đề xuất mới.<br>**A2. Gia sư rút đề xuất**<br>1. Gia sư chọn **Rút đề xuất**, nhập lý do từ 5 ký tự và xác nhận.<br>2. Hệ thống hủy đề xuất và ghi lý do vào cuộc trò chuyện.<br>**A3. Đề xuất hết hiệu lực**<br>1. Đề xuất quá 7 ngày chưa được phản hồi, cuộc trò chuyện bị khóa hoặc tin đã chọn gia sư khác.<br>2. Hệ thống đánh dấu đề xuất hết hiệu lực.<br>**A4. Trung tâm hỗ trợ và kiểm soát cuộc trò chuyện**<br>1. Lễ tân phụ trách tin hoặc Quản trị viên mở cuộc trò chuyện và nhắn cho cả hai hoặc riêng một bên.<br>2. Hệ thống hiển thị tin cho đúng người nhận; Phụ huynh hoặc Gia sư có thể **Trả lời riêng lễ tân**.<br>3. Khi cần, người phụ trách chọn **Vô hiệu đoạn chat** và nhập lý do.<br>4. Hệ thống không cho hai bên mở đoạn chat cho đến khi được mở lại.<br>**A5. Đổi Lễ tân của một đoạn chat**<br>1. Quản trị viên chọn **Đổi lễ tân** trong đoạn chat.<br>2. Hệ thống chỉ đổi người phụ trách đoạn chat đó; người phụ trách tin giữ nguyên.<br>**A6. Chat trực tiếp từ hồ sơ gia sư**<br>1. Phụ huynh chọn **Nhắn tin** trên hồ sơ một gia sư.<br>2. Hệ thống mở đoạn chat không gắn với tin và phân công một Lễ tân; các bước trao đổi và đề xuất như Main Flow. |
-| **Ngoại lệ** | **E1. Tin nhắn có thông tin liên hệ**<br>1. Hệ thống đánh dấu tin bị chặn, không cho bên còn lại xem và cảnh báo người gửi.<br>2. Người phụ trách của trung tâm vẫn xem được để kiểm duyệt.<br>**E2. Chưa thể tạo đề xuất**<br>1. Hệ thống không nhận đề xuất khi hai bên chưa trò chuyện, học sinh đã có đề xuất đang chờ hoặc đang học với gia sư này, hoặc lịch bị trùng.<br>2. Gia sư điều chỉnh rồi gửi lại.<br>**E3. Lịch gia sư bị trùng khi Phụ huynh đồng ý**<br>1. Hệ thống không tạo lớp, đánh dấu đề xuất hết hiệu lực và báo cho Gia sư gửi đề xuất mới.<br>**E4. Không thể đồng ý đề xuất**<br>1. Hệ thống không cho đồng ý khi Phụ huynh thiếu số điện thoại, gia sư ngừng hoạt động hoặc tin đã đóng.<br>2. Hệ thống thông báo lý do cho Phụ huynh. |
+| **Actor** | Phụ huynh, gia sư, nhân viên hỗ trợ hoặc quản trị viên. |
+| **Mô tả** | Phụ huynh trò chuyện với gia sư đã ứng tuyển vào tin của mình, có nhân viên hỗ trợ phụ trách tin theo dõi. Gia sư gửi đề xuất lớp học. Khi phụ huynh đồng ý, lớp học thử được tạo. |
+| **Tiền điều kiện** | • Phụ huynh đã đăng nhập và là chủ của tin.<br>• Gia sư đã ứng tuyển vào tin, hồ sơ đang hoạt động.<br>• Tin đang nhận ứng tuyển và đã có nhân viên hỗ trợ phụ trách. |
+| **Hậu điều kiện** | • Nội dung trao đổi được lưu trong cuộc trò chuyện.<br>• Lớp học thử được tạo kèm lịch học theo đề xuất.<br>• Gia sư xem được số điện thoại của phụ huynh.<br>• Khoản phí nhận lớp của gia sư được ghi nhận.<br>• Tin chuyển sang **Đã có lớp**. |
+| **Kịch bản chính** | 1. Phụ huynh chọn **Nhắn tin** với một ứng viên của tin.<br>2. Hệ thống kiểm tra số điện thoại, mở cuộc trò chuyện, gán nhân viên hỗ trợ phụ trách tin vào đó và hiển thị **Lưu ý trước khi trò chuyện**.<br>3. Phụ huynh chọn **Tôi đã hiểu và đồng ý**.<br>4. Hệ thống hiển thị khung trò chuyện.<br>5. Phụ huynh và gia sư nhắn tin trao đổi về nhu cầu, học phí và lịch học.<br>6. Hệ thống kiểm tra nội dung và chuyển tin nhắn cho bên còn lại.<br>7. Gia sư chọn **Tạo đề xuất**, nhập học sinh, loại lớp, học phí, lịch học, ngày bắt đầu, hình thức dạy và chọn **Gửi đề xuất**.<br>8. Hệ thống kiểm tra lịch, tính buổi học thử, hiển thị đề xuất trong cuộc trò chuyện và thông báo cho phụ huynh.<br>9. Phụ huynh xem đề xuất và chọn **Đồng ý**.<br>10. Hệ thống tạo lớp học thử và tạo tài khoản học sinh nếu là học sinh mới.<br>11. Hệ thống mở số điện thoại của phụ huynh cho gia sư và thông báo cho hai bên. |
+| **Kịch bản thay thế** | **A1. Phụ huynh từ chối đề xuất**<br>1. Phụ huynh chọn **Từ chối**, nhập lý do (không bắt buộc) và xác nhận.<br>2. Hệ thống báo cho gia sư; hai bên tiếp tục trao đổi và có thể có đề xuất mới.<br>**A2. Gia sư rút đề xuất**<br>1. Gia sư chọn **Rút đề xuất**, nhập lý do từ 5 ký tự và xác nhận.<br>2. Hệ thống hủy đề xuất và ghi lý do vào cuộc trò chuyện.<br>**A3. Đề xuất hết hiệu lực**<br>1. Đề xuất quá 7 ngày chưa được phản hồi, cuộc trò chuyện bị khóa hoặc tin đã chọn gia sư khác.<br>2. Hệ thống đánh dấu đề xuất hết hiệu lực.<br>**A4. Trung tâm hỗ trợ và kiểm soát cuộc trò chuyện**<br>1. Nhân viên hỗ trợ phụ trách tin hoặc quản trị viên mở cuộc trò chuyện và nhắn cho cả hai hoặc riêng một bên.<br>2. Hệ thống hiển thị tin cho đúng người nhận; phụ huynh hoặc gia sư có thể **Trả lời riêng nhân viên hỗ trợ**.<br>3. Khi cần, người phụ trách chọn **Vô hiệu đoạn chat** và nhập lý do.<br>4. Hệ thống không cho hai bên mở đoạn chat cho đến khi được mở lại.<br>**A5. Đổi nhân viên hỗ trợ của một đoạn chat**<br>1. Quản trị viên chọn **Đổi nhân viên hỗ trợ** trong đoạn chat.<br>2. Hệ thống chỉ đổi người phụ trách đoạn chat đó; người phụ trách tin giữ nguyên.<br>**A6. Chat trực tiếp từ hồ sơ gia sư**<br>1. Phụ huynh chọn **Nhắn tin** trên hồ sơ một gia sư.<br>2. Hệ thống mở đoạn chat không gắn với tin và phân công một nhân viên hỗ trợ; các bước trao đổi và đề xuất như Main Flow. |
+| **Ngoại lệ** | **E1. Tin nhắn có thông tin liên hệ**<br>1. Hệ thống đánh dấu tin bị chặn, không cho bên còn lại xem và cảnh báo người gửi.<br>2. Người phụ trách của trung tâm vẫn xem được để kiểm duyệt.<br>**E2. Chưa thể tạo đề xuất**<br>1. Hệ thống không nhận đề xuất khi hai bên chưa trò chuyện, học sinh đã có đề xuất đang chờ hoặc đang học với gia sư này, hoặc lịch bị trùng.<br>2. Gia sư điều chỉnh rồi gửi lại.<br>**E3. Lịch gia sư bị trùng khi phụ huynh đồng ý**<br>1. Hệ thống không tạo lớp, đánh dấu đề xuất hết hiệu lực và báo cho gia sư gửi đề xuất mới.<br>**E4. Không thể đồng ý đề xuất**<br>1. Hệ thống không cho đồng ý khi phụ huynh thiếu số điện thoại, gia sư ngừng hoạt động hoặc tin đã đóng.<br>2. Hệ thống thông báo lý do cho phụ huynh. |
 
 ### 2.2.5. UC-04: Gia sư quản lý bài giảng
 
-![UC-04](<Chương 2/Mục_2.2/UC_Diagram/UC04 - Gia su Quan ly bai giang.png>)
+![UC-04](<Chuong 2/Muc_2.2/UC_Diagram/UC04 - Gia su Quan ly bai giang.png>)
 
 *Hình 2.5. Biểu đồ use case UC-04: Gia sư quản lý bài giảng*
 
 Gia sư kế thừa tác nhân người dùng chung và phải đăng nhập (include) trước khi quản lý bài giảng. Từ *Quản lý bài giảng* có thể mở rộng sang tạo, sửa, xóa, ẩn hoặc công khai bài giảng, quản lý tài liệu và quản lý quiz.
 
-*Bảng 2.8. Kịch bản UC-04*
+*Bảng 2.10. Kịch bản UC-04*
 
 | Mã UC | UC-04 |
 | --- | --- |
@@ -198,13 +304,13 @@ Gia sư kế thừa tác nhân người dùng chung và phải đăng nhập (in
 
 ### 2.2.6. UC-05: Gia sư quản lý nhật ký buổi học
 
-![UC-05](<Chương 2/Mục_2.2/UC_Diagram/UC05 - Gia sư quan ly nhat ky buoi hoc.png>)
+![UC-05](<Chuong 2/Muc_2.2/UC_Diagram/UC05 - Gia su quan ly nhat ky buoi hoc.png>)
 
 *Hình 2.6. Biểu đồ use case UC-05: Gia sư quản lý nhật ký buổi học*
 
 Gia sư đăng nhập rồi quản lý nhật ký buổi học, với các chức năng mở rộng: xem danh sách, tạo (kể cả tạo từ lịch học), xem chi tiết, sửa và xóa nhật ký. Nhật ký được cung cấp cho người có quyền xem.
 
-*Bảng 2.9. Kịch bản UC-05*
+*Bảng 2.11. Kịch bản UC-05*
 
 | Mã UC | UC-05 |
 | --- | --- |
@@ -219,13 +325,13 @@ Gia sư đăng nhập rồi quản lý nhật ký buổi học, với các chứ
 
 ### 2.2.7. UC-06: Gia sư quản lý quiz của lớp học
 
-![UC-06](<Chương 2/Mục_2.2/UC_Diagram/UC06 - Gia su quan ly Quiz cua lop hoc.png>)
+![UC-06](<Chuong 2/Muc_2.2/UC_Diagram/UC06 - Gia su quan ly Quiz cua lop hoc.png>)
 
 *Hình 2.7. Biểu đồ use case UC-06: Gia sư quản lý quiz của lớp học*
 
 Gia sư xem danh sách quiz sau khi chọn lớp, có thể lọc theo bài giảng. Khi tạo quiz mới, việc soạn câu hỏi là bắt buộc (include), có thể mở rộng bằng nhập JSON hoặc trợ lý AI; quiz được lưu nháp hoặc giao cho học sinh. Gia sư còn thu hồi quiz đã giao và xem lịch sử làm bài.
 
-*Bảng 2.10. Kịch bản UC-06*
+*Bảng 2.12. Kịch bản UC-06*
 
 | Mã UC | UC-06 |
 | --- | --- |
@@ -240,13 +346,13 @@ Gia sư xem danh sách quiz sau khi chọn lớp, có thể lọc theo bài gi�
 
 ### 2.2.8. UC-07: Học sinh làm quiz
 
-![UC-07](<Chương 2/Mục_2.2/UC_Diagram/UC07 - Hoc sinh lam Quiz.png>)
+![UC-07](<Chuong 2/Muc_2.2/UC_Diagram/UC07 - Hoc sinh lam Quiz.png>)
 
 *Hình 2.8. Biểu đồ use case UC-07: Học sinh làm quiz*
 
 Học sinh xem bài tập theo lớp và xem lịch sử làm bài. *Làm quiz* bao gồm xem câu hỏi, trả lời và chuyển câu; lưu câu hỏi và nộp bài là chức năng mở rộng, trong đó nộp bài yêu cầu xác nhận. Sau đó học sinh xem điểm số, đáp án và giải thích.
 
-*Bảng 2.11. Kịch bản UC-07*
+*Bảng 2.13. Kịch bản UC-07*
 
 | Mã UC | UC-07 |
 | --- | --- |
@@ -261,13 +367,13 @@ Học sinh xem bài tập theo lớp và xem lịch sử làm bài. *Làm quiz* 
 
 ### 2.2.9. UC-08: Gia sư thanh toán phí nhận lớp
 
-![UC-08](<Chương 2/Mục_2.2/UC_Diagram/UC08 - Gia su thanh toan phi nhan lop.png>)
+![UC-08](<Chuong 2/Muc_2.2/UC_Diagram/UC08 - Gia su thanh toan phi nhan lop.png>)
 
 *Hình 2.9. Biểu đồ use case UC-08: Gia sư thanh toán phí nhận lớp*
 
 Gia sư xem các khoản phí nhận lớp, mở rộng sang xem chi tiết một khoản phí rồi thanh toán; gia sư cũng xem được lịch sử giao dịch.
 
-*Bảng 2.12. Kịch bản UC-08*
+*Bảng 2.14. Kịch bản UC-08*
 
 | Mã UC | UC-08 |
 | --- | --- |
@@ -278,21 +384,48 @@ Gia sư xem các khoản phí nhận lớp, mở rộng sang xem chi tiết mộ
 | **Hậu điều kiện** | • Khi thanh toán thành công và đủ tiền, khoản phí chuyển sang **Đã đóng**.<br>• Giao dịch và lịch sử trạng thái giao dịch được lưu lại. |
 | **Kịch bản chính** | 1. Gia sư mở mục **Phí nhận lớp**.<br>2. Hệ thống hiển thị các khoản phí và trạng thái.<br>3. Gia sư mở chi tiết một khoản phí chưa đóng.<br>4. Gia sư chọn **Thanh toán bằng QR**.<br>5. Hệ thống tạo giao dịch chờ thanh toán và hiển thị mã QR, số tiền, thời hạn.<br>6. Gia sư quét mã bằng ứng dụng ngân hàng và chuyển đúng số tiền.<br>7. Cổng thanh toán gửi thông báo kết quả đến hệ thống.<br>8. Hệ thống kiểm tra chữ ký và số tiền, cập nhật giao dịch và khoản phí sang đã đóng. |
 | **Kịch bản thay thế** | **A1. Dùng lại mã QR còn hiệu lực**<br>1. Gia sư mở lại khoản phí đang có mã chưa hết hạn.<br>2. Hệ thống hiển thị lại mã đó, không tạo giao dịch mới.<br>**A2. Mã QR đã hết hạn**<br>1. Gia sư yêu cầu thanh toán lại.<br>2. Hệ thống đánh dấu giao dịch cũ hết hạn và tạo mã mới.<br>**A3. Xem lịch sử giao dịch**<br>1. Gia sư xem danh sách giao dịch của khoản phí. |
-| **Ngoại lệ** | **E1. Khoản phí đã được thanh toán**<br>1. Hệ thống không tạo mã mới và báo khoản phí đã được thanh toán.<br>**E2. Không tạo được mã QR**<br>1. Hệ thống báo không thể tạo mã QR và đề nghị thử lại.<br>**E3. Giao dịch bị hủy hoặc thất bại**<br>1. Hệ thống ghi nhận trạng thái giao dịch, khoản phí không chuyển sang đã đóng.<br>2. Hạn chế hiện tại: khoản phí vẫn ở trạng thái đang chờ nên chưa tạo được mã QR mới.<br>**E4. Thiếu tiền hoặc không xác định được khoản phí**<br>1. Hệ thống đánh dấu giao dịch bất thường, không ghi nhận khoản phí đã đóng.<br>2. Kế toán hoặc Quản trị viên đối chiếu và xử lý thủ công. |
+| **Ngoại lệ** | **E1. Khoản phí đã được thanh toán**<br>1. Hệ thống không tạo mã mới và báo khoản phí đã được thanh toán.<br>**E2. Không tạo được mã QR**<br>1. Hệ thống báo không thể tạo mã QR và đề nghị thử lại.<br>**E3. Giao dịch bị hủy hoặc thất bại**<br>1. Hệ thống ghi nhận trạng thái giao dịch, khoản phí không chuyển sang đã đóng.<br>2. Hạn chế hiện tại: khoản phí vẫn ở trạng thái đang chờ nên chưa tạo được mã QR mới.<br>**E4. Thiếu tiền hoặc không xác định được khoản phí**<br>1. Hệ thống đánh dấu giao dịch bất thường, không ghi nhận khoản phí đã đóng.<br>2. Kế toán hoặc quản trị viên đối chiếu và xử lý thủ công. |
+
+### 2.2.10. UC-09: Giải quyết khiếu nại hủy lớp hoặc ghép lại gia sư
+
+[MISSING: biểu đồ use case UC-09, vẽ trên Visual Paradigm]
+
+Phụ huynh hoặc gia sư liên hệ trung tâm khi muốn dừng lớp hoặc đổi gia sư trong thời gian được khiếu nại. Nhân viên hỗ trợ lập đơn và giải quyết, kế toán chuyển các khoản tiền phát sinh.
+
+*Bảng 2.15. Kịch bản UC-09*
+
+| Mã UC | UC-09 |
+| --- | --- |
+| **Tên UC** | Giải quyết khiếu nại hủy lớp hoặc ghép lại gia sư |
+| **Actor** | Nhân viên hỗ trợ (chính), kế toán. Quản trị viên thực hiện được các thao tác của cả hai. |
+| **Mô tả** | Tiếp nhận yêu cầu hủy lớp hoặc ghép lại gia sư, xác minh tình huống, xử lý lớp và thanh toán các khoản phát sinh. |
+| **Tiền điều kiện** | • Nhân viên hỗ trợ đã đăng nhập.<br>• Lớp đang dạy thử hoặc chưa quá một tháng kể từ ngày học chính thức.<br>• Lớp chưa có đơn khiếu nại đang mở. |
+| **Hậu điều kiện** | • Lớp được hủy hoặc chuyển sang ghép lại gia sư.<br>• Các khoản phải chuyển đã có biên lai; đơn ở trạng thái **Đã xử lý**.<br>• Thao tác được ghi vào lịch sử hệ thống. |
+| **Kịch bản chính** | 1. Phụ huynh hoặc gia sư liên hệ trung tâm, nêu yêu cầu.<br>2. Nhân viên hỗ trợ chọn tạo đơn, chọn lớp và nhập người yêu cầu, mong muốn (hủy lớp hoặc ghép lại), nội dung.<br>3. Hệ thống kiểm tra điều kiện và lưu đơn ở trạng thái **Chờ xử lý**; lớp chưa thay đổi.<br>4. Nhân viên hỗ trợ phụ trách lớp liên hệ bên còn lại để xác minh, rồi mở đơn để giải quyết.<br>5. Nhân viên hỗ trợ chọn tình huống, số buổi đã dạy, kết quả với lớp, nhập kết quả xử lý và đính kèm minh chứng (bắt buộc).<br>6. Hệ thống tính và hiển thị các khoản hoàn cho phụ huynh, công hoặc hoàn phí cho gia sư.<br>7. Nhân viên hỗ trợ nhập tài khoản nhận của từng người được chuyển tiền và xác nhận.<br>8. Hệ thống hủy hoặc ghép lại lớp, tạo các khoản chờ chuyển, đổi đơn sang **Chờ kế toán** và thông báo cho kế toán.<br>9. Kế toán chuyển khoản, tải lên biên lai và xác nhận từng khoản.<br>10. Khi không còn khoản nào chờ chuyển, hệ thống đổi đơn sang **Đã xử lý** và thông báo cho các bên liên quan. |
+| **Kịch bản thay thế** | **3a. Lớp không đủ điều kiện hoặc đã có đơn đang mở**<br>3a.1. Hệ thống báo lỗi, không lưu đơn.<br>3a.2. Use case dừng.<br>**4a. Sửa đơn**<br>4a.1. Nhân viên hỗ trợ sửa thông tin đơn đang chờ xử lý và lưu.<br>4a.2. Quay lại bước 4.<br>**4b. Người yêu cầu rút đơn**<br>4b.1. Nhân viên hỗ trợ chọn rút đơn; đơn chuyển **Đã rút**, lớp giữ nguyên.<br>4b.2. Use case dừng.<br>**4c. Đơn không hợp lệ**<br>4c.1. Nhân viên hỗ trợ phụ trách chọn từ chối và nhập lý do.<br>4c.2. Đơn chuyển **Đã từ chối**, lớp giữ nguyên. Use case dừng.<br>**8a. Không có khoản nào phải chuyển**<br>8a.1. Hệ thống hủy hoặc ghép lại lớp và đổi đơn sang **Đã xử lý**.<br>8a.2. Use case dừng.<br>**9a. Thông tin nhận tiền sai**<br>9a.1. Kế toán trả lại khoản chuyển kèm lý do; đơn chuyển **Cần bổ sung**.<br>9a.2. Nhân viên hỗ trợ nhập lại thông tin tài khoản.<br>9a.3. Hệ thống tạo lại khoản chờ chuyển, đơn về **Chờ kế toán**. Quay lại bước 9.<br>**10a. Gia sư bỏ lớp**<br>10a.1. Nhân viên hỗ trợ chọn khóa gia sư, xem các lớp khác của gia sư và xác nhận.<br>10a.2. Tài khoản gia sư chuyển sang ngừng hoạt động. |
+| **Ngoại lệ** | **4e. Nhân viên hỗ trợ không phụ trách lớp**<br>4e.1. Hệ thống không cho giải quyết hoặc từ chối đơn. Use case dừng.<br>**5e. Thiếu hoặc sai thông tin xử lý** (chưa nhập kết quả, chưa đính kèm minh chứng, số buổi ngoài giới hạn, tình huống không đúng vai trò người yêu cầu, quá 5 tệp)<br>5e.1. Hệ thống báo lỗi. Quay lại bước 5.<br>**7e. Thiếu tài khoản nhận**<br>7e.1. Hệ thống yêu cầu nhập đủ. Quay lại bước 7.<br>**9e. Số hoàn vượt quá số trung tâm còn giữ, thiếu biên lai, hoặc người chuyển trùng người lập khoản**<br>9e.1. Hệ thống không ghi nhận. Quay lại bước 9. |
+
+Các quy tắc áp dụng khi tính tiền (số buổi tháng đầu = số buổi mỗi tuần × 4; làm tròn đến nghìn đồng):
+
+- **Lớp còn dạy thử, chưa thu học phí:** không phát sinh khoản chuyển.
+- **Lớp online, phụ huynh yêu cầu hoặc có lỗi:** phụ huynh được hoàn 70% giá trị số buổi chưa học; gia sư được trả công số buổi đã dạy sau khi trừ phí nhận lớp.
+- **Lớp online, gia sư gặp bất khả kháng:** phụ huynh được hoàn toàn bộ giá trị số buổi chưa học; gia sư được trả công số buổi đã dạy sau khi trừ phí.
+- **Lớp online, gia sư bỏ lớp:** phụ huynh được hoàn học phí cả tháng đầu; gia sư không được trả công.
+- **Lớp offline:** phí nhận lớp của gia sư được tính lại theo số buổi đã dạy, phần nộp thừa được hoàn; gia sư bỏ lớp thì không được hoàn phí đã nộp.
 
 ## 2.3. Máy trạng thái
 
-Mục này mô tả vòng đời của bốn đối tượng có nhiều trạng thái nghiệp vụ: hồ sơ gia sư, đơn lớp cần gia sư, lớp học và đề xuất lớp học. Hệ thống chỉ cho chuyển trạng thái theo các đường được định nghĩa; thao tác không hợp với trạng thái hiện tại bị từ chối.
+Mục này mô tả vòng đời của sáu đối tượng có nhiều trạng thái nghiệp vụ: hồ sơ gia sư, đơn lớp cần gia sư, lớp học, hợp đồng lớp học, đơn khiếu nại và đơn giao dịch bất thường. Hệ thống chỉ cho chuyển trạng thái theo các đường được định nghĩa; thao tác không hợp với trạng thái hiện tại bị từ chối.
 
 ### 2.3.1. Hồ sơ gia sư
 
-![Máy trạng thái hồ sơ gia sư](<Chương 2/Mục_2.3/May_trang_thai_diagram/Máy_trạng_thái_hồ_sơ_gia_sư.png>)
+![Máy trạng thái hồ sơ gia sư](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May_trang_thai_ho_so_gia_su.png>)
 
 *Hình 2.10. Máy trạng thái hồ sơ gia sư*
 
-Hồ sơ được tạo ở trạng thái `INCOMPLETE` khi gia sư đăng ký tài khoản. Chỉ gia sư có hồ sơ `ACTIVE` mới được ứng tuyển lớp và nhắn tin nhận lớp. Bảng 2.13 mô tả các chuyển trạng thái.
+Hồ sơ được tạo ở trạng thái `INCOMPLETE` khi gia sư đăng ký tài khoản. Chỉ gia sư có hồ sơ `ACTIVE` mới được ứng tuyển lớp và nhắn tin nhận lớp. Bảng 2.16 mô tả các chuyển trạng thái.
 
-*Bảng 2.13. Chuyển trạng thái của hồ sơ gia sư*
+*Bảng 2.16. Chuyển trạng thái của hồ sơ gia sư*
 
 | Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
 | --- | --- | --- | --- |
@@ -300,239 +433,232 @@ Hồ sơ được tạo ở trạng thái `INCOMPLETE` khi gia sư đăng ký t�
 | `INCOMPLETE` | Lưu nháp, cập nhật hồ sơ | `INCOMPLETE` | Gia sư |
 | `INCOMPLETE` | Gửi duyệt | `PENDING` | Gia sư |
 | `PENDING` | Rút hồ sơ | `INCOMPLETE` | Gia sư |
-| `PENDING` | Duyệt | `ACTIVE` | Lễ tân, Quản trị viên |
-| `PENDING` | Từ chối, bắt buộc kèm lý do | `REJECTED` | Lễ tân, Quản trị viên |
+| `PENDING` | Duyệt | `ACTIVE` | Nhân viên hỗ trợ, quản trị viên |
+| `PENDING` | Từ chối, bắt buộc kèm lý do | `REJECTED` | Nhân viên hỗ trợ, quản trị viên |
 | `REJECTED` | Sửa hồ sơ và gửi duyệt lại | `PENDING` | Gia sư |
-| `ACTIVE` | Tạm ngưng | `INACTIVE` | Lễ tân, Quản trị viên |
-| `INACTIVE` | Kích hoạt lại | `ACTIVE` | Lễ tân, Quản trị viên |
+| `ACTIVE` | Tạm ngưng | `INACTIVE` | Nhân viên hỗ trợ, quản trị viên |
+| `INACTIVE` | Kích hoạt lại | `ACTIVE` | Nhân viên hỗ trợ, quản trị viên |
 
 Khi gửi duyệt lại, lý do từ chối và thông tin người duyệt của lần trước được xóa. Hồ sơ `ACTIVE` vẫn sửa được một số trường cho phép mà không phải duyệt lại.
 
 ### 2.3.2. Đơn lớp cần gia sư
 
-![Máy trạng thái đơn lớp cần gia sư](<Chương 2/Mục_2.3/May_trang_thai_diagram/Máy trạng thái Đơn lớp cần gia sư.png>)
+![Máy trạng thái đơn lớp cần gia sư](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May trang thai Don lop can gia su.png>)
 
 *Hình 2.11. Máy trạng thái đơn lớp cần gia sư*
 
-Đơn lớp cần gia sư là bản ghi nhu cầu học, được tạo khi phụ huynh đăng tin, khi Lễ tân tạo đơn hoặc khi có yêu cầu tư vấn (Bảng 2.14).
+Đơn lớp cần gia sư là bản ghi nhu cầu học, được tạo khi phụ huynh đăng tin, khi nhân viên hỗ trợ tạo đơn hoặc khi có yêu cầu tư vấn. Mỗi đơn có một nhân viên hỗ trợ phụ trách; đơn chưa có người phụ trách nằm ở hàng chưa gán (Bảng 2.17).
 
-*Bảng 2.14. Chuyển trạng thái của đơn lớp cần gia sư*
+*Bảng 2.17. Chuyển trạng thái của đơn lớp cần gia sư*
 
 | Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
 | --- | --- | --- | --- |
-| (bắt đầu) | Đăng tin, tạo đơn hoặc gửi yêu cầu tư vấn | `NEW` | Phụ huynh, Lễ tân, Khách |
-| `NEW` | Duyệt và đăng lớp | `OPEN` | Lễ tân, Quản trị viên |
-| `NEW`, `OPEN` | Phụ huynh đóng tin hoặc trung tâm hủy | `CANCELLED` | Phụ huynh, Lễ tân, Quản trị viên |
-| `OPEN`, `REMATCH` | Trung tâm chọn gia sư hoặc phụ huynh đồng ý đề xuất | `MATCHED` | Lễ tân, Phụ huynh |
-| `MATCHED` | Dạy thử thất bại và ghép lại | `REMATCH` | Lễ tân, Quản trị viên |
-| `MATCHED`, `REMATCH` | Hủy đơn | `CANCELLED` | Lễ tân, Quản trị viên |
+| (bắt đầu) | Phụ huynh đăng tin hoặc khách gửi yêu cầu tư vấn | `NEW` | Phụ huynh, khách |
+| (bắt đầu) | Nhân viên hỗ trợ tạo đơn hộ phụ huynh | `WORKING` | Nhân viên hỗ trợ, quản trị viên |
+| `NEW` | Nhân viên hỗ trợ phụ trách đơn bắt đầu xử lý | `WORKING` | Nhân viên hỗ trợ |
+| `WORKING` | Trả đơn về hàng chưa gán | `NEW` | Nhân viên hỗ trợ phụ trách |
+| `WORKING` | Gọi điện xác nhận, duyệt và đăng lớp | `OPEN` | Nhân viên hỗ trợ, quản trị viên |
+| `OPEN` | Gỡ đăng tuyển để sửa thông tin | `WORKING` hoặc `NEW` | Nhân viên hỗ trợ phụ trách |
+| `NEW`, `WORKING`, `OPEN` | Phụ huynh đóng tin hoặc trung tâm hủy | `CANCELLED` | Phụ huynh, nhân viên hỗ trợ, quản trị viên |
+| `OPEN`, `REMATCH` | Hợp đồng lớp học được xác nhận đủ | `MATCHED` | Phụ huynh, gia sư |
+| `MATCHED` | Ghép lại sau dạy thử thất bại, hoặc theo đơn khiếu nại | `REMATCH` | Nhân viên hỗ trợ, quản trị viên |
+| `MATCHED`, `REMATCH` | Hủy đơn | `CANCELLED` | Nhân viên hỗ trợ, quản trị viên |
 
-Khi ghép lại, gia sư cũ bị loại khỏi đơn, các ứng viên trước đó bị từ chối được đưa trở lại danh sách. Đơn đã có lớp học chính thức chỉ hủy được trong 7 ngày kể từ ngày bắt đầu chính thức. `CANCELLED` là trạng thái kết thúc.
+Khi ghép lại, gia sư cũ bị loại khỏi đơn và không ứng tuyển lại được; các ứng viên trước đó bị từ chối được đưa trở lại danh sách. Khi gỡ đăng tuyển, các lượt ứng tuyển chưa xử lý bị xóa và gia sư được thông báo. Đơn đã có lớp học chính thức không hủy được ở màn hình đơn lớp; muốn hủy lớp hoặc ghép lại phải qua đơn khiếu nại, trong một tháng kể từ ngày học chính thức (BR-18). `CANCELLED` là trạng thái kết thúc.
 
 ### 2.3.3. Lớp học
 
-![Máy trạng thái lớp học](<Chương 2/Mục_2.3/May_trang_thai_diagram/Máy trạng thái - Lớp học.png>)
+![Máy trạng thái lớp học](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May trang thai - Lop hoc.png>)
 
 *Hình 2.12. Máy trạng thái lớp học*
 
-Lớp học được tạo ở trạng thái dạy thử `TRIAL` ngay khi ghép được gia sư (Bảng 2.15).
+Lớp học được tạo ở trạng thái dạy thử `TRIAL` khi hợp đồng lớp học được xác nhận đủ (Bảng 2.18).
 
-*Bảng 2.15. Chuyển trạng thái của lớp học*
+*Bảng 2.18. Chuyển trạng thái của lớp học*
 
 | Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
 | --- | --- | --- | --- |
-| (bắt đầu) | Ghép lớp | `TRIAL` | Lễ tân, Phụ huynh (đồng ý đề xuất) |
-| `TRIAL` | Báo cáo dạy thử thành công hoặc xác nhận ghép thành công | `ACTIVE` | Gia sư, Lễ tân, Quản trị viên |
+| (bắt đầu) | Hợp đồng lớp học được xác nhận đủ | `TRIAL` | Phụ huynh, gia sư |
+| `TRIAL` | Báo cáo dạy thử thành công, hoặc nhân viên hỗ trợ xác nhận ghép thành công; lớp online phải chờ phụ huynh đóng đủ học phí tháng đầu | `ACTIVE` | Gia sư, nhân viên hỗ trợ, phụ huynh |
 | `TRIAL` | Báo cáo dạy thử thất bại, bắt buộc kèm lý do | `TRIAL_FAIL` | Gia sư |
-| `TRIAL` | Hủy đơn, ghép lại hoặc hủy lớp trực tiếp | `CANCELLED` | Lễ tân, Quản trị viên |
-| `ACTIVE` | Hủy đơn hoặc ghép lại trong thời hạn cho phép | `CANCELLED` | Lễ tân, Quản trị viên |
+| `TRIAL_FAIL` | Không chấp nhận báo cáo, cho dạy thử tiếp | `TRIAL` | Nhân viên hỗ trợ |
+| `TRIAL_FAIL` | Xác nhận hủy lớp | `CANCELLED` | Nhân viên hỗ trợ |
+| `TRIAL` | Hủy đơn, ghép lại, hủy lớp trực tiếp hoặc theo đơn khiếu nại | `CANCELLED` | Nhân viên hỗ trợ, quản trị viên |
+| `ACTIVE` | Hủy lớp hoặc ghép lại theo đơn khiếu nại đã giải quyết | `CANCELLED` | Nhân viên hỗ trợ, quản trị viên |
 | `ACTIVE` | Lớp ngắn hạn quá ngày kết thúc (tác vụ chạy hằng ngày) | `COMPLETED` | Hệ thống |
 
-Mỗi lớp có tối đa một báo cáo dạy thử, và chỉ báo cáo được khi ca dạy thử đã được thiết lập. Báo cáo thành công chuyển lớp sang `ACTIVE` ngay và khoản phí được tính lại. Báo cáo thất bại đưa lớp vào hàng đợi để Lễ tân xử lý; đơn được ghép lại hoặc hủy, còn lớp giữ trạng thái `TRIAL_FAIL`. Khi lớp dạy thử bị hủy, khoản phí chưa thanh toán bị hủy theo và bài giảng của lớp được ẩn.
+Mỗi lớp có tối đa một báo cáo dạy thử, và chỉ báo cáo được khi ca dạy thử đã được thiết lập. Với lớp offline, báo cáo thành công chuyển lớp sang `ACTIVE` ngay và khoản phí nhận lớp được kích hoạt. Với lớp online, báo cáo thành công chỉ gửi yêu cầu đóng học phí; lớp sang `ACTIVE` khi phụ huynh đóng đủ học phí tháng đầu (BR-10). Báo cáo thất bại đưa lớp vào hàng đợi để nhân viên hỗ trợ xử lý: cho dạy thử tiếp, hủy lớp, hoặc ghép lại đơn; khi ghép lại, lớp cũ giữ `TRIAL_FAIL` để lưu kết quả dạy thử. Khi lớp dạy thử bị hủy, khoản phí chưa thanh toán bị hủy theo và bài giảng của lớp được ẩn.
 
-### 2.3.4. Đề xuất lớp học
+### 2.3.4. Hợp đồng lớp học
 
-![Máy trạng thái đề xuất lớp học](<Chương 2/Mục_2.3/May_trang_thai_diagram/Máy trạng thái - Đề xuất lớp học.png>)
+![Máy trạng thái hợp đồng lớp học](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May trang thai - Hop dong lop hoc.png>)
 
-*Hình 2.13. Máy trạng thái đề xuất lớp học*
+*Hình 2.13. Máy trạng thái hợp đồng lớp học*
 
-Đề xuất do gia sư gửi trong phòng chat, có hạn phản hồi 7 ngày. Mọi trạng thái khác `PENDING` là trạng thái kết thúc; muốn thay đổi nội dung, gia sư gửi đề xuất mới (Bảng 2.16).
+Hợp đồng lớp học ghi học sinh, hình thức học, học phí và lịch học hằng tuần mà hai bên thống nhất. Hợp đồng có hai nguồn: gia sư tạo trong phòng chat sau khi đã trao đổi với phụ huynh, hoặc nhân viên hỗ trợ tạo cho một lượt ứng tuyển của đơn lớp cần gia sư. Hạn xác nhận là 7 ngày (BR-08). Mọi trạng thái khác `PENDING` là trạng thái kết thúc; muốn thay đổi nội dung, người tạo lập hợp đồng mới (Bảng 2.19).
 
-*Bảng 2.16. Chuyển trạng thái của đề xuất lớp học*
+*Bảng 2.19. Chuyển trạng thái của hợp đồng lớp học*
 
 | Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
 | --- | --- | --- | --- |
-| (bắt đầu) | Gửi đề xuất | `PENDING` | Gia sư |
-| `PENDING` | Đồng ý, khi đủ điều kiện | `ACCEPTED` | Phụ huynh |
-| `PENDING` | Từ chối | `REJECTED` | Phụ huynh |
-| `PENDING` | Thu hồi, kèm lý do | `CANCELLED` | Gia sư |
-| `PENDING` | Quá hạn, gia sư không còn hoạt động, đơn không còn nhận ghép, đề xuất khác của cùng đơn được đồng ý, lịch gia sư bị trùng khi đồng ý, hoặc phòng chat bị vô hiệu | `EXPIRED` | Hệ thống |
+| (bắt đầu) | Gia sư tạo hợp đồng trong phòng chat; gia sư được coi là đã xác nhận | `PENDING` | Gia sư |
+| (bắt đầu) | Nhân viên hỗ trợ tạo hợp đồng cho một lượt ứng tuyển | `PENDING` | Nhân viên hỗ trợ |
+| `PENDING` | Một bên xác nhận, bên kia chưa xác nhận (chỉ với hợp đồng do nhân viên hỗ trợ tạo) | `PENDING` | Gia sư hoặc phụ huynh |
+| `PENDING` | Bên cuối cùng xác nhận, khi đủ điều kiện | `ACCEPTED` | Phụ huynh hoặc gia sư |
+| `PENDING` | Phụ huynh từ chối | `REJECTED` | Phụ huynh |
+| `PENDING` | Gia sư từ chối hợp đồng do nhân viên hỗ trợ tạo | `REJECTED` | Gia sư |
+| `PENDING` | Gia sư rút hợp đồng do mình tạo, kèm lý do | `CANCELLED` | Gia sư |
+| `PENDING` | Quá hạn, gia sư không còn hoạt động, đơn không còn nhận ghép, hợp đồng khác của cùng đơn được xác nhận, lịch gia sư bị trùng khi xác nhận, hoặc phòng chat bị vô hiệu | `EXPIRED` | Hệ thống |
 
-Khi đề xuất được đồng ý, hệ thống tạo lớp `TRIAL` và khoản phí nhận lớp, đồng thời mở số điện thoại phụ huynh cho gia sư. Một tác vụ định kỳ đánh dấu hết hiệu lực các đề xuất quá hạn, đề xuất của gia sư không còn hoạt động và của đơn không còn nhận ghép; các trường hợp còn lại được xử lý ngay trong thao tác gây ra chúng.
+Khi hợp đồng chuyển sang `ACCEPTED`, trong cùng một giao dịch hệ thống tạo tài khoản học sinh nếu chưa có, tạo lớp `TRIAL` cùng lịch học cố định và khoản thu nháp, chuyển đơn lớp liên quan sang `MATCHED`, đồng thời mở số điện thoại phụ huynh cho gia sư. Một tác vụ định kỳ đánh dấu hết hiệu lực các hợp đồng quá hạn, hợp đồng của gia sư không còn hoạt động và của đơn không còn nhận ghép; các trường hợp còn lại được xử lý ngay trong thao tác gây ra chúng.
+
+### 2.3.5. Đơn khiếu nại
+
+![Máy trạng thái đơn khiếu nại](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May trang thai - Don khieu nai.png>)
+
+*Hình 2.14. Máy trạng thái đơn khiếu nại*
+
+Đơn khiếu nại do nhân viên hỗ trợ lập khi phụ huynh hoặc gia sư yêu cầu hủy lớp hoặc ghép lại gia sư (BR-18, BR-19). Tên trạng thái trong ngoặc là tên hiển thị trên giao diện (Bảng 2.20).
+
+*Bảng 2.20. Chuyển trạng thái của đơn khiếu nại*
+
+| Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
+| --- | --- | --- | --- |
+| (bắt đầu) | Lập đơn cho lớp còn trong hạn khiếu nại | `PENDING` (Chờ xử lý) | Nhân viên hỗ trợ |
+| `PENDING` | Sửa thông tin người yêu cầu, mong muốn, nội dung | `PENDING` | Nhân viên hỗ trợ |
+| `PENDING` | Người yêu cầu rút đơn | `CANCELLED` (Đã rút) | Nhân viên hỗ trợ |
+| `PENDING` | Từ chối, bắt buộc kèm lý do | `REJECTED` (Đã từ chối) | Nhân viên hỗ trợ phụ trách lớp, quản trị viên |
+| `PENDING` | Giải quyết, không phát sinh khoản phải chuyển | `RESOLVED` (Đã xử lý) | Nhân viên hỗ trợ phụ trách lớp, quản trị viên |
+| `PENDING` | Giải quyết, phát sinh khoản hoàn tiền hoặc tiền công | `PROCESSING` (Chờ kế toán) | Nhân viên hỗ trợ phụ trách lớp, quản trị viên |
+| `PROCESSING` | Kế toán trả lại khoản hoàn tiền, kèm lý do | `NEEDS_INFO` (Cần bổ sung) | Kế toán |
+| `NEEDS_INFO` | Sửa tài khoản nhận, tạo lại khoản hoàn tiền | `PROCESSING` | Nhân viên hỗ trợ |
+| `PROCESSING` | Đã chuyển hết các khoản (hoàn tiền, tiền công) | `RESOLVED` | Kế toán |
+
+Lớp chỉ đổi trạng thái khi đơn được giải quyết: hệ thống hủy lớp hoặc ghép lại đơn lớp cần gia sư và tạo các khoản chuyển trong cùng một giao dịch. Rút đơn hoặc từ chối đơn thì lớp giữ nguyên. Khoản tiền công gia sư chỉ được chuyển khi đến hạn và không còn khoản hoàn tiền nào đang chờ; trong thời gian đó đơn vẫn ở `PROCESSING`. `RESOLVED`, `REJECTED`, `CANCELLED` là trạng thái kết thúc.
+
+### 2.3.6. Đơn giao dịch bất thường
+
+![Máy trạng thái đơn giao dịch bất thường](<Chuong 2/Muc_2.3/May_trang_thai_diagram/May trang thai - Don giao dich bat thuong.png>)
+
+*Hình 2.15. Máy trạng thái đơn giao dịch bất thường*
+
+Đơn giao dịch bất thường do nhân viên hỗ trợ lập và kế toán xác minh (BR-24). Mỗi lần xác nhận hoặc gửi lại sinh một khoản hoàn tiền mới chờ kế toán chuyển (Bảng 2.21).
+
+*Bảng 2.21. Chuyển trạng thái của đơn giao dịch bất thường*
+
+| Trạng thái nguồn | Sự kiện | Trạng thái đích | Người thực hiện |
+| --- | --- | --- | --- |
+| (bắt đầu) | Lập đơn kèm số tiền, lý do và tài khoản nhận | `PENDING` (Chờ xác minh) | Nhân viên hỗ trợ |
+| `PENDING` | Xác nhận, kèm ảnh minh chứng | `AWAITING_REFUND` (Chờ hoàn tiền) | Kế toán |
+| `PENDING` | Từ chối, kèm lý do | `REJECTED` (Đã từ chối) | Kế toán |
+| `AWAITING_REFUND` | Chuyển khoản, kèm biên lai | `REFUNDED` (Đã hoàn tiền) | Kế toán |
+| `AWAITING_REFUND` | Trả lại khoản hoàn tiền, kèm lý do | `NEEDS_INFO` (Cần bổ sung) | Kế toán |
+| `NEEDS_INFO` | Sửa tài khoản nhận và gửi lại | `AWAITING_REFUND` | Nhân viên hỗ trợ |
+
+Người xác minh và người chuyển khoản phải khác người lập đơn (BR-22, BR-24). `REFUNDED` và `REJECTED` là trạng thái kết thúc.
 
 ## 2.4. Biểu đồ lớp
 
 ### 2.4.1. Trích rút lớp thực thể
 
-Các lớp thực thể được trích rút theo năm bước. Tên lớp và thuộc tính đặt bằng tiếng Anh, khớp tên bảng và cột trong cơ sở dữ liệu (cột dạng `snake_case` đổi sang `camelCase`) để pha thiết kế và cơ sở dữ liệu dùng tiếp mà không phải đổi tên. Lớp "lớp học" đặt tên `TutoringClass` vì `Class` trùng từ khóa của Java. Ở pha phân tích, các lớp chưa có định danh, kiểu dữ liệu và phương thức.
+Các lớp thực thể được trích rút từ mô tả nghiệp vụ ở mục 2.1. Tên lớp và thuộc tính đặt bằng tiếng Anh, khớp tên bảng và cột trong cơ sở dữ liệu (cột dạng `snake_case` đổi sang `camelCase`) để pha thiết kế và cơ sở dữ liệu dùng tiếp mà không phải đổi tên. Lớp "lớp học" đặt tên `TutoringClass` vì `Class` trùng từ khóa của Java. Ở pha phân tích, các lớp chưa có định danh, kiểu dữ liệu và phương thức. Bảng 2.22 liệt kê các lớp thực thể cùng thuộc tính nghiệp vụ tiêu biểu.
 
-#### Bước 1: Mô tả hệ thống
+*Bảng 2.22. Các lớp thực thể pha phân tích*
 
-Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm **nhân viên** (lễ tân, kế toán, quản trị viên), **gia sư** và **học sinh**; **phụ huynh** có thể có tài khoản hoặc chỉ là thông tin liên hệ. Gia sư lập **hồ sơ** gồm **chứng chỉ**, **chuyên môn**, **bảng giá**, **khu vực dạy**, **lịch rảnh** và dùng một **gói lưu trữ** theo các **thuê bao**. Phụ huynh có nhu cầu thì trung tâm tạo, hoặc phụ huynh tự đăng, một **lớp cần gia sư**; gia sư gửi **ứng tuyển**. Phụ huynh và gia sư trao đổi trong **phòng chat**, gia sư gửi **đề xuất lớp học** kèm các **khung lịch**. Khi được đồng ý, hệ thống tạo **lớp học** giữa gia sư và học sinh, có **lịch học cố định** và các **ngoại lệ lịch**, **báo cáo dạy thử**, **việc xử lý dạy thử thất bại**, **bài giảng** với **tài liệu**, **nhật ký buổi học**. Mỗi bài giảng có **quiz** gồm **câu hỏi** gắn **kỹ năng**; học sinh tạo **lượt làm quiz** và **câu trả lời**; câu sai thành **thẻ ôn tập** trong **bộ thẻ**, mỗi lần ôn là một **lượt ôn tập**. Lớp học sinh ra **khoản phí nhận lớp** được trả qua **giao dịch thanh toán** PayOS, mỗi giao dịch có các **sự kiện**; tỷ lệ phí theo **cấu hình phí**. Lễ tân lập **khiếu nại** kèm **tệp minh chứng**, có thể dẫn tới **hoàn tiền**. Trang web còn có **thông báo**, **nhật ký hoạt động** và tích hợp **PayOS**, **Rocket.Chat**, **dịch vụ AI**.
-
-#### Bước 2: Trích các danh từ
-
-Các danh từ xuất hiện trong đoạn mô tả được chia nhóm ở Bảng 2.17.
-
-*Bảng 2.17. Danh từ trích từ đoạn mô tả hệ thống*
-
-| Nhóm | Danh từ |
-|---|---|
-| Người | người dùng, nhân viên, lễ tân, kế toán, quản trị viên, gia sư, học sinh, phụ huynh, khách |
-| Vật | tài liệu, tệp minh chứng, mã QR, phòng chat, gói lưu trữ |
-| Thông tin | hồ sơ, chứng chỉ, chuyên môn, bảng giá, khu vực dạy, lịch rảnh, thuê bao, lớp cần gia sư, tin đăng, ứng tuyển, tin nhắn, đề xuất lớp học, khung lịch, lớp học, lịch học cố định, ngoại lệ lịch, báo cáo dạy thử, việc xử lý dạy thử thất bại, bài giảng, nhật ký buổi học, quiz, câu hỏi, kỹ năng, điểm Elo, lượt làm quiz, câu trả lời, bộ thẻ, thẻ ôn tập, lượt ôn tập, khoản phí nhận lớp, tỷ lệ phí, giao dịch thanh toán, sự kiện giao dịch, cấu hình phí, khiếu nại, hoàn tiền, thông báo, nhật ký hoạt động, hệ thống, trang web, PayOS, Rocket.Chat, dịch vụ AI |
-
-#### Bước 3: Đánh giá và lựa chọn lớp thực thể, thuộc tính
-
-Mỗi danh từ được đánh giá để giữ làm lớp thực thể, chuyển thành thuộc tính hoặc loại bỏ.
-
-**Thành lớp**
-- Người dùng → lớp `User`: thông tin đăng nhập và thông tin chung của mọi tài khoản.
-- Nhân viên → lớp `Employee`: kế thừa `User`, có thêm mã nhân viên, ngày vào làm.
-- Lễ tân, kế toán, quản trị viên → không thành lớp riêng: không có thuộc tính riêng, phân biệt bằng thuộc tính `role` của `User`.
-- Gia sư → lớp `Tutor`: kế thừa `User`, có thêm thông tin hồ sơ (trường, kinh nghiệm, trạng thái hồ sơ...).
-- Học sinh → lớp `Student`: kế thừa `User`, có thêm trường, lớp, mục tiêu học tập, điểm Elo.
-- Phụ huynh → lớp `Parent`: **không** kế thừa `User` vì phụ huynh có thể chưa có tài khoản (Lễ tân tạo hồ sơ khi phụ huynh liên hệ trực tiếp); thay vào đó `Parent` kết hợp với tối đa một `User`.
-- Chứng chỉ → `TutorCredential`; chuyên môn → `TutorSpecialty`; bảng giá → `TutorPrice`; khu vực dạy → `TutorServiceArea`; lịch rảnh → `TutorAvailability`: mỗi gia sư có nhiều giá trị nên tách lớp riêng thay vì làm thuộc tính.
-- Gói lưu trữ → `StorageTier`; thuê bao → `TutorStorageSubscription`.
-- Lớp cần gia sư, tin đăng → một lớp `ClassRequest`: tin đăng của phụ huynh và yêu cầu tư vấn đều là lớp cần gia sư, phân biệt bằng thuộc tính `source`.
-- Ứng tuyển → `ClassApplication`; phòng chat → `ChatRoom`; đề xuất lớp học → `ProposalMessage`; khung lịch → `ProposalScheduleSlot`.
-- Lớp học → `TutoringClass`; lịch học cố định → `ClassSchedule`; ngoại lệ lịch → `ScheduleException`; báo cáo dạy thử → `TrialReport`; việc xử lý dạy thử thất bại → `TrialReportTask`.
-- Bài giảng → `Lesson`; tài liệu → `LessonMaterial`; nhật ký buổi học → `TeachingLog`.
-- Quiz → `Quiz`; câu hỏi → `QuizQuestion`; kỹ năng → `Skill`; lượt làm quiz → `QuizAttempt`; câu trả lời → `QuizAnswer`.
-- Bộ thẻ → `ReviewDeck`; thẻ ôn tập → `ReviewCard`; lượt ôn tập → `SpacedRepetitionReview`.
-- Khoản phí nhận lớp → `Payment`; giao dịch thanh toán → `PaymentTransaction`; sự kiện giao dịch → `PaymentTransactionEvent`; cấu hình phí → `PlatformFeePolicy`.
-- Khiếu nại → `Complaint`; tệp minh chứng → `ComplaintAttachment`; hoàn tiền → `Refund`.
-
-**Thành thuộc tính**
-- Hồ sơ → các thuộc tính của `Tutor` và các lớp hồ sơ con.
-- Điểm Elo → `Student.elo`. Tỷ lệ phí → `ClassRequest.feePercentage`, `TutoringClass.feePercentage`, `Payment.feePercentage`, `PlatformFeePolicy.feePercentage`.
-- Mã QR → `PaymentTransaction.qrCode`, `checkoutUrl`.
-
-**Loại**
-- Khách → loại: không lưu thông tin, chỉ là actor.
-- Hệ thống, trang web → loại vì quá chung.
-- PayOS, Rocket.Chat, dịch vụ AI → loại: hệ thống ngoài. Mã phía ngoài được giữ làm thuộc tính (`ChatRoom.rocketRoomId`, `PaymentTransaction.providerOrderCode`).
-- Tin nhắn → loại: nội dung chat lưu ở Rocket.Chat, hệ thống chỉ lưu phòng và đề xuất.
-- Thông báo, nhật ký hoạt động → loại khỏi biểu đồ lớp thực thể: là dữ liệu kỹ thuật ghi kèm mọi nghiệp vụ, không có chức năng quản lý riêng. Chúng vẫn có bảng trong CSDL.
-
-Kết quả thu được **40 lớp thực thể**. Thuộc tính tiêu biểu của các lớp được liệt kê ở Bảng 2.18.
-
-*Bảng 2.18. Thuộc tính các lớp thực thể pha phân tích*
-
-| Lớp | Thuộc tính |
-|---|---|
-| User | username, password, fullName, email, phone, dateOfBirth, gender, avatarUrl, role, status, mustChangePassword |
-| Employee (kế thừa User) | employeeCode, hiredDate |
-| Tutor (kế thừa User) | address, hometown, university, educationStatus, experienceYears, bio, videoUrl, profileStatus, rejectionReason, submittedAt, reviewedAt, openToTeaching, storageTierExpiresAt |
-| Student (kế thừa User) | school, grade, learningGoal, elo, autoReviewWrong |
-| Parent | fullName, phone, email, purpose, province, district, ward, address |
-| TutorCredential | credentialType, title, score, description, issuedAt, fileUrl, verified, verifiedAt |
-| TutorSpecialty | specialty, gradeLevel, verified, verifiedAt |
-| TutorPrice | teachingMode, pricePerSession, program |
-| TutorServiceArea | province, district |
-| TutorAvailability | dayOfWeek, timeSlot |
-| StorageTier | code, name, quotaBytes, isDefault, isPaid |
-| TutorStorageSubscription | durationMonths, grantedAt, expiresAt |
-| ClassRequest | source, purpose, classRequirement, teachingMode, pricePerSession, sessionsPerWeek, durationType, preferredSchedule, tutorRequirement, genderRequirement, feePercentage, studentName, studentGrade, contactName, contactPhone, province, district, address, status, cancelReason |
-| ClassApplication | message, status, appliedAt |
-| ChatRoom | roomType, rocketRoomId, status, lastMessageAt, assignedAt, disabledAt, disabledReason |
-| ProposalMessage | version, studentName, studentGrade, classType, feePercentage, pricePerSession, startDate, trialDate, trialTimeFrom, trialTimeTo, classMode, learningAddress, status, rejectionReason, expiresAt |
-| ProposalScheduleSlot | dayOfWeek, startTime, endTime |
-| TutoringClass | className, classType, status, teachingMode, pricePerSession, sessionsPerWeek, feePercentage, activeFrom, endDate, trialDate, trialStartTime, trialEndTime, trialMeetingUrl, trialLocation |
-| ClassSchedule | dayOfWeek, startTime, endTime, validFrom, validTo |
-| ScheduleException | exceptionDate, exceptionType, newDate, newStartTime, newEndTime, reason |
-| TrialReport | outcome, note, createdAt |
-| TrialReportTask | status, resolution, resolvedAt |
-| Lesson | title, status |
-| TeachingLog | logDate, startTime, endTime, knowledge, homework |
-| LessonMaterial | fileName, fileUrl, fileType, fileSize |
-| Quiz | title, status, source, totalQuestions |
-| QuizQuestion | questionNumber, questionText, optionA, optionB, optionC, optionD, correctAnswer, explanation, cefrLevel |
-| Skill | skillCode, skillName, category, description |
-| QuizAttempt | startedAt, completedAt, status, correctCount, totalQuestions, eloChange |
-| QuizAnswer | selectedAnswer, isCorrect, eloBefore, eloAfter, answeredAt |
-| ReviewDeck | name, isDefault |
-| ReviewCard | questionText, correctAnswer, explanation, cefrLevel, nextReview, reviewCount, lastRating, reviewIntervalSeconds |
-| SpacedRepetitionReview | selectedAnswer, isCorrect, rating, answeredAt, nextReview, intervalSeconds |
-| Payment | payerType, feePercentage, amount, paymentMethod, status, paidAt |
-| PaymentTransaction | provider, providerOrderCode, requestedAmount, receivedAmount, payerAccount, status, checkoutUrl, qrCode, anomalyNote, paidAt, expiresAt |
-| PaymentTransactionEvent | previousStatus, newStatus, eventType, providerEventId, idempotencyKey, createdAt |
-| PlatformFeePolicy | classType, feePercentage, effectiveFrom, active |
-| Complaint | complainantName, complainantPhone, complainantRole, complaintType, complaintContent, status, requestOutcome, resolution, resolvedAt |
-| ComplaintAttachment | fileUrl, fileName |
-| Refund | requestedAmount, approvedAmount, recipientName, bankName, bankAccountNumber, status, rejectReason, proofUrl, processedAt |
-
-Bảng 2.18 chỉ giữ thuộc tính nghiệp vụ tiêu biểu. Một số cột trong CSDL không đưa vào lớp: cột phụ của bản chụp thông tin (`class_requests.student_school`, `ward`...), cột phục vụ tính năng nhỏ (`class_requests.parent_hidden_at`, `quiz_answers.easiness_factor`...), dữ liệu kỹ thuật (`createdAt`, `updatedAt` ở hầu hết bảng, `rawPayload` của giao dịch) hoặc trùng với quan hệ (`quiz_answers.student_id`, `review_cards.student_id`, `schedule_exceptions.class_id` suy ra được qua lớp chứa).
-
-#### Bước 4: Xác định quan hệ số lượng giữa các thực thể
-
-- `User` – `Parent` là 1-1 (cả hai phía tùy chọn) → giữ hai lớp vì phụ huynh có thể chưa có tài khoản.
-- `Parent` – `Student` là 1-n.
-- `Tutor` – `TutorCredential`, `TutorSpecialty`, `TutorPrice`, `TutorServiceArea`, `TutorAvailability` đều là 1-n.
-- `TutorCredential` – `TutorSpecialty` là 1-n (một chuyên môn được chứng minh bởi tối đa một chứng chỉ).
-- `StorageTier` – `Tutor` là 1-n (gói hiện hành).
-- `Tutor` – `StorageTier` theo lịch sử là **n-n** → đề xuất lớp `TutorStorageSubscription`, mỗi đối tượng là một lần cấp gói cho một gia sư, có thời hạn. Quan hệ trở thành `Tutor` – `TutorStorageSubscription` 1-n và `StorageTier` – `TutorStorageSubscription` 1-n.
-- `Employee` – `Tutor` là 1-n (người duyệt hồ sơ).
-- `Parent` – `ClassRequest` là 1-n, phía phụ huynh tùy chọn (yêu cầu tư vấn chưa gắn phụ huynh). `Student` – `ClassRequest` là 1-n tùy chọn. `Employee` – `ClassRequest` là 1-n (người phụ trách).
-- `ClassRequest` – `Tutor` là **n-n** (một lớp nhiều gia sư ứng tuyển, một gia sư ứng tuyển nhiều lớp) → đề xuất lớp `ClassApplication`.
-- `Parent` – `ChatRoom`, `Tutor` – `ChatRoom` là 1-n. `ClassApplication` – `ChatRoom` là 1-1 tùy chọn (phòng chat trực tiếp không gắn ứng tuyển). `Employee` – `ChatRoom` là 1-n (nhân viên phụ trách).
-- `ChatRoom` – `ProposalMessage` là 1-n; `ProposalMessage` – `ProposalScheduleSlot` là 1-n.
-- `Tutor` – `Student` là **n-n** (gia sư dạy nhiều học sinh, học sinh học nhiều gia sư) → lớp `TutoringClass` nối một gia sư với một học sinh. Quan hệ trở thành `Tutor` – `TutoringClass` 1-n và `Student` – `TutoringClass` 1-n.
-- `ClassRequest` – `TutoringClass` là 1-n (sau mỗi lần ghép lại sinh lớp học mới); `ProposalMessage` – `TutoringClass` là 1-1 tùy chọn.
-- `TutoringClass` – `ClassSchedule`, `Lesson`, `TeachingLog`, `Payment`, `Complaint` là 1-n. `ClassSchedule` – `ScheduleException` là 1-n.
-- `TutoringClass` – `TrialReport` là 1-1 tùy chọn; `TrialReport` – `TrialReportTask` là 1-1 tùy chọn; `Employee` – `TrialReportTask` là 1-n.
-- `Lesson` – `LessonMaterial`, `Lesson` – `Quiz`, `Quiz` – `QuizQuestion`, `Skill` – `QuizQuestion` là 1-n.
-- `Quiz` – `Student` là **n-n** (học sinh làm nhiều quiz, mỗi quiz làm nhiều lượt) → lớp `QuizAttempt`, mỗi đối tượng là một lượt làm.
-- `QuizAttempt` – `QuizQuestion` là **n-n** → lớp `QuizAnswer` nối một lượt làm với một câu hỏi.
-- `Student` – `ReviewDeck`, `ReviewDeck` – `ReviewCard`, `ReviewCard` – `SpacedRepetitionReview` là 1-n.
-- `Payment` – `PaymentTransaction` là 1-n, phía khoản phí tùy chọn (giao dịch mồ côi); `PaymentTransaction` – `PaymentTransactionEvent` là 1-n.
-- `Employee` – `PlatformFeePolicy` là 1-n (người tạo cấu hình).
-- `ClassRequest` – `Complaint`, `Employee` – `Complaint` (người tiếp nhận), `Complaint` – `ComplaintAttachment`, `Payment` – `Refund`, `Complaint` – `Refund` là 1-n (một khiếu nại có thể có yêu cầu hoàn tiền bị từ chối rồi lập yêu cầu mới; quy tắc "tối đa một yêu cầu còn hiệu lực" là ràng buộc của CSDL, không phải bản số).
-
-Không còn quan hệ n-n nào chưa tách.
-
-#### Bước 5: Xác định quan hệ đối tượng giữa các thực thể
-
-- **Kế thừa**: `Employee`, `Tutor`, `Student` là người dùng chuyên biệt hóa → kế thừa `User`.
-- **Hợp thành** (bộ phận không tồn tại khi mất toàn thể):
-  - Chứng chỉ, chuyên môn, bảng giá, khu vực dạy, lịch rảnh là thành phần hồ sơ của `Tutor`.
-  - Đề xuất lớp học là thành phần của `ChatRoom`; khung lịch là thành phần của `ProposalMessage`.
-  - Lịch học cố định, bài giảng, nhật ký buổi học là thành phần của `TutoringClass`; ngoại lệ lịch là thành phần của `ClassSchedule`.
-  - Tài liệu và quiz là thành phần của `Lesson`; câu hỏi là thành phần của `Quiz`.
-  - Thẻ ôn tập là thành phần của `ReviewDeck`.
-  - Sự kiện giao dịch là thành phần của `PaymentTransaction`; tệp minh chứng là thành phần của `Complaint`.
-- **Lớp liên kết**:
-  - Lớp cần gia sư và gia sư liên kết tạo ra một ứng tuyển duy nhất (mỗi cặp chỉ ứng tuyển một lần) → `ClassApplication` là lớp liên kết của `ClassRequest` – `Tutor`.
-  - Lượt làm và câu hỏi liên kết tạo ra một câu trả lời duy nhất (mỗi câu chỉ trả lời một lần trong một lượt) → `QuizAnswer` là lớp liên kết của `QuizAttempt` – `QuizQuestion`.
-  - `QuizAttempt`, `TutoringClass`, `TutorStorageSubscription` **không** vẽ là lớp liên kết vì một cặp đối tượng có thể sinh nhiều đối tượng (nhiều lượt làm cùng quiz, nhiều lớp giữa cùng gia sư – học sinh, nhiều lần cấp cùng gói); chúng là lớp trung gian nối hai quan hệ 1-n.
-- **Kết hợp**: các quan hệ còn lại (người phụ trách, người duyệt, phụ huynh của lớp cần gia sư, lớp học của khoản phí...) là kết hợp; sang pha thiết kế sẽ chuyển thành kết tập.
-
-Lược bớt có chủ đích: đề xuất lớp học có tham chiếu tùy chọn tới học sinh đã có tài khoản và tới gia sư, nhưng gia sư suy ra được qua phòng chat và học sinh được ghi lại bằng thông tin học sinh trong đề xuất, nên biểu đồ không vẽ hai đường này. CSDL vẫn giữ hai khóa ngoại (`proposal_messages.tutor_id`, `student_id`).
-
-Kết quả của năm bước là biểu đồ lớp thực thể pha phân tích ở mục 2.4.2.
+| Lớp | Thuộc tính | Mô tả |
+|---|---|---|
+| User | username, password, fullName, email, phone, dateOfBirth, gender, avatarUrl, role, status, mustChangePassword | Tài khoản đăng nhập và thông tin chung của mọi người dùng; `role` phân biệt vai trò |
+| Employee (kế thừa User) | employeeCode, hiredDate | Nhân sự của trung tâm: nhân viên hỗ trợ, kế toán, quản trị viên |
+| Tutor (kế thừa User) | address, hometown, university, major, educationStatus, bio, videoUrl, profileStatus, rejectionReason, submittedAt, reviewedAt, openToTeaching, bankAccountName, bankName, bankAccountNumber, storageTierExpiresAt | Hồ sơ gia sư và trạng thái duyệt; tài khoản ngân hàng dùng khi trung tâm chuyển tiền công hoặc hoàn phí |
+| Student (kế thừa User) | school, grade, learningGoal, elo | Học sinh; `elo` là điểm trình độ dùng để trò chơi hóa kết quả luyện tập |
+| Parent | fullName, phone, email, purpose, province, district, ward, address | Phụ huynh; có thể chưa có tài khoản đăng nhập |
+| TutorCredential | credentialType, title, score, description, issuedAt, fileUrl, verified, verifiedAt | Bằng cấp, chứng chỉ, thành tích gia sư khai, kèm tệp minh chứng |
+| TutorSpecialty | specialty, gradeLevel, verified, verifiedAt | Chuyên môn giảng dạy theo cấp học |
+| TutorExperience | role, organization, period | Kinh nghiệm giảng dạy trước đây của gia sư |
+| TutorPrice | teachingMode, pricePerSession, program | Học phí mỗi buổi gia sư đề nghị theo hình thức và chương trình |
+| TutorServiceArea | province, district | Khu vực gia sư nhận dạy offline |
+| TutorAvailability | dayOfWeek, timeSlot | Khung giờ rảnh trong tuần của gia sư |
+| StorageTier | code, name, quotaBytes, isDefault, isPaid | Gói dung lượng lưu trữ tài liệu |
+| TutorStorageSubscription | durationMonths, grantedAt, expiresAt | Một lần cấp gói lưu trữ cho gia sư, có thời hạn |
+| ClassRequest | source, purpose, classRequirement, teachingMode, pricePerSession, sessionsPerWeek, sessionDurationMinutes, durationType, preferredSchedule, tutorRequirement, genderRequirement, feePercentage, studentName, studentGrade, contactName, contactPhone, province, district, address, status, cancelReason, assignedAt | Đơn lớp cần gia sư; `source` phân biệt tin phụ huynh đăng, đơn nhân viên hỗ trợ tạo và yêu cầu tư vấn |
+| ClassApplication | message, status, appliedAt | Lượt ứng tuyển của gia sư vào một đơn lớp cần gia sư |
+| ChatRoom | roomType, rocketRoomId, status, lastMessageAt, assignedAt, disabledAt, disabledReason | Phòng trao đổi giữa phụ huynh và gia sư; nội dung tin nhắn lưu ở Rocket.Chat |
+| Contract | version, createdBy, studentName, studentGrade, studentLearningGoal, classType, feePercentage, pricePerSession, startDate, trialDate, trialTimeFrom, trialTimeTo, classMode, learningAddress, note, status, rejectionReason, tutorConfirmedAt, parentConfirmedAt, expiresAt, decidedAt, policyVersion, policySnapshot | Hợp đồng lớp học; `createdBy` cho biết gia sư hay nhân viên hỗ trợ lập, hai mốc xác nhận ghi việc xác nhận của từng bên |
+| ContractScheduleSlot | dayOfWeek, startTime, endTime | Một buổi học hằng tuần trong hợp đồng |
+| ContractPolicyVersion | version, content, note | Một phiên bản chính sách hợp đồng do quản trị viên tạo; hợp đồng lưu lại số phiên bản và nội dung tại lúc lập |
+| TutoringClass | className, classType, status, teachingMode, pricePerSession, sessionsPerWeek, feePercentage, activeFrom, endDate, trialDate, trialStartTime, trialEndTime, trialMeetingUrl, trialLocation | Lớp học giữa một gia sư và một học sinh, từ dạy thử đến khi kết thúc |
+| ClassSchedule | dayOfWeek, startTime, endTime, validFrom, validTo | Lịch học cố định hằng tuần, có thời gian hiệu lực |
+| ScheduleException | exceptionDate, exceptionType, newDate, newStartTime, newEndTime, reason | Buổi nghỉ hoặc dời lịch so với lịch cố định |
+| TrialReport | outcome, note, createdAt | Kết quả dạy thử gia sư báo cáo |
+| TrialReportTask | status, resolution, resolvedAt | Việc nhân viên hỗ trợ xử lý lớp dạy thử thất bại |
+| Lesson | title, status | Bài giảng của lớp |
+| LessonMaterial | fileName, fileUrl, fileType, fileSize | Tệp tài liệu đính kèm bài giảng |
+| TeachingLog | logDate, startTime, endTime, knowledge, homework | Nhật ký một buổi dạy |
+| ClassSkill | name, description, status | Kỹ năng gia sư đặt cho lớp, dùng để phân loại câu hỏi |
+| Quiz | title, status, source, totalQuestions, deadline | Bài quiz của bài giảng; `source` là nguồn câu hỏi |
+| QuizQuestion | questionNumber, questionText, optionA, optionB, optionC, optionD, correctAnswer, explanation, cefrLevel | Câu hỏi trắc nghiệm bốn lựa chọn, có cấp CEFR |
+| QuizAttempt | startedAt, completedAt, status, correctCount, totalQuestions, eloChange | Một lượt làm quiz của học sinh |
+| QuizAnswer | selectedAnswer, isCorrect, eloBefore, eloAfter, answeredAt | Câu trả lời trong một lượt làm, ghi điểm Elo trước và sau |
+| ReviewDeck | name, isDefault | Bộ thẻ ôn tập của học sinh |
+| ReviewCard | questionText, correctAnswer, explanation, cefrLevel, nextReview, reviewCount, lastRating, reviewIntervalSeconds, easinessFactor, repetitions, lapses | Thẻ ôn chép nội dung câu hỏi; các thuộc tính cuối là tham số lịch ôn SM-2 |
+| SpacedRepetitionReview | selectedAnswer, isCorrect, rating, answeredAt, nextReview, intervalSeconds | Một lượt ôn thẻ |
+| Payment | payerType, feePercentage, amount, paymentMethod, status, dueDate, paidAt | Khoản thu của lớp: phí nhận lớp gia sư nộp, hoặc học phí tháng đầu phụ huynh đóng |
+| PaymentTransaction | provider, providerOrderCode, requestedAmount, receivedAmount, payerAccount, status, qrCode, anomalyNote, paidAt, expiresAt | Một lần thanh toán qua PayOS |
+| PaymentTransactionEvent | previousStatus, newStatus, eventType, providerEventId, idempotencyKey, createdAt | Sự kiện đổi trạng thái của giao dịch, chỉ thêm không sửa |
+| PlatformFeePolicy | classType, feePercentage, effectiveFrom, active | Tỷ lệ phí nhận lớp theo loại lớp, có ngày hiệu lực |
+| Complaint | complainantName, complainantPhone, complainantRole, desiredOutcome, complaintContent, caseType, sessionsTaught, requestOutcome, status, resolution, rejectReason, resolvedAt | Đơn khiếu nại hủy lớp hoặc ghép lại gia sư |
+| ComplaintAttachment | fileUrl, fileName | Tệp minh chứng của đơn khiếu nại |
+| Disbursement | type, amount, paidAmount, dueDate, recipientName, bankName, bankAccountNumber, status, rejectReason, proofUrl, processedAt | Khoản tiền trung tâm phải chuyển: hoàn phụ huynh, hoàn phí gia sư, tiền công gia sư, hoàn giao dịch bất thường |
+| AbnormalTransaction | requesterRole, requesterName, requesterPhone, amount, reason, recipientName, bankName, bankAccountNumber, status, verifyProofUrl, rejectReason, verifiedAt | Đơn giao dịch bất thường cần trung tâm hoàn tiền |
 
 ### 2.4.2. Biểu đồ lớp pha phân tích
 
-![Biểu đồ lớp pha phân tích](<Chương 2/Mục_2.4/Class_Diagram/Bieu_do_lop_phan_tich.png>)
+Biểu đồ lớp pha phân tích được vẽ theo từng module nghiệp vụ (Hình 2.16 đến Hình 2.20). Mỗi hình gồm các lớp thực thể của module, cùng lớp của module khác mà nó tham chiếu.
 
-*Hình 2.14. Biểu đồ lớp thực thể pha phân tích*
+![Biểu đồ lớp pha phân tích module Tài khoản](<Chuong 2/Muc_2.4/Class_Diagram/CD-PT-1_Tai_khoan.png>)
+
+*Hình 2.16. Biểu đồ lớp pha phân tích module Tài khoản*
+
+![Biểu đồ lớp pha phân tích module Yêu cầu lớp và lớp học](<Chuong 2/Muc_2.4/Class_Diagram/CD-PT-3_Yeu_cau_lop_va_lop_hoc.png>)
+
+*Hình 2.17. Biểu đồ lớp pha phân tích module Yêu cầu lớp và lớp học*
+
+![Biểu đồ lớp pha phân tích module Nhắn tin và hợp đồng lớp học](<Chuong 2/Muc_2.4/Class_Diagram/CD-PT-4_Nhan_tin_va_hop_dong.png>)
+
+*Hình 2.18. Biểu đồ lớp pha phân tích module Nhắn tin và hợp đồng lớp học*
+
+![Biểu đồ lớp pha phân tích module Học tập, quiz và ôn tập](<Chuong 2/Muc_2.4/Class_Diagram/CD-PT-5_Hoc_tap_quiz_va_on_tap.png>)
+
+*Hình 2.19. Biểu đồ lớp pha phân tích module Học tập, quiz và ôn tập*
+
+![Biểu đồ lớp pha phân tích module Thanh toán và khiếu nại](<Chuong 2/Muc_2.4/Class_Diagram/CD-PT-6_Thanh_toan_va_khieu_nai.png>)
+
+*Hình 2.20. Biểu đồ lớp pha phân tích module Thanh toán và khiếu nại*
 
 ### 2.4.3. Biểu đồ lớp pha thiết kế
 
-![Biểu đồ lớp pha thiết kế](<Chương 2/Mục_2.4/Class_Diagram/Bieu_do_lop_pha_thiet_ke.png>)
+Ở pha thiết kế, mỗi module được bổ sung định danh, kiểu dữ liệu, phương thức và các lớp giao diện, điều khiển (Hình 2.21 đến Hình 2.25). Riêng lớp `Disbursement` của pha phân tích có tên trong mã là `Refund`, ánh xạ tới bảng `disbursements`.
 
-*Hình 2.15. Biểu đồ lớp pha thiết kế*
+![Biểu đồ lớp pha thiết kế module Tài khoản](<Chuong 2/Muc_2.4/Class_Diagram/CD-TK-1_Tai_khoan.png>)
+
+*Hình 2.21. Biểu đồ lớp pha thiết kế module Tài khoản*
+
+![Biểu đồ lớp pha thiết kế module Yêu cầu lớp và lớp học](<Chuong 2/Muc_2.4/Class_Diagram/CD-TK-3_Yeu_cau_lop_va_lop_hoc.png>)
+
+*Hình 2.22. Biểu đồ lớp pha thiết kế module Yêu cầu lớp và lớp học*
+
+![Biểu đồ lớp pha thiết kế module Nhắn tin và hợp đồng lớp học](<Chuong 2/Muc_2.4/Class_Diagram/CD-TK-4_Nhan_tin_va_hop_dong.png>)
+
+*Hình 2.23. Biểu đồ lớp pha thiết kế module Nhắn tin và hợp đồng lớp học*
+
+![Biểu đồ lớp pha thiết kế module Học tập, quiz và ôn tập](<Chuong 2/Muc_2.4/Class_Diagram/CD-TK-5_Hoc_tap_quiz_va_on_tap.png>)
+
+*Hình 2.24. Biểu đồ lớp pha thiết kế module Học tập, quiz và ôn tập*
+
+![Biểu đồ lớp pha thiết kế module Thanh toán và khiếu nại](<Chuong 2/Muc_2.4/Class_Diagram/CD-TK-6_Thanh_toan_va_khieu_nai.png>)
+
+*Hình 2.25. Biểu đồ lớp pha thiết kế module Thanh toán và khiếu nại*
+
 
 ## 2.5. Biểu đồ tuần tự
 
@@ -540,11 +666,11 @@ Mục này trình bày biểu đồ tuần tự cho luồng chính của ba nghi
 
 ### 2.5.1. Đăng ký gia sư
 
-![Đăng ký gia sư](<Chương 2/Mục_2.5/Sequence 1,2,3/SD1-dang-ky-gia-su.png>)
+![Đăng ký gia sư](<Chuong 2/Muc_2.5/Sequence 1,2,3/SD1-dang-ky-gia-su.png>)
 
 *Hình 2.16. Biểu đồ tuần tự đăng ký gia sư*
 
-Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài khoản đến khi hồ sơ được duyệt, gồm ba phần: tạo tài khoản, hoàn thiện và gửi hồ sơ, duyệt hồ sơ. Tệp chứng chỉ được lưu ở MinIO, thông tin hồ sơ được lưu trong cơ sở dữ liệu. Hồ sơ chuyển từ `INCOMPLETE` sang `PENDING` khi gửi duyệt và sang `ACTIVE` khi được duyệt. Biểu đồ thể hiện Quản trị viên là người duyệt; Lễ tân cũng thực hiện được thao tác này.
+Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài khoản đến khi hồ sơ được duyệt, gồm ba phần: tạo tài khoản, hoàn thiện và gửi hồ sơ, duyệt hồ sơ. Tệp chứng chỉ được lưu ở MinIO, thông tin hồ sơ được lưu trong cơ sở dữ liệu. Hồ sơ chuyển từ `INCOMPLETE` sang `PENDING` khi gửi duyệt và sang `ACTIVE` khi được duyệt. Biểu đồ thể hiện quản trị viên là người duyệt; nhân viên hỗ trợ cũng thực hiện được thao tác này.
 
 **Kịch bản đăng ký gia sư**
 
@@ -608,19 +734,19 @@ Biểu đồ ở Hình 2.16 mô tả quá trình từ khi gia sư tạo tài kho
 50. Database trả kết quả ghi thành công.
 51. `AdminTutorService` trả hồ sơ đã duyệt cho `AdminTutorController`.
 52. `AdminTutorController` trả kết quả duyệt thành công về Frontend.
-53. Frontend thông báo cho Quản trị viên đã duyệt hồ sơ.
+53. Frontend thông báo cho quản trị viên đã duyệt hồ sơ.
 
 ### 2.5.2. Đăng lớp tìm gia sư
 
-![Đăng lớp tìm gia sư](<Chương 2/Mục_2.5/Sequence 1,2,3/SD2-dang-lop.png>)
+![Đăng lớp tìm gia sư](<Chuong 2/Muc_2.5/Sequence 1,2,3/SD2-dang-lop.png>)
 
 *Hình 2.17. Biểu đồ tuần tự đăng lớp tìm gia sư*
 
-Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ tân duyệt, đăng lớp. Tin mới có trạng thái `NEW`, chỉ khi được đăng (`OPEN`) gia sư mới ứng tuyển được. Sau khi phụ huynh gửi tin, Lễ tân gọi điện xác nhận thông tin với phụ huynh rồi mới đăng lớp. Cuộc gọi diễn ra ngoài hệ thống, nằm giữa bước 18 và bước 19 nên không xuất hiện trên biểu đồ.
+Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và nhân viên hỗ trợ duyệt, đăng lớp. Tin mới có trạng thái `NEW`, chỉ khi được đăng (`OPEN`) gia sư mới ứng tuyển được. Sau khi phụ huynh gửi tin, nhân viên hỗ trợ gọi điện xác nhận thông tin với phụ huynh rồi mới đăng lớp. Cuộc gọi diễn ra ngoài hệ thống, nằm giữa bước 18 và bước 19 nên không xuất hiện trên biểu đồ.
 
 **Kịch bản đăng lớp tìm gia sư**
 
-**Điều kiện trước:** phụ huynh và lễ tân đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
+**Điều kiện trước:** phụ huynh và nhân viên hỗ trợ đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
 
 **Phụ huynh đăng tin**
 
@@ -633,19 +759,19 @@ Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ
 7. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `ParentController`.
 8. `ParentController` gọi phương thức `create()` của `ParentPostingService`.
 9. `ParentPostingService` kiểm tra hồ sơ phụ huynh và nội dung tin.
-10. `ParentPostingService` chọn lễ tân phụ trách.
-11. Database trả về lễ tân được chọn.
+10. `ParentPostingService` chọn nhân viên hỗ trợ phụ trách.
+11. Database trả về nhân viên hỗ trợ được chọn.
 12. `ParentPostingService` lưu tin đăng với trạng thái `NEW`.
 13. Database trả kết quả lưu thành công.
-14. `ParentPostingService` tạo thông báo cho lễ tân và ghi nhật ký thao tác.
+14. `ParentPostingService` tạo thông báo cho nhân viên hỗ trợ và ghi nhật ký thao tác.
 15. Database trả kết quả lưu thành công.
 16. `ParentPostingService` trả tin đăng cho `ParentController`.
 17. `ParentController` trả kết quả tạo tin thành công về Frontend.
 18. Frontend thông báo cho phụ huynh tin đang chờ duyệt.
 
-**Lễ tân duyệt và đăng lớp**
+**Nhân viên hỗ trợ duyệt và đăng lớp**
 
-19. Lễ tân mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
+19. Nhân viên hỗ trợ mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
 20. Frontend gửi yêu cầu cập nhật tin tới REST API.
 21. REST API chuyển yêu cầu cho SecurityFilter để xác thực JWT token.
 22. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `StaffClassRequestController`.
@@ -667,11 +793,11 @@ Biểu đồ ở Hình 2.17 mô tả quá trình phụ huynh đăng tin và Lễ
 38. Database trả kết quả lưu thành công.
 39. `StaffClassRequestService` trả tin đã đăng cho `StaffClassRequestController`.
 40. `StaffClassRequestController` trả kết quả đăng lớp thành công về Frontend.
-41. Frontend thông báo cho lễ tân đã đăng lớp.
+41. Frontend thông báo cho nhân viên hỗ trợ đã đăng lớp.
 
 ### 2.5.3. Phụ huynh chọn gia sư
 
-![Phụ huynh chọn gia sư](<Chương 2/Mục_2.5/Sequence 1,2,3/SD3-phu-huynh-chon-gia-su.png>)
+![Phụ huynh chọn gia sư](<Chuong 2/Muc_2.5/Sequence 1,2,3/SD3-phu-huynh-chon-gia-su.png>)
 
 *Hình 2.18. Biểu đồ tuần tự phụ huynh chọn gia sư*
 
@@ -766,867 +892,179 @@ Biểu đồ ở Hình 2.18 mô tả quá trình phụ huynh chọn một ứng 
 
 ## 2.6. Thiết kế cơ sở dữ liệu
 
-Dữ liệu nghiệp vụ của hệ thống được lưu trong cơ sở dữ liệu quan hệ PostgreSQL. Mục này trình bày sơ đồ cơ sở dữ liệu và mô tả chi tiết từng bảng.
-
-### 2.6.1. Sơ đồ cơ sở dữ liệu
-
-![Sơ đồ cơ sở dữ liệu](<Chương 2/Mục_2.6/ERD_Diagram/ERD_Diagram.png>)
-
-*Hình 2.19. Sơ đồ cơ sở dữ liệu của hệ thống*
-
-Sơ đồ ở Hình 2.19 gồm 50 bảng, chia thành sáu nhóm nghiệp vụ (Bảng 2.19). Trên sơ đồ, các cột kiểu `jsonb` được ghi là `text`; kiểu đúng được nêu trong phần mô tả bảng.
-
-*Bảng 2.19. Các nhóm bảng trong cơ sở dữ liệu*
-
-| Nhóm | Số bảng | Các bảng |
-| --- | --- | --- |
-| Tài khoản và xác thực | 10 | `users`, `employees`, `parents`, `students`, `student_settings`, `oauth_accounts`, `rocket_chat_accounts`, `invalidated_token`, `notifications`, `audit_logs` |
-| Hồ sơ gia sư | 8 | `tutors`, `tutor_credentials`, `tutor_specialties`, `tutor_prices`, `tutor_service_areas`, `tutor_availabilities`, `storage_tiers`, `tutor_storage_subscriptions` |
-| Yêu cầu lớp và lớp học | 8 | `class_requests`, `class_applications`, `classes`, `class_schedules`, `schedule_exceptions`, `trial_reports`, `trial_report_tasks`, `trial_report_task_histories` |
-| Nhắn tin và đề xuất lớp học | 6 | `chat_rooms`, `chat_room_assignments`, `proposal_messages`, `proposal_schedule_slots`, `chat_pii_events`, `chat_outbox` |
-| Học tập, quiz và ôn tập | 11 | `lessons`, `lesson_materials`, `teaching_logs`, `quizzes`, `quiz_questions`, `quiz_attempts`, `quiz_answers`, `skills`, `review_decks`, `review_cards`, `spaced_repetition_reviews` |
-| Thanh toán và khiếu nại | 7 | `payments`, `payment_transactions`, `payment_transaction_events`, `platform_fee_policies`, `complaints`, `complaint_attachments`, `refunds` |
-
-### 2.6.2. Mô tả chi tiết các bảng
-
-Mỗi bảng được mô tả theo tên cột, kiểu dữ liệu, khả năng để trống (Null), giá trị mặc định, ràng buộc và ý nghĩa. Dấu `–` là không có. Kiểu dữ liệu được viết gọn: `timestamptz` là `timestamp with time zone`, `varchar` là `character varying`. `PK` là khóa chính, `FK` là khóa ngoại.
-
-#### Nhóm 1. Tài khoản và xác thực
-
-*Bảng 2.20. Bảng `users` – Người dùng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| username | varchar(50) | Không | – | UNIQUE | Tên đăng nhập |
-| password_hash | varchar(255) | Có | – | – | Mật khẩu đã băm; trống với tài khoản không đặt mật khẩu |
-| full_name | varchar(100) | Không | – | – | Họ và tên |
-| email | varchar(255) | Có | – | UNIQUE | Địa chỉ email |
-| phone | varchar(15) | Có | – | UNIQUE | Số điện thoại |
-| date_of_birth | date | Có | – | – | Ngày sinh |
-| gender | varchar(10) | Có | – | CHECK ∈ {MALE, FEMALE, OTHER} | Giới tính |
-| avatar_url | varchar(500) | Có | – | – | Đường dẫn ảnh đại diện |
-| role | varchar(20) | Không | – | CHECK ∈ {ADMIN, RECEPTIONIST, ACCOUNTANT, TUTOR, STUDENT, PARENT} | Vai trò trong hệ thống |
-| status | varchar(20) | Không | – | CHECK ∈ {ACTIVE, INACTIVE} | Trạng thái tài khoản |
-| must_change_password | boolean | Không | TRUE | – | Bắt buộc đổi mật khẩu ở lần đăng nhập tới |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.21. Bảng `employees` – Nhân viên*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | – | PK; FK → users.id, xóa theo | Mã nhân viên trong hệ thống, trùng mã người dùng |
-| employee_code | varchar(20) | Không | – | UNIQUE | Mã số nhân viên |
-| hired_date | date | Có | – | – | Ngày vào làm |
-
-*Bảng 2.22. Bảng `parents` – Phụ huynh*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| full_name | varchar(100) | Không | – | – | Họ và tên phụ huynh |
-| phone | varchar(15) | Có | – | UNIQUE | Số điện thoại |
-| email | varchar(100) | Có | – | – | Địa chỉ email |
-| address | varchar(500) | Có | – | – | Địa chỉ |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| user_id | bigint | Có | – | FK → users.id, xóa thì đặt null; UNIQUE | Tài khoản đăng nhập của phụ huynh (nếu có) |
-| purpose | varchar(255) | Có | – | – | Mục đích học do phụ huynh nhập |
-| province | varchar(100) | Có | – | – | Tỉnh/thành phố |
-| district | varchar(100) | Có | – | – | Quận/huyện |
-| ward | varchar(100) | Có | – | – | Phường/xã |
-
-*Bảng 2.23. Bảng `students` – Học sinh*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | – | PK; FK → users.id, xóa theo | Mã học sinh, trùng mã người dùng |
-| parent_id | bigint | Không | – | FK → parents.id | Phụ huynh của học sinh |
-| school | varchar(200) | Có | – | – | Trường đang học |
-| grade | varchar(20) | Có | – | – | Khối lớp |
-| learning_goal | text | Có | – | – | Mục tiêu học tập |
-| elo | integer | Không | 1000 | CHECK ≥ 0 | Điểm Elo dùng cho trò chơi hóa, ghi nhận kết quả luyện tập |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.24. Bảng `student_settings` – Cài đặt của học sinh*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| student_id | bigint | Không | – | PK; FK → students.id, xóa theo | Học sinh sở hữu cài đặt |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.25. Bảng `oauth_accounts` – Tài khoản liên kết Google*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| user_id | bigint | Không | – | FK → users.id, xóa theo; UNIQUE | Người dùng được liên kết |
-| provider | varchar(20) | Không | – | UNIQUE (provider, provider_user_id); CHECK = GOOGLE | Nhà cung cấp đăng nhập |
-| provider_user_id | varchar(255) | Không | – | UNIQUE (provider, provider_user_id) | Mã người dùng phía nhà cung cấp |
-| email | varchar(255) | Có | – | – | Email trả về từ nhà cung cấp |
-| avatar_url | varchar(500) | Có | – | – | Ảnh đại diện từ nhà cung cấp |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.26. Bảng `rocket_chat_accounts` – Tài khoản Rocket.Chat*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| user_id | bigint | Không | – | PK; FK → users.id, xóa theo | Người dùng sở hữu tài khoản chat |
-| rocket_user_id | varchar(64) | Không | – | UNIQUE | Mã người dùng bên Rocket.Chat |
-| rocket_username | varchar(100) | Không | – | UNIQUE | Tên đăng nhập bên Rocket.Chat |
-| provisioned_at | timestamptz | Không | now() | – | Thời điểm cấp tài khoản |
-
-*Bảng 2.27. Bảng `invalidated_token` – JWT đã vô hiệu*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | varchar(255) | Không | – | PK | Mã JWT (jti) |
-| expiry_time | timestamp(6) | Có | – | – | Thời điểm token hết hạn |
-
-*Bảng 2.28. Bảng `notifications` – Thông báo*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| user_id | bigint | Không | – | FK → users.id, xóa theo | Người nhận thông báo |
-| title | varchar(200) | Không | – | – | Tiêu đề |
-| content | text | Có | – | – | Nội dung |
-| link_url | varchar(500) | Có | – | – | Đường dẫn mở khi bấm thông báo |
-| link_entity_type | varchar(30) | Có | – | – | Loại đối tượng liên quan |
-| link_entity_id | bigint | Có | – | – | Mã đối tượng liên quan |
-| is_read | boolean | Không | FALSE | – | Đã đọc hay chưa |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.29. Bảng `audit_logs` – Nhật ký thao tác*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| user_id | bigint | Không | – | FK → users.id | Người thực hiện thao tác |
-| action | varchar(50) | Không | – | – | Tên thao tác |
-| entity_type | varchar(30) | Không | – | – | Loại đối tượng bị tác động |
-| entity_id | bigint | Không | – | – | Mã đối tượng bị tác động |
-| details | jsonb | Có | – | – | Dữ liệu chi tiết của thao tác |
-| ip_address | varchar(45) | Có | – | – | Địa chỉ IP |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-#### Nhóm 2. Hồ sơ gia sư
-
-*Bảng 2.30. Bảng `tutors` – Gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | – | PK; FK → users.id, xóa theo | Mã gia sư, trùng mã người dùng |
-| address | varchar(500) | Có | – | – | Địa chỉ hiện tại |
-| university | varchar(200) | Có | – | – | Trường đại học |
-| education_status | varchar(30) | Có | – | CHECK ∈ {STUDENT, GRADUATED, LECTURER} | Tình trạng học vấn |
-| experience_years | smallint | Có | – | CHECK ≥ 0 | Số năm kinh nghiệm |
-| bio | text | Có | – | – | Giới thiệu bản thân |
-| video_url | varchar(500) | Có | – | – | Đường dẫn video giới thiệu |
-| profile_status | varchar(20) | Không | – | CHECK ∈ {INCOMPLETE, PENDING, ACTIVE, INACTIVE, REJECTED} | Trạng thái hồ sơ |
-| rejection_reason | text | Có | – | – | Lý do từ chối hồ sơ |
-| reviewed_by | bigint | Có | – | FK → users.id | Nhân viên duyệt hồ sơ |
-| reviewed_at | timestamptz | Có | – | – | Thời điểm duyệt |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| hometown | varchar(100) | Có | – | – | Quê quán |
-| submitted_at | timestamptz | Có | – | – | Thời điểm gửi hồ sơ chờ duyệt |
-| is_open_to_teaching | boolean | Không | TRUE | – | Đang sẵn sàng nhận lớp |
-| storage_tier_id | bigint | Không | 1 | FK → storage_tiers.id | Gói lưu trữ đang dùng |
-| storage_tier_expires_at | timestamptz | Có | – | – | Thời điểm gói lưu trữ hết hạn |
-
-*Bảng 2.31. Bảng `tutor_credentials` – Chứng chỉ, thành tích của gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo | Gia sư sở hữu |
-| credential_type | varchar(20) | Không | – | CHECK ∈ {CERTIFICATE, ACHIEVEMENT} | Loại: chứng chỉ hoặc thành tích |
-| title | varchar(200) | Không | – | – | Tên chứng chỉ/thành tích |
-| score | varchar(20) | Có | – | – | Điểm số đạt được |
-| description | text | Có | – | – | Mô tả |
-| issued_at | date | Có | – | – | Ngày cấp |
-| file_url | varchar(500) | Không | – | – | Đường dẫn tệp minh chứng |
-| is_verified | boolean | Không | FALSE | – | Đã được xác minh |
-| verified_by | bigint | Có | – | FK → users.id | Nhân viên xác minh |
-| verified_at | timestamptz | Có | – | – | Thời điểm xác minh |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.32. Bảng `tutor_specialties` – Chuyên môn giảng dạy*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo | Gia sư sở hữu |
-| specialty | varchar(100) | Không | – | – | Chuyên môn |
-| grade_level | varchar(50) | Có | – | – | Cấp lớp giảng dạy |
-| credential_id | bigint | Có | – | FK → tutor_credentials.id, xóa thì đặt null | Chứng chỉ làm minh chứng |
-| is_verified | boolean | Không | FALSE | – | Đã được xác minh |
-| verified_by | bigint | Có | – | FK → users.id | Nhân viên xác minh |
-| verified_at | timestamptz | Có | – | – | Thời điểm xác minh |
-
-*Bảng 2.33. Bảng `tutor_prices` – Học phí của gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo | Gia sư sở hữu |
-| teaching_mode | varchar(20) | Không | – | CHECK ∈ {ONLINE, AT_HOME} | Hình thức dạy |
-| price_per_session | numeric(12,0) | Không | – | CHECK > 0 | Học phí mỗi buổi (VND) |
-| program | varchar(100) | Có | – | – | Chương trình dạy áp dụng mức phí |
-
-*Bảng 2.34. Bảng `tutor_service_areas` – Khu vực dạy*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo | Gia sư sở hữu |
-| province | varchar(100) | Không | – | – | Tỉnh/thành phố |
-| district | varchar(100) | Có | – | – | Quận/huyện |
-
-*Bảng 2.35. Bảng `tutor_availabilities` – Lịch rảnh của gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo; UNIQUE (tutor_id, day_of_week, time_slot) | Gia sư sở hữu |
-| day_of_week | smallint | Không | – | UNIQUE (tutor_id, day_of_week, time_slot); CHECK 1–7 | Thứ trong tuần (1–7) |
-| time_slot | varchar(20) | Không | – | UNIQUE (tutor_id, day_of_week, time_slot); CHECK ∈ {MORNING, AFTERNOON, EVENING} | Buổi: sáng, chiều, tối |
-
-*Bảng 2.36. Bảng `storage_tiers` – Gói lưu trữ*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| code | varchar(10) | Không | – | UNIQUE | Mã gói |
-| name | varchar(50) | Không | – | – | Tên gói |
-| quota_bytes | bigint | Không | – | CHECK ≥ 0 | Dung lượng cho phép (byte) |
-| is_default | boolean | Không | FALSE | – | Là gói mặc định |
-| is_paid | boolean | Không | FALSE | – | Là gói trả phí |
-
-*Bảng 2.37. Bảng `tutor_storage_subscriptions` – Lượt cấp gói lưu trữ cho gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| tutor_id | bigint | Không | – | FK → tutors.id, xóa theo | Gia sư được cấp |
-| tier_id | bigint | Không | – | FK → storage_tiers.id | Gói được cấp |
-| duration_months | smallint | Có | – | CHECK ∈ {1, 3, 12} | Thời hạn (tháng) |
-| granted_at | timestamptz | Không | now() | – | Thời điểm cấp |
-| expires_at | timestamptz | Có | – | – | Thời điểm hết hạn |
-| granted_by | bigint | Có | – | FK → users.id | Người cấp gói |
-
-#### Nhóm 3. Yêu cầu lớp và lớp học
-
-*Bảng 2.38. Bảng `class_requests` – Lớp cần gia sư*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| parent_id | bigint | Có | – | FK → parents.id | Phụ huynh yêu cầu; trống với đơn tư vấn của khách |
-| student_id | bigint | Có | – | FK → students.id | Học sinh sẽ học |
-| class_requirement | text | Có | – | – | Yêu cầu về lớp học |
-| teaching_mode | varchar(20) | Có | – | CHECK ∈ {ONLINE, AT_HOME} | Hình thức học |
-| price_per_session | numeric(12,0) | Có | – | CHECK > 0 | Học phí mỗi buổi (VND) |
-| preferred_schedule | text | Có | – | – | Lịch học mong muốn |
-| tutor_requirement | text | Có | – | – | Yêu cầu về gia sư |
-| status | varchar(20) | Không | – | CHECK ∈ {NEW, OPEN, MATCHED, REMATCH, CANCELLED} | Trạng thái tin |
-| cancel_reason | text | Có | – | – | Lý do hủy |
-| created_by | bigint | Có | – | FK → users.id | Người tạo tin |
-| handled_by | bigint | Có | – | FK → users.id | Nhân viên phụ trách |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| sessions_per_week | smallint | Có | – | CHECK > 0 | Số buổi mỗi tuần |
-| fee_percentage | numeric(5,2) | Không | 40 | CHECK 0–50 | Tỷ lệ phí nhận lớp (%) |
-| student_name | varchar(100) | Có | – | – | Tên học sinh (bản chụp) |
-| student_grade | varchar(20) | Có | – | – | Khối lớp (bản chụp) |
-| student_school | varchar(200) | Có | – | – | Trường học (bản chụp) |
-| student_learning_goal | text | Có | – | – | Mục tiêu học (bản chụp) |
-| source | varchar(20) | Không | 'STAFF' | CHECK ∈ {STAFF, POSTING, CONSULT} | Nguồn tạo tin |
-| purpose | varchar(255) | Có | – | – | Mục đích học |
-| province | varchar(100) | Có | – | – | Tỉnh/thành phố |
-| district | varchar(100) | Có | – | – | Quận/huyện |
-| no_applicant_reminded_at | timestamptz | Có | – | – | Thời điểm đã nhắc vì chưa có ứng viên |
-| address | varchar(255) | Có | – | – | Địa chỉ học |
-| gender_requirement | varchar(10) | Có | – | CHECK ∈ {MALE, FEMALE, ANY} | Yêu cầu giới tính gia sư |
-| duration_type | varchar(20) | Có | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
-| ward | varchar(100) | Có | – | – | Phường/xã |
-| contact_name | varchar(100) | Có | – | – | Tên người liên hệ tư vấn |
-| contact_phone | varchar(15) | Có | – | – | Số điện thoại liên hệ tư vấn |
-| parent_hidden_at | timestamptz | Có | – | – | Thời điểm phụ huynh xóa tin khỏi danh sách của mình |
-| applicant_notified_at | timestamptz | Có | – | – | Mốc thông báo ứng tuyển đã gửi gần nhất |
-
-Ràng buộc mức bảng:
-
-- Tin khác `NEW`, `CANCELLED` phải có `class_requirement`; tin khác `NEW`, `OPEN`, `CANCELLED` phải có `student_id`.
-- Phải có `parent_id`, trừ đơn `CONSULT` ở trạng thái `NEW`/`CANCELLED` có `contact_phone`.
-
-*Bảng 2.39. Bảng `class_applications` – Đơn ứng tuyển*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_request_id | bigint | Không | – | FK → class_requests.id, xóa theo; UNIQUE (class_request_id, tutor_id) | Lớp được ứng tuyển |
-| tutor_id | bigint | Không | – | FK → tutors.id; UNIQUE (class_request_id, tutor_id) | Gia sư ứng tuyển |
-| message | text | Có | – | – | Lời nhắn khi ứng tuyển |
-| status | varchar(20) | Không | 'APPLIED' | CHECK ∈ {APPLIED, SELECTED, REJECTED, TERMINATED} | Trạng thái ứng tuyển |
-| applied_at | timestamptz | Không | now() | – | Thời điểm ứng tuyển |
-
-*Bảng 2.40. Bảng `classes` – Lớp học*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_request_id | bigint | Có | – | FK → class_requests.id; UNIQUE khi status ∈ {TRIAL, ACTIVE} | Lớp cần gia sư sinh ra lớp này |
-| tutor_id | bigint | Không | – | FK → tutors.id | Gia sư dạy |
-| student_id | bigint | Không | – | FK → students.id | Học sinh học |
-| class_name | varchar(200) | Có | – | – | Tên lớp |
-| status | varchar(20) | Không | – | CHECK ∈ {TRIAL, ACTIVE, COMPLETED, CANCELLED, TRIAL_FAIL} | Trạng thái lớp |
-| teaching_mode | varchar(20) | Không | – | CHECK ∈ {ONLINE, AT_HOME} | Hình thức học |
-| active_from | date | Có | – | – | Ngày lớp bắt đầu hoạt động |
-| price_per_session | numeric(12,0) | Có | – | CHECK > 0 | Học phí mỗi buổi (VND) |
-| tutor_note | text | Có | – | – | Ghi chú của gia sư |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| sessions_per_week | smallint | Có | – | CHECK > 0 | Số buổi mỗi tuần |
-| trial_date | date | Có | – | – | Ngày dạy thử |
-| trial_start_time | time | Có | – | – | Giờ bắt đầu dạy thử |
-| trial_end_time | time | Có | – | – | Giờ kết thúc dạy thử |
-| trial_teaching_mode | varchar(20) | Có | – | CHECK ∈ {ONLINE, AT_HOME} | Hình thức dạy thử |
-| trial_meeting_url | varchar(500) | Có | – | – | Đường dẫn phòng học trực tuyến buổi thử |
-| trial_location | varchar(500) | Có | – | – | Địa điểm dạy thử |
-| proposal_id | bigint | Có | – | FK → proposal_messages.id; UNIQUE | Đề xuất lớp học sinh ra lớp này |
-| class_type | varchar(20) | Có | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
-| fee_percentage | numeric(5,2) | Có | – | – | Tỷ lệ phí nhận lớp đã chốt (%) |
-| end_date | date | Có | – | – | Ngày kết thúc lớp |
-
-Ràng buộc mức bảng:
-
-- Phải có `class_request_id` hoặc `proposal_id`.
-- Có giờ dạy thử thì phải có `trial_date`, `trial_end_time`; thử `ONLINE` phải có `trial_meeting_url`.
-- `trial_start_time` < `trial_end_time`.
-
-*Bảng 2.41. Bảng `class_schedules` – Lịch học cố định*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id, xóa theo; UNIQUE (class_id, day_of_week, start_time) | Lớp áp dụng lịch |
-| day_of_week | smallint | Không | – | UNIQUE (class_id, day_of_week, start_time); CHECK 1–7 | Thứ trong tuần (1–7) |
-| start_time | time | Không | – | UNIQUE (class_id, day_of_week, start_time) | Giờ bắt đầu |
-| end_time | time | Không | – | – | Giờ kết thúc |
-| valid_from | date | Không | – | – | Ngày lịch bắt đầu hiệu lực |
-| valid_to | date | Có | – | – | Ngày lịch hết hiệu lực |
-
-Ràng buộc mức bảng:
-
-- `start_time` < `end_time`.
-- `valid_to` trống hoặc ≥ `valid_from`.
-
-*Bảng 2.42. Bảng `schedule_exceptions` – Ngoại lệ lịch học*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id, xóa theo | Lớp liên quan |
-| schedule_id | bigint | Không | – | FK → class_schedules.id, xóa theo; UNIQUE (schedule_id, exception_date) | Khung lịch bị thay đổi |
-| exception_date | date | Không | – | UNIQUE (schedule_id, exception_date) | Ngày của buổi bị thay đổi |
-| exception_type | varchar(20) | Không | – | CHECK ∈ {CANCELLED, RESCHEDULED} | Loại: nghỉ hoặc dời lịch |
-| new_date | date | Có | – | – | Ngày học mới |
-| new_start_time | time | Có | – | – | Giờ bắt đầu mới |
-| new_end_time | time | Có | – | – | Giờ kết thúc mới |
-| reason | text | Có | – | – | Lý do |
-| created_by | bigint | Có | – | FK → users.id | Người tạo ngoại lệ |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.43. Bảng `trial_reports` – Báo cáo dạy thử*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id, xóa theo; UNIQUE | Lớp dạy thử |
-| reported_by | bigint | Không | – | FK → users.id | Người gửi báo cáo |
-| outcome | varchar(10) | Không | – | CHECK ∈ {SUCCESS, FAILED} | Kết quả dạy thử |
-| note | text | Có | – | – | Ghi chú |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-Ràng buộc mức bảng:
-
-- Kết quả `FAILED` phải có `note`.
-
-*Bảng 2.44. Bảng `trial_report_tasks` – Việc xử lý dạy thử thất bại*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| trial_report_id | bigint | Không | – | FK → trial_reports.id, xóa theo; UNIQUE | Báo cáo cần xử lý |
-| status | varchar(20) | Không | 'PENDING' | CHECK ∈ {PENDING, IN_PROGRESS, RESOLVED} | Trạng thái xử lý |
-| assigned_to | bigint | Có | – | FK → users.id | Nhân viên được giao |
-| resolved_by | bigint | Có | – | FK → users.id | Nhân viên hoàn tất xử lý |
-| resolved_at | timestamptz | Có | – | – | Thời điểm hoàn tất |
-| resolution | text | Có | – | – | Kết quả xử lý |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.45. Bảng `trial_report_task_histories` – Lịch sử xử lý dạy thử*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| task_id | bigint | Không | – | FK → trial_report_tasks.id, xóa theo | Việc xử lý liên quan |
-| actor_id | bigint | Không | – | FK → users.id | Người thao tác |
-| action | varchar(40) | Không | – | – | Thao tác đã thực hiện |
-| details | jsonb | Có | – | – | Chi tiết thao tác |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-#### Nhóm 4. Nhắn tin và đề xuất lớp học
-
-*Bảng 2.46. Bảng `chat_rooms` – Phòng chat*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| room_type | varchar(20) | Không | – | CHECK ∈ {DIRECT, APPLICATION} | Loại phòng: trực tiếp hoặc theo ứng tuyển |
-| parent_id | bigint | Không | – | FK → parents.id; UNIQUE (parent_id, tutor_id) khi room_type = DIRECT | Phụ huynh trong phòng |
-| tutor_id | bigint | Không | – | FK → tutors.id; UNIQUE (parent_id, tutor_id) khi room_type = DIRECT | Gia sư trong phòng |
-| class_application_id | bigint | Có | – | FK → class_applications.id, xóa thì đặt null; UNIQUE | Đơn ứng tuyển gắn với phòng |
-| rocket_room_id | varchar(64) | Không | – | UNIQUE | Mã phòng bên Rocket.Chat |
-| status | varchar(20) | Không | 'ACTIVE' | CHECK ∈ {ACTIVE, CLOSED} | Trạng thái phòng |
-| last_message_at | timestamptz | Có | – | – | Thời điểm tin nhắn cuối |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| assigned_staff_id | bigint | Có | – | FK → users.id | Nhân viên đang phụ trách |
-| assigned_at | timestamptz | Có | – | – | Thời điểm nhận phụ trách |
-| assigned_by | bigint | Có | – | FK → users.id | Người giao phụ trách |
-| disabled_at | timestamptz | Có | – | – | Thời điểm vô hiệu; trống là đang mở |
-| disabled_by | bigint | Có | – | FK → users.id | Người vô hiệu phòng |
-| disabled_reason | varchar(500) | Có | – | – | Lý do vô hiệu |
-
-*Bảng 2.47. Bảng `chat_room_assignments` – Lịch sử phụ trách phòng chat*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| room_id | bigint | Không | – | FK → chat_rooms.id | Phòng chat |
-| staff_id | bigint | Không | – | FK → users.id | Nhân viên phụ trách |
-| assigned_by | bigint | Không | – | FK → users.id | Người thực hiện giao/gỡ |
-| action | varchar(20) | Không | – | CHECK ∈ {ASSIGNED, REASSIGNED, RELEASED} | Hành động: giao, giao lại, trả lại |
-| reason | varchar(500) | Có | – | – | Lý do |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.48. Bảng `proposal_messages` – Đề xuất lớp học*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| room_id | bigint | Không | – | FK → chat_rooms.id; UNIQUE (room_id, version); UNIQUE (room_id, student_id) khi status = PENDING và có student_id; UNIQUE (room_id, lower(student_name)) khi status = PENDING và không có student_id | Phòng chat chứa đề xuất |
-| tutor_id | bigint | Không | – | FK → tutors.id | Gia sư gửi đề xuất |
-| version | smallint | Không | – | UNIQUE (room_id, version) | Số phiên bản đề xuất trong phòng |
-| student_id | bigint | Có | – | FK → students.id; UNIQUE (room_id, student_id) khi status = PENDING và có student_id | Học sinh được đề xuất (nếu đã có tài khoản) |
-| student_name | varchar(50) | Có | – | – | Tên học sinh (bản chụp) |
-| student_grade | varchar(20) | Có | – | – | Khối lớp (bản chụp) |
-| student_school | varchar(200) | Có | – | – | Trường học (bản chụp) |
-| student_learning_goal | text | Có | – | – | Mục tiêu học (bản chụp) |
-| class_type | varchar(20) | Không | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp |
-| fee_percentage | numeric(5,2) | Không | – | – | Tỷ lệ phí nhận lớp (%) |
-| price_per_session | numeric(12,0) | Không | – | CHECK > 0 | Học phí mỗi buổi (VND) |
-| trial_date | date | Không | – | – | Ngày dạy thử |
-| trial_time_from | time | Không | – | – | Giờ bắt đầu dạy thử |
-| trial_time_to | time | Không | – | – | Giờ kết thúc dạy thử |
-| class_mode | varchar(20) | Không | – | CHECK ∈ {AT_HOME, ONLINE} | Hình thức học |
-| note | text | Có | – | – | Ghi chú |
-| status | varchar(20) | Không | 'PENDING' | CHECK ∈ {PENDING, ACCEPTED, REJECTED, CANCELLED, EXPIRED} | Trạng thái đề xuất |
-| rejection_reason | text | Có | – | – | Lý do từ chối |
-| decided_at | timestamptz | Có | – | – | Thời điểm phụ huynh quyết định |
-| rocket_message_id | varchar(64) | Có | – | UNIQUE khi có giá trị | Mã tin nhắn Rocket.Chat tương ứng |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| expires_at | timestamptz | Không | – | – | Thời điểm đề xuất hết hạn |
-| learning_address | varchar(500) | Có | – | – | Địa chỉ học |
-| start_date | date | Không | – | – | Ngày bắt đầu học |
-
-Ràng buộc mức bảng:
-
-- Phải có `student_id` hoặc `student_name`.
-- `trial_time_from` < `trial_time_to`.
-
-*Bảng 2.49. Bảng `proposal_schedule_slots` – Khung lịch của đề xuất*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| proposal_id | bigint | Không | – | PK (proposal_id, day_of_week); FK → proposal_messages.id, xóa theo | Đề xuất sở hữu khung lịch |
-| day_of_week | smallint | Không | – | PK (proposal_id, day_of_week); CHECK 1–7 | Thứ trong tuần (1–7) |
-| start_time | time | Không | – | – | Giờ bắt đầu |
-| end_time | time | Không | – | – | Giờ kết thúc |
-
-Ràng buộc mức bảng:
-
-- `start_time` < `end_time`.
-
-*Bảng 2.50. Bảng `chat_pii_events` – Sự kiện chặn thông tin liên hệ*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| room_id | bigint | Không | – | FK → chat_rooms.id | Phòng chat xảy ra sự kiện |
-| user_id | bigint | Có | – | FK → users.id | Người dùng liên quan |
-| type | varchar(20) | Không | – | CHECK ∈ {PII_BLOCKED, PHONE_UNLOCKED, REVIEW_REINSTATED} | Loại sự kiện |
-| detail | jsonb | Có | – | – | Chi tiết phát hiện |
-| blocked_text | text | Có | – | – | Nội dung bị chặn |
-| reviewed_by | bigint | Có | – | FK → users.id | Nhân viên xem xét |
-| reviewed_at | timestamptz | Có | – | – | Thời điểm xem xét |
-| review_note | text | Có | – | – | Ghi chú xem xét |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| rc_message_id | varchar(64) | Có | – | – | Mã tin nhắn Rocket.Chat bị chặn |
-
-*Bảng 2.51. Bảng `chat_outbox` – Hàng đợi tin hệ thống gửi sang Rocket.Chat*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| event_type | varchar(40) | Không | – | – | Loại sự kiện cần gửi |
-| room_id | bigint | Không | – | FK → chat_rooms.id | Phòng chat đích |
-| payload | jsonb | Không | – | – | Nội dung cần gửi |
-| status | varchar(20) | Không | 'PENDING' | CHECK ∈ {PENDING, SENT, FAILED} | Trạng thái gửi |
-| attempts | integer | Không | 0 | – | Số lần đã thử gửi |
-| next_attempt_at | timestamptz | Không | now() | – | Thời điểm thử lại tiếp theo |
-| last_error | text | Có | – | – | Lỗi của lần thử gần nhất |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| sent_at | timestamptz | Có | – | – | Thời điểm gửi thành công |
-
-#### Nhóm 5. Học tập, quiz và ôn tập
-
-*Bảng 2.52. Bảng `lessons` – Bài giảng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id, xóa theo | Lớp của bài giảng |
-| title | varchar(200) | Có | – | – | Tiêu đề bài giảng |
-| status | varchar(20) | Không | 'SCHEDULED' | CHECK ∈ {PUBLISHED, HIDDEN} | Trạng thái hiển thị |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.53. Bảng `lesson_materials` – Tài liệu bài giảng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| lesson_id | bigint | Không | – | FK → lessons.id, xóa theo | Bài giảng chứa tài liệu |
-| uploaded_by | bigint | Không | – | FK → users.id | Người tải lên |
-| file_name | varchar(255) | Không | – | – | Tên tệp |
-| file_url | varchar(500) | Không | – | – | Đường dẫn tệp |
-| file_type | varchar(20) | Có | – | CHECK ∈ {PDF, DOCX, IMAGE, AUDIO} | Loại tệp |
-| file_size | bigint | Có | – | CHECK ≥ 0 | Kích thước (byte) |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.54. Bảng `teaching_logs` – Nhật ký buổi học*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id, xóa theo; UNIQUE (class_id, log_date, start_time) | Lớp được ghi nhật ký |
-| log_date | date | Không | – | UNIQUE (class_id, log_date, start_time) | Ngày học |
-| start_time | time | Không | – | UNIQUE (class_id, log_date, start_time) | Giờ bắt đầu |
-| end_time | time | Không | – | – | Giờ kết thúc |
-| knowledge | text | Có | – | – | Kiến thức đã dạy |
-| homework | text | Có | – | – | Bài tập về nhà |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-Ràng buộc mức bảng:
-
-- `start_time` < `end_time`.
-
-*Bảng 2.55. Bảng `quizzes` – Bài quiz*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| lesson_id | bigint | Không | – | FK → lessons.id, xóa theo | Bài giảng chứa quiz |
-| title | varchar(200) | Có | – | – | Tiêu đề quiz |
-| status | varchar(20) | Không | – | CHECK ∈ {DRAFT, ASSIGNED} | Trạng thái: nháp hoặc đã giao |
-| source | varchar(20) | Không | – | CHECK ∈ {AI_DIRECT, IMPORTED} | Nguồn tạo quiz |
-| total_questions | smallint | Có | – | CHECK ≥ 0 | Tổng số câu hỏi |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-*Bảng 2.56. Bảng `quiz_questions` – Câu hỏi quiz*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| quiz_id | bigint | Không | – | FK → quizzes.id, xóa theo; UNIQUE (quiz_id, question_number) | Quiz chứa câu hỏi |
-| question_number | smallint | Không | – | UNIQUE (quiz_id, question_number); CHECK > 0 | Số thứ tự câu |
-| question_text | text | Không | – | – | Nội dung câu hỏi |
-| option_a | varchar(500) | Không | – | – | Phương án A |
-| option_b | varchar(500) | Không | – | – | Phương án B |
-| option_c | varchar(500) | Không | – | – | Phương án C |
-| option_d | varchar(500) | Không | – | – | Phương án D |
-| correct_answer | char(1) | Không | – | CHECK ∈ {A, B, C, D} | Đáp án đúng |
-| explanation | text | Có | – | – | Giải thích đáp án |
-| cefr_level | varchar(5) | Có | – | CHECK ∈ {A1, A2, B1, B2, C1, C2} | Trình độ CEFR |
-| skill_id | bigint | Có | – | FK → skills.id, xóa thì đặt null | Kỹ năng được kiểm tra |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.57. Bảng `quiz_attempts` – Lượt làm quiz*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| quiz_id | bigint | Không | – | FK → quizzes.id, xóa theo; UNIQUE (quiz_id, student_id) khi status = ACTIVE | Quiz được làm |
-| student_id | bigint | Không | – | FK → students.id, xóa theo; UNIQUE (quiz_id, student_id) khi status = ACTIVE | Học sinh làm bài |
-| started_at | timestamptz | Không | now() | – | Thời điểm bắt đầu |
-| completed_at | timestamptz | Có | – | – | Thời điểm hoàn thành |
-| status | varchar(20) | Không | – | CHECK ∈ {ACTIVE, COMPLETED} | Trạng thái lượt làm |
-| correct_count | integer | Không | 0 | – | Số câu đúng |
-| total_questions | integer | Không | – | – | Tổng số câu |
-| elo_change | integer | Không | 0 | – | Tổng thay đổi Elo |
-
-Ràng buộc mức bảng:
-
-- `correct_count` ≥ 0 và `total_questions` ≥ 0.
-
-*Bảng 2.58. Bảng `quiz_answers` – Câu trả lời trong lượt làm*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| question_id | bigint | Không | – | FK → quiz_questions.id, xóa theo; UNIQUE (attempt_id, question_id) | Câu hỏi được trả lời |
-| student_id | bigint | Không | – | FK → students.id | Học sinh trả lời |
-| selected_answer | char(1) | Không | – | CHECK ∈ {A, B, C, D} | Phương án đã chọn |
-| is_correct | boolean | Không | – | – | Trả lời đúng hay sai |
-| elo_before | integer | Có | – | – | Elo trước khi trả lời |
-| elo_after | integer | Có | – | – | Elo sau khi trả lời |
-| elo_change | integer | Có | – | – | Chênh lệch Elo |
-| next_review | timestamptz | Có | – | – | Thời điểm ôn lại tiếp theo |
-| review_count | smallint | Có | 0 | CHECK ≥ 0 | Số lần đã ôn |
-| easiness_factor | numeric(3,2) | Có | 2.50 | CHECK 1.30–2.50 | Hệ số độ dễ |
-| answered_at | timestamptz | Không | now() | – | Thời điểm trả lời |
-| last_reviewed_at | timestamptz | Có | – | – | Thời điểm ôn gần nhất |
-| last_rating | varchar(10) | Có | – | CHECK ∈ {AGAIN, HARD, GOOD, EASY} | Mức tự đánh giá gần nhất |
-| review_interval_seconds | integer | Có | – | CHECK > 0 | Khoảng cách ôn lại (giây) |
-| attempt_id | bigint | Không | – | FK → quiz_attempts.id, xóa theo; UNIQUE (attempt_id, question_id) | Lượt làm chứa câu trả lời |
-
-Ràng buộc mức bảng:
-
-- Khi có `elo_before`, `elo_after`: `elo_change` = `elo_after` − `elo_before`.
-
-*Bảng 2.59. Bảng `skills` – Kỹ năng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| skill_code | varchar(50) | Không | – | UNIQUE | Mã kỹ năng |
-| skill_name | varchar(100) | Không | – | – | Tên kỹ năng |
-| category | varchar(50) | Có | – | CHECK ∈ {GRAMMAR, VOCABULARY, PRONUNCIATION, READING, WRITING, LISTENING, SPEAKING} | Nhóm kỹ năng |
-| description | text | Có | – | – | Mô tả |
-
-*Bảng 2.60. Bảng `review_decks` – Bộ thẻ ôn tập*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| student_id | bigint | Không | – | FK → students.id, xóa theo; UNIQUE (student_id, name) | Học sinh sở hữu |
-| name | varchar(60) | Không | – | UNIQUE (student_id, name) | Tên bộ thẻ |
-| is_default | boolean | Không | FALSE | – | Là bộ thẻ mặc định |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.61. Bảng `review_cards` – Thẻ ôn tập*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| student_id | bigint | Không | – | FK → students.id, xóa theo; UNIQUE (student_id, deck_id, question_text, cefr_level) | Học sinh sở hữu |
-| question_text | text | Không | – | UNIQUE (student_id, deck_id, question_text, cefr_level) | Nội dung câu hỏi |
-| option_a | varchar(500) | Không | – | – | Phương án A |
-| option_b | varchar(500) | Không | – | – | Phương án B |
-| option_c | varchar(500) | Không | – | – | Phương án C |
-| option_d | varchar(500) | Không | – | – | Phương án D |
-| correct_answer | char(1) | Không | – | – | Đáp án đúng |
-| explanation | text | Có | – | – | Giải thích đáp án |
-| skill_name | varchar(100) | Có | – | – | Tên kỹ năng |
-| cefr_level | varchar(10) | Có | – | UNIQUE (student_id, deck_id, question_text, cefr_level) | Trình độ CEFR |
-| next_review | timestamptz | Có | – | – | Thời điểm ôn tiếp theo |
-| review_count | smallint | Không | 0 | CHECK ≥ 0 | Số lần đã ôn |
-| last_reviewed_at | timestamptz | Có | – | – | Thời điểm ôn gần nhất |
-| last_rating | varchar(10) | Có | – | CHECK ∈ {AGAIN, HARD, GOOD, EASY} | Mức tự đánh giá gần nhất |
-| review_interval_seconds | integer | Có | – | CHECK > 0 | Khoảng cách ôn lại (giây) |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| deck_id | bigint | Không | – | FK → review_decks.id, xóa theo; UNIQUE (student_id, deck_id, question_text, cefr_level) | Bộ thẻ chứa thẻ |
-
-*Bảng 2.62. Bảng `spaced_repetition_reviews` – Lượt ôn tập ngắt quãng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| student_id | bigint | Không | – | FK → students.id, xóa theo; UNIQUE (student_id, card_id) khi rating trống | Học sinh ôn tập |
-| selected_answer | char(1) | Không | – | CHECK ∈ {A, B, C, D} | Phương án đã chọn |
-| is_correct | boolean | Không | – | – | Trả lời đúng hay sai |
-| rating | varchar(10) | Có | – | CHECK ∈ {AGAIN, HARD, GOOD, EASY} | Mức tự đánh giá |
-| answered_at | timestamptz | Không | now() | – | Thời điểm trả lời |
-| rated_at | timestamptz | Có | – | – | Thời điểm tự đánh giá |
-| next_review | timestamptz | Có | – | – | Thời điểm ôn tiếp theo |
-| interval_seconds | integer | Có | – | CHECK > 0 | Khoảng cách ôn lại (giây) |
-| card_id | bigint | Không | – | FK → review_cards.id, xóa theo; UNIQUE (student_id, card_id) khi rating trống | Thẻ được ôn |
-
-Ràng buộc mức bảng:
-
-- `rating`, `rated_at`, `next_review`, `interval_seconds` cùng trống hoặc cùng có giá trị.
-
-#### Nhóm 6. Thanh toán và khiếu nại
-
-*Bảng 2.63. Bảng `payments` – Khoản phí nhận lớp*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Không | – | FK → classes.id | Lớp phát sinh khoản phí |
-| payer_type | varchar(20) | Không | – | CHECK ∈ {TUTOR, PARENT} | Bên trả phí |
-| fee_percentage | numeric(5,2) | Có | – | CHECK 0–50 | Tỷ lệ phí đã chốt (%) |
-| amount | numeric(12,0) | Có | – | CHECK ≥ 0 | Số tiền phải trả (VND) |
-| payment_method | varchar(20) | Có | – | CHECK = PAYOS_QR | Phương thức thanh toán |
-| status | varchar(20) | Không | – | CHECK ∈ {UNPAID, PENDING, PAID, FAILED, CANCELLED, EXPIRED} | Trạng thái khoản phí |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| paid_at | timestamptz | Có | – | – | Thời điểm thanh toán |
-| paid_transaction_id | bigint | Có | – | UNIQUE khi có giá trị | Giao dịch đã đóng khoản phí (không có khóa ngoại) |
-
-Ràng buộc mức bảng:
-
-- `PAID` phải có `paid_at`, `paid_transaction_id`; chưa `PAID` thì `paid_transaction_id` trống.
-
-*Bảng 2.64. Bảng `payment_transactions` – Giao dịch thanh toán*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| payment_id | bigint | Có | – | FK → payments.id | Khoản phí liên kết |
-| provider | varchar(20) | Không | – | UNIQUE (provider, provider_order_code); CHECK = PAYOS | Cổng thanh toán |
-| provider_order_code | varchar(100) | Không | – | UNIQUE (provider, provider_order_code) | Mã đơn phía cổng thanh toán |
-| requested_amount | numeric(12,0) | Không | – | – | Số tiền yêu cầu (VND) |
-| received_amount | numeric(12,0) | Có | – | – | Số tiền thực nhận (VND) |
-| payer_account | varchar(200) | Có | – | – | Tài khoản người chuyển |
-| transfer_description | text | Có | – | – | Nội dung chuyển khoản |
-| status | varchar(20) | Không | – | CHECK ∈ {PENDING, PAID, FAILED, CANCELLED, EXPIRED, ORPHAN, ANOMALY, REFUNDED} | Trạng thái giao dịch |
-| raw_payload | jsonb | Có | – | – | Dữ liệu gốc từ cổng thanh toán |
-| anomaly_note | text | Có | – | – | Ghi chú bất thường |
-| linked_by | bigint | Có | – | FK → users.id | Nhân viên liên kết thủ công |
-| linked_at | timestamptz | Có | – | – | Thời điểm liên kết |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| notified_at | timestamptz | Có | – | – | Thời điểm nhận thông báo từ cổng thanh toán |
-| paid_at | timestamptz | Có | – | – | Thời điểm thanh toán thành công |
-| cancelled_at | timestamptz | Có | – | – | Thời điểm hủy |
-| expired_at | timestamptz | Có | – | – | Thời điểm ghi nhận hết hạn |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| expires_at | timestamptz | Có | – | – | Hạn thanh toán |
-| checkout_url | text | Có | – | – | Đường dẫn trang thanh toán |
-| qr_code | text | Có | – | – | Dữ liệu mã QR |
-
-Ràng buộc mức bảng:
-
-- `requested_amount` ≥ 0; `received_amount` trống hoặc ≥ 0.
-
-*Bảng 2.65. Bảng `payment_transaction_events` – Sự kiện của giao dịch*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| transaction_id | bigint | Không | – | FK → payment_transactions.id, xóa theo; UNIQUE (transaction_id, provider_event_id) khi provider_event_id có giá trị | Giao dịch liên quan |
-| previous_status | varchar(20) | Có | – | – | Trạng thái trước |
-| new_status | varchar(20) | Không | – | – | Trạng thái sau |
-| event_type | varchar(40) | Không | – | – | Loại sự kiện |
-| provider_event_id | varchar(150) | Có | – | UNIQUE (transaction_id, provider_event_id) khi provider_event_id có giá trị | Mã sự kiện phía cổng thanh toán |
-| idempotency_key | varchar(200) | Không | – | UNIQUE | Khóa chống xử lý trùng |
-| normalized_payload | jsonb | Có | – | – | Dữ liệu sự kiện đã chuẩn hóa |
-| actor_id | bigint | Có | – | FK → users.id | Người thao tác (trống nếu do hệ thống) |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.66. Bảng `platform_fee_policies` – Chính sách phí nền tảng*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_type | varchar(20) | Không | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp áp dụng |
-| fee_percentage | numeric(5,2) | Không | – | CHECK 0–50 | Tỷ lệ phí (%) |
-| effective_from | timestamptz | Không | now() | – | Thời điểm bắt đầu hiệu lực |
-| active | boolean | Không | TRUE | – | Đang áp dụng |
-| created_by | bigint | Có | – | FK → users.id | Người tạo chính sách |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.67. Bảng `complaints` – Khiếu nại*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| class_id | bigint | Có | – | FK → classes.id | Lớp bị khiếu nại |
-| complainant_name | varchar(100) | Không | – | – | Tên người khiếu nại |
-| complainant_phone | varchar(15) | Không | – | – | Số điện thoại người khiếu nại |
-| complainant_role | varchar(20) | Không | – | CHECK ∈ {PARENT, TUTOR, STUDENT} | Vai trò người khiếu nại |
-| complaint_type | varchar(30) | Không | – | CHECK ∈ {REFUND, NON_REFUND} | Loại: hoàn tiền hoặc không hoàn tiền |
-| complaint_content | text | Không | – | – | Nội dung khiếu nại |
-| status | varchar(20) | Không | – | CHECK ∈ {PENDING, PROCESSING, RESOLVED, CANCELLED} | Trạng thái xử lý |
-| resolution | text | Có | – | – | Kết quả giải quyết |
-| received_by | bigint | Không | – | FK → users.id | Nhân viên tiếp nhận |
-| resolved_by | bigint | Có | – | FK → users.id | Nhân viên giải quyết |
-| resolved_at | timestamptz | Có | – | – | Thời điểm giải quyết |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-| class_request_id | bigint | Không | – | FK → class_requests.id | Lớp cần gia sư liên quan |
-| request_outcome | varchar(20) | Có | – | – | Hướng xử lý tin: tìm lại gia sư hoặc hủy |
-
-Ràng buộc mức bảng:
-
-- `request_outcome` ∈ {REMATCH, CANCELLED}, chỉ có khi khiếu nại `NON_REFUND` đã `RESOLVED`.
-- Khiếu nại `REFUND` phải có `class_id`.
-- Trạng thái `RESOLVED` phải có `resolved_by`, `resolved_at`.
-
-*Bảng 2.68. Bảng `complaint_attachments` – Tệp đính kèm khiếu nại*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| complaint_id | bigint | Không | – | FK → complaints.id, xóa theo | Khiếu nại chứa tệp |
-| file_url | varchar(500) | Không | – | – | Đường dẫn tệp |
-| file_name | varchar(255) | Có | – | – | Tên tệp |
-| uploaded_by | bigint | Không | – | FK → users.id | Người tải lên |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-
-*Bảng 2.69. Bảng `refunds` – Hoàn tiền*
-
-| Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
-|---|---|---|---|---|---|
-| id | bigint | Không | Tự tăng | PK | Mã định danh |
-| complaint_id | bigint | Không | – | FK → complaints.id; UNIQUE khi status ∈ {PENDING, PAID} | Khiếu nại phát sinh hoàn tiền |
-| payment_id | bigint | Không | – | FK → payments.id | Khoản phí được hoàn |
-| requested_amount | numeric(12,0) | Không | – | CHECK > 0 | Số tiền đề xuất hoàn (VND) |
-| approved_amount | numeric(12,0) | Có | – | – | Số tiền được duyệt (VND) |
-| recipient_name | varchar(100) | Không | – | – | Tên người nhận |
-| bank_name | varchar(100) | Không | – | – | Ngân hàng nhận |
-| bank_account_number | varchar(30) | Không | – | – | Số tài khoản nhận |
-| status | varchar(20) | Không | 'PENDING' | CHECK ∈ {PENDING, PAID, REJECTED} | Trạng thái hoàn tiền |
-| reject_reason | text | Có | – | – | Lý do từ chối |
-| proof_url | varchar(500) | Có | – | – | Đường dẫn minh chứng chuyển tiền |
-| requested_by | bigint | Không | – | FK → users.id | Người lập đề xuất |
-| processed_by | bigint | Có | – | FK → users.id | Người xử lý |
-| processed_at | timestamptz | Có | – | – | Thời điểm xử lý |
-| created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
-| updated_at | timestamptz | Không | now() | – | Thời điểm cập nhật gần nhất |
-
-Ràng buộc mức bảng:
-
-- `approved_amount` trống hoặc > 0 và ≤ `requested_amount`.
-- `PAID` phải có `approved_amount`, `proof_url`, `processed_by`, `processed_at`.
-- `REJECTED` phải có `reject_reason`.
-- `processed_by` khác `requested_by`.
+Dữ liệu nghiệp vụ của hệ thống được lưu trong cơ sở dữ liệu quan hệ PostgreSQL, lược đồ quản lý bằng Flyway. Mục này trình bày sơ đồ cơ sở dữ liệu theo từng module nghiệp vụ (Hình 2.29 đến Hình 2.33). Mỗi sơ đồ gồm các bảng của module và các bảng của module khác được tham chiếu qua khóa ngoại. Mô tả chi tiết từng cột và ràng buộc của cả 55 bảng được trình bày ở Phụ lục. Sau mỗi sơ đồ là phần mô tả các cột chính của những bảng quan trọng nhất trong module.
+
+![Sơ đồ cơ sở dữ liệu module Tài khoản](<Chuong 2/Muc_2.6/ERD_Diagram/ERD-1_Tai_khoan.png>)
+
+*Hình 2.29. Sơ đồ cơ sở dữ liệu module Tài khoản*
+
+*Bảng 2.23. Các cột chính của bảng `users` – người dùng*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| username | varchar(50) | UNIQUE | Tên đăng nhập |
+| full_name | varchar(100) | – | Họ và tên |
+| email | varchar(255) | UNIQUE | Địa chỉ email |
+| phone | varchar(15) | UNIQUE | Số điện thoại |
+| role | varchar(20) | CHECK ∈ {ADMIN, SUPPORT_STAFF, ACCOUNTANT, TUTOR, STUDENT, PARENT} | Vai trò trong hệ thống |
+| status | varchar(20) | CHECK ∈ {ACTIVE, INACTIVE} | Trạng thái tài khoản |
+| must_change_password | boolean | – | Bắt buộc đổi mật khẩu ở lần đăng nhập tới |
+
+![Sơ đồ cơ sở dữ liệu module Yêu cầu lớp và lớp học](<Chuong 2/Muc_2.6/ERD_Diagram/ERD-3_Yeu_cau_lop_va_lop_hoc.png>)
+
+*Hình 2.30. Sơ đồ cơ sở dữ liệu module Yêu cầu lớp và lớp học*
+
+*Bảng 2.24. Các cột chính của bảng `class_requests` – đơn lớp cần gia sư*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| parent_id | bigint | FK → parents.id | Phụ huynh yêu cầu; trống với đơn tư vấn của khách |
+| student_id | bigint | FK → students.id | Học sinh sẽ học |
+| source | varchar(20) | CHECK ∈ {STAFF, POSTING, CONSULT} | Nguồn tạo tin |
+| teaching_mode | varchar(20) | CHECK ∈ {ONLINE, AT_HOME} | Hình thức học |
+| price_per_session | numeric(12,0) | CHECK > 0 | Học phí mỗi buổi (VND) |
+| sessions_per_week | smallint | CHECK > 0 | Số buổi mỗi tuần |
+| fee_percentage | numeric(5,2) | CHECK từ 0 đến 50 | Tỷ lệ phí nhận lớp (%) |
+| status | varchar(20) | CHECK ∈ {NEW, WORKING, OPEN, MATCHED, REMATCH, CANCELLED} | Trạng thái tin |
+| assigned_staff_id | bigint | FK → users.id | Nhân viên hỗ trợ đang phụ trách đơn |
+
+*Bảng 2.25. Các cột chính của bảng `classes` – lớp học*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| class_request_id | bigint | FK → class_requests.id | Lớp cần gia sư sinh ra lớp này |
+| contract_id | bigint | FK → contracts.id; UNIQUE | Hợp đồng lớp học tạo ra lớp |
+| tutor_id | bigint | FK → tutors.id | Gia sư dạy |
+| student_id | bigint | FK → students.id | Học sinh học |
+| status | varchar(20) | CHECK ∈ {TRIAL, ACTIVE, LOCKED, COMPLETED, CANCELLED, TRIAL_FAIL} | Trạng thái lớp; giá trị `LOCKED` có trong ràng buộc nhưng mã hiện tại không dùng |
+| class_type | varchar(20) | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
+| teaching_mode | varchar(20) | CHECK ∈ {ONLINE, AT_HOME} | Hình thức học |
+| price_per_session | numeric(12,0) | CHECK > 0 | Học phí mỗi buổi (VND) |
+| fee_percentage | numeric(5,2) | – | Tỷ lệ phí nhận lớp đã chốt (%) |
+| active_from | date | – | Ngày lớp bắt đầu hoạt động |
+
+![Sơ đồ cơ sở dữ liệu module Nhắn tin và hợp đồng lớp học](<Chuong 2/Muc_2.6/ERD_Diagram/ERD-4_Nhan_tin_va_hop_dong.png>)
+
+*Hình 2.31. Sơ đồ cơ sở dữ liệu module Nhắn tin và hợp đồng lớp học*
+
+*Bảng 2.26. Các cột chính của bảng `contracts` – hợp đồng lớp học*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| room_id | bigint | FK → chat_rooms.id | Phòng chat nơi lập hợp đồng |
+| tutor_id | bigint | FK → tutors.id | Gia sư nhận dạy |
+| student_id | bigint | FK → students.id | Học sinh (nếu đã có tài khoản) |
+| class_type | varchar(20) | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp |
+| price_per_session | numeric(12,0) | CHECK > 0 | Học phí mỗi buổi (VND) |
+| fee_percentage | numeric(5,2) | – | Tỷ lệ phí nhận lớp (%) |
+| status | varchar(20) | CHECK ∈ {PENDING, ACCEPTED, REJECTED, CANCELLED, EXPIRED} | Trạng thái hợp đồng |
+| created_by | varchar(10) | CHECK ∈ {TUTOR, STAFF} | Người lập: gia sư hoặc nhân viên hỗ trợ |
+| expires_at | timestamptz | – | Thời điểm hợp đồng hết hạn xác nhận |
+| tutor_confirmed_at | timestamptz | – | Thời điểm gia sư xác nhận |
+| parent_confirmed_at | timestamptz | – | Thời điểm phụ huynh xác nhận |
+| policy_version | smallint | – | Phiên bản chính sách tại lúc lập hợp đồng |
+| policy_snapshot | jsonb | – | Nội dung điều khoản đã hiển thị cho hai bên |
+
+![Sơ đồ cơ sở dữ liệu module Học tập, quiz và ôn tập](<Chuong 2/Muc_2.6/ERD_Diagram/ERD-5_Hoc_tap_quiz_va_on_tap.png>)
+
+*Hình 2.32. Sơ đồ cơ sở dữ liệu module Học tập, quiz và ôn tập*
+
+*Bảng 2.27. Các cột chính của bảng `quizzes` – bài quiz*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| lesson_id | bigint | FK → lessons.id, xóa theo | Bài giảng chứa quiz |
+| title | varchar(200) | – | Tiêu đề quiz |
+| status | varchar(20) | CHECK ∈ {DRAFT, ASSIGNED} | Trạng thái: nháp hoặc đã giao |
+| source | varchar(20) | CHECK ∈ {AI_DIRECT, IMPORTED} | Nguồn tạo quiz |
+| total_questions | smallint | CHECK ≥ 0 | Tổng số câu hỏi |
+| deadline | timestamptz | – | Hạn làm bài khi giao cho học sinh |
+
+*Bảng 2.28. Các cột chính của bảng `quiz_questions` – câu hỏi quiz*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| quiz_id | bigint | FK → quizzes.id, xóa theo | Quiz chứa câu hỏi |
+| question_number | smallint | CHECK > 0 | Số thứ tự câu |
+| question_text | text | – | Nội dung câu hỏi |
+| correct_answer | char(1) | CHECK ∈ {A, B, C, D} | Đáp án đúng |
+| explanation | text | – | Giải thích đáp án |
+| cefr_level | varchar(5) | CHECK ∈ {A1, A2, B1, B2, C1, C2} | Trình độ CEFR |
+| class_skill_id | bigint | FK → class_skills.id | Kỹ năng của lớp mà câu hỏi thuộc về |
+
+*Bảng 2.29. Các cột chính của bảng `quiz_attempts` – lượt làm quiz*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| quiz_id | bigint | FK → quizzes.id, xóa theo | Quiz được làm |
+| student_id | bigint | FK → students.id, xóa theo | Học sinh làm bài |
+| status | varchar(20) | CHECK ∈ {ACTIVE, COMPLETED} | Trạng thái lượt làm |
+| correct_count | integer | – | Số câu đúng |
+| total_questions | integer | – | Tổng số câu |
+| elo_change | integer | – | Tổng thay đổi Elo |
+
+![Sơ đồ cơ sở dữ liệu module Thanh toán và khiếu nại](<Chuong 2/Muc_2.6/ERD_Diagram/ERD-6_Thanh_toan_va_khieu_nai.png>)
+
+*Hình 2.33. Sơ đồ cơ sở dữ liệu module Thanh toán và khiếu nại*
+
+*Bảng 2.30. Các cột chính của bảng `payments` – khoản phí của lớp*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| class_id | bigint | FK → classes.id | Lớp phát sinh khoản phí |
+| payer_type | varchar(20) | CHECK ∈ {TUTOR, PARENT} | Bên trả phí |
+| fee_percentage | numeric(5,2) | CHECK từ 0 đến 50 | Tỷ lệ phí đã chốt (%) |
+| amount | numeric(12,0) | CHECK ≥ 0 | Số tiền phải trả (VND) |
+| status | varchar(20) | CHECK ∈ {UNPAID, PAID, FAILED, CANCELLED, EXPIRED} | Trạng thái khoản phí |
+| due_date | date | – | Hạn đóng |
+| paid_at | timestamptz | – | Thời điểm thanh toán |
+
+*Bảng 2.31. Các cột chính của bảng `complaints` – đơn khiếu nại*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| class_id | bigint | FK → classes.id | Lớp bị khiếu nại |
+| complainant_role | varchar(20) | CHECK ∈ {PARENT, TUTOR, STUDENT} | Vai trò người khiếu nại |
+| desired_outcome | varchar(20) | CHECK ∈ {REMATCH, CANCELLED} | Mong muốn của người yêu cầu: hủy lớp hoặc ghép lại |
+| case_type | varchar(30) | CHECK ∈ {TRIAL, FIRST_MONTH_CANCEL, PARENT_REQUEST, TUTOR_PARENT_FAULT, TUTOR_FORCE_MAJEURE, TUTOR_ABANDONED} | Tình huống đã xác minh |
+| sessions_taught | integer | CHECK ≥ 0 | Số buổi đã dạy dùng để tính tiền |
+| request_outcome | varchar(20) | CHECK ∈ {REMATCH, CANCELLED} | Hướng xử lý tin: tìm lại gia sư hoặc hủy |
+| status | varchar(20) | CHECK ∈ {PENDING, PROCESSING, NEEDS_INFO, RESOLVED, REJECTED, CANCELLED} | Trạng thái xử lý |
+| received_by | bigint | FK → users.id | Nhân viên tiếp nhận |
+| resolved_by | bigint | FK → users.id | Nhân viên giải quyết |
+
+*Bảng 2.32. Các cột chính của bảng `disbursements` – khoản tiền trung tâm phải chuyển*
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | bigint | PK | Mã định danh |
+| payment_id | bigint | FK → payments.id | Khoản phí gốc |
+| complaint_id | bigint | FK → complaints.id | Đơn khiếu nại phát sinh khoản chi |
+| abnormal_transaction_id | bigint | FK → abnormal_transactions.id | Đơn giao dịch bất thường sinh ra khoản này |
+| type | varchar(30) | CHECK ∈ {PARENT_REFUND, TUTOR_FEE_REFUND, TUTOR_PAYOUT, ABNORMAL_REFUND} | Loại khoản: hoàn phụ huynh, hoàn phí gia sư, tiền công gia sư, hoàn giao dịch bất thường |
+| amount | numeric(12,0) | – | Số tiền phải chuyển |
+| status | varchar(20) | CHECK ∈ {PENDING, PAID, REJECTED} | Trạng thái khoản chi |
+| requested_by | bigint | FK → users.id | Người lập khoản chi |
+| processed_by | bigint | FK → users.id | Người xử lý |
+| proof_url | varchar(500) | – | Đường dẫn minh chứng chuyển tiền |
 
 ## 2.7. Kết luận chương 2
 
 Chương 2 đã phân tích và thiết kế hệ thống EnglishPath, đi từ yêu cầu nghiệp vụ đến cấu trúc dữ liệu.
 
-Về phân tích yêu cầu, chương đã mô tả hệ thống với hai mảng vận hành và giảng dạy, xác định bảy tác nhân, quy trình nghiệp vụ tổng thể gồm năm giai đoạn và các yêu cầu phi chức năng. Các chức năng được thể hiện qua biểu đồ use case tổng quát và tám use case đặc trưng kèm kịch bản.
+Về phân tích yêu cầu, chương đã mô tả hệ thống với hai mảng vận hành và giảng dạy, xác định bảy tác nhân, quy trình nghiệp vụ tổng thể gồm năm giai đoạn, các quy tắc nghiệp vụ, yêu cầu chức năng và yêu cầu phi chức năng. Các chức năng được thể hiện qua biểu đồ use case tổng quát và chín use case đặc trưng kèm kịch bản.
 
-Về hành vi của hệ thống, bốn máy trạng thái của hồ sơ gia sư, đơn lớp cần gia sư, lớp học và đề xuất lớp học quy định các đường chuyển trạng thái hợp lệ. Ba biểu đồ tuần tự làm rõ sự phối hợp giữa các thành phần trong các luồng đăng ký gia sư, đăng lớp tìm gia sư và phụ huynh chọn gia sư.
+Về hành vi của hệ thống, sáu máy trạng thái của hồ sơ gia sư, đơn lớp cần gia sư, lớp học, hợp đồng lớp học, đơn khiếu nại và đơn giao dịch bất thường quy định các đường chuyển trạng thái hợp lệ. Ba biểu đồ tuần tự làm rõ sự phối hợp giữa các thành phần trong các luồng đăng ký gia sư, đăng lớp tìm gia sư và phụ huynh chọn gia sư.
 
-Về cấu trúc, 40 lớp thực thể được trích rút từ mô tả hệ thống, sau đó được biểu diễn bằng biểu đồ lớp ở pha phân tích và pha thiết kế. Cơ sở dữ liệu gồm 50 bảng, chia thành sáu nhóm nghiệp vụ, với các khóa và ràng buộc được mô tả cho từng bảng.
+Về cấu trúc, 43 lớp thực thể được trích rút từ mô tả nghiệp vụ, sau đó được biểu diễn bằng biểu đồ lớp ở pha phân tích và pha thiết kế theo từng module. Cơ sở dữ liệu gồm 55 bảng, được trình bày bằng sơ đồ theo từng module nghiệp vụ.
 
 Các kết quả này là cơ sở để Chương 3 trình bày kiến trúc và giải pháp kỹ thuật của hệ thống.

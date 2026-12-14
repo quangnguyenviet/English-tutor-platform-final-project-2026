@@ -31,7 +31,7 @@ Trạng thái / State: `have`, `partial`, `missing`. Ghi `post hoc` cho ngưỡn
 | **O4.** Theo dõi năng lực học sinh: phản hồi tức thì, Elo theo kỹ năng, ôn tập ngắt quãng | R4.1 Làm quiz từng câu, khóa đáp án, hiện giải thích (UC-ST-08) | A1 (`student`), A3 | `StudentPortalQuizServiceTest`; test FE `studentModel.test.js` | 2.3.11, 2.6.11, 4.3.3 | partial |
 | | R4.2 Cập nhật Elo sau mỗi câu (K=32, điểm khởi đầu 1000, điểm câu theo CEFR) | A1 (`EloCalculator`, `EloProperties`) | `EloCalculatorTest` | 1.4.3, 3.5.4 | partial: [MISSING: lý do chọn K=32 và bảng điểm CEFR, xem decisions.md] |
 | | R4.3 Elo hội tụ về năng lực thật | A6 | [MISSING: kịch bản mô phỏng (số học sinh ảo, phân bố năng lực, số câu), kết quả và cách đo hội tụ] | 4.5.3 | missing |
-| | R4.4 Câu sai vào thẻ ôn, lịch ôn theo tự đánh giá: Lại 1 phút, Khó 6 phút, Tốt 10 phút, Dễ 5 ngày (UC-ST-10) | A1 (`SpacedRepetitionScheduler`) | `SpacedRepetitionSchedulerTest` | 1.4.4, 3.5.5 | have (cơ chế); chưa có đánh giá hiệu quả ghi nhớ, nên đưa vào ngoài phạm vi |
+| | R4.4 Câu sai tự vào thẻ ôn; lịch ôn theo SM-2, điểm chất lượng suy từ đúng sai và thời gian trả lời: đúng lần 1 sau 1 ngày, lần 2 sau 3 ngày, sau đó nhân hệ số dễ, tối đa 60 ngày; sai thì ôn lại ngay (UC-ST-10; cập nhật 13/12/2026 theo `82911c8`) | A1 (`SpacedRepetitionScheduler`) | `SpacedRepetitionSchedulerTest` | 1.4.4, 3.5.5 | have (cơ chế); chưa có đánh giá hiệu quả ghi nhớ, nên đưa vào ngoài phạm vi |
 | **O5.** Kết nối phụ huynh với quá trình học: nhắn tin và nhật ký buổi học | R5.1 Nhắn tin, gửi và đồng ý đề xuất lớp trong chat (MSG §7–9) | A1 (`messaging`), A4 | `ChatMessageServiceTest`, `ChatRoomWritableTest`, `ProposalServiceTest`, `RocketChatClientContractTest` | 2.3.5, 2.6.5, 4.3.6 | partial |
 | | R5.2 Chặn thông tin liên hệ trong chat, Phone Gate | A1 | `PiiDetectorTest`, `PhoneNumbersTest`, `PhoneRateLimiterTest` | 3.6.3 | partial |
 | | R5.3 Bài giảng, tài liệu, nhật ký buổi học hiển thị cho học sinh và phụ huynh (UC-T05) | A1 (`classroom`), A5 (MinIO) | `ClassOccurrenceServiceTest`, `ClassOccurrenceControllerTest`, `TutorStorageServiceTest` | 2.3.9, 2.6.9 | partial |
@@ -111,6 +111,88 @@ Thứ tự đề xuất, làm phần rủi ro trước:
 | Xong Chương 3–4 | | |
 | Bản đầy đủ gửi giảng viên | | |
 | Hạn nộp quyển | [MISSING: hạn nộp] | |
+
+## Kế hoạch sửa theo nhận xét của giảng viên (lập ngày 11/12/2026)
+
+Đối chiếu với quyển trên nhánh `docs/project-docs` (tách từ `dev` tại `2a69138`). Nhận xét chung: quyển đang viết theo kiểu mô tả code, chưa phải phân tích và thiết kế hệ thống. Mục này thay cho phần "Thứ tự và mốc" ở trên.
+
+Số trong ngoặc là số thứ tự ý nhận xét của thầy.
+
+### Bước 1. Tên vai trò và danh sách module (ý 1)
+
+- [x] Đổi "Lễ tân" thành "Nhân viên hỗ trợ" trong Mở đầu, Chương 1–3, mục lục (cả bản `.md` và file trong thư mục `Chương 2/`).
+- [x] Quyết định cách ghi vai trò `RECEPTIONIST` trong ERD và mã nguồn. Đề xuất: giữ giá trị, thêm một câu ghi chú nó ứng với "Nhân viên hỗ trợ".
+- [x] Phân biệt với tác nhân khái quát "Nhân viên" đã có trong biểu đồ use case tổng quát.
+- [x] Chốt danh sách module, dùng chung cho FR, UC và biểu đồ. Đề xuất theo 6 nhóm ở mục 2.6.2: Tài khoản; Hồ sơ gia sư; Yêu cầu lớp và lớp học; Nhắn tin và đề xuất; Học tập và quiz; Thanh toán và khiếu nại.
+- Tên vai trò trong hình sửa khi vẽ lại ở bước 4 và 6, để mỗi hình chỉ vẽ một lần.
+
+### Bước 2. Bảng quy tắc nghiệp vụ (ý 3)
+
+- [x] Bảng gồm: mã BR-nn, nội dung, module, UC áp dụng, nơi kiểm chứng.
+- [x] Trả lời từ mã nguồn và tài liệu, không tự đặt giá trị: ai tạo được tài khoản gia sư; hồ sơ gia sư qua mấy bước, ai duyệt; ai phải thanh toán khoản nào, trong bao nhiêu ngày; điều kiện và thời hạn khiếu nại, minh chứng; tỷ lệ phí nhận lớp.
+
+### Bước 3. Bảng yêu cầu chức năng (ý 2)
+
+- [x] Bảng FR-nn chia theo module, mỗi FR dẫn tác nhân và BR liên quan. Đặt trước NFR ở mục 2.1.
+
+### Bước 4. Gộp use case và đặt mã (ý 4, 5)
+
+- [ ] Gộp theo mục tiêu nghiệp vụ trọn vẹn của tác nhân. Biểu đồ tổng quát hiện có 29 UC; biểu đồ UC-01 tách "Xem", "Sửa", "Duyệt", "Hủy" thành UC riêng.
+- [ ] Rà 8 biểu đồ chi tiết, đưa thao tác con vào luồng của UC cha, vẽ lại trên Visual Paradigm.
+- [ ] Chốt cách đặt mã (thầy lấy ví dụ `UC-REC-08`; "REC" là viết tắt của vai trò cũ) và ghi mã vào tiêu đề mục.
+
+### Bước 5. Viết lại đặc tả use case (ý 6)
+
+- [ ] Mỗi nhánh ghi rẽ từ bước nào (4a, 4a.1, 4a.2), kết thúc quay về bước nào hoặc dừng use case.
+- [ ] Mỗi UC trích dẫn BR liên quan.
+- [ ] Rà máy trạng thái (2.3) và biểu đồ tuần tự (2.5) cho khớp với UC mới.
+
+### Bước 6. Biểu đồ lớp và ERD theo module (ý 7, 8)
+
+Chốt ngày 11/12/2026: 6 module, vẽ cả biểu đồ lớp pha phân tích, pha thiết kế và ERD (18 hình). Mã nguồn `dev` (`2a69138`) là chuẩn, tài liệu cũ đã lỗi thời. Bước 4, 5 tạm hoãn.
+
+| # | Module | Bảng vẽ trong quyển | Chỉ ở phụ lục | Hộp tên từ module khác |
+|---|---|---|---|---|
+| 1 | Tài khoản | users, employees, parents, students, oauth_accounts | invalidated_token, rocket_chat_accounts, notifications, audit_logs, student_settings | tutors |
+| 2 | Hồ sơ gia sư | tutors, tutor_credentials, tutor_specialties, tutor_prices, tutor_service_areas, tutor_availabilities, tutor_experiences, storage_tiers, tutor_storage_subscriptions | – | users |
+| 3 | Yêu cầu lớp và lớp học | class_requests, class_request_events, class_applications, classes, class_schedules, schedule_exceptions, trial_reports, trial_report_tasks | trial_report_task_histories | parents, students, tutors, users, proposal_messages |
+| 4 | Nhắn tin và đề xuất | chat_rooms, chat_room_assignments, proposal_messages, proposal_schedule_slots, class_chat_rooms | chat_pii_events, chat_outbox | parents, tutors, students, users, class_applications, classes |
+| 5 | Học tập, quiz và ôn tập | lessons, lesson_materials, teaching_logs, class_skills, quizzes, quiz_questions, quiz_attempts, quiz_answers, review_decks, review_cards, spaced_repetition_reviews | – | classes, students, users |
+| 6 | Thanh toán và khiếu nại | payments, payment_transactions, payment_transaction_events, platform_fee_policies, tutor_payouts, complaints, complaint_attachments, refunds | – | classes, class_requests, users |
+
+Điểm lỗi thời phải sửa: bỏ `skills`, `quiz_questions.skill_id`, `tutors.experience_years`, `payment_transactions.expired_at`, `Student.autoReviewWrong`; thêm 5 bảng `tutor_experiences`, `class_request_events`, `class_chat_rooms`, `class_skills`, `tutor_payouts` và các cột mới từ V3–V14.
+
+- [ ] Đặc tả hình (`docs/project/diagrams/module-class-erd.md`)
+- [ ] Module 2 (mẫu, chờ duyệt): phân tích, thiết kế, ERD
+- [ ] Module 1: phân tích, thiết kế, ERD
+- [ ] Module 3: phân tích, thiết kế, ERD
+- [ ] Module 4: phân tích, thiết kế, ERD
+- [ ] Module 5: phân tích, thiết kế, ERD (tách đôi nếu không đọc được ở A4)
+- [ ] Module 6: phân tích, thiết kế, ERD
+- [ ] Cập nhật 2.4, 2.6, 2.7; phụ lục `Phu_Luc_CSDL.md`; đánh lại số hình, bảng
+
+### Bước 7. Kiến trúc và tích hợp (ý 9, 10)
+
+- [ ] Bỏ mục 3.1; giữ ADR ở mục 3.3 (đã có), bổ sung phương án đã loại nếu còn thiếu.
+- [ ] Mục AI service: giao thức, endpoint, request, response, chức năng sử dụng, lỗi và timeout, kèm biểu đồ tuần tự.
+- [ ] Mục PayOS: danh sách API, tạo giao dịch, webhook, kiểm chữ ký, trạng thái thanh toán, kèm biểu đồ tuần tự.
+- Nội dung đã có rải rác ở mục 3.2 và 3.4; gom lại và đối chiếu với mã trên `dev` mới nhất.
+
+### Bước 8. Cài đặt, kết quả, kết luận (ý 11)
+
+- [ ] Chương 4: công nghệ, cấu trúc dự án, giao diện chính, triển khai.
+- [ ] Kết quả: chức năng đã làm, kết quả kiểm thử, số liệu, ảnh màn hình. Số nào chưa đo thì ghi `[MISSING]`.
+- [ ] Kết luận: tổng kết, hạn chế, hướng phát triển.
+- Ảnh màn hình và kết quả kiểm thử có thể thu thập song song từ bây giờ.
+
+### Điểm lệch với kế hoạch ngày 02/12, cần nhóm quyết
+
+- Khiếu nại **thuộc phạm vi** đề tài (sinh viên quyết ngày 11/12/2026, thay quyết định cũ). Đã thêm UC-09 vào quyển.
+- [ ] Còn lại cho khiếu nại: biểu đồ use case UC-09; cập nhật bảng `complaints`, `refunds`, `tutor_payouts` ở 2.6, lớp ở 2.4 và máy trạng thái đơn ở 2.3 theo migration V8; thêm module khiếu nại vào mô tả ở Chương 3 nếu thiếu.
+- Quy định trong mã là khiếu nại trong **một tháng** kể từ ngày học chính thức, tối đa 5 tệp. Sinh viên xác nhận minh chứng **bắt buộc** khi giải quyết (BR-20, UC-09 đã ghi vậy); mã nguồn tại `2a69138` chưa bắt buộc, **cần sửa mã**. Ví dụ "7 ngày" của thầy chỉ là minh họa, không áp vào dự án.
+- Kế hoạch cũ ghi 12 UC đặc tả, quyển hiện có 8. [MISSING: số UC đặc tả sau khi gộp]
+- Biên bản rà ngày 04/12 (`docs/gate-record.md`) ghi có đoạn chỉ dẫn dành cho AI trong Mở đầu và Chương 1. Chưa kiểm lại; cần rà trước khi gửi thầy.
+- [MISSING: hạn nộp lại cho thầy]
 
 ## Quyết định của giảng viên / Advisor's decision
 
