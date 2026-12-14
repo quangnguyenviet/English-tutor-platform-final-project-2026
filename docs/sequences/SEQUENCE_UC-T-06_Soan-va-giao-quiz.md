@@ -56,4 +56,5 @@ Khi gia sư yêu cầu soạn câu hỏi cho một kỹ năng mà danh mục k�
 ### Gia sư chọn "Bỏ qua"
 
 33. Gia sư bấm **Bỏ qua**.
-34. Frontend chỉ đánh dấu đề xuất là đã bỏ qua trên giao diện, **không** gọi API tạo kỹ năng và không gửi yêu cầu soạn câu hỏi tiếp theo.
+34. Frontend đánh dấu đề xuất là đã bỏ qua trên giao diện, **không** gọi API tạo kỹ năng và **không** gửi ngay một yêu cầu tới Trợ lý AI. Frontend chỉ thêm vào lịch sử hội thoại (phía client) một tin nhắn ẩn (không hiển thị bong bóng chat) ghi nhận rằng gia sư đã từ chối tạo kỹ năng này.
+35. Ở lượt chat kế tiếp mà gia sư chủ động gửi, Frontend gửi kèm tin nhắn ẩn đó trong lịch sử hội thoại (bước 2) để Trợ lý AI biết đề xuất kỹ năng trước đó đã bị từ chối, tránh đề xuất lại đúng kỹ năng này.
