@@ -47,54 +47,86 @@ Sau khi lưu, nhật ký được gắn với đúng lớp, học sinh và buổ
 
 ### A1. Tạo nhật ký từ chip buổi học trên lịch
 
+- **Rẽ nhánh từ:** Bước 1 (thay vì mở menu **Nhật ký buổi học** trong workspace, Gia sư bắt đầu từ lịch học).
+
 1. Gia sư mở lịch học của lớp hoặc workspace học sinh.
 2. Gia sư chọn chip của buổi học cần ghi nhật ký.
-3. Hệ thống mở biểu mẫu **Nhật ký buổi học** và tự điền lớp, học sinh, ngày, thời gian bắt đầu và thời gian kết thúc từ chip đã chọn.
-4. Gia sư kiểm tra thông tin được điền sẵn, bổ sung **Nội dung đã học** và **Dặn dò / bài tập sau buổi học**.
-5. Gia sư chọn **Lưu nhật ký**; hệ thống tiếp tục từ bước 8 của luồng chính.
+3. Hệ thống mở biểu mẫu **Nhật ký buổi học** và tự điền lớp, học sinh, ngày, thời gian bắt đầu và thời gian kết thúc từ chip đã chọn (thay cho bước 3–5 của luồng chính).
+4. Gia sư kiểm tra thông tin được điền sẵn, bổ sung **Nội dung đã học** và **Dặn dò / bài tập sau buổi học** (tương ứng bước 6 của luồng chính).
+5. Gia sư chọn **Lưu nhật ký**.
+
+**Quay về:** Bước 7 của luồng chính (hệ thống tiếp tục kiểm tra dữ liệu ở bước 8 và lưu nhật ký ở bước 9–10).
 
 ### A2. Xem chi tiết nhật ký
+
+- **Rẽ nhánh từ:** Bước 2 (tại danh sách nhật ký, Gia sư chọn xem một nhật ký đã có thay vì tạo mới ở bước 3).
 
 1. Gia sư chọn một nhật ký trong danh sách.
 2. Hệ thống hiển thị đầy đủ thông tin buổi học, nội dung đã học và dặn dò.
 3. Gia sư đóng màn hình chi tiết hoặc chọn **Chỉnh sửa**.
 
+**Quay về:** Bước 2 của luồng chính nếu Gia sư đóng màn hình chi tiết; hoặc sang luồng A3 nếu Gia sư chọn **Chỉnh sửa**.
+
 ### A3. Cập nhật nhật ký
 
+- **Rẽ nhánh từ:** Bước 2 của luồng chính hoặc bước 3 của A2 (Gia sư chọn **Chỉnh sửa** trên một nhật ký đã có).
+
 1. Gia sư mở một nhật ký đã có và chọn **Chỉnh sửa**.
-2. Gia sư thay đổi nội dung đã học hoặc dặn dò; thông tin lớp, học sinh và thời gian của buổi học được giữ nguyên, trừ khi hệ thống cho phép điều chỉnh theo nghiệp vụ lịch học.
+2. Gia sư thay đổi nội dung đã học hoặc dặn dò; thông tin lớp, học sinh và thời gian của buổi học được giữ nguyên, trừ khi hệ thống cho phép điều chỉnh theo nghiệp vụ lịch học (tương ứng bước 6 của luồng chính).
 3. Gia sư chọn **Lưu thay đổi**.
 4. Hệ thống cập nhật nhật ký và hiển thị thông báo **"Đã cập nhật nhật ký buổi học."**
 
+**Quay về:** Bước 2 của luồng chính (danh sách nhật ký đã cập nhật).
+
 ### A4. Xóa nhật ký
+
+- **Rẽ nhánh từ:** Bước 2 của luồng chính (tại danh sách hoặc màn hình chi tiết nhật ký, Gia sư chọn xóa thay vì chỉnh sửa).
 
 1. Gia sư mở nhật ký và chọn **Xóa**.
 2. Hệ thống yêu cầu xác nhận vì thao tác sẽ làm nhật ký không còn hiển thị cho Học sinh và Phụ huynh.
 3. Gia sư xác nhận xóa.
 4. Hệ thống xóa nhật ký, cập nhật danh sách và hiển thị thông báo **"Đã xóa nhật ký buổi học."**
 
+**Quay về:** Bước 2 của luồng chính (danh sách nhật ký đã cập nhật, không còn nhật ký vừa xóa).
+
 ## Exception
 
 ### E1. Thiếu hoặc sai dữ liệu bắt buộc
+
+- **Rẽ nhánh từ:** Bước 8 (khi hệ thống kiểm tra dữ liệu bắt buộc sau khi Gia sư chọn **Lưu nhật ký** ở bước 7), hoặc bước tương đương trong A1 và A3.
 
 1. Gia sư chưa nhập nội dung đã học, dặn dò hoặc thông tin ngày giờ không hợp lệ.
 2. Hệ thống đánh dấu trường cần bổ sung và thông báo **"Vui lòng kiểm tra và bổ sung thông tin nhật ký buổi học."**
 3. Gia sư chỉnh sửa dữ liệu và thực hiện lại thao tác lưu.
 
+**Quay về:** Bước 5 hoặc bước 6 của luồng chính (Gia sư bổ sung lại thông tin), sau đó tiếp tục bước 7.
+
 ### E2. Buổi học không thuộc workspace hoặc không còn khả dụng
+
+- **Rẽ nhánh từ:** Bước 5 (khi hệ thống kiểm tra thông tin buổi học thuộc workspace của học sinh) hoặc bước 8.
 
 1. Hệ thống phát hiện lớp, học sinh hoặc buổi học được chọn không thuộc quyền quản lý của Gia sư, hoặc buổi học đã bị hủy/đổi lịch.
 2. Hệ thống không cho lưu nhật ký và thông báo **"Buổi học không còn khả dụng để ghi nhật ký."**
 3. Gia sư quay lại lịch hoặc chọn buổi học khác.
 
+**Quay về:** Bước 1 của luồng chính (Gia sư chọn lại buổi học hoặc workspace khác).
+
 ### E3. Nhật ký đã tồn tại cho cùng buổi học
+
+- **Rẽ nhánh từ:** Bước 8 (khi hệ thống kiểm tra buổi học trước khi lưu) hoặc bước 3 của A1.
 
 1. Hệ thống phát hiện buổi học đã có nhật ký.
 2. Hệ thống không tạo bản ghi trùng và hiển thị lựa chọn **Xem nhật ký** hoặc **Chỉnh sửa nhật ký**.
 3. Gia sư chọn hướng xử lý phù hợp.
 
+**Quay về:** Luồng A2 (Xem chi tiết nhật ký) hoặc luồng A3 (Cập nhật nhật ký), tùy lựa chọn của Gia sư.
+
 ### E4. Lỗi kết nối hoặc phiên đăng nhập hết hạn
+
+- **Rẽ nhánh từ:** Bước 2, 7 hoặc 9 của luồng chính, hoặc bước tương ứng trong A1, A3, A4 (các thời điểm hệ thống tải hoặc lưu nhật ký).
 
 1. Hệ thống không thể tải hoặc lưu nhật ký.
 2. Hệ thống thông báo thao tác chưa hoàn tất, giữ lại nội dung Gia sư đã nhập nếu có và cho phép **Thử lại** hoặc đăng nhập lại.
 3. Nhật ký chỉ được xem là đã lưu sau khi hệ thống hiển thị thông báo thành công.
+
+**Quay về:** Bước mà thao tác bị gián đoạn trong luồng chính (ví dụ bước 2, 7 hoặc 9), tiếp tục từ đó sau khi **Thử lại** thành công.

@@ -23,7 +23,6 @@ Gia sư tạo một bài quiz trắc nghiệm gắn với bài giảng của l�
 - Quiz được lưu ở trạng thái **Bản nháp** nếu gia sư chưa giao.
 - Quiz chuyển sang trạng thái **Đã giao** khi gia sư xác nhận giao bài.
 - Học sinh nhận được thông báo có bài quiz mới.
-- Gia sư có thể xem lại, chỉnh sửa nội dung câu hỏi hiện có hoặc thu hồi quiz theo quyền nghiệp vụ.
 
 ## Main Flow
 
@@ -44,57 +43,73 @@ Gia sư tạo một bài quiz trắc nghiệm gắn với bài giảng của l�
 
 ### A1. Lưu quiz để hoàn thiện sau
 
+- **Rẽ nhánh từ:** Bước 5 hoặc 8 (thay vì tiếp tục soạn và chọn **Giao bài** ở bước 9, Gia sư chọn lưu tạm).
+
 1. Gia sư chọn **Lưu nháp** thay vì **Giao bài**.
 2. Hệ thống lưu nội dung hiện tại ở trạng thái **Bản nháp**.
 3. Gia sư có thể mở lại quiz, bổ sung hoặc chỉnh sửa câu hỏi rồi giao bài sau.
 
+**Quay về:** Bước 5 của luồng chính (Gia sư tiếp tục kiểm tra, chỉnh sửa câu hỏi) khi mở lại quiz; từ đó có thể tiếp tục đến bước 9–12.
+
 ### A2. Nhập câu hỏi từ JSON
+
+- **Rẽ nhánh từ:** Bước 3 (thay vì tự nhập từng câu hỏi, Gia sư chọn nhập hàng loạt từ tệp).
 
 1. Gia sư chọn **Nhập từ JSON** trên màn hình soạn quiz.
 2. Gia sư dán nội dung JSON hoặc chọn tệp JSON/TXT từ máy tính.
 3. Hệ thống kiểm tra cấu trúc, các trường bắt buộc và các câu hỏi hợp lệ.
 4. Gia sư chọn thêm câu hỏi vào cuối hoặc thay thế các câu hiện có, sau đó kiểm tra lại trước khi lưu hoặc giao.
 
-### A3. Chỉnh sửa quiz đã giao
+**Quay về:** Bước 5 của luồng chính (Gia sư kiểm tra, sắp xếp và chỉnh sửa các câu hỏi vừa nhập), tiếp tục đến bước 8 hoặc 9.
 
-1. Gia sư mở một quiz đã giao và chọn **Sửa**.
-2. Gia sư chỉ được chỉnh sửa nội dung các câu hỏi hiện có; không được thêm, xóa, đổi thứ tự hoặc thay đổi tổng số câu hỏi.
-3. Hệ thống lưu thay đổi và cập nhật việc chấm các câu trả lời đã được học sinh lưu trước đó.
+### A3. Gia sư hủy thao tác
 
-### A4. Thu hồi quiz đã giao
-
-1. Gia sư chọn **Thu hồi** đối với quiz đã giao và xác nhận thao tác.
-2. Hệ thống ngừng cho học sinh tiếp tục làm quiz, xóa tiến độ làm bài của quiz và đưa quiz về trạng thái **Bản nháp**.
-3. Gia sư có thể chỉnh sửa quiz và giao lại khi đã hoàn thiện.
-
-### A5. Gia sư hủy thao tác
+- **Rẽ nhánh từ:** Bước 9 hoặc bước 11 (tại màn hình xác nhận trước khi lưu/giao, Gia sư chọn không tiếp tục).
 
 1. Gia sư đóng màn hình xác nhận hoặc chọn **Hủy** trước khi lưu/giao.
 2. Hệ thống không thay đổi trạng thái quiz.
 3. Gia sư tiếp tục chỉnh sửa hoặc rời màn hình theo nhu cầu.
 
+**Quay về:** Bước 5 của luồng chính (Gia sư tiếp tục soạn quiz) hoặc kết thúc use case nếu Gia sư rời màn hình.
+
 ## Exception
 
 ### E1. Quiz chưa đủ điều kiện giao
+
+- **Rẽ nhánh từ:** Bước 10 (khi hệ thống kiểm tra tiêu đề, câu hỏi, phương án và đáp án sau khi Gia sư chọn **Giao bài** ở bước 9).
 
 1. Hệ thống phát hiện tiêu đề bị bỏ trống, chưa có câu hỏi hoặc câu hỏi còn thiếu nội dung, phương án hay đáp án đúng.
 2. Hệ thống đánh dấu phần chưa hợp lệ và hướng dẫn gia sư bổ sung.
 3. Gia sư chỉnh sửa quiz và thực hiện lại thao tác **Giao bài**.
 
+**Quay về:** Bước 5 của luồng chính (Gia sư chỉnh sửa câu hỏi), sau đó tiếp tục bước 9.
+
 ### E2. Trợ lý AI không phản hồi hoặc mất kết nối
+
+- **Rẽ nhánh từ:** Bước 6 (khi Gia sư gửi yêu cầu cho Trợ lý AI).
 
 1. Gia sư gửi yêu cầu tạo hoặc chỉnh sửa câu hỏi cho Trợ lý AI.
 2. Nếu AI không phản hồi, hệ thống thông báo lỗi và cho phép gia sư chọn **Thử lại**.
 3. Các câu hỏi đã có trên màn hình soạn quiz không bị mất; gia sư có thể tiếp tục soạn thủ công.
 
+**Quay về:** Bước 5 của luồng chính (Gia sư tiếp tục soạn thủ công) hoặc thử lại bước 6.
+
 ### E3. Dữ liệu nhập từ JSON không hợp lệ
+
+- **Rẽ nhánh từ:** Bước 3 của luồng A2 (khi hệ thống kiểm tra cấu trúc JSON sau khi Gia sư dán hoặc chọn tệp ở bước 2 của A2).
 
 1. Hệ thống phát hiện tệp không đúng định dạng, JSON không hợp lệ hoặc câu hỏi thiếu trường bắt buộc.
 2. Hệ thống thông báo phần dữ liệu lỗi và chỉ cho phép nhập các câu hợp lệ, nếu có.
 3. Gia sư chọn tệp khác hoặc sửa nội dung rồi thực hiện lại thao tác nhập.
 
+**Quay về:** Bước 2 của luồng A2 (Gia sư chọn lại tệp hoặc nội dung JSON), sau đó tiếp tục bước 3 của A2.
+
 ### E4. Quiz không còn khả dụng khi gia sư thao tác
+
+- **Rẽ nhánh từ:** Bất kỳ bước nào từ bước 1 đến bước 12 của luồng chính, hoặc trong các luồng A1–A3, tại thời điểm Gia sư thực hiện thao tác trên quiz.
 
 1. Hệ thống phát hiện quiz đã bị thu hồi, đã được thay đổi bởi thao tác khác hoặc gia sư không còn quyền quản lý.
 2. Hệ thống từ chối thao tác, giữ nguyên dữ liệu hiện tại và hiển thị thông báo phù hợp.
 3. Gia sư quay lại danh sách quiz hoặc tải lại thông tin trước khi tiếp tục.
+
+**Quay về:** Bước 1 của luồng chính (Gia sư mở lại bài giảng/quiz từ danh sách) hoặc kết thúc use case nếu không còn quyền truy cập.
