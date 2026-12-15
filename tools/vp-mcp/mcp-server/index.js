@@ -230,5 +230,114 @@ server.tool(
 	}
 );
 
+const actorSchema = z.object({
+	id: z.string().describe("Short id referenced by relationships (e.g. 'GiaSu')"),
+	name: z.string().describe("Display name shown under the actor icon"),
+});
+
+const useCaseSchema = z.object({
+	id: z.string().describe("Short id referenced by relationships (e.g. 'UC1')"),
+	name: z.string().describe("Display name shown inside the oval"),
+});
+
+const relationshipSchema = z.object({
+	type: z
+		.enum(["association", "include", "extend", "generalization"])
+		.default("association")
+		.describe(
+			"'association' (actor<->use case line), 'include'/'extend' (use case to use case, " +
+				"rendered with <<include>>/<<extend>>), or 'generalization' (actor-actor or use case-use case 'is a')"
+		),
+	from: z.string().describe("Id of an actor or use case"),
+	to: z.string().describe("Id of an actor or use case"),
+	condition: z.string().optional().describe("Guard text shown on an 'extend' relationship"),
+});
+
+server.tool(
+	"vp_add_use_case_diagram",
+	"Add a Use Case Diagram to an existing Visual Paradigm .vpp project, built from actors, " +
+		"use cases and relationships between them. Runs VP headlessly (no GUI). The target .vpp " +
+		"file must already exist (VP cannot create a brand new project headlessly) -- create one " +
+		"once via File > New in the VP GUI if you don't have one. Actors are laid out in a column " +
+		"on the left; use cases in a grid on the right, optionally wrapped in a named system " +
+		"boundary box (`systemName`).",
+	{
+		projectPath: z.string().describe("Absolute path to the existing .vpp project file"),
+		diagramName: z.string().describe("Name of the new Use Case Diagram"),
+		systemName: z.string().optional().describe("Label for the system boundary box around the use cases; omit for no box"),
+		actors: z.array(actorSchema).default([]),
+		useCases: z.array(useCaseSchema).default([]),
+		relationships: z.array(relationshipSchema).default([]),
+		timeoutMs: z.number().optional().describe(`Max time to wait for VP (default ${DEFAULT_TIMEOUT_MS}ms)`),
+	},
+	async ({ projectPath, diagramName, systemName, actors, useCases, relationships, timeoutMs }) => {
+		if (!existsSync(projectPath)) {
+			return {
+				content: [{ type: "text", text: `Project file not found: ${projectPath}` }],
+				isError: true,
+			};
+		}
+		if (actors.length === 0 && useCases.length === 0) {
+			return {
+				content: [{ type: "text", text: "Spec must have at least one actor or use case" }],
+				isError: true,
+			};
+		}
+		const specDir = mkdtempSync(path.join(tmpdir(), "vp-mcp-"));
+		const specPath = path.join(specDir, "spec.json");
+		writeFileSync(
+			specPath,
+			JSON.stringify({ diagramName, systemName, actors, useCases, relationships }, null, 2),
+			"utf8"
+		);
+
+		const pluginArgs = `'${specPath}'`;
+		const result = await runVpScript(
+			"Plugin.bat",
+			["-project", projectPath, "-pluginid", PLUGIN_ID, "-pluginargs", pluginArgs],
+			{ timeoutMs: timeoutMs || DEFAULT_TIMEOUT_MS }
+		);
+
+		rmSync(specDir, { recursive: true, force: true });
+
+		if (result.timedOut) {
+			return {
+				content: [
+					{
+						type: "text",
+						text:
+							`Visual Paradigm did not respond within ${timeoutMs || DEFAULT_TIMEOUT_MS}ms and was killed. ` +
+							`This has been observed when opening large/complex projects. Raw output so far:\n\n${result.stdout}\n${result.stderr}`,
+					},
+				],
+				isError: true,
+			};
+		}
+		if (!result.ok) {
+			return {
+				content: [
+					{
+						type: "text",
+						text: `VP Plugin.bat failed (exit ${result.exitCode}).\n\nSTDOUT:\n${result.stdout}\n\nSTDERR:\n${result.stderr}`,
+					},
+				],
+				isError: true,
+			};
+		}
+		const failed = result.stdout.includes("[usecasegen] FAILED") || result.stdout.includes("Plugin not found");
+		return {
+			content: [
+				{
+					type: "text",
+					text: failed
+						? `Plugin ran but reported a problem:\n\n${result.stdout}`
+						: `Use Case Diagram "${diagramName}" added to ${projectPath}.\n\n${result.stdout}`,
+				},
+			],
+			isError: failed,
+		};
+	}
+);
+
 const transport = new StdioServerTransport();
 await server.connect(transport);

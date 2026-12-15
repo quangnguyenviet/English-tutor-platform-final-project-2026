@@ -1,11 +1,14 @@
 # vp-mcp
 
 MCP server + Visual Paradigm (VP) Open API plugin that builds a Sequence
-Diagram inside an existing `.vpp` project from a JSON spec, by driving VP
-headlessly (`scripts\Plugin.bat`) -- no GUI clicking, no screenshots.
+Diagram or a Use Case Diagram inside an existing `.vpp` project from a JSON
+spec, by driving VP headlessly (`scripts\Plugin.bat`) -- no GUI clicking, no
+screenshots.
 
 Status: **working end-to-end**, verified live against the real project
-`D:\code\VPProjects\tutor.vpp` (diagram "SD4 - Soan quiz voi Tro ly AI").
+`D:\code\VPProjects\tutor.vpp`:
+- Sequence Diagram: "SD4 - Soan quiz voi Tro ly AI".
+- Use Case Diagram: "UC-T-03 - Thanh toán phí nhận lớp qua QR PayOS".
 
 ## How it works
 
@@ -14,12 +17,20 @@ Status: **working end-to-end**, verified live against the real project
    so when VP runs it through
    `scripts\Plugin.bat -pluginid com.doan.vpmcp.sequencegen -pluginargs "..."`
    it gets `invoke(String[] args)` called directly -- the officially
-   supported headless entry point. `SequenceDiagramBuilder` then uses the
-   Open API (`DiagramManager`, `IModelElementFactory`, ...) to create
-   lifelines/actors, activations and messages, and saves the project.
-2. **`mcp-server/`** -- a Node MCP server exposing `vp_add_sequence_diagram`
-   and `vp_export_xml`, which shell out to VP's own `scripts\Plugin.bat` /
-   `ExportXML.bat`.
+   supported headless entry point. It peeks at the spec JSON's top-level keys
+   to decide which builder to run:
+   - a top-level `actors` or `useCases` key routes to
+     `UseCaseDiagramBuilder`, which uses the Open API
+     (`DiagramManager`, `IModelElementFactory`, ...) to create actors, use
+     cases, an optional system-boundary box, and
+     association/include/extend/generalization relationships between them;
+   - otherwise it's treated as a Sequence Diagram spec and routes to
+     `SequenceDiagramBuilder`, which creates lifelines/actors, activations
+     and messages.
+   Either way the project is saved at the end.
+2. **`mcp-server/`** -- a Node MCP server exposing `vp_add_sequence_diagram`,
+   `vp_add_use_case_diagram` and `vp_export_xml`, which shell out to VP's own
+   `scripts\Plugin.bat` / `ExportXML.bat`.
 
 ## One-time setup
 
@@ -152,6 +163,61 @@ project before creating the new one, so iterating on a spec (fixing text,
 icons, etc.) and re-running is safe -- it replaces in place instead of
 piling up duplicates. Diagrams with different names are left untouched.
 
+## Use Case Diagram spec JSON shape
+
+```json
+{
+  "diagramName": "UC-T-03 - Thanh toán phí nhận lớp qua QR PayOS",
+  "systemName": "Hệ thống EnglishPath",
+  "actors": [
+    { "id": "GiaSu", "name": "Gia sư" },
+    { "id": "PayOS", "name": "Cổng thanh toán PayOS" },
+    { "id": "KeToan", "name": "Kế toán/Admin" }
+  ],
+  "useCases": [
+    { "id": "UC1", "name": "Thanh toán phí nhận lớp qua QR PayOS" },
+    { "id": "UC2", "name": "Xử lý giao dịch bất thường" }
+  ],
+  "relationships": [
+    { "type": "association", "from": "GiaSu", "to": "UC1" },
+    { "type": "association", "from": "PayOS", "to": "UC1" },
+    { "type": "association", "from": "KeToan", "to": "UC2" },
+    { "type": "extend", "from": "UC2", "to": "UC1", "condition": "Giao dịch ANOMALY/ORPHAN" }
+  ]
+}
+```
+
+### `actors[]` / `useCases[]`
+
+- `id` (required): short key referenced by `relationships[].from`/`.to`.
+  `actors` and `useCases` share one id namespace. Not shown on the diagram.
+- `name` (required): display label (under the actor stick figure, or inside
+  the use case oval).
+
+Actors are laid out in a column on the left; use cases in a (2-column) grid
+on the right.
+
+### `systemName` (optional)
+
+Label for a system-boundary rectangle drawn around all use cases. Omit it
+for no boundary box.
+
+### `relationships[]`
+
+- `type` (optional, default `"association"`): one of
+  - `"association"` -- plain line, actor <-> use case (no arrowhead; this is
+    correct UML, associations in use case diagrams are undirected).
+  - `"include"` -- dashed arrow with `<<include>>`, use case -> use case.
+    `from` is the base use case, `to` is the included use case.
+  - `"extend"` -- dashed arrow with `<<extend>>`, use case -> use case.
+    `from` is the extending use case, `to` is the base use case it extends
+    (matches UML direction: the arrow points at the base).
+  - `"generalization"` -- solid line with a hollow triangle, actor -> actor
+    or use case -> use case ("is a"). `from` is the child, `to` is the
+    parent.
+- `from`, `to` (required): must match an `actors[].id` or `useCases[].id`.
+- `condition` (optional, `"extend"` only): guard text shown on the arrow.
+
 ## Workflow
 
 1. Write/update the spec JSON (e.g. in the scratchpad directory).
@@ -166,10 +232,13 @@ piling up duplicates. Diagrams with different names are left untouched.
 
    (`HEADLESS=false` is required -- VP's own Swing internals need a
    non-visible `JFrame` even when run from the command line; `true` throws
-   `HeadlessException`.) Look for
+   `HeadlessException`.) The spec file's own shape (a top-level `actors` or
+   `useCases` key) decides which diagram builder runs. Look for
    `[sequencegen] Diagram '...' created with N participants and M messages.
-   saved=true` in the output. Via the MCP tool `vp_add_sequence_diagram`,
-   this whole step is done for you.
+   saved=true` (Sequence) or `[usecasegen] Diagram '...' created with N
+   actors, M use cases and K relationships. saved=true` (Use Case) in the
+   output. Via the MCP tools `vp_add_sequence_diagram` /
+   `vp_add_use_case_diagram`, this whole step is done for you.
 4. **Always visually verify before telling the user it's done.** Export a
    PNG and read it:
 
@@ -203,6 +272,12 @@ piling up duplicates. Diagrams with different names are left untouched.
   replace, see above). To remove a diagram outright without replacing it,
   you'd need to add a small `vp_delete_diagram` tool/plugin command, or do
   it manually in the VP GUI.
+- **Use Case extend's "extension points" box is suppressed, not supported.**
+  `UseCaseDiagramBuilder` sets `IUseCaseUIModel.setShowExtensionPoint(false)`
+  on every use case shape, because VP otherwise draws an empty placeholder
+  "extension points / ExtensionPoint" compartment on any use case targeted by
+  an `extend` relationship, even with no real `IExtensionPoint` defined. The
+  spec has no field yet to define an actual named extension point.
 - The old concern about `saveProject()` throwing an internal VP
   `NullPointerException` on **pre-18.1-format projects** (reproduced once on
   VP's own bundled `BaggageSchemas.vpp` sample) is real but irrelevant for
@@ -216,13 +291,17 @@ piling up duplicates. Diagrams with different names are left untouched.
 
 - `plugin/plugin.xml` -- VP plugin descriptor.
 - `plugin/src/com/vp/plugin/sequencegen/SequenceGenPlugin.java` -- headless
-  entry point (`invoke(String[] args)`).
+  entry point (`invoke(String[] args)`); peeks at the spec JSON to route to
+  `SequenceDiagramBuilder` or `UseCaseDiagramBuilder`.
 - `plugin/src/com/vp/plugin/sequencegen/SequenceDiagramBuilder.java` -- all
-  the actual diagram-building logic; start here to add features (combined
+  the Sequence Diagram-building logic; start here to add features (combined
   fragments, real `reply` rendering, a delete tool, etc.).
+- `plugin/src/com/vp/plugin/sequencegen/UseCaseDiagramBuilder.java` -- all
+  the Use Case Diagram-building logic (actors, use cases, system boundary,
+  association/include/extend/generalization relationships).
 - `plugin/src/com/vp/plugin/sequencegen/SequenceGenAction.java` -- toolbar
   button fallback, not the real automation path, safe to ignore.
 - `plugin/build.ps1` -- compile + deploy to
   `%APPDATA%\VisualParadigm\plugins\sequencegen`.
 - `mcp-server/index.js` -- the MCP server (`vp_add_sequence_diagram`,
-  `vp_export_xml`).
+  `vp_add_use_case_diagram`, `vp_export_xml`).
