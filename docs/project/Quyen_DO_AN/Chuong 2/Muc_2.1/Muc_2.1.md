@@ -157,15 +157,15 @@ Các yêu cầu phi chức năng và cách thiết kế đáp ứng được t�
 
 *Bảng 2.5. Yêu cầu phi chức năng*
 
-| Mã | Nhóm | Yêu cầu | Cách đáp ứng trong thiết kế |
-| --- | --- | --- | --- |
-| NFR-01 | Xác thực | Chỉ người dùng hợp lệ truy cập được chức năng riêng; phiên đăng nhập có thời hạn và thu hồi được | Token JWT hạn 1 giờ, làm mới trong 10 giờ; đăng xuất đưa token vào danh sách thu hồi; mật khẩu băm bằng BCrypt; phụ huynh đăng nhập qua Google |
-| NFR-02 | Phân quyền | Mỗi vai trò chỉ thực hiện được nghiệp vụ của mình | Phân quyền theo vai trò ở Backend; tài khoản không còn hoạt động bị chặn; nhân sự phải đổi mật khẩu ở lần đăng nhập đầu |
-| NFR-03 | Bảo vệ thông tin liên hệ | Không lộ số điện thoại, email qua kênh nhắn tin trước khi hai bên thỏa thuận | Quét nội dung trước khi gửi, ẩn số điện thoại phụ huynh đến khi hợp đồng lớp học được xác nhận; giới hạn 10 tin mỗi phút, 2000 ký tự mỗi tin |
-| NFR-04 | Toàn vẹn thanh toán | Một thông báo giao dịch không được ghi nhận hai lần; giao dịch sai lệch không tự đóng khoản phí | Kiểm tra chữ ký webhook, khóa lũy đẳng, tách giao dịch thiếu tiền hoặc không khớp để kế toán xử lý |
-| NFR-05 | Độ tin cậy | Lỗi của dịch vụ phụ không làm hỏng nghiệp vụ đã ghi nhận | Tin hệ thống gửi qua bảng outbox có thử lại và đối soát định kỳ |
-| NFR-06 | Truy vết | Thao tác nghiệp vụ quan trọng phải tra cứu lại được | Ghi bảng `audit_logs`; lịch sử sự kiện giao dịch thanh toán chỉ thêm, không sửa |
-| NFR-07 | Dễ sử dụng | Giao diện tiếng Việt, dùng được trên máy tính | Giao diện dễ nhìn, có chế độ sáng và tối |
-| NFR-08 | Bảo trì | Thay đổi được từng phần và kiểm soát được phiên bản lược đồ dữ liệu | Backend tổ chức theo module nghiệp vụ; lược đồ quản lý bằng Flyway |
-| NFR-09 | Triển khai | Dựng được môi trường chạy lặp lại được | Các dịch vụ hạ tầng và dịch vụ AI khai báo bằng Docker Compose |
+| Mã     | Nhóm                     | Yêu cầu                                                                                          | Cách đáp ứng trong thiết kế                                                                                                                    |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-01 | Xác thực                 | Chỉ người dùng hợp lệ truy cập được chức năng riêng; phiên đăng nhập có thời hạn và thu hồi được | Token JWT hạn 1 giờ, làm mới trong 10 giờ; đăng xuất đưa token vào danh sách thu hồi; mật khẩu băm bằng BCrypt; phụ huynh đăng nhập qua Google |
+| NFR-02 | Phân quyền               | Mỗi vai trò chỉ thực hiện được nghiệp vụ của mình                                                | Phân quyền theo vai trò ở Backend; tài khoản không còn hoạt động bị chặn; nhân sự phải đổi mật khẩu ở lần đăng nhập đầu                        |
+| NFR-03 | Bảo vệ thông tin liên hệ | Không lộ số điện thoại, email qua kênh nhắn tin trước khi hai bên thỏa thuận                     | Quét nội dung trước khi gửi, ẩn số điện thoại phụ huynh đến khi hợp đồng lớp học được xác nhận; giới hạn 10 tin mỗi phút, 2000 ký tự mỗi tin   |
+| NFR-04 | Toàn vẹn thanh toán      | Một thông báo giao dịch không được ghi nhận hai lần; giao dịch sai lệch không tự đóng khoản phí  | Kiểm tra chữ ký webhook, khóa lũy đẳng, tách giao dịch thiếu tiền hoặc không khớp để kế toán xử lý                                             |
+| NFR-05 | Độ tin cậy               | Lỗi của dịch vụ phụ không làm hỏng nghiệp vụ đã ghi nhận                                         | Tin hệ thống gửi qua bảng outbox có thử lại và đối soát định kỳ                                                                                |
+| NFR-06 | Truy vết                 | Thao tác nghiệp vụ quan trọng phải tra cứu lại được                                              | Ghi bảng `audit_logs`; lịch sử sự kiện giao dịch thanh toán chỉ thêm, không sửa                                                                |
+| NFR-07 | Dễ sử dụng               | Giao diện tiếng Việt, dùng được trên máy tính                                                    | Giao diện dễ nhìn, có chế độ sáng và tối                                                                                                       |
+| NFR-08 | Bảo trì                  | Thay đổi được từng phần và kiểm soát được phiên bản lược đồ dữ liệu                              | Backend tổ chức theo module nghiệp vụ; lược đồ quản lý bằng Flyway                                                                             |
+| NFR-09 | Triển khai               | Dựng được môi trường chạy lặp lại được                                                           | Các dịch vụ hạ tầng và dịch vụ AI khai báo bằng Docker Compose                                                                                 |
 
