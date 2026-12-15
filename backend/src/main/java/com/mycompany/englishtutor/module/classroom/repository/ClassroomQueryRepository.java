@@ -1227,6 +1227,10 @@ public class ClassroomQueryRepository {
         }
     }
 
+    private static Integer toIntOrNull(Long value) {
+        return value == null ? null : value.intValue();
+    }
+
     private static class ClassDetailRowMapper implements RowMapper<ClassDetailResponse> {
         @Override
         public ClassDetailResponse mapRow(ResultSet rs, int rowNum) throws SQLException {
@@ -1242,7 +1246,7 @@ public class ClassroomQueryRepository {
                     .school(rs.getString("school"))
                     .grade(rs.getString("grade"))
                     .learningGoal(rs.getString("learning_goal"))
-                    .sessionsPerWeek(rs.getObject("sessions_per_week", Integer.class))
+                    .sessionsPerWeek(toIntOrNull(rs.getObject("sessions_per_week", Long.class)))
                     .classType(rs.getString("class_type"))
                     .startDate(rs.getObject("start_date", LocalDate.class))
                     .learningAddress(rs.getString("learning_address"))
