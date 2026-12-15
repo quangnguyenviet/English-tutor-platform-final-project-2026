@@ -88,6 +88,15 @@ app:
     # Đơn chưa gán quá số phút này thì nhắc Quản trị viên (một lần).
     unassigned-remind-minutes: ${CLASS_REQUEST_UNASSIGNED_REMIND_MINUTES:30}
 
+  # Chỉ dùng cho môi trường development: sau khi Flyway chạy V2, provisioning tài khoản/phòng/tin nhắn
+  # Rocket.Chat tương ứng bằng REST API. Mặc định tắt để không tác động môi trường production.
+  dev-seed:
+    rocketchat:
+      enabled: ${SEED_ROCKETCHAT_ENABLED:false}
+      password: ${ROCKETCHAT_SEED_PASSWORD:EnglishPath@123}
+      max-wait-seconds: ${SEED_ROCKETCHAT_MAX_WAIT_SECONDS:420}
+      retry-delay-seconds: ${SEED_ROCKETCHAT_RETRY_DELAY_SECONDS:5}
+
 logging:
   level:
     com.mycompany.englishtutor.module.messaging: DEBUG
