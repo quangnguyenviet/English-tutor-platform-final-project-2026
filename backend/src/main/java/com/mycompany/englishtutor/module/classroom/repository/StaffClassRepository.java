@@ -201,6 +201,10 @@ public class StaffClassRepository {
         return sql.toString();
     }
 
+    private static Integer toIntOrNull(Long value) {
+        return value == null ? null : value.intValue();
+    }
+
     private StaffClassListItemResponse mapRow(ResultSet rs) throws SQLException {
         return StaffClassListItemResponse.builder()
                 .classId(rs.getLong("class_id"))
@@ -218,7 +222,7 @@ public class StaffClassRepository {
                 .hasTrialReport(rs.getBoolean("has_trial_report"))
                 .trialReportOutcome(rs.getString("trial_report_outcome"))
                 .tuitionStatus(rs.getString("tuition_status"))
-                .sessionsPerWeek(rs.getObject("sessions_per_week", Integer.class))
+                .sessionsPerWeek(toIntOrNull(rs.getObject("sessions_per_week", Long.class)))
                 .classRequestId(rs.getObject("class_request_id", Long.class))
                 .scheduleSummary(rs.getString("schedule_summary"))
                 .studentPhone(rs.getString("student_phone"))
