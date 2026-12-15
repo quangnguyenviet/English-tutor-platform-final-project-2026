@@ -105,6 +105,66 @@ Toàn bộ hệ thống được mô tả trong một tệp `docker-compose.yml`
 
 ### 4.1.2. Môi trường triển khai phía server
 
+Hệ thống được triển khai thực tế trên một máy chủ ảo của Amazon Web Services (AWS) và có thể truy cập công khai tại địa chỉ:
+
+> **https://englishpath.io.vn**
+
+Để thầy cô thao tác thử, hệ thống có sẵn các tài khoản mẫu cho từng vai trò ở Bảng 4.4, cùng dùng mật khẩu `123456`.
+
+*Bảng 4.4. Tài khoản mẫu dùng để thao tác thử*
+
+| Vai trò | Tên đăng nhập |
+| --- | --- |
+| Quản trị viên | `admin` |
+| Lễ tân | `support-staff` |
+| Kế toán | `accountant` |
+| Gia sư | `tutor` |
+| Học sinh | `student` |
+| Phụ huynh | `parent` |
+
+*Bảng 4.5. Cấu hình máy chủ triển khai*
+
+| Hạng mục            | Giá trị                                          |
+| ------------------- | ------------------------------------------------ |
+| Nhà cung cấp        | AWS EC2 (Sydney, `ap-southeast-2`)               |
+| Hệ điều hành        | Ubuntu 26.04 LTS                                 |
+| Cấu hình            | 2 vCPU, 4 GB RAM, ổ đĩa 40 GB                    |
+| Phần mềm            | Docker 29, Docker Compose 2.40, Caddy 2.11       |
+| Tên miền            | `englishpath.io.vn`, quản lý DNS bằng Cloudflare |
+| Cổng mở ra Internet | 22 (SSH), 80 (HTTP), 443 (HTTPS)                 |
+
+Các bước triển khai được thực hiện theo thứ tự sau.
+
+**Bước 1. Tạo máy chủ trên AWS.** Tạo một instance EC2 chạy Ubuntu, gán địa chỉ IP công khai và tạo cặp khóa SSH để đăng nhập. Trong Security Group và tường lửa `ufw` của máy chủ chỉ mở các cổng 22, 80 và 443.
+
+**Bước 2. Cài đặt dự án.** Đăng nhập vào máy chủ bằng SSH, cài Docker rồi tải mã nguồn và chạy toàn bộ hệ thống bằng Docker Compose, giống cách thứ hai ở mục 4.1.1:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 ubuntu@<địa-chỉ-IP-máy-chủ>
+git clone <địa-chỉ-kho-mã-nguồn> && cd English-tutor-platform-final-project-2026
+cp .env.example .env        # điền khóa LLM, Google OAuth, PayOS, mật khẩu CSDL...
+docker compose --profile messaging up --build -d
+```
+
+Sau bước này, các container `tutor-frontend`, `tutor-backend`, `tutor-ai`, `tutor-postgres`, `tutor-minio` và nhóm Rocket.Chat đều ở trạng thái `healthy`; Frontend lắng nghe ở cổng nội bộ 5173.
+
+**Bước 3. Mua tên miền và trỏ DNS qua Cloudflare.** Mua tên miền `englishpath.io.vn`, chuyển phần quản lý DNS sang Cloudflare, tạo bản ghi `A` cho `englishpath.io.vn` và `www` trỏ về địa chỉ IP của máy chủ. Cloudflare đứng trước máy chủ nên che địa chỉ IP gốc và cung cấp thêm lớp bảo vệ cơ bản.
+
+**Bước 4. Cài Caddy làm reverse proxy.** Caddy nhận các kết nối từ Internet ở cổng 80 và 443, tự động xin và gia hạn chứng chỉ TLS, rồi chuyển yêu cầu vào Frontend ở cổng 5173 (Nginx trong container Frontend tiếp tục chuyển các yêu cầu API đến Backend). Toàn bộ cấu hình chỉ gồm một tệp `/etc/caddy/Caddyfile`:
+
+```text
+englishpath.io.vn, www.englishpath.io.vn {
+    reverse_proxy 127.0.0.1:5173
+}
+```
+
+**Bước 5. Cài đặt CI/CD bằng GitHub Actions.** Quy trình được khai báo trong `.github/workflows/ci.yml` gồm hai giai đoạn:
+
+- *CI*: mỗi lần đẩy mã hoặc tạo Pull Request vào nhánh `main` hoặc `dev`, GitHub tự cài phụ thuộc, build và chạy kiểm tra lỗi cú pháp (lint) cho Frontend.
+- *CD*: khi mã được gộp vào `main` và CI thành công, job `deploy` kết nối SSH vào máy chủ (địa chỉ, tài khoản và khóa SSH lưu trong GitHub Secrets `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`), cập nhật mã nguồn bằng `git pull` rồi chạy `docker compose up -d --build` để dựng lại các dịch vụ và dọn các ảnh Docker cũ.
+
+Nhờ quy trình này, mỗi lần gộp mã vào `main` hệ thống trên `https://englishpath.io.vn` được cập nhật tự động mà không cần thao tác thủ công trên máy chủ.
+
 ## 4.2. Kết quả cài đặt
 
 Mục này giới thiệu kết quả cài đặt qua ảnh chụp màn hình theo từng cổng người dùng. 
@@ -232,7 +292,7 @@ Mục này giới thiệu kết quả cài đặt qua ảnh chụp màn hình th
 
 ### 4.3.1. Kiểm thử chức năng
 
-*Bảng 4.4. Kịch bản kiểm thử chức năng*
+*Bảng 4.6. Kịch bản kiểm thử chức năng*
 
 | Mã | Tên trường hợp kiểm thử | Các bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
