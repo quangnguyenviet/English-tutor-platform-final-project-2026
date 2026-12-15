@@ -23,8 +23,5 @@ public class TrialSessionResponse {
     LocalDate sessionDate;
     LocalTime startTime;
     LocalTime endTime;
-    String teachingMode;
-    String meetingUrl;
-    String location;
     String status;
 }

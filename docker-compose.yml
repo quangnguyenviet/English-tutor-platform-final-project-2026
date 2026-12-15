@@ -42,11 +42,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # Rocket.Chat messaging engine — chỉ chạy khi bật profile "messaging".
+  # Rocket.Chat messaging engine — chạy mặc định cùng hệ thống development.
   # Rocket.Chat 8.9 LTS yêu cầu MongoDB replica set 8.x.
   rocketchat-mongodb-fix-permissions:
     image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
-    profiles: ["messaging"]
     user: "0"
     restart: "no"
     volumes:
@@ -65,7 +64,6 @@ services:
   rocketchat-mongodb:
     image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
     container_name: tutor-rocketchat-mongodb
-    profiles: ["messaging"]
     user: "1001"
     restart: unless-stopped
     depends_on:
@@ -85,7 +83,6 @@ services:
 
   rocketchat-mongodb-init:
     image: mongodb/mongodb-community-server:${ROCKETCHAT_MONGODB_VERSION:-8.0}-ubi8
-    profiles: ["messaging"]
     restart: "no"
     depends_on:
       rocketchat-mongodb:
@@ -108,7 +105,6 @@ services:
   rocketchat-nats:
     image: nats:${ROCKETCHAT_NATS_VERSION:-2.11-alpine}
     container_name: tutor-rocketchat-nats
-    profiles: ["messaging"]
     restart: unless-stopped
     command: --http_port 8222
     healthcheck:
@@ -117,12 +113,41 @@ services:
       timeout: 5s
       retries: 20
 
+  # Chờ kết nối cloud của Rocket.Chat trước khi khởi động server.
+  # Rocket.Chat 8.x đánh dấu workspace là air-gapped (và chặn gửi tin) nếu lần kiểm tra
+  # cloud lúc khởi động gặp lỗi DNS transient; bước này tránh tình trạng đó trong môi trường dev.
+  rocketchat-network-check:
+    image: registry.rocket.chat/rocketchat/rocket.chat:${ROCKETCHAT_VERSION:-8.9.1}
+    restart: "no"
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        i=0
+        while [ "$$i" -lt 60 ]; do
+          if node -e 'Promise.all(["https://collector.rocket.chat", "https://cloud.rocket.chat"].map((u) => fetch(u, { signal: AbortSignal.timeout(5000) }))).then(() => process.exit(0)).catch(() => process.exit(1))'; then
+            echo "Rocket.Chat cloud endpoints are reachable";
+            exit 0;
+          fi
+          i=$$((i + 1))
+          echo "Waiting for Rocket.Chat cloud endpoints... attempt $$i";
+          sleep 2;
+        done
+        echo "Rocket.Chat cloud endpoints are not reachable; starting Rocket.Chat anyway";
+        exit 0
+
   rocketchat:
     image: registry.rocket.chat/rocketchat/rocket.chat:${ROCKETCHAT_VERSION:-8.9.1}
     container_name: tutor-rocketchat
-    profiles: ["messaging"]
     restart: unless-stopped
+    # Dùng DNS công cộng làm upstream cho Docker DNS để tránh lỗi EAI_AGAIN transient của resolver host;
+    # Docker vẫn tự thêm 127.0.0.11 để resolve tên service trong network.
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     depends_on:
+      rocketchat-network-check:
+        condition: service_completed_successfully
       rocketchat-mongodb-init:
         condition: service_completed_successfully
       rocketchat-nats:
@@ -144,6 +169,9 @@ services:
       ADMIN_EMAIL: ${ROCKETCHAT_ADMIN_EMAIL:-admin@englishpath.local}
       OVERWRITE_SETTING_Accounts_RegistrationForm: Disabled
       OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
+      # Development không cấu hình SMTP: tắt email kích hoạt khi provisioning tài khoản seed.
+      OVERWRITE_SETTING_Accounts_Send_Email_When_Activating: "false"
+      OVERWRITE_SETTING_Accounts_Send_Email_When_Deactivating: "false"
       OVERWRITE_SETTING_FileUpload_Enabled: "false"
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
       # Backend gọi thay cho mọi người dùng từ cùng một địa chỉ IP, mức mặc định 10 lần/phút mỗi API
@@ -190,6 +218,9 @@ services:
       ROCKETCHAT_CREATE_TOKENS_SECRET: ${ROCKETCHAT_CREATE_TOKENS_SECRET}
       MESSAGING_INTERNAL_HMAC_SECRET: ${MESSAGING_INTERNAL_HMAC_SECRET}
       MESSAGING_JOBS_ENABLED: ${MESSAGING_JOBS_ENABLED}
+      # Chỉ bật ở môi trường development: provisioning tài khoản/phòng/tin nhắn seed sang Rocket.Chat.
+      SEED_ROCKETCHAT_ENABLED: ${SEED_ROCKETCHAT_ENABLED:-true}
+      ROCKETCHAT_SEED_PASSWORD: ${ROCKETCHAT_SEED_PASSWORD:-EnglishPath@123}
       PAYOS_ENABLED: ${PAYOS_ENABLED}
       PAYOS_BASE_URL: ${PAYOS_BASE_URL}
       PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID}
@@ -203,6 +234,8 @@ services:
       minio:
         condition: service_healthy
       ai:
+        condition: service_healthy
+      rocketchat:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
@@ -225,6 +258,13 @@ services:
       LLM_API_KEY: ${LLM_API_KEY}
       LLM_BASE_URL: ${LLM_BASE_URL}
       LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD}
+      PROMPT_DB_PATH: /app/data/prompt.db
+      LLM_PROMPT_LOG_PATH: /app/logs/llm_prompts.log
+      ADMIN_UI_USER: ${ADMIN_UI_USER}
+      ADMIN_UI_PASSWORD: ${ADMIN_UI_PASSWORD}
+    volumes:
+      - ai_prompt_data:/app/data
+      - ./ai/logs:/app/logs
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s
@@ -251,6 +291,7 @@ volumes:
   postgres_data:
   minio_data:
   rocketchat_mongodb_data:
+  ai_prompt_data:
 
 # networks:
 #   app-network:

@@ -79,11 +79,6 @@ public enum ErrorCode {
     TRIAL_SESSION_INVALID_TIME(1127, "Giờ kết thúc phải sau giờ bắt đầu", HttpStatus.BAD_REQUEST),
     TRIAL_SESSION_DATE_IN_PAST(
             1128, "Thời gian dạy thử đã qua. Vui lòng chọn khung giờ chưa diễn ra", HttpStatus.BAD_REQUEST),
-    TRIAL_SESSION_MISSING_MEETING_URL(
-            1129, "Vui lòng nhập liên kết phòng học cho buổi học online", HttpStatus.BAD_REQUEST),
-    TRIAL_SESSION_MISSING_LOCATION(
-            1130, "Vui lòng xác nhận địa chỉ cho buổi học tại nhà", HttpStatus.BAD_REQUEST),
-    TRIAL_SESSION_INVALID_MODE(1131, "Hình thức học không hợp lệ", HttpStatus.BAD_REQUEST),
     INVALID_CLASS_STATUS(1132, "Trạng thái lớp không hợp lệ", HttpStatus.BAD_REQUEST),
     CLASS_NOT_ACTIVE(1133, "Lớp học chưa được kích hoạt", HttpStatus.CONFLICT),
     SCHEDULE_ALREADY_EXISTS(1134, "Lớp học đã có lịch dạy cố định", HttpStatus.CONFLICT),

@@ -484,25 +484,18 @@ CREATE TABLE public.classes (
     tutor_note text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    sessions_per_week smallint,
     trial_date date,
     trial_start_time time without time zone,
     trial_end_time time without time zone,
-    trial_teaching_mode character varying(20),
-    trial_meeting_url character varying(500),
-    trial_location character varying(500),
     contract_id bigint,
     class_type character varying(20),
-    fee_percentage numeric(5,2),
     end_date date,
     CONSTRAINT chk_classes_class_type CHECK (((class_type IS NULL) OR ((class_type)::text = ANY (ARRAY[('SHORT_TERM'::character varying)::text, ('REGULAR'::character varying)::text])))),
     CONSTRAINT chk_classes_origin CHECK (((class_request_id IS NOT NULL) OR (contract_id IS NOT NULL))),
     CONSTRAINT chk_classes_price CHECK (((price_per_session IS NULL) OR (price_per_session > (0)::numeric))),
-    CONSTRAINT chk_classes_sessions_per_week CHECK (((sessions_per_week IS NULL) OR (sessions_per_week > 0))),
     CONSTRAINT chk_classes_status CHECK (((status)::text = ANY ((ARRAY['TRIAL'::character varying, 'ACTIVE'::character varying, 'LOCKED'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying, 'TRIAL_FAIL'::character varying])::text[]))),
     CONSTRAINT chk_classes_teaching_mode CHECK (((teaching_mode)::text = ANY (ARRAY[('ONLINE'::character varying)::text, ('AT_HOME'::character varying)::text]))),
-    CONSTRAINT chk_classes_trial_mode CHECK (((trial_teaching_mode IS NULL) OR ((trial_teaching_mode)::text = ANY (ARRAY[('ONLINE'::character varying)::text, ('AT_HOME'::character varying)::text])))),
-    CONSTRAINT chk_classes_trial_online CHECK (((trial_start_time IS NULL) OR ((trial_date IS NOT NULL) AND (trial_end_time IS NOT NULL) AND ((trial_teaching_mode IS NULL) OR ((trial_teaching_mode)::text <> 'ONLINE'::text) OR (trial_meeting_url IS NOT NULL))))),
+    CONSTRAINT chk_classes_trial_online CHECK (((trial_start_time IS NULL) OR ((trial_date IS NOT NULL) AND (trial_end_time IS NOT NULL)))),
     CONSTRAINT chk_classes_trial_time CHECK (((trial_start_time IS NULL) OR (trial_start_time < trial_end_time)))
 );
 
@@ -616,12 +609,63 @@ ALTER SEQUENCE public.complaints_id_seq OWNED BY public.complaints.id;
 
 
 --
+-- Name: abnormal_transactions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.abnormal_transactions (
+    id bigint NOT NULL,
+    class_id bigint NOT NULL,
+    requester_role character varying(20) NOT NULL,
+    requester_name character varying(100) NOT NULL,
+    requester_phone character varying(15) NOT NULL,
+    amount numeric(12,0) NOT NULL,
+    reason text NOT NULL,
+    recipient_name character varying(100) NOT NULL,
+    bank_name character varying(100) NOT NULL,
+    bank_account_number character varying(30) NOT NULL,
+    status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
+    verify_proof_url character varying(500),
+    reject_reason text,
+    created_by bigint NOT NULL,
+    verified_by bigint,
+    verified_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_abnormal_amount CHECK ((amount > (0)::numeric)),
+    CONSTRAINT chk_abnormal_rejected CHECK ((((status)::text <> 'REJECTED'::text) OR (reject_reason IS NOT NULL))),
+    CONSTRAINT chk_abnormal_role CHECK (((requester_role)::text = ANY ((ARRAY['PARENT'::character varying, 'TUTOR'::character varying])::text[]))),
+    CONSTRAINT chk_abnormal_separation_of_duties CHECK (((verified_by IS NULL) OR (verified_by <> created_by))),
+    CONSTRAINT chk_abnormal_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'AWAITING_REFUND'::character varying, 'NEEDS_INFO'::character varying, 'REJECTED'::character varying, 'REFUNDED'::character varying])::text[]))),
+    CONSTRAINT chk_abnormal_verified CHECK ((((status)::text = ANY ((ARRAY['PENDING'::character varying, 'REJECTED'::character varying])::text[])) OR ((verify_proof_url IS NOT NULL) AND (verified_by IS NOT NULL) AND (verified_at IS NOT NULL))))
+);
+
+
+--
+-- Name: abnormal_transactions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.abnormal_transactions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: abnormal_transactions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.abnormal_transactions_id_seq OWNED BY public.abnormal_transactions.id;
+
+
+--
 -- Name: disbursements; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.disbursements (
     id bigint NOT NULL,
-    payment_id bigint NOT NULL,
+    payment_id bigint,
     complaint_id bigint,
     type character varying(30) NOT NULL,
     amount numeric(12,0) NOT NULL,
@@ -638,6 +682,7 @@ CREATE TABLE public.disbursements (
     processed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    abnormal_transaction_id bigint,
     CONSTRAINT chk_disbursements_amount CHECK (((amount > (0)::numeric) OR (((type)::text = 'TUTOR_PAYOUT'::text) AND (amount = (0)::numeric)))),
     CONSTRAINT chk_disbursements_bank CHECK ((((type)::text = 'TUTOR_PAYOUT'::text) OR ((recipient_name IS NOT NULL) AND (bank_name IS NOT NULL) AND (bank_account_number IS NOT NULL)))),
     CONSTRAINT chk_disbursements_paid CHECK ((((status)::text <> 'PAID'::text) OR ((paid_amount IS NOT NULL) AND (proof_url IS NOT NULL) AND (processed_by IS NOT NULL) AND (processed_at IS NOT NULL)))),
@@ -645,7 +690,12 @@ CREATE TABLE public.disbursements (
     CONSTRAINT chk_disbursements_rejected CHECK ((((status)::text <> 'REJECTED'::text) OR (reject_reason IS NOT NULL))),
     CONSTRAINT chk_disbursements_separation_of_duties CHECK (((processed_by IS NULL) OR (requested_by IS NULL) OR (processed_by <> requested_by))),
     CONSTRAINT chk_disbursements_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'REJECTED'::character varying])::text[]))),
-    CONSTRAINT chk_disbursements_type CHECK (((type)::text = ANY ((ARRAY['PARENT_REFUND'::character varying, 'TUTOR_FEE_REFUND'::character varying, 'TUTOR_PAYOUT'::character varying])::text[])))
+    CONSTRAINT chk_disbursements_type CHECK (((type)::text = ANY ((ARRAY['PARENT_REFUND'::character varying, 'TUTOR_FEE_REFUND'::character varying, 'TUTOR_PAYOUT'::character varying, 'ABNORMAL_REFUND'::character varying])::text[]))),
+    CONSTRAINT chk_disbursements_source CHECK (
+        CASE WHEN (type)::text = 'ABNORMAL_REFUND'::text
+             THEN abnormal_transaction_id IS NOT NULL AND payment_id IS NULL AND complaint_id IS NULL
+             ELSE abnormal_transaction_id IS NULL AND payment_id IS NOT NULL
+        END)
 );
 
 
@@ -1006,6 +1056,43 @@ ALTER SEQUENCE public.platform_fee_policies_id_seq OWNED BY public.platform_fee_
 
 
 --
+-- Name: contract_policy_versions; Type: TABLE; Schema: public; Owner: -
+--
+-- Bảng chính sách hợp đồng có lịch sử version, cho phép Admin sửa qua giao diện mà không cần deploy code.
+-- Chỉ thêm dòng mới (không UPDATE dòng cũ) để giữ lịch sử, giống cách làm của platform_fee_policies.
+-- Nội dung hợp đồng đã tạo trước đó luôn đọc từ contracts.policy_snapshot (bất biến), không đọc lại từ bảng này.
+--
+
+CREATE TABLE public.contract_policy_versions (
+    id bigint NOT NULL,
+    version integer NOT NULL,
+    content jsonb NOT NULL,
+    note character varying(255),
+    created_by bigint,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: contract_policy_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.contract_policy_versions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: contract_policy_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.contract_policy_versions_id_seq OWNED BY public.contract_policy_versions.id;
+
+
+--
 -- Name: contracts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1038,6 +1125,10 @@ CREATE TABLE public.contracts (
     staff_id bigint,
     tutor_confirmed_at timestamp with time zone,
     parent_confirmed_at timestamp with time zone,
+    -- policy_version: nhãn phiên bản logic tạo nội dung (debug/thống kê), không dùng để render.
+    -- policy_snapshot: nội dung chính sách đã hiển thị lúc tạo hợp đồng, bất biến theo từng hợp đồng.
+    policy_version smallint DEFAULT 1 NOT NULL,
+    policy_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT chk_contract_created_by CHECK (((created_by)::text = ANY (ARRAY[('TUTOR'::character varying)::text, ('STAFF'::character varying)::text]))),
     CONSTRAINT chk_contract_class_type CHECK (((class_type)::text = ANY (ARRAY[('SHORT_TERM'::character varying)::text, ('REGULAR'::character varying)::text]))),
     CONSTRAINT chk_contract_mode CHECK (((class_mode)::text = ANY (ARRAY[('AT_HOME'::character varying)::text, ('ONLINE'::character varying)::text]))),
@@ -1960,7 +2051,7 @@ CREATE TABLE public.users (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_users_gender CHECK (((gender IS NULL) OR ((gender)::text = ANY (ARRAY[('MALE'::character varying)::text, ('FEMALE'::character varying)::text, ('OTHER'::character varying)::text])))),
-    CONSTRAINT chk_users_role CHECK (((role)::text = ANY (ARRAY[('ADMIN'::character varying)::text, ('RECEPTIONIST'::character varying)::text, ('ACCOUNTANT'::character varying)::text, ('TUTOR'::character varying)::text, ('STUDENT'::character varying)::text, ('PARENT'::character varying)::text]))),
+    CONSTRAINT chk_users_role CHECK (((role)::text = ANY (ARRAY[('ADMIN'::character varying)::text, ('SUPPORT_STAFF'::character varying)::text, ('ACCOUNTANT'::character varying)::text, ('TUTOR'::character varying)::text, ('STUDENT'::character varying)::text, ('PARENT'::character varying)::text]))),
     CONSTRAINT chk_users_status CHECK (((status)::text = ANY (ARRAY[('ACTIVE'::character varying)::text, ('INACTIVE'::character varying)::text])))
 );
 
@@ -2087,6 +2178,20 @@ ALTER TABLE ONLY public.complaint_attachments ALTER COLUMN id SET DEFAULT nextva
 --
 
 ALTER TABLE ONLY public.complaints ALTER COLUMN id SET DEFAULT nextval('public.complaints_id_seq'::regclass);
+
+
+--
+-- Name: abnormal_transactions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abnormal_transactions ALTER COLUMN id SET DEFAULT nextval('public.abnormal_transactions_id_seq'::regclass);
+
+
+--
+-- Name: contract_policy_versions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.contract_policy_versions ALTER COLUMN id SET DEFAULT nextval('public.contract_policy_versions_id_seq'::regclass);
 
 
 --
@@ -2432,6 +2537,30 @@ ALTER TABLE ONLY public.complaint_attachments
 
 ALTER TABLE ONLY public.complaints
     ADD CONSTRAINT complaints_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: abnormal_transactions abnormal_transactions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abnormal_transactions
+    ADD CONSTRAINT abnormal_transactions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: contract_policy_versions contract_policy_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.contract_policy_versions
+    ADD CONSTRAINT contract_policy_versions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: contract_policy_versions contract_policy_versions_version_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.contract_policy_versions
+    ADD CONSTRAINT contract_policy_versions_version_key UNIQUE (version);
 
 
 --
@@ -3147,6 +3276,13 @@ CREATE INDEX idx_disbursements_payment_id ON public.disbursements USING btree (p
 
 
 --
+-- Name: idx_abnormal_transactions_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_abnormal_transactions_status ON public.abnormal_transactions USING btree (status);
+
+
+--
 -- Name: idx_disbursements_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3553,6 +3689,13 @@ CREATE UNIQUE INDEX uq_complaints_one_open_per_class ON public.complaints USING 
 
 
 --
+-- Name: uq_disbursements_one_open_or_paid_per_abnormal; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_disbursements_one_open_or_paid_per_abnormal ON public.disbursements USING btree (abnormal_transaction_id) WHERE ((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying])::text[]));
+
+
+--
 -- Name: uq_disbursements_one_open_or_paid_per_type; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3938,6 +4081,46 @@ ALTER TABLE ONLY public.complaints
 
 ALTER TABLE ONLY public.complaints
     ADD CONSTRAINT complaints_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES public.users(id);
+
+
+--
+-- Name: contract_policy_versions contract_policy_versions_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.contract_policy_versions
+    ADD CONSTRAINT contract_policy_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: abnormal_transactions abnormal_transactions_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abnormal_transactions
+    ADD CONSTRAINT abnormal_transactions_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id);
+
+
+--
+-- Name: abnormal_transactions abnormal_transactions_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abnormal_transactions
+    ADD CONSTRAINT abnormal_transactions_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
+-- Name: abnormal_transactions abnormal_transactions_verified_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.abnormal_transactions
+    ADD CONSTRAINT abnormal_transactions_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES public.users(id);
+
+
+--
+-- Name: disbursements disbursements_abnormal_transaction_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.disbursements
+    ADD CONSTRAINT disbursements_abnormal_transaction_id_fkey FOREIGN KEY (abnormal_transaction_id) REFERENCES public.abnormal_transactions(id);
 
 
 --

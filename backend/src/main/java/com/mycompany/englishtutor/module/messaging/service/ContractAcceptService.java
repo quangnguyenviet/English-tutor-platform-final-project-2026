@@ -17,7 +17,6 @@ import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Acces
 import com.mycompany.englishtutor.module.messaging.service.ChatRoomService.Viewer;
 import com.mycompany.englishtutor.module.messaging.service.TrialSessionPlanner.TrialSession;
 import com.mycompany.englishtutor.module.messaging.service.TrialSessionPlanner.WeeklySlot;
-import com.mycompany.englishtutor.module.payment.service.PaymentService;
 import com.mycompany.englishtutor.shared.exception.AppException;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -35,7 +34,6 @@ public class ContractAcceptService {
     private final JdbcTemplate jdbcTemplate;
     private final ChatRoomService rooms;
     private final StudentAccountService studentAccounts;
-    private final PaymentService paymentService;
     private final ChatOutboxService outbox;
     private final AuditLogService auditLogService;
 
@@ -210,23 +208,23 @@ public class ContractAcceptService {
 
         String studentName = jdbcTemplate.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, studentId);
         BigDecimal price = (BigDecimal) p.get("price_per_session");
-        BigDecimal fee = (BigDecimal) p.get("fee_percentage");
         Long classId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO classes (class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
-                                     price_per_session, sessions_per_week, trial_date, trial_start_time, trial_end_time,
-                                     class_type, fee_percentage, trial_teaching_mode)
-                VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                     price_per_session, trial_date, trial_start_time, trial_end_time,
+                                     class_type)
+                VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, classRequestId, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
-                p.get("class_mode"), price, p.get("sessions"), p.get("trial_date"), p.get("trial_time_from"),
-                p.get("trial_time_to"), p.get("class_type"), fee,
-                // Ca thử ONLINE bắt buộc có link nên để trống hình thức đến khi gia sư cập nhật lịch.
-                "AT_HOME".equals(p.get("class_mode")) ? "AT_HOME" : null);
+                p.get("class_mode"), price, p.get("trial_date"), p.get("trial_time_from"),
+                p.get("trial_time_to"), p.get("class_type"));
 
         createClassSchedules(classId, contractId, p.get("trial_date"));
 
-        paymentService.createDraftForClass(classId, fee, price);
+        // Chưa tạo khoản phí nào ở đây: lớp Online chỉ phát sinh phí học phí phụ huynh khi nhân viên
+        // hỗ trợ duyệt báo cáo dạy thử thành công (xem ParentTuitionService#request); lớp Offline chỉ
+        // phát sinh phí nhận lớp của gia sư khi lớp chuyển ACTIVE (xem StaffClassRequestService#activateTrialClass).
+        // Dạy thử có thể không thành công nên không nên tạo phí sớm.
 
         jdbcTemplate.update(
                 "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", contractId);

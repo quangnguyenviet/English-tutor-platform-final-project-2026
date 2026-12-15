@@ -82,9 +82,6 @@ export default function ClassOverview() {
           sessionDate: detail.trialSession.sessionDate,
           startTime: detail.trialSession.startTime?.slice(0, 5) || "",
           endTime: detail.trialSession.endTime?.slice(0, 5) || "",
-          teachingMode: detail.trialSession.teachingMode || detail.teachingMode || "ONLINE",
-          meetingUrl: detail.trialSession.meetingUrl || "",
-          location: detail.trialSession.location || "",
         }
       : null;
 
@@ -230,36 +227,25 @@ export default function ClassOverview() {
               </div>
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-900/60 dark:text-violet-300">
-                  {detail.trialSession.teachingMode === "ONLINE" ? <Video size={17} /> : <MapPin size={17} />}
+                  {detail.teachingMode === "ONLINE" ? <Video size={17} /> : <MapPin size={17} />}
                 </span>
                 <div>
                   <p className="text-xs font-bold text-violet-800 dark:text-violet-300">
-                    {detail.trialSession.modeLabel}
+                    {detail.modeLabel}
                   </p>
                   <p className="text-[11px] text-violet-600 dark:text-violet-400">Hình thức</p>
                 </div>
               </div>
             </div>
 
-            {detail.trialSession.teachingMode === "ONLINE" && detail.trialSession.meetingUrl ? (
-              <a
-                href={detail.trialSession.meetingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
-              >
-                <Video size={14} /> Vào phòng học online <ExternalLink size={12} />
-              </a>
-            ) : (
-              detail.trialSession.teachingMode === "AT_HOME" && (
-                <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
-                  <MapPin size={14} className="mt-0.5 shrink-0 text-rose-500" />
-                  <span className="text-slate-700 dark:text-slate-300">
-                    {detail.trialSession.location ? "Địa chỉ học: " : "Học tại nhà phụ huynh: "}
-                    <strong>{detail.trialSession.location || detail.learningAddress || detail.parentAddress || (detail.contactLocked ? "địa chỉ đã được khóa" : "liên hệ phụ huynh qua số điện thoại để biết địa chỉ")}</strong>
-                  </span>
-                </div>
-              )
+            {detail.teachingMode === "AT_HOME" && (
+              <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+                <MapPin size={14} className="mt-0.5 shrink-0 text-rose-500" />
+                <span className="text-slate-700 dark:text-slate-300">
+                  {detail.learningAddress ? "Địa chỉ học: " : "Học tại nhà phụ huynh: "}
+                  <strong>{detail.learningAddress || detail.parentAddress || (detail.contactLocked ? "địa chỉ đã được khóa" : "liên hệ phụ huynh qua số điện thoại để biết địa chỉ")}</strong>
+                </span>
+              </div>
             )}
 
             {/* Khu báo cáo kết quả dạy thử (V31) — hiện khi lớp TRIAL đã có lịch dạy thử */}

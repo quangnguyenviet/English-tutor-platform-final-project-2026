@@ -88,10 +88,7 @@ public class ClassroomQueryRepository {
     public record TrialSlotRow(
             LocalDate trialDate,
             LocalTime startTime,
-            LocalTime endTime,
-            String teachingMode,
-            String meetingUrl,
-            String location) {}
+            LocalTime endTime) {}
 
     /** Báo cáo kết quả dạy thử của gia sư (trial_reports, V31). */
     public record TrialReportRow(
@@ -162,10 +159,7 @@ public class ClassroomQueryRepository {
                    u.full_name AS student_name,
                    c.trial_date AS trial_date,
                    c.trial_start_time AS trial_start,
-                   c.trial_end_time AS trial_end,
-                   c.trial_teaching_mode AS trial_mode,
-                   c.trial_meeting_url AS trial_meeting_url,
-                   c.trial_location AS trial_location
+                   c.trial_end_time AS trial_end
             FROM classes c
             JOIN users u ON u.id = c.student_id
             WHERE c.tutor_id = ?
@@ -184,7 +178,7 @@ public class ClassroomQueryRepository {
                    COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
                    COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
                             NULLIF(cr.student_learning_goal, ''), NULLIF(cr.purpose, '')) AS learning_goal,
-                   c.sessions_per_week,
+                   (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                    c.class_type,
                    pm.start_date,
                    CASE WHEN c.teaching_mode = 'AT_HOME' AND cr.source = 'POSTING' AND NOT lock_.locked THEN
@@ -200,9 +194,6 @@ public class ClassroomQueryRepository {
                    c.trial_date AS trial_date,
                    c.trial_start_time AS trial_start,
                    c.trial_end_time AS trial_end,
-                   c.trial_teaching_mode AS trial_mode,
-                   c.trial_meeting_url AS trial_meeting_url,
-                   c.trial_location AS trial_location,
                    (SELECT tr.outcome FROM trial_reports tr
                       WHERE tr.class_id = c.id AND
             """ + TrialContactLock.notRejected("tr") + """
@@ -228,8 +219,7 @@ public class ClassroomQueryRepository {
             """;
 
     private static final String TRIAL_SLOT_QUERY = """
-            SELECT trial_date, trial_start_time, trial_end_time,
-                   trial_teaching_mode, trial_meeting_url, trial_location
+            SELECT trial_date, trial_start_time, trial_end_time
             FROM classes
             WHERE id = ? AND trial_start_time IS NOT NULL
             """;
@@ -358,9 +348,6 @@ public class ClassroomQueryRepository {
                                 .sessionDate(rs.getObject("trial_date", LocalDate.class))
                                 .startTime(rs.getObject("trial_start_time", LocalTime.class))
                                 .endTime(rs.getObject("trial_end_time", LocalTime.class))
-                                .teachingMode(rs.getString("trial_teaching_mode"))
-                                .meetingUrl(rs.getString("trial_meeting_url"))
-                                .location(rs.getString("trial_location"))
                                 .status("SCHEDULED")
                                 .build(),
                         classId)
@@ -467,39 +454,18 @@ public class ClassroomQueryRepository {
 
     // ------------------------------------------------- CA THỬ (classes.trial_*)
 
-    /** Phụ huynh của học sinh trong lớp đã có địa chỉ nhà mặc định hay chưa. */
-    public boolean hasHomeAddress(Long classId) {
-        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-                """
-                SELECT EXISTS (SELECT 1 FROM classes c JOIN students s ON s.id = c.student_id
-                    JOIN parents p ON p.id = s.parent_id
-                    WHERE c.id = ? AND NULLIF(TRIM(p.address), '') IS NOT NULL)
-                """,
-                Boolean.class,
-                classId));
-    }
-
-    /** Ghi / cập nhật 6 cột ca thử trên dòng lớp (chỉ khi status = TRIAL). */
-    public void upsertTrialSlot(
-            Long classId,
-            UpsertTrialSessionRequest request,
-            String normalizedMode,
-            String meetingUrl,
-            String location) {
+    /** Ghi / cập nhật 3 cột ca thử trên dòng lớp (chỉ khi status = TRIAL). */
+    public void upsertTrialSlot(Long classId, UpsertTrialSessionRequest request) {
         jdbcTemplate.update(
                 """
                 UPDATE classes
                 SET trial_date = ?, trial_start_time = ?, trial_end_time = ?,
-                    trial_teaching_mode = ?, trial_meeting_url = ?, trial_location = ?,
                     updated_at = NOW()
                 WHERE id = ?
                 """,
                 request.getSessionDate(),
                 request.getStartTime(),
                 request.getEndTime(),
-                normalizedMode,
-                meetingUrl,
-                location,
                 classId);
     }
 
@@ -508,8 +474,7 @@ public class ClassroomQueryRepository {
             Long tutorId, Long excludeClassId, LocalDate date, LocalTime startTime, LocalTime endTime) {
         return jdbcTemplate.query(
                         """
-                        SELECT c.trial_date, c.trial_start_time, c.trial_end_time,
-                               c.trial_teaching_mode, c.trial_meeting_url, c.trial_location
+                        SELECT c.trial_date, c.trial_start_time, c.trial_end_time
                         FROM classes c
                         WHERE c.tutor_id = ? AND c.id <> ? AND c.status = 'TRIAL'
                           AND c.trial_date = ?
@@ -522,10 +487,7 @@ public class ClassroomQueryRepository {
                                 new TrialSlotRow(
                                         rs.getObject("trial_date", LocalDate.class),
                                         rs.getObject("trial_start_time", LocalTime.class),
-                                        rs.getObject("trial_end_time", LocalTime.class),
-                                        rs.getString("trial_teaching_mode"),
-                                        rs.getString("trial_meeting_url"),
-                                        rs.getString("trial_location")),
+                                        rs.getObject("trial_end_time", LocalTime.class)),
                         tutorId,
                         excludeClassId != null ? excludeClassId : 0L,
                         date,
@@ -658,8 +620,7 @@ public class ClassroomQueryRepository {
     public Optional<TrialSlotRow> findTrialSlot(Long classId) {
         return jdbcTemplate.query(
                         """
-                        SELECT trial_date, trial_start_time, trial_end_time,
-                               trial_teaching_mode, trial_meeting_url, trial_location
+                        SELECT trial_date, trial_start_time, trial_end_time
                         FROM classes
                         WHERE id = ? AND trial_start_time IS NOT NULL
                         """,
@@ -667,10 +628,7 @@ public class ClassroomQueryRepository {
                                 new TrialSlotRow(
                                         rs.getObject("trial_date", LocalDate.class),
                                         rs.getObject("trial_start_time", LocalTime.class),
-                                        rs.getObject("trial_end_time", LocalTime.class),
-                                        rs.getString("trial_teaching_mode"),
-                                        rs.getString("trial_meeting_url"),
-                                        rs.getString("trial_location")),
+                                        rs.getObject("trial_end_time", LocalTime.class)),
                         classId)
                 .stream()
                 .findFirst();
@@ -1249,9 +1207,6 @@ public class ClassroomQueryRepository {
                 .sessionDate(rs.getObject("trial_date", LocalDate.class))
                 .startTime(rs.getObject("trial_start", LocalTime.class))
                 .endTime(rs.getObject("trial_end", LocalTime.class))
-                .teachingMode(rs.getString("trial_mode"))
-                .meetingUrl(rs.getString("trial_meeting_url"))
-                .location(rs.getString("trial_location"))
                 .status("SCHEDULED")
                 .build();
     }

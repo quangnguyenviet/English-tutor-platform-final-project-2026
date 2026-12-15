@@ -27,8 +27,6 @@ public final class StudentPortalResponses {
             LocalTime endTime,
             String status,
             String teachingMode,
-            String meetingUrl,
-            String location,
             Boolean hasLog,
             String logKnowledge,
             String logHomework,
@@ -72,10 +70,7 @@ public final class StudentPortalResponses {
     public record StudentTrialSession(
             LocalDate sessionDate,
             LocalTime startTime,
-            LocalTime endTime,
-            String teachingMode,
-            String meetingUrl,
-            String location) {}
+            LocalTime endTime) {}
 
     /** Chi tiết lớp dạng chỉ đọc dành cho học sinh sở hữu lớp. */
     public record StudentClassDetail(

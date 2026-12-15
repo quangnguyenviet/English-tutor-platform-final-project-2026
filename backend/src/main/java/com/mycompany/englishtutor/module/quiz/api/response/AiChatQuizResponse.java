@@ -45,6 +45,5 @@ public class AiChatQuizResponse {
     public static class ProposedSkillResponse {
         String name;
         String description;
-        List<Integer> questionIndexes;
     }
 }
