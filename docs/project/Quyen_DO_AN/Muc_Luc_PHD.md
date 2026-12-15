@@ -51,15 +51,6 @@
   - 2.1.5. Yêu cầu phi chức năng
 - **2.2. Biểu đồ use case**
   - 2.2.1. Biểu đồ use case tổng quát
-  - 2.2.2. UC-01: Đăng tin tìm gia sư và duyệt tin
-  - 2.2.3. UC-02: Ứng tuyển và chọn gia sư
-  - 2.2.4. UC-03: Nhắn tin và đề xuất lớp học
-  - 2.2.5. UC-04: Gia sư quản lý bài giảng
-  - 2.2.6. UC-05: Gia sư quản lý nhật ký buổi học
-  - 2.2.7. UC-06: Gia sư quản lý quiz của lớp học
-  - 2.2.8. UC-07: Học sinh làm quiz
-  - 2.2.9. UC-08: Gia sư thanh toán phí nhận lớp
-  - 2.2.10. UC-09: Giải quyết khiếu nại hủy lớp hoặc ghép lại gia sư
 - **2.3. Máy trạng thái**
   - 2.3.1. Hồ sơ gia sư
   - 2.3.2. Đơn lớp cần gia sư
@@ -72,9 +63,6 @@
   - 2.4.2. Biểu đồ lớp pha phân tích
   - 2.4.3. Biểu đồ lớp pha thiết kế
 - **2.5. Biểu đồ tuần tự**
-  - 2.5.1. Đăng ký gia sư
-  - 2.5.2. Đăng lớp tìm gia sư
-  - 2.5.3. Phụ huynh chọn gia sư
 - **2.6. Thiết kế cơ sở dữ liệu**
 - **2.7. Kết luận chương 2**
 
