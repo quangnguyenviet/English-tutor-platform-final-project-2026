@@ -8,13 +8,13 @@ Quy ước: tên lớp và thuộc tính đặt theo tiếng Anh, khớp tên b�
 
 ## 1. Mô tả hệ thống trong một đoạn văn
 
-Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm **nhân viên** (lễ tân, kế toán, quản trị viên), **gia sư** và **học sinh**; **phụ huynh** có thể có tài khoản hoặc chỉ là thông tin liên hệ. Gia sư lập **hồ sơ** gồm **chứng chỉ**, **chuyên môn**, **bảng giá**, **khu vực dạy**, **lịch rảnh** và dùng một **gói lưu trữ** theo các **thuê bao**. Phụ huynh có nhu cầu thì trung tâm tạo, hoặc phụ huynh tự đăng, một **lớp cần gia sư**; gia sư gửi **ứng tuyển**. Phụ huynh và gia sư trao đổi trong **phòng chat**, gia sư gửi **đề xuất lớp học** kèm các **khung lịch**. Khi được đồng ý, hệ thống tạo **lớp học** giữa gia sư và học sinh, có **lịch học cố định** và các **ngoại lệ lịch**, **báo cáo dạy thử**, **việc xử lý dạy thử thất bại**, **bài giảng** với **tài liệu**, **nhật ký buổi học**. Mỗi bài giảng có **quiz** gồm **câu hỏi** gắn **kỹ năng**; học sinh tạo **lượt làm quiz** và **câu trả lời**; câu sai thành **thẻ ôn tập** trong **bộ thẻ**, mỗi lần ôn là một **lượt ôn tập**. Lớp học sinh ra **khoản phí nhận lớp** được trả qua **giao dịch thanh toán** PayOS, mỗi giao dịch có các **sự kiện**; tỷ lệ phí theo **cấu hình phí**. Lễ tân lập **khiếu nại** kèm **tệp minh chứng**, có thể dẫn tới **hoàn tiền**. Trang web còn có **thông báo**, **nhật ký hoạt động** và tích hợp **PayOS**, **Rocket.Chat**, **dịch vụ AI**.
+Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm **nhân viên** (nhân viên hỗ trợ, kế toán, quản trị viên), **gia sư** và **học sinh**; **phụ huynh** có thể có tài khoản hoặc chỉ là thông tin liên hệ. Gia sư lập **hồ sơ** gồm **chứng chỉ**, **chuyên môn**, **bảng giá**, **khu vực dạy**, **lịch rảnh** và dùng một **gói lưu trữ** theo các **thuê bao**. Phụ huynh có nhu cầu thì trung tâm tạo, hoặc phụ huynh tự đăng, một **lớp cần gia sư**; gia sư gửi **ứng tuyển**. Phụ huynh và gia sư trao đổi trong **phòng chat**, gia sư gửi **đề xuất lớp học** kèm các **khung lịch**. Khi được đồng ý, hệ thống tạo **lớp học** giữa gia sư và học sinh, có **lịch học cố định** và các **ngoại lệ lịch**, **báo cáo dạy thử**, **việc xử lý dạy thử thất bại**, **bài giảng** với **tài liệu**, **nhật ký buổi học**. Mỗi bài giảng có **quiz** gồm **câu hỏi** gắn **kỹ năng**; học sinh tạo **lượt làm quiz** và **câu trả lời**; câu sai thành **thẻ ôn tập** trong **bộ thẻ**, mỗi lần ôn là một **lượt ôn tập**. Lớp học sinh ra **khoản phí nhận lớp** được trả qua **giao dịch thanh toán** PayOS, mỗi giao dịch có các **sự kiện**; tỷ lệ phí theo **cấu hình phí**. Nhân viên hỗ trợ lập **khiếu nại** kèm **tệp minh chứng**, có thể dẫn tới **hoàn tiền**. Trang web còn có **thông báo**, **nhật ký hoạt động** và tích hợp **PayOS**, **Rocket.Chat**, **dịch vụ AI**.
 
 ## 2. Trích danh từ
 
 | Nhóm | Danh từ |
 |---|---|
-| Người | người dùng, nhân viên, lễ tân, kế toán, quản trị viên, gia sư, học sinh, phụ huynh, khách |
+| Người | người dùng, nhân viên, nhân viên hỗ trợ, kế toán, quản trị viên, gia sư, học sinh, phụ huynh, khách |
 | Vật | tài liệu, tệp minh chứng, mã QR, phòng chat, gói lưu trữ |
 | Thông tin | hồ sơ, chứng chỉ, chuyên môn, bảng giá, khu vực dạy, lịch rảnh, thuê bao, lớp cần gia sư, tin đăng, ứng tuyển, tin nhắn, đề xuất lớp học, khung lịch, lớp học, lịch học cố định, ngoại lệ lịch, báo cáo dạy thử, việc xử lý dạy thử thất bại, bài giảng, nhật ký buổi học, quiz, câu hỏi, kỹ năng, điểm Elo, lượt làm quiz, câu trả lời, bộ thẻ, thẻ ôn tập, lượt ôn tập, khoản phí nhận lớp, tỷ lệ phí, giao dịch thanh toán, sự kiện giao dịch, cấu hình phí, khiếu nại, hoàn tiền, thông báo, nhật ký hoạt động, hệ thống, trang web, PayOS, Rocket.Chat, dịch vụ AI |
 
@@ -23,10 +23,10 @@ Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm 
 **Thành lớp**
 - Người dùng → lớp `User`: thông tin đăng nhập và thông tin chung của mọi tài khoản.
 - Nhân viên → lớp `Employee`: kế thừa `User`, có thêm mã nhân viên, ngày vào làm.
-- Lễ tân, kế toán, quản trị viên → không thành lớp riêng: không có thuộc tính riêng, phân biệt bằng thuộc tính `role` của `User`.
+- Nhân viên hỗ trợ, kế toán, quản trị viên → không thành lớp riêng: không có thuộc tính riêng, phân biệt bằng thuộc tính `role` của `User`.
 - Gia sư → lớp `Tutor`: kế thừa `User`, có thêm thông tin hồ sơ (trường, kinh nghiệm, trạng thái hồ sơ...).
 - Học sinh → lớp `Student`: kế thừa `User`, có thêm trường, lớp, mục tiêu học tập, điểm Elo.
-- Phụ huynh → lớp `Parent`: **không** kế thừa `User` vì phụ huynh có thể chưa có tài khoản (Lễ tân tạo hồ sơ khi phụ huynh liên hệ trực tiếp); thay vào đó `Parent` kết hợp với tối đa một `User`.
+- Phụ huynh → lớp `Parent`: **không** kế thừa `User` vì phụ huynh có thể chưa có tài khoản (nhân viên hỗ trợ tạo hồ sơ khi phụ huynh liên hệ trực tiếp); thay vào đó `Parent` kết hợp với tối đa một `User`.
 - Chứng chỉ → `TutorCredential`; chuyên môn → `TutorSpecialty`; bảng giá → `TutorPrice`; khu vực dạy → `TutorServiceArea`; lịch rảnh → `TutorAvailability`: mỗi gia sư có nhiều giá trị nên tách lớp riêng thay vì làm thuộc tính.
 - Gói lưu trữ → `StorageTier`; thuê bao → `TutorStorageSubscription`.
 - Lớp cần gia sư, tin đăng → một lớp `ClassRequest`: tin đăng của phụ huynh và yêu cầu tư vấn đều là lớp cần gia sư, phân biệt bằng thuộc tính `source`.

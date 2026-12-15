@@ -69,11 +69,11 @@ Số thứ tự trong mỗi kịch bản khớp với số message trên sơ đ�
 50. Database trả kết quả ghi thành công.
 51. `AdminTutorService` trả hồ sơ đã duyệt cho `AdminTutorController`.
 52. `AdminTutorController` trả kết quả duyệt thành công về Frontend.
-53. Frontend thông báo cho Quản trị viên đã duyệt hồ sơ.
+53. Frontend thông báo cho quản trị viên đã duyệt hồ sơ.
 
 ## 2. Đăng lớp (SD2)
 
-Điều kiện trước: phụ huynh và lễ tân đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
+Điều kiện trước: phụ huynh và nhân viên hỗ trợ đã đăng nhập, phụ huynh đã hoàn thiện hồ sơ.
 
 ### Phụ huynh đăng tin
 
@@ -86,19 +86,19 @@ Số thứ tự trong mỗi kịch bản khớp với số message trên sơ đ�
 7. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `ParentController`.
 8. `ParentController` gọi phương thức `create()` của `ParentPostingService`.
 9. `ParentPostingService` kiểm tra hồ sơ phụ huynh và nội dung tin.
-10. `ParentPostingService` chọn lễ tân phụ trách.
-11. Database trả về lễ tân được chọn.
+10. `ParentPostingService` chọn nhân viên hỗ trợ phụ trách.
+11. Database trả về nhân viên hỗ trợ được chọn.
 12. `ParentPostingService` lưu tin đăng với trạng thái `NEW`.
 13. Database trả kết quả lưu thành công.
-14. `ParentPostingService` tạo thông báo cho lễ tân và ghi nhật ký thao tác.
+14. `ParentPostingService` tạo thông báo cho nhân viên hỗ trợ và ghi nhật ký thao tác.
 15. Database trả kết quả lưu thành công.
 16. `ParentPostingService` trả tin đăng cho `ParentController`.
 17. `ParentController` trả kết quả tạo tin thành công về Frontend.
 18. Frontend thông báo cho phụ huynh tin đang chờ duyệt.
 
-### Lễ tân duyệt và đăng lớp
+### Nhân viên hỗ trợ duyệt và đăng lớp
 
-19. Lễ tân mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
+19. Nhân viên hỗ trợ mở tin đăng, bổ sung thông tin và bấm "Đăng lớp".
 20. Frontend gửi yêu cầu cập nhật tin tới REST API.
 21. REST API chuyển yêu cầu cho SecurityFilter để xác thực JWT token.
 22. Token hợp lệ, SecurityFilter chuyển yêu cầu đến `StaffClassRequestController`.
@@ -120,7 +120,7 @@ Số thứ tự trong mỗi kịch bản khớp với số message trên sơ đ�
 38. Database trả kết quả lưu thành công.
 39. `StaffClassRequestService` trả tin đã đăng cho `StaffClassRequestController`.
 40. `StaffClassRequestController` trả kết quả đăng lớp thành công về Frontend.
-41. Frontend thông báo cho lễ tân đã đăng lớp.
+41. Frontend thông báo cho nhân viên hỗ trợ đã đăng lớp.
 
 ## 3. Phụ huynh chọn gia sư (SD3)
 
