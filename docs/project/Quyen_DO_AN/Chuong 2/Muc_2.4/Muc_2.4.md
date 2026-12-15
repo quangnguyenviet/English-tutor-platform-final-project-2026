@@ -78,7 +78,7 @@ Biểu đồ lớp pha phân tích được vẽ theo từng module nghiệp v�
 
 ### 2.4.3. Biểu đồ lớp pha thiết kế
 
-Ở pha thiết kế, mỗi module được bổ sung định danh, kiểu dữ liệu, phương thức và các lớp giao diện, điều khiển (Hình 2.21 đến Hình 2.25). Riêng lớp `Disbursement` của pha phân tích có tên trong mã là `Refund`, ánh xạ tới bảng `disbursements`.
+Ở pha thiết kế, mỗi module được bổ sung định danh, kiểu dữ liệu và phương thức (Hình 2.21 đến Hình 2.25). Riêng lớp `Disbursement` của pha phân tích có tên trong mã là `Refund`, ánh xạ tới bảng `disbursements`.
 
 ![Biểu đồ lớp pha thiết kế module Tài khoản](<Class_Diagram/CD-TK-1_Tai_khoan.png>)
 
