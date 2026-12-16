@@ -28,11 +28,11 @@ Số tiền phí = Tỷ lệ phí (%) × Số buổi/tuần × 4 tuần × Học
 1. Gia sư mở Cổng Gia sư và chọn mục **Phí nhận lớp**.
 2. Hệ thống hiển thị thẻ thống kê và 2 tab **Chưa thanh toán** và **Đã đóng**, mỗi khoản phí gồm lớp, số tiền phải nộp và trạng thái.
 3. Gia sư chọn một khoản phí để xem **Chi tiết khoản phí**: số tiền phải nộp, tỷ lệ phí, học phí mỗi buổi, trạng thái, ngày tạo, thông tin lớp (học viên, phụ huynh, hình thức dạy, lịch học) và bảng **Lịch sử giao dịch**.
-4. Gia sư chọn **Mở mã QR thanh toán**.
-5. Hệ thống tạo giao dịch mới với PayOS và hiển thị hộp thoại **Thanh toán bằng QR PayOS** gồm mã QR, mã giao dịch, số tiền và thời điểm hết hạn. Giao dịch này ở trạng thái `PENDING`; khoản phí vẫn giữ nguyên **Chưa thanh toán**.
+4. Gia sư chọn **Mở mã QR thanh toán**; hệ thống mở hộp thoại **Thanh toán bằng QR PayOS** và tự gọi PayOS ngay khi mở.
+5. Hệ thống tạo giao dịch mới với PayOS và hiển thị mã QR, mã giao dịch, số tiền, thời điểm hết hạn, số tài khoản/nội dung chuyển khoản (để chuyển tay khi không quét được) và nút mở trang thanh toán PayOS. Giao dịch này ở trạng thái `PENDING`; khoản phí vẫn giữ nguyên **Chưa thanh toán**.
 6. Gia sư mở ứng dụng ngân hàng, quét mã QR và chuyển khoản đúng số tiền, đúng nội dung chuyển khoản.
 7. PayOS gửi webhook báo kết quả giao dịch tới hệ thống. Hệ thống kiểm tra chữ ký, chống xử lý trùng (idempotency key) và đối chiếu số tiền nhận được với số tiền khoản phí.
-8. Số tiền nhận đủ: hệ thống chuyển giao dịch sang `PAID`, chuyển khoản phí sang **Đã đóng** (`PAID`), lưu thời điểm và giao dịch đã thanh toán.
+8. Số tiền nhận đủ: hệ thống chuyển giao dịch sang `PAID`, chuyển khoản phí sang **Đã đóng** (`PAID`), lưu thời điểm và giao dịch đã thanh toán. Hộp thoại đang mở tự làm mới trạng thái mỗi 15 giây (hoặc Gia sư bấm **Làm mới**) nên thấy kết quả mà không cần tải lại trang.
 
 Use Case kết thúc.
 
@@ -48,7 +48,7 @@ Use Case kết thúc.
 
 ### A2. Mã QR cũ đã hết hạn hoặc số tiền khoản phí đã thay đổi
 
-- **Rẽ nhánh từ:** Bước 4 (giao dịch `PENDING` cũ đã hết hạn, hoặc số tiền phải nộp đã đổi do Kế toán/Admin điều chỉnh tỷ lệ phí).
+- **Rẽ nhánh từ:** Bước 4 (giao dịch `PENDING` cũ đã hết hạn, hoặc số tiền của giao dịch đang chờ không còn khớp số tiền hiện tại của khoản phí).
 
 1. Hệ thống chuyển giao dịch cũ sang `EXPIRED`, ghi lại sự kiện lịch sử.
 2. Hệ thống tạo giao dịch PayOS mới với số tiền hiện tại.
@@ -61,17 +61,16 @@ Use Case kết thúc.
 
 - **Rẽ nhánh từ:** Bước 4 (khi Gia sư chọn **Mở mã QR thanh toán** cho khoản phí đã ở trạng thái **Đã đóng**).
 
-1. Hệ thống từ chối tạo QR và thông báo **"Khoản phí này hiện không thể thanh toán."**
-2. Nút **Mở mã QR thanh toán** bị khóa trên giao diện.
+1. Nút **Mở mã QR thanh toán** đã bị khóa trên giao diện kèm chú thích **"Khoản phí này hiện không thể thanh toán."**; nếu vẫn gọi được, hệ thống từ chối và báo **"Khoản phí đã được thanh toán."**
 
 **Quay về:** Bước 3 của luồng chính (Gia sư xem lại chi tiết khoản phí).
 
-### E2. Khoản phí chưa có số tiền hoặc đã bị hủy
+### E2. Khoản phí đã bị hủy
 
-- **Rẽ nhánh từ:** Bước 4 (lớp chưa đủ thông tin học phí/buổi, hoặc khoản phí đã bị hủy do lớp dạy thử không thành công).
+- **Rẽ nhánh từ:** Bước 4 (khoản phí đã bị hủy — ví dụ lớp dạy thử không thành công, hoặc khiếu nại dẫn tới hủy lớp).
 
-1. Hệ thống từ chối tạo QR và thông báo khoản phí hiện chưa thể thanh toán.
-2. Gia sư liên hệ Lễ tân/Admin nếu cần làm rõ tình trạng lớp.
+1. Nút **Mở mã QR thanh toán** bị khóa kèm chú thích **"Khoản phí này hiện không thể thanh toán."**; nếu vẫn gọi được, hệ thống từ chối và báo khoản phí không ở trạng thái cho phép thao tác này.
+2. Gia sư liên hệ Nhân viên hỗ trợ/Admin nếu cần làm rõ tình trạng lớp.
 
 **Quay về:** Bước 3 của luồng chính.
 
@@ -79,8 +78,8 @@ Use Case kết thúc.
 
 - **Rẽ nhánh từ:** Bước 5 (khi hệ thống gọi PayOS để tạo giao dịch).
 
-1. Hệ thống không thể tạo mã QR, thông báo **"Không thể tạo mã QR PayOS."**
-2. Gia sư chọn **Thử lại** sau ít phút.
+1. Hệ thống không thể tạo mã QR, thông báo **"Thanh toán PayOS hiện chưa được cấu hình"** (chưa cấu hình) hoặc **"Không thể tạo mã QR PayOS, vui lòng thử lại"** (lỗi kết nối tới PayOS).
+2. Gia sư chọn **Thử lại** trong hộp thoại sau ít phút.
 
 **Quay về:** Bước 4 của luồng chính.
 
@@ -105,16 +104,16 @@ Use Case kết thúc.
 
 - **Rẽ nhánh từ:** Bước 8 (hệ thống đối chiếu số tiền webhook với số tiền khoản phí).
 
-1. Hệ thống chuyển giao dịch sang `ANOMALY`, khoản phí **không** được đóng và vẫn giữ **Chưa thanh toán**.
-2. Gia sư liên hệ trung tâm để Kế toán/Admin kiểm tra và xử lý thủ công.
+1. Hệ thống chuyển giao dịch sang `ANOMALY` (cùng nhóm nguyên nhân: số tiền nhận không đủ, khoản phí đã bị hủy, hoặc giao dịch không còn gắn với khoản phí nào); khoản phí **không** được đóng và vẫn giữ **Chưa thanh toán**.
+2. Gia sư liên hệ trung tâm để Kế toán/Admin kiểm tra trong màn hình **Giao dịch bất thường** và xử lý thủ công.
 
 Use Case kết thúc (chờ Kế toán/Admin xử lý).
 
-### E7. Chuyển khoản không xác định được khoản phí
+### E7. Webhook báo một giao dịch hệ thống không có bản ghi
 
-- **Rẽ nhánh từ:** Bước 7 (webhook báo một giao dịch không khớp với bất kỳ mã QR nào hệ thống đã tạo, ví dụ Gia sư chuyển khoản sai nội dung).
+- **Rẽ nhánh từ:** Bước 7 (webhook PayOS báo về một mã giao dịch mà hệ thống chưa từng tạo QR tương ứng).
 
 1. Hệ thống ghi nhận giao dịch ở trạng thái `ORPHAN`, không gắn với khoản phí nào.
-2. Gia sư liên hệ trung tâm, cung cấp số tài khoản gửi, số tiền và thời gian chuyển khoản để Kế toán/Admin gắn thủ công vào đúng khoản phí.
+2. Gia sư liên hệ trung tâm, cung cấp số tài khoản gửi, số tiền và thời gian chuyển khoản để Kế toán/Admin gắn thủ công vào đúng khoản phí (màn hình **Giao dịch bất thường**).
 
 Use Case kết thúc (chờ Kế toán/Admin xử lý).
