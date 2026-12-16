@@ -6,8 +6,8 @@
 
 **Về vận hành trung tâm.**
 
-- Số hóa được quy trình từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: phụ huynh đăng tin, gia sư ứng tuyển, lễ tân duyệt hồ sơ và điều phối, dạy thử có báo cáo kết quả, chốt lịch học cố định. Trạng thái của hồ sơ gia sư, tin tìm gia sư, lớp học và đề xuất lớp học được quản lý bằng máy trạng thái (Chương 2).
-- Phụ huynh và gia sư trao đổi trực tiếp trong hệ thống qua Rocket.Chat và gửi hợp đồng lớp học ngay trong cuộc trò chuyện, giảm việc lễ tân phải chuyển lời. Tin nhắn chứa số điện thoại, email hoặc tài khoản mạng xã hội bị ẩn và được ghi nhận để nhân viên xử lý.
+- Số hóa được quy trình từ khi phụ huynh có nhu cầu đến khi lớp học diễn ra: phụ huynh đăng tin, gia sư ứng tuyển, nhân viên hỗ trợ duyệt hồ sơ và điều phối, dạy thử có báo cáo kết quả, chốt lịch học cố định. Trạng thái của hồ sơ gia sư, tin tìm gia sư, lớp học và đề xuất lớp học được quản lý bằng máy trạng thái (Chương 2).
+- Phụ huynh và gia sư trao đổi trực tiếp trong hệ thống qua Rocket.Chat và gửi hợp đồng lớp học ngay trong cuộc trò chuyện, giảm việc nhân viên hỗ trợ phải chuyển lời. Tin nhắn chứa số điện thoại, email hoặc tài khoản mạng xã hội bị ẩn và được ghi nhận để nhân viên xử lý.
 - Thu phí nhận lớp bằng mã QR của cổng thanh toán PayOS: khoản phí tự chuyển sang đã thanh toán khi nhận được webhook hợp lệ (xác thực chữ ký HMAC), giao dịch bất thường được tách riêng để kế toán xác minh và hoàn tiền; mọi thao tác quan trọng được ghi lịch sử.
 
 **Về hỗ trợ giảng dạy.**
@@ -18,7 +18,7 @@
 
 **Về kỹ thuật.**
 
-- Kiến trúc Modular Monolith cho Backend với 12 module, AI Service tách riêng, PostgreSQL là nguồn sự thật duy nhất; mẫu Transactional Outbox cùng cơ chế thử lại và đối soát giữ dữ liệu khớp giữa PostgreSQL và Rocket.Chat mà không cần giao dịch phân tán (Chương 3).
+- Kiến trúc Modular Monolith cho Backend với 14 module, AI Service tách riêng, PostgreSQL là nguồn sự thật duy nhất; mẫu Transactional Outbox cùng cơ chế thử lại và đối soát giữ dữ liệu khớp giữa PostgreSQL và Rocket.Chat mà không cần giao dịch phân tán (Chương 3).
 - Hệ thống gồm Java ở Backend, giao diện React và chạy được toàn bộ bằng một lệnh Docker Compose.
 ## 2. Hạn chế
 - **Phạm vi AI còn hẹp.** Trợ lý AI chỉ sinh câu hỏi trắc nghiệm A/B/C/D; chưa dùng nội dung tài liệu bài giảng của lớp làm ngữ cảnh khi soạn (phần truy xuất tài liệu đã được tạm hoãn); chưa có cơ chế kiểm duyệt nội dung đầu vào và đầu ra, và chưa giới hạn hay thống kê chi phí LLM theo ngân sách hằng tháng. Chất lượng câu hỏi do LLM sinh vẫn phụ thuộc vào việc gia sư rà soát.
