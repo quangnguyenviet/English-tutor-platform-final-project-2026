@@ -103,7 +103,9 @@ Toàn bộ hệ thống được mô tả trong một tệp `docker-compose.yml`
 | `rocketchat-mongodb`, `rocketchat-mongodb-init` | MongoDB 8.0 chạy replica set `rs0` (profile `messaging`) | Khởi tạo replica set trước khi Rocket.Chat chạy |
 | `rocketchat-nats`                               | `nats:2.11-alpine` (profile `messaging`)                 | –                                               |
 
-### 4.1.2. Môi trường triển khai phía server
+### 4.1.2. Môi trường triển khai 
+
+Link server: https://englishpath.io.vn/
 
 Hệ thống được triển khai thực tế trên một máy chủ ảo của Amazon Web Services (AWS) và có thể truy cập công khai tại địa chỉ:
 
@@ -116,7 +118,7 @@ Hệ thống được triển khai thực tế trên một máy chủ ảo của
 | Vai trò | Tên đăng nhập |
 | --- | --- |
 | Quản trị viên | `admin` |
-| Lễ tân | `support-staff` |
+| Nhân viên hỗ trợ | `support-staff` |
 | Kế toán | `accountant` |
 | Gia sư | `tutor` |
 | Học sinh | `student` |
@@ -254,7 +256,7 @@ Mục này giới thiệu kết quả cài đặt qua ảnh chụp màn hình th
 
 *Hình 4.20. Tiến độ học tập và hồ sơ kỹ năng*
 
-### 4.2.4. Cổng Lễ tân và Quản trị viên
+### 4.2.4. Cổng Nhân viên hỗ trợ và Quản trị viên
 
 ![Hình 4.21](<Chuong 4/images/Hinh_4.21.png>)
 
@@ -286,7 +288,7 @@ Mục này giới thiệu kết quả cài đặt qua ảnh chụp màn hình th
 
 ![Hình 4.27](<Chuong 4/images/Hinh_4.27.png>)
 
-*Hình 4.27. Lễ tân theo dõi và phân công xử lý phòng chat*
+*Hình 4.27. Nhân viên hỗ trợ theo dõi và phân công xử lý phòng chat*
 
 ## 4.3. Kiểm thử
 
@@ -313,13 +315,13 @@ Mục này giới thiệu kết quả cài đặt qua ảnh chụp màn hình th
 | TC-15 | Gia sư mở khoản phí chưa đóng và quét mã QR để chuyển đúng số tiền | Gia sư → Thanh toán → mở khoản phí → quét mã bằng ứng dụng ngân hàng | Số tiền đúng như mã QR | PayOS báo thành công, khoản phí chuyển sang đã đóng | Đạt |
 | TC-16 | Chuyển thiếu tiền | Quét mã QR nhưng sửa số tiền thấp hơn | Số tiền nhỏ hơn khoản phí | Khoản phí không chuyển sang đã đóng, giao dịch được ghi nhận là bất thường để kế toán xác minh | Đạt |
 | TC-17 | Kế toán xử lý hoàn tiền | Kế toán → Hoàn tiền → chọn yêu cầu → Xác nhận | Yêu cầu hoàn tiền hợp lệ | Trạng thái chuyển sang đã hoàn, có ghi nhật ký kiểm toán | Đạt |
-| TC-18 | Phụ huynh gửi khiếu nại, lễ tân tiếp nhận | Phụ huynh gửi khiếu nại → lễ tân mở và xử lý | Nội dung khiếu nại về một buổi học | Khiếu nại xuất hiện ở danh sách của lễ tân, đổi trạng thái theo xử lý | Đạt |
+| TC-18 | Phụ huynh gửi khiếu nại, nhân viên hỗ trợ tiếp nhận | Phụ huynh gửi khiếu nại → nhân viên hỗ trợ mở và xử lý | Nội dung khiếu nại về một buổi học | Khiếu nại xuất hiện ở danh sách của nhân viên hỗ trợ, đổi trạng thái theo xử lý | Đạt |
 | TC-19 | Truy cập trang không đúng vai trò | Đăng nhập học sinh, nhập địa chỉ `/admin` | Tài khoản học sinh | Bị chuyển hướng hoặc báo không có quyền, không xem được dữ liệu | Đạt |
 | TC-20 | Đăng nhập sai mật khẩu | Nhập đúng tên đăng nhập, sai mật khẩu | Mật khẩu sai | Báo sai thông tin đăng nhập, không cấp phiên | Đạt |
 
 ## 4.4. Kết luận chương 4
 
-Chương này đã trình bày việc cài đặt hệ thống EnglishPath. Toàn bộ hệ thống chạy được bằng một tệp Docker Compose duy nhất, đồng thời hỗ trợ cách chạy từng dịch vụ trên máy phát triển để sửa mã nhanh. Giao diện đã được cài đặt cho đủ các cổng người dùng: cổng công khai, Phụ huynh, Gia sư, Học sinh, Lễ tân, Quản trị viên và Kế toán, cùng chức năng nhắn tin giữa phụ huynh và gia sư, đều dùng dữ liệu thật qua API.
+Chương này đã trình bày việc cài đặt hệ thống EnglishPath. Toàn bộ hệ thống chạy được bằng một tệp Docker Compose duy nhất, đồng thời hỗ trợ cách chạy từng dịch vụ trên máy phát triển để sửa mã nhanh. Giao diện đã được cài đặt cho đủ các cổng người dùng: cổng công khai, Phụ huynh, Gia sư, Học sinh, Nhân viên hỗ trợ, Quản trị viên và Kế toán, cùng chức năng nhắn tin giữa phụ huynh và gia sư, đều dùng dữ liệu thật qua API.
 
 Các kịch bản kiểm thử chức năng ở mục 4.3 bao quát những luồng chính của hệ thống, từ đăng tin, ứng tuyển, nhắn tin, quản lý lớp học, soạn và làm quiz đến thanh toán phí nhận lớp, kèm các tình huống ngoại lệ như dữ liệu không hợp lệ, tin nhắn chứa thông tin liên hệ, chuyển thiếu tiền hay truy cập sai vai trò. Kết quả cho thấy hệ thống xử lý đúng theo đặc tả ở Chương 2.
 

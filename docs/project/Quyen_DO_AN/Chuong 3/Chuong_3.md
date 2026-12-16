@@ -104,7 +104,7 @@ Mỗi quyết định kiến trúc quan trọng được ghi thành một bản 
 
 *Bảng 3.4. Mẫu bản ghi quyết định kiến trúc*
 
-Sáu ADR được trình bày ở các mục 3.2.2 đến 3.2.7 và tổng hợp trong Bảng 3.5. Riêng quyết định đồng bộ PostgreSQL – Rocket.Chat bằng Transactional Outbox được trình bày cùng phương án đồng bộ dữ liệu ở mục 3.4.
+Bảy ADR được trình bày ở các mục 3.2.2 đến 3.2.8 và tổng hợp trong Bảng 3.5. Riêng phương án đồng bộ PostgreSQL – Rocket.Chat bằng Transactional Outbox được trình bày cùng phương án đồng bộ dữ liệu ở mục 3.4.
 
 | Mã     | Quyết định                  | Phương án được chọn                           |
 | ------ | --------------------------- | --------------------------------------------- |
