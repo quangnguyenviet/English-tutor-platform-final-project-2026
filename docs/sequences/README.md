@@ -1,6 +1,6 @@
 # Quy ước viết kịch bản biểu đồ tuần tự
 
-Áp dụng cho các file `SEQUENCE_*.md` trong thư mục này (cùng gốc quy ước với `docs/sequence1,2,3/SEQUENCE_SCENARIOS.md`).
+Áp dụng cho các file `SEQUENCE_*.md` trong thư mục này, bao gồm cả `SEQUENCE_SD1-SD3_Workflows.md` (nguồn gốc của quy ước này, gộp nhiều UC trong một luồng).
 
 - Mỗi bước gọi từ một tầng/class sang tầng/class khác phải nêu rõ **tên phương thức cụ thể** được gọi, không chỉ nêu tên class đích. Ví dụ: "Frontend gửi yêu cầu tới phương thức `aiChatQuiz()` của `QuizController`", "`QuizController` gọi phương thức `createClassSkill()` của `QuizService`".
 - Không ghi chú tiền tố HTTP method/path (kiểu `POST /...`) kèm theo tên phương thức trong các bước — chỉ cần tên phương thức và tên class là đủ để truy ngược vào mã nguồn.
