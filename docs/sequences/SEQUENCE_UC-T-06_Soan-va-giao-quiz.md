@@ -11,7 +11,7 @@ Mô tả chi tiết các bước xử lý phía sau của luồng "Gia sư nhờ
 ## Soạn quiz với Trợ lý AI (SD4)
 
 1. Gia sư mở màn hình soạn quiz, nhập yêu cầu cho Trợ lý AI (chủ đề, trình độ, kỹ năng cần ôn tập cho học sinh).
-2. Frontend gửi yêu cầu trò chuyện AI tới `QuizController`, kèm các câu hỏi đang có trên màn hình soạn quiz (nếu có) và lịch sử hội thoại của các lượt trước đó trong cùng phiên soạn quiz (tối đa 10 tin gần nhất; lượt đầu tiên thì lịch sử rỗng).
+2. Frontend gửi yêu cầu trò chuyện AI tới phương thức `aiChatQuiz()` của `QuizController`, kèm các câu hỏi đang có trên màn hình soạn quiz (nếu có) và lịch sử hội thoại của các lượt trước đó trong cùng phiên soạn quiz (tối đa 10 tin gần nhất; lượt đầu tiên thì lịch sử rỗng).
 3. `QuizController` gọi phương thức `aiChatQuiz()` của `AiQuizService`.
 4. `AiQuizService` kiểm tra bài giảng có thuộc lớp của gia sư.
 5. Database trả kết quả bài giảng thuộc gia sư.
@@ -42,7 +42,7 @@ Khi gia sư yêu cầu soạn câu hỏi cho một kỹ năng mà danh mục k�
 ### Gia sư chọn "Thêm kỹ năng"
 
 22. Gia sư bấm **Thêm kỹ năng**.
-23. Frontend gửi yêu cầu tạo kỹ năng riêng của lớp tới `QuizController`.
+23. Frontend gửi yêu cầu tạo kỹ năng riêng của lớp tới phương thức `createClassSkill()` của `QuizController`.
 24. `QuizController` gọi phương thức `createClassSkill()` của `QuizService`.
 25. `QuizService` kiểm tra lớp có thuộc gia sư.
 26. Database trả kết quả lớp thuộc gia sư.
