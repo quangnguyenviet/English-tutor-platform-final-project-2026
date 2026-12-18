@@ -2,14 +2,14 @@
 
 Phạm vi: toàn bộ vòng đời hội thoại phụ huynh – gia sư trong tính năng MSG, kết thúc bằng việc
 đồng ý đề xuất tạo lớp `TRIAL`. Nguồn code:
-`ChatController`, `ChatRoomService`, `ChatMessageService`, `ProposalService`, `ProposalAcceptService`,
+`ChatController`, `ChatRoomService`, `ChatMessageService`, `ContractService`, `ContractAcceptService`,
 `ChatOutboxService`, `ChatEventHub`, `PiiDetector`, `RocketChatAccountService`, `RocketChatClient`
 (backend `module/messaging`); `MessagesPage.jsx`, `ChatRoom`, `messagingApi` (frontend).
 
 > **Nguyên tắc kiến trúc xuyên suốt:** trình duyệt **không bao giờ** gọi thẳng Rocket.Chat.
 > Mọi thao tác ghi (gửi tin, tạo/rút đề xuất, đồng ý) đi qua **backend** như cổng duy nhất;
 > realtime **nhận** một chiều qua kênh **SSE** của backend (`GET /api/v1/chat/stream`).
-> Tin nhắn thường nằm ở Rocket.Chat/MongoDB — PostgreSQL (`chat_rooms`, `proposal_messages`, ...)
+> Tin nhắn thường nằm ở Rocket.Chat/MongoDB — PostgreSQL (`chat_rooms`, `contracts`, ...)
 > là **nguồn chuẩn** cho mapping và trạng thái nghiệp vụ.
 
 Tham số chính (từ `MessagingProperties` / spec): tối đa **2.000 ký tự**/tin, **10 tin/phút**/người;
@@ -128,17 +128,17 @@ sequenceDiagram
     autonumber
     actor T as Gia sư (SPA)
     participant CTL as ChatController
-    participant PS as ProposalService
+    participant PS as ContractService
     participant PII as PiiDetector
     participant FEE as FeePolicyService
-    participant CON as ProposalConflictChecker
+    participant CON as ContractConflictChecker
     participant DB as PostgreSQL
     participant ACC as RocketChatAccountService
     participant RC as RocketChatClient
     participant OUT as ChatOutboxService
     participant HUB as ChatEventHub (SSE)
 
-    T->>CTL: POST /rooms/{id}/proposals {student, classType, price, slots, mode, ...}
+    T->>CTL: POST /rooms/{id}/contracts {student, classType, price, slots, mode, ...}
     CTL->>PS: create(roomId, request)
 
     rect rgba(238,242,255,0.55)
@@ -146,7 +146,7 @@ sequenceDiagram
         PS->>DB: requireAccess (chỉ TUTOR) + room.writable
         PS->>PS: hasTwoWayConversation? (phụ huynh & gia sư đều đã nhắn)
         alt chưa có hội thoại hai chiều
-            PS--xT: PROPOSAL_NEEDS_CONVERSATION
+            PS--xT: CONTRACT_NEEDS_CONVERSATION
         end
         PS->>PII: quét các trường tự do (note, học sinh mới, trường, mục tiêu)
         alt chứa SĐT/email/link
@@ -154,25 +154,25 @@ sequenceDiagram
         end
         PS->>CON: tutorBusy / studentBusy (khung giờ trùng?)
         alt trùng lịch gia sư hoặc học sinh
-            PS--xT: PROPOSAL_TUTOR_BUSY / PROPOSAL_STUDENT_BUSY
+            PS--xT: CONTRACT_TUTOR_BUSY / CONTRACT_STUDENT_BUSY
         end
         PS->>FEE: currentPercentage(classType) — SHORT_TERM 25% / REGULAR 35%
         PS->>DB: SELECT chat_rooms FOR UPDATE; tính version mới
-        PS->>DB: INSERT proposal_messages (status=PENDING, fee_percentage, expires_at=+7 ngày)
-        PS->>DB: INSERT proposal_schedule_slots (mỗi thứ một khung giờ)
+        PS->>DB: INSERT contracts (status=PENDING, fee_percentage, expires_at=+7 ngày)
+        PS->>DB: INSERT contract_schedule_slots (mỗi thứ một khung giờ)
         alt học sinh mới (chưa có student_id)
             Note over PS: học sinh chỉ được "ensure" khi phụ huynh đồng ý (mục 4)
         end
         PS->>ACC: withUserAuth(tutorId, ...)
-        ACC->>RC: sendMessage(thẻ "Đề xuất #N" lên room)
+        ACC->>RC: sendMessage(thẻ "Hợp đồng #N" lên room)
         RC-->>PS: rocket_message_id
-        PS->>DB: UPDATE proposal_messages.rocket_message_id
+        PS->>DB: UPDATE contracts.rocket_message_id
         PS->>OUT: notifyUser(parent, "Đề xuất lớp học mới")
-        PS->>OUT: publishAfterCommit(participants, "proposal", {...})
+        PS->>OUT: publishAfterCommit(participants, "contract", {...})
     end
-    PS-->>CTL: ProposalItem (PENDING)
-    CTL-->>T: 201 { proposal }
-    OUT->>HUB: (sau commit) SSE "proposal" tới phụ huynh
+    PS-->>CTL: ContractItem (PENDING)
+    CTL-->>T: 201 { contract }
+    OUT->>HUB: (sau commit) SSE "contract" tới phụ huynh
 ```
 
 ---
@@ -189,7 +189,7 @@ sequenceDiagram
     autonumber
     actor P as Phụ huynh (SPA)
     participant CTL as ChatController
-    participant AS as ProposalAcceptService
+    participant AS as ContractAcceptService
     participant DB as PostgreSQL
     participant SA as StudentAccountService
     participant PAY as PaymentService
@@ -197,29 +197,29 @@ sequenceDiagram
     participant AUD as AuditLogService
     participant HUB as ChatEventHub (SSE)
 
-    P->>CTL: POST /proposals/{id}/accept
-    CTL->>AS: accept(proposalId)
+    P->>CTL: POST /contracts/{id}/accept
+    CTL->>AS: accept(contractId)
 
     rect rgba(238,242,255,0.55)
         Note over AS,HUB: @Transactional(noRollbackFor = ExpiredOnAccept)
-        AS->>DB: SELECT proposal_messages ... FOR UPDATE (khóa dòng)
+        AS->>DB: SELECT contracts ... FOR UPDATE (khóa dòng)
         alt status = ACCEPTED (đồng ý rồi)
             AS-->>CTL: trả kết quả lớp đã có (idempotent, không tạo lại)
         else không PENDING / đã quá hạn
-            AS--xP: PROPOSAL_NOT_PENDING
+            AS--xP: CONTRACT_NOT_PENDING
         end
         AS->>DB: kiểm tra gia sư ACTIVE + phụ huynh có SĐT
         alt room APPLICATION (có tin đăng)
             AS->>DB: SELECT class_applications JOIN class_requests FOR UPDATE OF cr<br/>đòi tin OPEN/REMATCH + application APPLIED
             alt tin đã MATCHED/CANCELLED
-                AS--xP: PROPOSAL_REQUEST_CLOSED
+                AS--xP: CONTRACT_REQUEST_CLOSED
             end
         end
         AS->>AS: planTrialSession (buổi thử = buổi đầu trong lịch từ start_date)
         AS->>AS: tutorBusy?
         alt trùng lịch
-            AS->>DB: UPDATE proposal_messages SET status = EXPIRED
-            AS->>OUT: enqueueSystemMessage("PROPOSAL_EXPIRED") + notifyUser(gia sư)
+            AS->>DB: UPDATE contracts SET status = EXPIRED
+            AS->>OUT: enqueueSystemMessage("CONTRACT_EXPIRED") + notifyUser(gia sư)
             AS-->>CTL: throw ExpiredOnAccept (commit EXPIRED, không rollback)
         end
         alt học sinh mới (student_id = NULL)
@@ -228,25 +228,25 @@ sequenceDiagram
             SA-->>AS: studentId + initialPassword (hiện thị phụ huynh 1 lần)
         end
         AS->>DB: chặn học sinh đã có lớp TRIAL/ACTIVE với cùng gia sư
-        AS->>DB: INSERT classes (TRIAL, class_request_id?, proposal_id, fee_percentage, ...)
-        AS->>DB: INSERT class_schedules (chụp lịch tuần từ đề xuất, valid_from = ngày thử)
+        AS->>DB: INSERT classes (TRIAL, class_request_id?, contract_id, fee_percentage, ...)
+        AS->>DB: INSERT class_schedules (chụp lịch tuần từ hợp đồng, valid_from = ngày thử)
         AS->>PAY: createDraftForClass(classId, fee, price) — phí nháp
-        AS->>DB: UPDATE proposal_messages SET status = ACCEPTED, decided_at = NOW()
+        AS->>DB: UPDATE contracts SET status = ACCEPTED, decided_at = NOW()
         alt room APPLICATION
-            AS->>DB: class_requests → MATCHED; application chọn → SELECTED;<br/>các APPLIED còn lại → REJECTED; proposal PENDING cùng tin → EXPIRED
+            AS->>DB: class_requests → MATCHED; application chọn → SELECTED;<br/>các APPLIED còn lại → REJECTED; contract PENDING cùng tin → EXPIRED
         end
         AS->>DB: INSERT chat_pii_events (PHONE_UNLOCKED)
-        AS->>OUT: enqueueSystemMessage("PROPOSAL_ACCEPTED") + notifyUser(gia sư, phụ huynh)
-        AS->>AUD: log(ACCEPT_PROPOSAL)
-        AS->>OUT: publishAfterCommit(participants, "proposal", {...})
+        AS->>OUT: notifyUser(gia sư, phụ huynh)
+        AS->>AUD: log(ACCEPT_CONTRACT)
+        AS->>OUT: publishAfterCommit(participants, "contract", {...})
     end
     AS-->>CTL: AcceptResult { classId, studentId, username, initialPassword?, created? }
     CTL-->>P: 200 { ... } (mật khẩu học sinh mới chỉ hiện 1 lần)
-    OUT->>HUB: (sau commit) SSE "proposal" + tin hệ thống từ outbox (mục 5)
+    OUT->>HUB: (sau commit) SSE "contract" tới phụ huynh và gia sư (mục 5)
 ```
 
 > **Phone Gate:** sau bước trên, SĐT phụ huynh được mở trong room đó
-> (`parentInfo` trả `phone` khi room đã có đề xuất `ACCEPTED`). Trước đó gia sư chỉ thấy
+> (`parentInfo` trả `phone` khi room đã có hợp đồng `ACCEPTED`). Trước đó gia sư chỉ thấy
 > mục đích + khu vực + con có sẵn, SĐT **không nằm trong payload**.
 
 ---
@@ -285,7 +285,7 @@ sequenceDiagram
     Note over C,HUB: kênh realtime nhận một chiều
     C->>HUB: GET /api/v1/chat/stream (SSE, fetch + Bearer)
     HUB-->>C: event "ready"
-    HUB-->>C: event "message" / "proposal" / "refresh" (khi có tin mới)
+    HUB-->>C: event "message" / "contract" / "refresh" (khi có tin mới)
     Note over C: mất kết nối → tự nối lại, rồi kéo REST<br/>GET /rooms/{id}/messages?before=<cursor> để bắt kịp
 ```
 
@@ -294,39 +294,39 @@ sequenceDiagram
 
 ---
 
-## 6. Từ chối / Rút đề xuất
+## 6. Từ chối / Rút hợp đồng
 
-- **Từ chối** (`POST /proposals/{id}/reject`, chỉ PARENT): `PENDING → REJECTED` kèm lý do ≤ 500.
-  SĐT vẫn ẩn, chat tiếp tục. Ghi `chat_pii_events` không có (chỉ hệ thống message "PROPOSAL_REJECTED").
-- **Rút lại** (`POST /proposals/{id}/withdraw`, chỉ TUTOR, chỉ khi `PENDING`): `PENDING → CANCELLED`,
+- **Từ chối** (`POST /contracts/{id}/reject`, chỉ PARENT): `PENDING → REJECTED` kèm lý do ≤ 500.
+  SĐT vẫn ẩn, chat tiếp tục. Ghi `chat_pii_events` không có (chỉ hệ thống message "CONTRACT_REJECTED").
+- **Rút lại** (`POST /contracts/{id}/withdraw`, chỉ TUTOR, chỉ khi `PENDING`): `PENDING → CANCELLED`,
   lý do ≥ 5 ký tự. Cả hai đều khóa dòng `FOR UPDATE`, ghi outbox tin hệ thống + audit, rồi phát SSE.
 
-Cấu trúc nhánh (rút gọn từ `ProposalService.reject/withdraw`):
+Cấu trúc nhánh (rút gọn từ `ContractService.reject/withdraw`):
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant ACTOR as Người thao tác
     participant CTL as ChatController
-    participant PS as ProposalService
+    participant PS as ContractService
     participant DB as PostgreSQL
     participant OUT as ChatOutboxService
     participant HUB as ChatEventHub (SSE)
 
-    ACTOR->>CTL: POST /proposals/{id}/reject | /withdraw { reason }
+    ACTOR->>CTL: POST /contracts/{id}/reject | /withdraw { reason }
     CTL->>PS: reject / withdraw
     PS->>DB: SELECT ... FOR UPDATE (lockPending)
     alt không PENDING / đã EXPIRED
-        PS--xACTOR: PROPOSAL_NOT_PENDING
+        PS--xACTOR: CONTRACT_NOT_PENDING
     else sai vai trò (chỉ PARENT reject / chỉ TUTOR withdraw)
         PS--xACTOR: CHAT_PARENT_ONLY / CHAT_TUTOR_ONLY
     end
     PS->>DB: UPDATE status = REJECTED | CANCELLED, decided_at = NOW()
-    PS->>OUT: enqueueSystemMessage("PROPOSAL_REJECTED"/"PROPOSAL_WITHDRAWN")
-    PS->>OUT: auditLog + publishAfterCommit(participants, "proposal")
-    OUT->>HUB: (sau commit) SSE "proposal"
-    PS-->>CTL: ProposalItem (mới)
-    CTL-->>ACTOR: 200 { proposal }
+    PS->>OUT: enqueueSystemMessage("CONTRACT_REJECTED"/"CONTRACT_WITHDRAWN")
+    PS->>OUT: auditLog + publishAfterCommit(participants, "contract")
+    OUT->>HUB: (sau commit) SSE "contract"
+    PS-->>CTL: ContractItem (mới)
+    CTL-->>ACTOR: 200 { contract }
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 > **Tác giả:** Chuyên gia kiến trúc phần mềm  
 > **Ngày tạo:** 12/10/2026  
-> **Phiên bản:** 3.1 — module ôn tập SRS: `spaced_repetition_reviews` (V21), `review_cards` (V24, snapshot câu hỏi), `review_decks` (V26), `student_settings` (V25); chi tiết tin đăng: `class_requests.address`/`gender_requirement`/`duration_type` (V28), `proposal_messages.learning_address` (V29); gói lưu trữ gia sư: `storage_tiers` + `tutor_storage_subscriptions` (V30), `tutors.storage_tier_id`/`storage_tier_expires_at`. Bản 3.0 — khiếu nại: thêm loại `NON_REFUND`, `complaints.class_request_id` (luôn gắn một lớp cần gia sư), `request_outcome`, `class_id` nullable (migration V22). Bản 2.9: một SĐT là một phụ huynh: `parents.phone` có `UNIQUE`, lưu dạng `0xxxxxxxxx` (migration V20). Bản 2.8: gộp Đơn ghép lớp vào Lớp cần gia sư (migration V19): lớp `OPEN` được phép chưa có `student_id`, tài khoản học sinh tạo khi vào dạy thử. Bản 2.7: refactor theo kế hoạch `plan-refactor-lessons-logs` (migration V16): đổi `sessions` thành `lessons` (bài giảng "driver" nhúng vào lớp, CHỈ quan hệ `class_id` + `title` + `status` PUBLISHED/HIDDEN — bỏ hết ngày/giờ, `is_trial`, `teaching_mode`/`meeting_url`/`location` và 2 cột log); tách nhật ký dạy học thành bảng mới `teaching_logs` (chỉ `class_id` + `log_date` + `start_time` + knowledge/homework, UNIQUE theo ô ca — C-15'); các cột ca thử chuyển lên `classes` (6 cột `trial_*`, R-TRIAL — chỉ khi `status = TRIAL`); đổi tên bảng con `session_materials` → `lesson_materials`, `quizzes.session_id` → `lesson_id`, `session_exceptions` → `schedule_exceptions`; bỏ luồng "vật chất hóa ô ảo" (không còn tạo session on-demand, chỉ tạo bài giảng ở tab riêng); `ai_chat_messages` (Mongo) soft-link `session_id` → `lesson_id`. (2.6: bổ sung bảng `session_exceptions` (V13: lớp overlay cho ô ảo của lịch cố định), `classes.sessions_per_week` (V11) và bảng hạ tầng `invalidated_token`; mô tả lại cơ chế "ô ảo". (2.5: `class_schedules` bổ sung `valid_from` (DATE, NOT NULL) + `valid_to` (DATE, NULL = không giới hạn): khoảng hiệu lực **từng ca** dùng để render lịch và kiểm tra session on-demand, thay thế vai trò render của `classes.active_from` (trường này chỉ còn ghi nhận ngày kích hoạt lớp). (2.4: bảng `class_requests` bổ sung `sessions_per_week` (số buổi/tuần) và `fee_percentage` (tỷ lệ phí nhận lớp, DEFAULT 40, 0–50, migration V10) + trạng thái `REMATCH` (ghép lại sau khi dạy thử thất bại); `class_applications` thêm trạng thái `TERMINATED` (dạy thử không thành công, loại khỏi danh sách ứng viên); `tutors` thêm `is_open_to_teaching` (migration V10). (2.3: bổ sung `tutors.submitted_at` (V4); làm rõ kế thừa `users` → `tutors`/`employees`/`students`; ghi luồng form công khai) (2.2: bỏ `current_address` khỏi `tutors` — V3; giữ `hometown` — V2)
+> **Phiên bản:** 3.1 — module ôn tập SRS: `spaced_repetition_reviews` (V21), `review_cards` (V24, snapshot câu hỏi), `review_decks` (V26), `student_settings` (V25); chi tiết tin đăng: `class_requests.address`/`gender_requirement`/`duration_type` (V28), `contracts.learning_address` (V29); gói lưu trữ gia sư: `storage_tiers` + `tutor_storage_subscriptions` (V30), `tutors.storage_tier_id`/`storage_tier_expires_at`. Bản 3.0 — khiếu nại: thêm loại `NON_REFUND`, `complaints.class_request_id` (luôn gắn một lớp cần gia sư), `request_outcome`, `class_id` nullable (migration V22). Bản 2.9: một SĐT là một phụ huynh: `parents.phone` có `UNIQUE`, lưu dạng `0xxxxxxxxx` (migration V20). Bản 2.8: gộp Đơn ghép lớp vào Lớp cần gia sư (migration V19): lớp `OPEN` được phép chưa có `student_id`, tài khoản học sinh tạo khi vào dạy thử. Bản 2.7: refactor theo kế hoạch `plan-refactor-lessons-logs` (migration V16): đổi `sessions` thành `lessons` (bài giảng "driver" nhúng vào lớp, CHỈ quan hệ `class_id` + `title` + `status` PUBLISHED/HIDDEN — bỏ hết ngày/giờ, `is_trial`, `teaching_mode`/`meeting_url`/`location` và 2 cột log); tách nhật ký dạy học thành bảng mới `teaching_logs` (chỉ `class_id` + `log_date` + `start_time` + knowledge/homework, UNIQUE theo ô ca — C-15'); các cột ca thử chuyển lên `classes` (6 cột `trial_*`, R-TRIAL — chỉ khi `status = TRIAL`); đổi tên bảng con `session_materials` → `lesson_materials`, `quizzes.session_id` → `lesson_id`, `session_exceptions` → `schedule_exceptions`; bỏ luồng "vật chất hóa ô ảo" (không còn tạo session on-demand, chỉ tạo bài giảng ở tab riêng); `ai_chat_messages` (Mongo) soft-link `session_id` → `lesson_id`. (2.6: bổ sung bảng `session_exceptions` (V13: lớp overlay cho ô ảo của lịch cố định), `classes.sessions_per_week` (V11) và bảng hạ tầng `invalidated_token`; mô tả lại cơ chế "ô ảo". (2.5: `class_schedules` bổ sung `valid_from` (DATE, NOT NULL) + `valid_to` (DATE, NULL = không giới hạn): khoảng hiệu lực **từng ca** dùng để render lịch và kiểm tra session on-demand, thay thế vai trò render của `classes.active_from` (trường này chỉ còn ghi nhận ngày kích hoạt lớp). (2.4: bảng `class_requests` bổ sung `sessions_per_week` (số buổi/tuần) và `fee_percentage` (tỷ lệ phí nhận lớp, DEFAULT 40, 0–50, migration V10) + trạng thái `REMATCH` (ghép lại sau khi dạy thử thất bại); `class_applications` thêm trạng thái `TERMINATED` (dạy thử không thành công, loại khỏi danh sách ứng viên); `tutors` thêm `is_open_to_teaching` (migration V10). (2.3: bổ sung `tutors.submitted_at` (V4); làm rõ kế thừa `users` → `tutors`/`employees`/`students`; ghi luồng form công khai) (2.2: bỏ `current_address` khỏi `tutors` — V3; giữ `hometown` — V2)
 > **Cơ sở dữ liệu:** PostgreSQL (40 bảng nghiệp vụ + 1 bảng hạ tầng `invalidated_token` = 41 bảng, cùng 1 view `v_student_skill_stats`) + MongoDB (1 collection `ai_chat_messages`)
 
 ---
@@ -45,7 +45,7 @@ Nhóm 5  │ Quiz, Elo & SKP                 │ skills, quizzes, quiz_questions
         │                                  │ (SKP là view v_student_skill_stats, không phải bảng)
 Nhóm 6  │ Tài chính & Khiếu nại          │ payments, refunds, complaints, complaint_attachments
 Nhóm 7  │ Hệ thống                        │ notifications, audit_logs
-Nhóm 8  │ Nhắn tin & Đề xuất lớp (MSG)   │ chat_rooms, proposal_messages, chat_pii_events,
+Nhóm 8  │ Nhắn tin & Đề xuất lớp (MSG)   │ chat_rooms, contracts, chat_pii_events,
         │                                  │ chat_outbox, rocket_chat_accounts,
         │                                  │ platform_fee_policies
 MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB collection)
@@ -317,9 +317,9 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `created_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm tạo đơn |
 | `updated_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm cập nhật gần nhất |
 
-> **Luồng đăng tin (POSTING):** phụ huynh đăng nhập Google → hoàn tất wizard → đăng tin `NEW` → Lễ tân duyệt `OPEN` (hoặc hủy kèm lý do `CANCELLED`) → gia sư ứng tuyển (`class_applications`) → phụ huynh chọn một ứng viên để nhắn tin (`chat_rooms` loại `APPLICATION`) → gia sư gửi đề xuất → phụ huynh đồng ý: tạo `classes` `TRIAL` có `class_request_id` + `proposal_id`, tin chuyển `MATCHED` (đóng tin), ứng viên được chọn `SELECTED`, các ứng viên còn lại `REJECTED`.
+> **Luồng đăng tin (POSTING):** phụ huynh đăng nhập Google → hoàn tất wizard → đăng tin `NEW` → Lễ tân duyệt `OPEN` (hoặc hủy kèm lý do `CANCELLED`) → gia sư ứng tuyển (`class_applications`) → phụ huynh chọn một ứng viên để nhắn tin (`chat_rooms` loại `APPLICATION`) → gia sư gửi đề xuất → phụ huynh đồng ý: tạo `classes` `TRIAL` có `class_request_id` + `contract_id`, tin chuyển `MATCHED` (đóng tin), ứng viên được chọn `SELECTED`, các ứng viên còn lại `REJECTED`.
 >
-> **Luồng nhắn tin trực tiếp:** phụ huynh nhắn gia sư (`chat_rooms` loại `DIRECT`) → đề xuất → đồng ý: tạo `classes` `TRIAL` **không có** `class_request_id`, chỉ có `proposal_id`.
+> **Luồng nhắn tin trực tiếp:** phụ huynh nhắn gia sư (`chat_rooms` loại `DIRECT`) → đề xuất → đồng ý: tạo `classes` `TRIAL` **không có** `class_request_id`, chỉ có `contract_id`.
 >
 > **Ghép lại (dạy thử thất bại, lớp có đơn):** đơn (đang `MATCHED`) đi theo một trong hai hướng: (1) `CANCELLED`; (2) `REMATCH`: gia sư cũ bị loại (`TERMINATED`), các lượt `REJECTED` quay về `APPLIED`; Lễ tân chọn ứng viên rồi xác nhận → `MATCHED`. Lớp từ nhắn tin trực tiếp không có đơn: dạy thử thất bại thì lớp `CANCELLED` và phụ huynh nhắn gia sư khác.
 >
@@ -349,15 +349,15 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 
 #### Bảng `classes`
 
-> **Cập nhật MSG (18/11/2026):** `class_request_id` chuyển **nullable** (lớp tạo từ nhắn tin trực tiếp không có đơn); thêm `proposal_id` (FK, UNIQUE, đề xuất đã được đồng ý), `class_type` (`SHORT_TERM`/`REGULAR`), `fee_percentage` (chụp từ bảng `platform_fee_policies`: 25%/35%), `end_date` (lớp `SHORT_TERM`, tự `COMPLETED`); CHECK `class_request_id IS NOT NULL OR proposal_id IS NOT NULL`. Bảng mới: `platform_fee_policies`, `chat_rooms`, `proposal_messages`, `chat_pii_events`, `rocket_chat_accounts`, `oauth_accounts` (xem usecase MSG mục 13).
+> **Cập nhật MSG (18/11/2026):** `class_request_id` chuyển **nullable** (lớp tạo từ nhắn tin trực tiếp không có đơn); thêm `contract_id` (FK, UNIQUE, đề xuất đã được đồng ý), `class_type` (`SHORT_TERM`/`REGULAR`), `fee_percentage` (chụp từ bảng `platform_fee_policies`: 25%/35%), `end_date` (lớp `SHORT_TERM`, tự `COMPLETED`); CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`. Bảng mới: `platform_fee_policies`, `chat_rooms`, `contracts`, `chat_pii_events`, `rocket_chat_accounts`, `oauth_accounts` (xem usecase MSG mục 13).
 
 > Quan hệ dạy học 1 gia sư — 1 học sinh. Mỗi cặp là 1 lớp riêng. **Ca dạy thử** lưu trực tiếp trên chính dòng lớp qua 6 cột `trial_*` (V16, R-TRIAL) — chỉ có giá trị khi `status = TRIAL` (enforce ở backend): 1 lớp = đúng 1 ca thử, không còn dòng `sessions` riêng với `is_trial = TRUE` (UC-T05).
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
 | `id` | `BIGSERIAL` | PK | Khóa chính tự tăng |
-| `class_request_id` | `BIGINT` | FK → class_requests.id, NULL | FK tới đơn yêu cầu lớp đã sinh ra lớp này. **NULL** với lớp tạo từ nhắn tin trực tiếp (V27); CHECK `class_request_id IS NOT NULL OR proposal_id IS NOT NULL`. Một đơn có thể có nhiều lớp theo thời gian (ghép lại khi lớp cũ bị hủy), nhưng tối đa 1 lớp đang `TRIAL`/`ACTIVE` (partial unique index) |
-| `proposal_id` | `BIGINT` | FK → proposal_messages.id, UQ | Đề xuất đã được phụ huynh đồng ý và sinh ra lớp (V27) |
+| `class_request_id` | `BIGINT` | FK → class_requests.id, NULL | FK tới đơn yêu cầu lớp đã sinh ra lớp này. **NULL** với lớp tạo từ nhắn tin trực tiếp (V27); CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`. Một đơn có thể có nhiều lớp theo thời gian (ghép lại khi lớp cũ bị hủy), nhưng tối đa 1 lớp đang `TRIAL`/`ACTIVE` (partial unique index) |
+| `contract_id` | `BIGINT` | FK → contracts.id, UQ | Đề xuất đã được phụ huynh đồng ý và sinh ra lớp (V27) |
 | `class_type` | `VARCHAR(20)` | CHECK | `SHORT_TERM` (1 tháng) hoặc `REGULAR` (không giới hạn) (V27) |
 | `fee_percentage` | `DECIMAL(5,2)` | | Tỷ lệ phí nhận lớp chụp từ `platform_fee_policies` khi tạo đề xuất (V27) |
 | `end_date` | `DATE` | | Ngày kết thúc lớp `SHORT_TERM`: tính khi chuyển `ACTIVE` (+1 tháng); job đặt `COMPLETED` khi quá hạn (V27) |
@@ -744,7 +744,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 
 > Partial UNIQUE (`parent_id`, `tutor_id`) WHERE `room_type = 'DIRECT'`; phụ huynh có thể có đồng thời room `DIRECT` và room `APPLICATION` với cùng một gia sư (hai room độc lập).
 
-#### Bảng `proposal_messages`
+#### Bảng `contracts`
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
@@ -769,11 +769,11 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 
 > Partial UNIQUE: mỗi học sinh tối đa một đề xuất `PENDING` trong một room (theo `student_id`, hoặc theo `LOWER(student_name)` với học sinh mới).
 
-#### Bảng `proposal_schedule_slots` (V34)
+#### Bảng `contract_schedule_slots` (V34)
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
-| `proposal_id` | `BIGINT` | PK, FK → proposal_messages.id (ON DELETE CASCADE) | Đề xuất chứa khung giờ |
+| `contract_id` | `BIGINT` | PK, FK → contracts.id (ON DELETE CASCADE) | Đề xuất chứa khung giờ |
 | `day_of_week` | `SMALLINT` | PK, CHECK 1-7 | Thứ trong tuần (1 = T2 ... 7 = CN) |
 | `start_time`, `end_time` | `TIME` | NN, `start_time < end_time` | Giờ học riêng của thứ đó |
 
@@ -796,7 +796,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `room_id` | `BIGINT` | FK → chat_rooms.id, NN | |
 | `user_id` | `BIGINT` | FK → users.id | Người gửi (hoặc người đồng ý với `PHONE_UNLOCKED`) |
 | `type` | `VARCHAR(20)` | NN | `PII_BLOCKED`, `PHONE_UNLOCKED`, `REVIEW_REINSTATED` |
-| `detail` | `JSONB` | | Loại vi phạm, nguồn (`ROCKETCHAT_APP`), `proposalId` khi mở khóa SĐT |
+| `detail` | `JSONB` | | Loại vi phạm, nguồn (`ROCKETCHAT_APP`), `contractId` khi mở khóa SĐT |
 | `blocked_text` | `TEXT` | | Nội dung bị chặn, chỉ Lễ tân/Admin xem, không tự công khai lại |
 | `reviewed_by`, `reviewed_at`, `review_note` | | | Lễ tân đã xem xét |
 | `created_at` | `TIMESTAMPTZ` | NN | |
@@ -806,7 +806,7 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
 | `id` | `BIGSERIAL` | PK | |
-| `event_type` | `VARCHAR(40)` | NN | `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`, `PROPOSAL_WITHDRAWN`, `PROPOSAL_EXPIRED` |
+| `event_type` | `VARCHAR(40)` | NN | `CONTRACT_ACCEPTED`, `CONTRACT_REJECTED`, `CONTRACT_WITHDRAWN`, `CONTRACT_EXPIRED` |
 | `room_id` | `BIGINT` | FK → chat_rooms.id, NN | |
 | `payload` | `JSONB` | NN | Nội dung tin hệ thống |
 | `status` | `VARCHAR(20)` | NN | `PENDING`, `SENT`, `FAILED` |
@@ -981,7 +981,7 @@ erDiagram
         VARCHAR status
     }
 
-    proposal_messages {
+    contracts {
         BIGSERIAL id PK
         BIGINT room_id FK
         BIGINT tutor_id FK
@@ -1050,7 +1050,7 @@ erDiagram
     classes {
         BIGSERIAL id PK
         BIGINT class_request_id FK
-        BIGINT proposal_id FK
+        BIGINT contract_id FK
         VARCHAR class_type
         DECIMAL fee_percentage
         DATE end_date
@@ -1292,8 +1292,8 @@ erDiagram
     parents ||--o{ chat_rooms : "chats in"
     tutors ||--o{ chat_rooms : "chats in"
     class_applications ||--o| chat_rooms : "opens"
-    chat_rooms ||--o{ proposal_messages : "contains"
-    proposal_messages ||--o| classes : "creates"
+    chat_rooms ||--o{ contracts : "contains"
+    contracts ||--o| classes : "creates"
     chat_rooms ||--o{ chat_pii_events : "logs"
     chat_rooms ||--o{ chat_outbox : "syncs"
     students ||--o{ class_requests : "for student"
@@ -1433,8 +1433,8 @@ erDiagram
 | R-43 | `users` | `rocket_chat_accounts` | 1 : 0..1 | Ánh xạ tài khoản Rocket.Chat tạo lười. |
 | R-44 | `parents`, `tutors` | `chat_rooms` | 1 : 0..* | Room `DIRECT` duy nhất cho mỗi cặp; room `APPLICATION` duy nhất cho mỗi lượt ứng tuyển. |
 | R-45 | `class_applications` | `chat_rooms` | 1 : 0..1 | Phụ huynh chọn ứng viên để nhắn tin. |
-| R-46 | `chat_rooms` | `proposal_messages` | 1 : 0..* | Học sinh gắn ở đề xuất, không gắn ở room. |
-| R-47 | `proposal_messages` | `classes` | 1 : 0..1 | Đề xuất `ACCEPTED` sinh đúng một lớp `TRIAL` (`classes.proposal_id` UNIQUE). |
+| R-46 | `chat_rooms` | `contracts` | 1 : 0..* | Học sinh gắn ở đề xuất, không gắn ở room. |
+| R-47 | `contracts` | `classes` | 1 : 0..1 | Đề xuất `ACCEPTED` sinh đúng một lớp `TRIAL` (`classes.contract_id` UNIQUE). |
 | R-48 | `chat_rooms` | `chat_pii_events`, `chat_outbox` | 1 : 0..* | Log kiểm duyệt/mở khóa SĐT và hàng đợi tin hệ thống. |
 
 ### 4.8 Liên kết MongoDB
@@ -1456,7 +1456,7 @@ erDiagram
 | C-06 | `profile_status` transitions | `tutors` | INCOMPLETE -> PENDING -> ACTIVE hoặc REJECTED; ACTIVE <-> INACTIVE. Không được quay lại INCOMPLETE |
 | C-07 | `class status` transitions | `classes` | TRIAL -> ACTIVE -> COMPLETED hoặc CANCELLED. Không nhảy trạng thái |
 | C-08 | `class_requests.student_id` nullable | `class_requests` | `student_id` NULL cho tới khi có hồ sơ học sinh (tin `POSTING` được gán khi chốt đề xuất); bắt buộc NOT NULL trước khi chuyển `OPEN` hoặc tạo `classes` (kiểm tra ở backend) |
-| C-09 | Partial UNIQUE (`class_request_id`) WHERE `status IN ('TRIAL','ACTIVE')` | `classes` | Mỗi đơn chỉ có tối đa 1 lớp đang hoạt động (tin `POSTING` đóng `MATCHED` ngay khi có lớp). CHECK `class_request_id IS NOT NULL OR proposal_id IS NOT NULL`; `classes.proposal_id` UNIQUE |
+| C-09 | Partial UNIQUE (`class_request_id`) WHERE `status IN ('TRIAL','ACTIVE')` | `classes` | Mỗi đơn chỉ có tối đa 1 lớp đang hoạt động (tin `POSTING` đóng `MATCHED` ngay khi có lớp). CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`; `classes.contract_id` UNIQUE |
 | C-10 | `SUM(approved_amount)` của các `refunds` `PAID` cùng `payment_id` ≤ `payments.received_amount` | `refunds` | Không hoàn quá số tiền trung tâm đã thực nhận, kiểm tra ở backend khi Kế toán chốt hoàn |
 | C-11 | `processed_by != requested_by`; `processed_by` có role `ACCOUNTANT` hoặc `ADMIN`; `proof_url` NOT NULL khi `status = 'PAID'` | `refunds` | Lễ tân đề xuất, Kế toán chi tiền — kiểm soát chéo |
 | C-12 | Partial UNIQUE (`complaint_id`) WHERE `status IN ('PENDING','PAID')` | `refunds` | Mỗi khiếu nại chỉ có 1 yêu cầu hoàn tiền đang chờ hoặc đã chi. `refunds` `PAID` thì khiếu nại chuyển `RESOLVED`; `REJECTED` thì khiếu nại quay về `PENDING` |
@@ -1466,8 +1466,8 @@ erDiagram
 | C-16 | UNIQUE (`schedule_id`, `exception_date`) (V16: bảng đổi tên `schedule_exceptions`) | `schedule_exceptions` | Mỗi ca chỉ có 1 ngoại lệ cho 1 ngày; ghi đè bằng `INSERT ... ON CONFLICT DO UPDATE` (idempotent). `class_id`/`schedule_id` đều `ON DELETE CASCADE` — xóa ca cố định tự dọn ngoại lệ |
 | C-17 | `complaints` (V22): `complaint_type` IN (`REFUND`, `NON_REFUND`); `REFUND` thì `class_id` NOT NULL; `request_outcome` IN (`REMATCH`, `CANCELLED`) và chỉ có khi `NON_REFUND` + `RESOLVED`. Backend enforce: lớp của khiếu nại `REFUND` phải `ONLINE`; `REMATCH` chỉ khi lớp đã có gia sư; lớp đã ghép thành công quá 7 ngày không nhận khiếu nại `NON_REFUND`; lớp đã được xử lý thủ công thì bắt buộc có tệp minh chứng | `complaints` | Bảo đảm khiếu nại đúng đối tượng và lưu đúng kết quả xử lý |
 | C-18 | Phone Gate | `parents.phone` | SĐT phụ huynh chỉ có trong payload phía gia sư khi room có đề xuất `ACCEPTED`; backend enforce, không lưu ở Rocket.Chat |
-| C-19 | Partial UNIQUE (`room_id`, `student_id`) WHERE `status = 'PENDING'` | `proposal_messages` | Mỗi học sinh tối đa một đề xuất đang chờ trong một room |
-| C-20 | Accept idempotent | `proposal_messages` → `classes` | Khóa dòng đề xuất + `classes.proposal_id` UNIQUE: đồng ý nhiều lần chỉ tạo một lớp |
+| C-19 | Partial UNIQUE (`room_id`, `student_id`) WHERE `status = 'PENDING'` | `contracts` | Mỗi học sinh tối đa một đề xuất đang chờ trong một room |
+| C-20 | Accept idempotent | `contracts` → `classes` | Khóa dòng đề xuất + `classes.contract_id` UNIQUE: đồng ý nhiều lần chỉ tạo một lớp |
 | R-TRIAL | 1 lớp TRIAL = đúng 1 ca thử, lưu trên 6 cột `trial_*` của chính dòng `classes` (V16, thay dòng `sessions` có `is_trial = TRUE`); chỉ có giá trị khi `status = TRIAL` (enforce backend); ca thử `ONLINE` bắt buộc đủ bộ `trial_date` + `trial_end_time` + `trial_meeting_url` (CHECK). Log thử là 1 dòng `teaching_logs` thường tại ca thử, không có cờ/trạng thái riêng | `classes` | Kế hoạch refactor V16 (R-TRIAL) |
 | C-LESSON | CHECK `status IN ('PUBLISHED','HIDDEN')` (V16, thay C-15/C-16 status của `sessions`) | `lessons` | Bài giảng "driver" nhúng vào lớp — chỉ ẩn/hiện, không có trạng thái dạy. Lớp TRIAL bị hủy → bài giảng `HIDDEN` (matching `closeOpenClasses`) |
 
@@ -1481,13 +1481,13 @@ erDiagram
         └─→ class_applications (gia sư ứng tuyển)                        │
                  └─→ chat_rooms (APPLICATION)                            │
                           │                                              │
-                          └────────────→ proposal_messages ←─────────────┘
+                          └────────────→ contracts ←─────────────┘
                                          (gia sư đề xuất, phụ huynh đồng ý)
                                                    │
                                                    ▼
                               ┌────────────── classes (TRIAL) ──────────────┐
                               │  (có class_request_id nếu từ tin đăng;      │
-                              │   luôn có proposal_id)                      │
+                              │   luôn có contract_id)                      │
                       class_schedules   payments ──→ refunds        lessons + teaching_logs
                       schedule_exceptions  complaints               quizzes → quiz_questions → quiz_answers
                                                                      v_student_skill_stats (SKP, view)
