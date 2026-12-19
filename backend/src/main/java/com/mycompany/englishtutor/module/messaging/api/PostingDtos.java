@@ -39,11 +39,7 @@ public final class PostingDtos {
             @Pattern(regexp = "MALE|FEMALE|ANY", message = "Yêu cầu giới tính không hợp lệ") String genderRequirement,
             @Pattern(regexp = "STUDENT|TEACHER|ANY", message = "Yêu cầu gia sư không hợp lệ") String tutorRequirement,
             @Pattern(regexp = "SHORT_TERM|REGULAR", message = "Loại lớp không hợp lệ") String durationType,
-            @Size(max = 255, message = "Thời gian có thể học tối đa 255 ký tự") String availableTime,
-            /** Hồ sơ con đã có; null là học sinh mới. */
-            Long studentId) {}
-
-    public record ChildItem(Long id, String fullName, String grade) {}
+            @Size(max = 255, message = "Thời gian có thể học tối đa 255 ký tự") String availableTime) {}
 
     public record CancelPostingRequest(@Size(max = 500) String reason) {}
 

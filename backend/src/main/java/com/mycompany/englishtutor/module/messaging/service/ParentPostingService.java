@@ -12,7 +12,6 @@ import com.mycompany.englishtutor.module.matching.service.ClassRequestAssignment
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantItem;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantsResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CreatePostingRequest;
-import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.PostingItem;
 import com.mycompany.englishtutor.module.messaging.pii.PiiDetector;
 import com.mycompany.englishtutor.module.messaging.service.MessagingActor.ParentRef;
@@ -66,15 +65,6 @@ public class ParentPostingService {
         }
         String studentName = blankToNull(request.studentName());
         String studentGrade = blankToNull(request.studentGrade());
-        if (request.studentId() != null) {
-            // Tên và khối lớp lấy theo hồ sơ để không lệch với tài khoản học sinh đang có.
-            ChildItem child = children(parent.parentId()).stream()
-                    .filter(c -> c.id().equals(request.studentId()))
-                    .findFirst()
-                    .orElseThrow(() -> new AppException(ErrorCode.POSTING_STUDENT_NOT_FOUND));
-            studentName = child.fullName();
-            studentGrade = blankToNull(child.grade()) != null ? child.grade() : studentGrade;
-        }
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
         String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
         Integer sessionDurationMinutes = request.sessionDurationMinutes() == null ? null : Integer.valueOf(request.sessionDurationMinutes());
@@ -83,14 +73,14 @@ public class ParentPostingService {
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
                                             teaching_mode, price_per_session, sessions_per_week, session_duration_minutes, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
-                                            student_name, student_grade, student_learning_goal, student_id)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                            student_name, student_grade, student_learning_goal)
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
                 request.referencePrice(), request.sessionsPerWeek(), sessionDurationMinutes, parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
-                studentName, studentGrade, purpose, request.studentId());
+                studentName, studentGrade, purpose);
         // Chỉ nhân viên hỗ trợ đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
         Long ownerId = classRequestAssignment.autoAssign(id).orElse(null);
         jdbcTemplate.update(
@@ -102,21 +92,6 @@ public class ParentPostingService {
                 "Phụ huynh " + parent.fullName() + " vừa đăng tin tìm gia sư, cần duyệt.", id, ownerId);
         auditLogService.log(parent.userId(), "CREATE_POSTING", "CLASS_REQUEST", id, Map.of("purpose", String.valueOf(purpose)), http);
         return find(id, parent.parentId());
-    }
-
-    @Transactional(readOnly = true)
-    public List<ChildItem> listChildren() {
-        return children(actor.requireParent().parentId());
-    }
-
-    private List<ChildItem> children(Long parentId) {
-        return jdbcTemplate.query(
-                """
-                SELECT s.id, u.full_name, s.grade FROM students s JOIN users u ON u.id = s.id
-                WHERE s.parent_id = ? ORDER BY s.id
-                """,
-                (rs, i) -> new ChildItem(rs.getLong("id"), rs.getString("full_name"), rs.getString("grade")),
-                parentId);
     }
 
     @Transactional(readOnly = true)

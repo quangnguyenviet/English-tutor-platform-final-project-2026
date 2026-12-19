@@ -137,8 +137,6 @@ export default function NewPostingModal({ onClose, onCreated }) {
     setSaving(true);
     try {
       await apiCreatePosting({
-        studentId: null,
-        studentName: null,
         studentGrade: form.studentGrade,
         purpose: form.purpose.trim(),
         sessionsPerWeek: Number(form.sessionsPerWeek),

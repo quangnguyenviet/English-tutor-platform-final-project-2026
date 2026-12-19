@@ -51,13 +51,22 @@ Quy ước thiết kế chung cho cả 6 slide: nền trắng/tối giản, 1 ý
 
 ## Slide 10 — Use case tổng quát
 
+**Lưu ý:** ảnh gốc `Chuong 2/Muc_2.2/UC_Diagram/UC tong quan - EnglishPath.png` là sơ đồ dọc với 7 tác nhân và ~28 use case — chiếu nguyên bản lên 1 slide sẽ quá dài, chữ nhỏ không đọc được. Không dùng trực tiếp ảnh này cho slide.
+
 **Nội dung:**
-- Sơ đồ use case tổng quát của EnglishPath, thể hiện 7 tác nhân và các nhóm use case chính: ghép lớp, nhắn tin & hợp đồng, học tập & quiz, thanh toán, khiếu nại/giao dịch bất thường
+- Vẽ lại (PowerPoint/Figma) một bản **rút gọn, bố cục ngang (landscape)** riêng cho slide: 7 tác nhân xếp quanh viền, mỗi tác nhân chỉ nối tới **2-3 use case tiêu biểu nhất** thay vì tất cả, ví dụ:
+  - Phụ huynh → Đăng tin tìm gia sư, Nhắn tin trao đổi lớp học
+  - Gia sư → Soạn và giao quiz, Thanh toán phí nhận lớp
+  - Học sinh → Làm quiz, Ôn tập ngắt quãng câu hỏi đã lưu
+  - Nhân viên hỗ trợ → Duyệt hồ sơ gia sư, Tiếp nhận và giải quyết khiếu nại
+  - Kế toán → Xử lý giao dịch bất thường
+  - Quản trị viên → Xem thống kê hợp đồng
+- Giữ khung hệ thống "EnglishPath" ở giữa như ảnh gốc để vẫn đúng tinh thần sơ đồ use case
 
 **Cách thiết kế:**
-- Dùng ảnh `Chuong 2/Muc_2.2/UC_Diagram/UC tong quan - EnglishPath.png`, phóng to chiếm gần toàn bộ slide
-- Không liệt kê lại từng use case bằng chữ (đã có ở slide 7-8); chỉ nói lướt khi trình bày, không giải thích dài dòng nếu phản biện không hỏi
-- Nếu sơ đồ quá nhiều chi tiết nhỏ khó đọc khi chiếu, có thể crop lại phần chữ to hơn thay vì thu nhỏ cả hình
+- Bố cục ngang 16:9, actor 2 bên trái/phải, use case ở giữa, đủ to để đọc từ xa — ưu tiên dễ nhìn hơn là đầy đủ
+- Không liệt kê lại use case bằng text riêng (đã nói miệng ở slide 7-8); chỉ nói lướt khi trình bày
+- Không cần chuẩn bị phụ lục ảnh gốc — ai cần xem chi tiết đầy đủ thì tra trong quyển đồ án
 
 ---
 
@@ -70,7 +79,7 @@ Quy ước thiết kế chung cho cả 6 slide: nền trắng/tối giản, 1 ý
 **Cách thiết kế:**
 - Hình chiếm phần lớn slide, căn giữa
 - Không giải thích từng thuộc tính/quan hệ nếu không được hỏi; chỉ nêu tên các lớp chính (Quiz, Câu hỏi, Elo, Thẻ ôn tập…) khi trình bày miệng
-- Chuẩn bị sẵn 5 ảnh còn lại (`CD-PT-1` đến `CD-PT-6`, trừ 5) ở phần phụ lục bài nói phòng khi phản biện hỏi về mảng khác
+- Không cần chuẩn bị phụ lục 5 ảnh còn lại — nếu phản biện hỏi về mảng khác thì mở quyển đồ án tra trực tiếp
 
 ---
 
@@ -82,4 +91,4 @@ Quy ước thiết kế chung cho cả 6 slide: nền trắng/tối giản, 1 ý
 **Cách thiết kế:**
 - Bố cục giống slide 11 để tạo cảm giác liền mạch (cùng vị trí hình, cùng cỡ chữ chú thích)
 - Chỉ nêu tên các bảng cốt lõi khi trình bày (quiz, questions, elo/rating, review_cards…), không đọc hết cột
-- Giữ 5 ERD còn lại (`ERD-1` đến `ERD-6`, trừ 5) sẵn sàng cho phần hỏi đáp
+- Không cần chuẩn bị 5 ERD còn lại — nếu phản biện hỏi về mảng khác thì mở quyển đồ án tra trực tiếp

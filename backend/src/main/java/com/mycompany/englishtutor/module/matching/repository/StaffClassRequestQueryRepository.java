@@ -82,7 +82,7 @@ public class StaffClassRequestQueryRepository {
                    cr.duration_type,
                    p.email       AS parent_email,
                    p.address     AS parent_address,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    su.username   AS student_username,
                    COALESCE(s.grade, cr.student_grade) AS grade,
                    COALESCE(s.school, cr.student_school) AS school,
@@ -328,7 +328,7 @@ public class StaffClassRequestQueryRepository {
         where.append("""
                  AND (LOWER(COALESCE(p.full_name, cr.contact_name, '')) LIKE ?
                       OR COALESCE(p.phone, cr.contact_phone, '') LIKE ?
-                      OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
+                      OR LOWER(COALESCE(su.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(cr.class_requirement, '')) LIKE ?
                       OR LOWER('LOP-ENG-' || LPAD(cr.id::text, 4, '0')) LIKE ?)

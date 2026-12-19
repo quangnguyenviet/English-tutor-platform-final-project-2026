@@ -174,7 +174,7 @@ public class ClassroomQueryRepository {
                    c.active_from,
                    c.created_at,
                    u.full_name AS student_name,
-                   COALESCE(NULLIF(st.school, ''), NULLIF(cr.student_school, '')) AS school,
+                   NULLIF(st.school, '') AS school,
                    COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
                    COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
                             NULLIF(cr.student_learning_goal, ''), NULLIF(cr.purpose, '')) AS learning_goal,
