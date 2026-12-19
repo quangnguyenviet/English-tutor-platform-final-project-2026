@@ -1381,7 +1381,7 @@ export function ClassRequestManagement() {
         )}
         <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
           <span>
-            {formModal.mode !== "create" && formModal.item?.source === "POSTING" ? "Yêu cầu đặc biệt về gia sư" : "Mô tả"}
+            Yêu cầu đặc biệt về gia sư
             {formModal.mode === "create" && <span className="text-rose-500">*</span>}
           </span>
           <textarea rows={3} value={formData.classRequirement}
