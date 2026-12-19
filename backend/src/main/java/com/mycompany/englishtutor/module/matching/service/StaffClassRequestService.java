@@ -163,7 +163,7 @@ public class StaffClassRequestService {
                 INSERT INTO class_requests (
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
-                    student_grade, student_learning_goal,
+                    student_grade, purpose,
                     status, created_by, assigned_staff_id, assigned_at, duration_type,
                     province, ward, address
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
@@ -723,7 +723,7 @@ public class StaffClassRequestService {
                 """
                 SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_grade, student_learning_goal, contact_name, contact_phone
+                       student_grade, contact_name, contact_phone
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -780,14 +780,10 @@ public class StaffClassRequestService {
         String goal = trimToNull(request.getLearningGoal());
 
         if (studentId == null) {
+            // purpose đã được cập nhật ở câu UPDATE chính phía trên; ở đây chỉ còn cần lưu khối lớp tạm.
             jdbcTemplate.update(
-                    """
-                    UPDATE class_requests SET
-                        student_grade         = COALESCE(?, student_grade),
-                        student_learning_goal = COALESCE(?, student_learning_goal)
-                    WHERE id = ?
-                    """,
-                    grade, goal, requestId);
+                    "UPDATE class_requests SET student_grade = COALESCE(?, student_grade) WHERE id = ?",
+                    grade, requestId);
             return;
         }
 

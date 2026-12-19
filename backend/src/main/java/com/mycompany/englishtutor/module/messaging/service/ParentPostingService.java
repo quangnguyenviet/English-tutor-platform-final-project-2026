@@ -45,7 +45,7 @@ public class ParentPostingService {
 
     private static final String POSTING_SELECT = """
             SELECT cr.id, cr.status,
-                   cr.student_grade, COALESCE(cr.purpose, cr.student_learning_goal) AS purpose, cr.province, cr.ward, cr.sessions_per_week,
+                   cr.student_grade, cr.purpose, cr.province, cr.ward, cr.sessions_per_week,
                    cr.session_duration_minutes, cr.price_per_session,
                    cr.teaching_mode, cr.class_requirement, cr.address, cr.gender_requirement, cr.tutor_requirement,
                    cr.duration_type, cr.preferred_schedule, cr.cancel_reason, cr.created_at,
@@ -88,14 +88,14 @@ public class ParentPostingService {
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
                                             teaching_mode, price_per_session, sessions_per_week, session_duration_minutes, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
-                                            student_grade, student_learning_goal)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                            student_grade)
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
                 request.referencePrice(), request.sessionsPerWeek(), sessionDurationMinutes, parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
-                studentGrade, purpose);
+                studentGrade);
         // Chỉ nhân viên hỗ trợ đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
         Long ownerId = classRequestAssignment.autoAssign(id).orElse(null);
         jdbcTemplate.update(

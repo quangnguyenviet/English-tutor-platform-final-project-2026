@@ -53,7 +53,7 @@ public class PublicClassRequestService {
                    cr.tutor_requirement,
                    cr.created_at,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal) AS learning_goal,
                    cr.sessions_per_week,
                    cr.gender_requirement,
                    cr.duration_type,

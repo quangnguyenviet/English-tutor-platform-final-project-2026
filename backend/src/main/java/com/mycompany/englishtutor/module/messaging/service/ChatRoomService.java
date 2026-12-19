@@ -463,7 +463,7 @@ public class ChatRoomService {
                         """
                         SELECT u.full_name AS student_name,
                                COALESCE(s.grade, cr.student_grade) AS grade,
-                               COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                               COALESCE(cr.purpose, s.learning_goal) AS learning_goal,
                                cr.sessions_per_week, cr.gender_requirement, cr.tutor_requirement, cr.teaching_mode,
                                cr.duration_type, cr.price_per_session, cr.preferred_schedule, cr.class_requirement,
                                CONCAT_WS(', ',

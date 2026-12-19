@@ -177,7 +177,7 @@ public class ClassroomQueryRepository {
                    NULLIF(st.school, '') AS school,
                    COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
                    COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
-                            NULLIF(cr.student_learning_goal, ''), NULLIF(cr.purpose, '')) AS learning_goal,
+                            NULLIF(cr.purpose, '')) AS learning_goal,
                    (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                    c.class_type,
                    pm.start_date,

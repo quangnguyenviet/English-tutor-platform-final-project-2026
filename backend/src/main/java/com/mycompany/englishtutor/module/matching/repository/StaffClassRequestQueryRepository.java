@@ -93,7 +93,7 @@ public class StaffClassRequestQueryRepository {
                    su.full_name AS student_name,
                    su.username   AS student_username,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal) AS learning_goal,
                    tu.full_name  AS tutor_name,
                    tu.email      AS tutor_email,
                    tu.phone      AS tutor_phone,
