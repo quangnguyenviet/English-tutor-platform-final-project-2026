@@ -308,7 +308,6 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `address` | `VARCHAR(255)` | NULL (V28) | Địa chỉ cụ thể (lớp dạy tại nhà), bổ sung tinh xác định vị trong `province`/`district` |
 | `gender_requirement` | `VARCHAR(10)` | NULL, CHECK IN (`MALE`, `FEMALE`, `ANY`) (V28) | Yêu cầu giới tính gia sư của tin đăng; NULL/`ANY` = không yêu cầu |
 | `duration_type` | `VARCHAR(20)` | NULL, CHECK IN (`SHORT_TERM`, `REGULAR`) (V28) | Loại lớp tin đăng, cùng chuẩn `classes.class_type` (V27) |
-| `no_applicant_reminded_at` | `TIMESTAMPTZ` | | Thời điểm đã nhắc phụ huynh vì 14 ngày chưa có ứng viên (V27), tránh nhắc lặp |
 | `status` | `VARCHAR(20)` | NN | `NEW` (Mới tiếp nhận, chờ gọi lại), `OPEN` (Đã đăng cho gia sư ứng tuyển), `MATCHED` (Đã ghép, đã có lớp), `REMATCH` (Đang ghép lại — lớp đang dạy thử thất bại và phụ huynh muốn trung tâm tìm gia sư khác; ở trạng thái này đơn chờ ghép lại với gia sư mới, khi ghép xong chuyển `MATCHED`; migration V10), `CANCELLED` (Đã hủy — hủy đơn, hoặc khi dạy thử thất bại phụ huynh không muốn nhờ trung tâm tìm gia sư nữa; trạng thái cuối) |
 | `cancel_reason` | `TEXT` | | Lý do hủy, nhập khi Lễ tân hủy (UC-REC-04) |
 | `created_by` | `BIGINT` | FK → users.id | Lễ tân tạo đơn, hoặc tài khoản phụ huynh với tin `POSTING` |

@@ -533,7 +533,6 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 | purpose | varchar(255) | Có | – | – | Mục đích học |
 | province | varchar(100) | Có | – | – | Tỉnh/thành phố |
 | district | varchar(100) | Có | – | – | Quận/huyện |
-| no_applicant_reminded_at | timestamptz | Có | – | – | Thời điểm đã nhắc vì chưa có ứng viên |
 | address | varchar(255) | Có | – | – | Địa chỉ học |
 | gender_requirement | varchar(10) | Có | – | CHECK ∈ {MALE, FEMALE, ANY} | Yêu cầu giới tính gia sư |
 | duration_type | varchar(20) | Có | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
