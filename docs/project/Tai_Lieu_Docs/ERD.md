@@ -289,13 +289,12 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 
 #### Bảng `class_requests`
 
-> **Lớp cần gia sư** — đối tượng lưu nhu cầu học của phụ huynh và trạng thái ghép với gia sư. Từ MSG (V27) cột `requested_tutor_id` **đã bị bỏ**: gia sư của lớp nằm ở `classes.tutor_id`, gia sư ứng tuyển ở `class_applications`. Nguồn đơn (`source`): `POSTING` (tin phụ huynh tự đăng sau khi đăng nhập Google, mỗi phụ huynh tối đa một tin `NEW`/`OPEN`) hoặc `STAFF` (Lễ tân tạo hộ). Lớp tạo từ nhắn tin trực tiếp **không** qua bảng này.
+> **Lớp cần gia sư** — đối tượng lưu nhu cầu học của phụ huynh và trạng thái ghép với gia sư. Từ MSG (V27) cột `requested_tutor_id` **đã bị bỏ**: gia sư của lớp nằm ở `classes.tutor_id`, gia sư ứng tuyển ở `class_applications`. Nguồn đơn (`source`): `POSTING` (tin phụ huynh tự đăng sau khi đăng nhập Google, mỗi phụ huynh tối đa một tin `NEW`/`OPEN`) hoặc `STAFF` (Lễ tân tạo hộ). Lớp tạo từ nhắn tin trực tiếp **không** qua bảng này. Từ V3, cột `student_id` **đã bị bỏ**: trước khi `MATCHED`, thông tin học sinh nằm ở `student_name`, `student_grade`, `student_school`, `student_learning_goal`; từ `MATCHED` trở đi, học sinh thật của đơn suy ra qua lớp mới nhất của đơn (`classes.student_id`, đi qua chuỗi `class_applications → chat_rooms → contracts → classes`) — không bao giờ lệch vì chỉ ghi một lần duy nhất khi tạo lớp.
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
 | `id` | `BIGSERIAL` | PK | Khóa chính tự tăng |
 | `parent_id` | `BIGINT` | FK → parents.id, NN | FK tới phụ huynh gửi yêu cầu. Tên + SĐT lấy từ `parents`, không snapshot lại |
-| `student_id` | `BIGINT` | FK → students.id | Học sinh của lớp. **NULL** cho đến khi lớp vào dạy thử; trước đó thông tin học sinh nằm ở `student_name`, `student_grade`, `student_school`, `student_learning_goal` (V15). Bắt buộc từ `MATCHED` trở đi (V19) |
 | `class_requirement` | `TEXT` | | Yêu cầu lớp học: mục tiêu, trình độ hiện tại... Lễ tân điền sau cuộc gọi. Bắt buộc trước khi đăng (`OPEN`). Sửa được khi lớp `NEW`/`REMATCH` |
 | `teaching_mode` | `VARCHAR(20)` | | Hình thức học: `ONLINE`, `AT_HOME` |
 | `price_per_session` | `DECIMAL(12,0)` | | Mức phí mong muốn mỗi buổi (VNĐ) |
@@ -317,9 +316,9 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 | `created_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm tạo đơn |
 | `updated_at` | `TIMESTAMPTZ` | NN, DEFAULT NOW() | Thời điểm cập nhật gần nhất |
 
-> **Luồng đăng tin (POSTING):** phụ huynh đăng nhập Google → hoàn tất wizard → đăng tin `NEW` → Lễ tân duyệt `OPEN` (hoặc hủy kèm lý do `CANCELLED`) → gia sư ứng tuyển (`class_applications`) → phụ huynh chọn một ứng viên để nhắn tin (`chat_rooms` loại `APPLICATION`) → gia sư gửi đề xuất → phụ huynh đồng ý: tạo `classes` `TRIAL` có `class_request_id` + `contract_id`, tin chuyển `MATCHED` (đóng tin), ứng viên được chọn `SELECTED`, các ứng viên còn lại `REJECTED`.
+> **Luồng đăng tin (POSTING):** phụ huynh đăng nhập Google → hoàn tất wizard → đăng tin `NEW` → Lễ tân duyệt `OPEN` (hoặc hủy kèm lý do `CANCELLED`) → gia sư ứng tuyển (`class_applications`) → phụ huynh chọn một ứng viên để nhắn tin (`chat_rooms` loại `APPLICATION`) → gia sư gửi đề xuất → phụ huynh đồng ý: tạo `classes` `TRIAL` có `contract_id` (liên kết gián tiếp tới đơn qua `contract_id → chat_rooms.class_application_id → class_applications.class_request_id`, từ V3), tin chuyển `MATCHED` (đóng tin), ứng viên được chọn `SELECTED`, các ứng viên còn lại `REJECTED`.
 >
-> **Luồng nhắn tin trực tiếp:** phụ huynh nhắn gia sư (`chat_rooms` loại `DIRECT`) → đề xuất → đồng ý: tạo `classes` `TRIAL` **không có** `class_request_id`, chỉ có `contract_id`.
+> **Luồng nhắn tin trực tiếp:** phụ huynh nhắn gia sư (`chat_rooms` loại `DIRECT`) → đề xuất → đồng ý: tạo `classes` `TRIAL` chỉ có `contract_id`; `chat_rooms.class_application_id` là `NULL` nên chuỗi liên kết tới đơn dừng lại — nghĩa là **không gắn với đơn nào**, giống ngữ nghĩa cũ của `class_request_id IS NULL`.
 >
 > **Ghép lại (dạy thử thất bại, lớp có đơn):** đơn (đang `MATCHED`) đi theo một trong hai hướng: (1) `CANCELLED`; (2) `REMATCH`: gia sư cũ bị loại (`TERMINATED`), các lượt `REJECTED` quay về `APPLIED`; Lễ tân chọn ứng viên rồi xác nhận → `MATCHED`. Lớp từ nhắn tin trực tiếp không có đơn: dạy thử thất bại thì lớp `CANCELLED` và phụ huynh nhắn gia sư khác.
 >
@@ -350,14 +349,15 @@ MongoDB │ Chat AI                          │ ai_chat_messages (MongoDB colle
 #### Bảng `classes`
 
 > **Cập nhật MSG (18/11/2026):** `class_request_id` chuyển **nullable** (lớp tạo từ nhắn tin trực tiếp không có đơn); thêm `contract_id` (FK, UNIQUE, đề xuất đã được đồng ý), `class_type` (`SHORT_TERM`/`REGULAR`), `fee_percentage` (chụp từ bảng `platform_fee_policies`: 25%/35%), `end_date` (lớp `SHORT_TERM`, tự `COMPLETED`); CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`. Bảng mới: `platform_fee_policies`, `chat_rooms`, `contracts`, `chat_pii_events`, `rocket_chat_accounts`, `oauth_accounts` (xem usecase MSG mục 13).
+>
+> **Cập nhật V3 (19/12/2026):** cột `class_request_id` **đã bị bỏ** — mọi lớp đều được tạo qua `contract_id` (duy nhất 1 nơi INSERT, `ContractAcceptService`), nên đây chỉ là bản sao tắt (denormalize) của chuỗi `contract_id → contracts.room_id → chat_rooms.class_application_id → class_applications.class_request_id`. CHECK `chk_classes_origin` và chỉ mục partial-unique `uq_classes_one_current_per_request` (tối đa 1 lớp `TRIAL`/`ACTIVE` mỗi đơn) cũng bị bỏ theo cột; ràng buộc "tối đa 1 lớp đang hoạt động mỗi đơn" nay chỉ còn enforce ở tầng service (khóa dòng `class_requests` `FOR UPDATE` khi chốt đề xuất), không còn chốt chặn kép ở DB.
 
 > Quan hệ dạy học 1 gia sư — 1 học sinh. Mỗi cặp là 1 lớp riêng. **Ca dạy thử** lưu trực tiếp trên chính dòng lớp qua 6 cột `trial_*` (V16, R-TRIAL) — chỉ có giá trị khi `status = TRIAL` (enforce ở backend): 1 lớp = đúng 1 ca thử, không còn dòng `sessions` riêng với `is_trial = TRUE` (UC-T05).
 
 | Thuộc tính | Kiểu dữ liệu | Ràng buộc | Giải thích |
 |---|---|---|---|
 | `id` | `BIGSERIAL` | PK | Khóa chính tự tăng |
-| `class_request_id` | `BIGINT` | FK → class_requests.id, NULL | FK tới đơn yêu cầu lớp đã sinh ra lớp này. **NULL** với lớp tạo từ nhắn tin trực tiếp (V27); CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`. Một đơn có thể có nhiều lớp theo thời gian (ghép lại khi lớp cũ bị hủy), nhưng tối đa 1 lớp đang `TRIAL`/`ACTIVE` (partial unique index) |
-| `contract_id` | `BIGINT` | FK → contracts.id, UQ | Đề xuất đã được phụ huynh đồng ý và sinh ra lớp (V27) |
+| `contract_id` | `BIGINT` | FK → contracts.id, UQ | Đề xuất đã được phụ huynh đồng ý và sinh ra lớp (V27); không có ràng buộc NOT NULL ở DB (lớp cũ trước MSG có thể để trống), nhưng mọi lớp tạo từ V27 trở đi đều có giá trị (nơi INSERT duy nhất luôn truyền `contract_id`). Từ V3 là liên kết **duy nhất** tới nguồn gốc lớp — đơn yêu cầu lớp (nếu có) suy ra gián tiếp qua `contracts.room_id → chat_rooms.class_application_id → class_applications.class_request_id`; `chat_rooms.class_application_id IS NULL` nghĩa là lớp tạo từ nhắn tin trực tiếp, không gắn với đơn nào |
 | `class_type` | `VARCHAR(20)` | CHECK | `SHORT_TERM` (1 tháng) hoặc `REGULAR` (không giới hạn) (V27) |
 | `fee_percentage` | `DECIMAL(5,2)` | | Tỷ lệ phí nhận lớp chụp từ `platform_fee_policies` khi tạo đề xuất (V27) |
 | `end_date` | `DATE` | | Ngày kết thúc lớp `SHORT_TERM`: tính khi chuyển `ACTIVE` (+1 tháng); job đặt `COMPLETED` khi quá hạn (V27) |
@@ -1017,7 +1017,6 @@ erDiagram
     class_requests {
         BIGSERIAL id PK
         BIGINT parent_id FK
-        BIGINT student_id FK
         VARCHAR source
         VARCHAR purpose
         VARCHAR province
@@ -1049,7 +1048,6 @@ erDiagram
     %% ====== NHOM 4 - LOP HOC VA BAI GIANG ======
     classes {
         BIGSERIAL id PK
-        BIGINT class_request_id FK
         BIGINT contract_id FK
         VARCHAR class_type
         DECIMAL fee_percentage
@@ -1296,7 +1294,6 @@ erDiagram
     contracts ||--o| classes : "creates"
     chat_rooms ||--o{ chat_pii_events : "logs"
     chat_rooms ||--o{ chat_outbox : "syncs"
-    students ||--o{ class_requests : "for student"
     users ||--o{ class_requests : "creates or handles"
     class_requests ||--o{ class_applications : "receives"
     tutors ||--o{ class_applications : "applies"
@@ -1304,7 +1301,6 @@ erDiagram
     users ||--o{ tutor_specialties : "verifies"
     tutor_credentials ||--o{ tutor_specialties : "proves"
 
-    class_requests ||--o{ classes : "creates"
     tutors ||--o{ classes : "teaches"
     students ||--o{ classes : "enrolls"
     classes ||--o{ class_schedules : "has schedule"
@@ -1367,7 +1363,6 @@ erDiagram
 | Mã | Bảng trái | Bảng phải | Kiểu | Giải thích chi tiết |
 |---|---|---|---|---|
 | R-11 | `parents` | `class_requests` | 1 : 0..* | Một phụ huynh có thể gửi nhiều đơn yêu cầu lớp (cho nhiều con hoặc nhiều lần). Phụ huynh chỉ cần để lại tên + SĐT là tạo được đơn. |
-| R-12 | `students` | `class_requests` | 1 : 0..* | Học sinh của đơn. FK `student_id` **nullable**: để trống cho tới khi Lễ tân gọi lại, tạo hồ sơ học sinh rồi gán vào. |
 | R-13 | `tutors` | `classes` | 1 : 0..* | Gia sư phụ trách lớp (`classes.tutor_id`). Thay cho `requested_tutor_id` đã bỏ ở V24. |
 | R-14 | `users` | `class_requests` | 1 : 0..* | Lễ tân tạo đơn (`created_by`) và phụ trách xử lý (`handled_by`). |
 | R-15 | `class_requests` | `class_applications` | 1 : 0..* | Một đơn `OPEN` nhận nhiều lượt ứng tuyển từ gia sư. |
@@ -1379,7 +1374,8 @@ erDiagram
 
 | Mã | Bảng trái | Bảng phải | Kiểu | Giải thích chi tiết |
 |---|---|---|---|---|
-| R-19 | `class_requests` | `classes` | 1 : 0..* | Một đơn sinh ra lớp khi đã xác định gia sư (chỉ định hoặc được Lễ tân chọn). `0..*` vì khi lớp bị hủy và ghép lại sẽ có lớp mới; tối đa 1 lớp `TRIAL`/`ACTIVE` mỗi đơn. |
+| R-19 | `class_requests` | `classes` | 1 : 0..* | **Quan hệ gián tiếp** (từ V3, không còn FK trực tiếp): một đơn sinh ra lớp khi đã xác định gia sư, suy ra qua chuỗi `class_requests → class_applications → chat_rooms → contracts → classes`. `0..*` vì khi lớp bị hủy và ghép lại sẽ có lớp mới; tối đa 1 lớp `TRIAL`/`ACTIVE` mỗi đơn — chỉ còn enforce ở tầng service (khóa dòng `class_requests`), không còn partial-unique index ở DB. Lớp tạo từ nhắn tin trực tiếp (không qua đơn) thì phía `class_requests` là rỗng. |
+| R-12 | `classes` | `students` | 0..* : 1 | **Quan hệ gián tiếp** (từ V3, không còn FK `class_requests.student_id`): học sinh thật của một đơn đã `MATCHED` suy ra qua lớp mới nhất của đơn đó (`classes.student_id`, đi qua R-19). |
 | R-20 | `tutors` | `classes` | 1 : 0..* | Một gia sư dạy nhiều lớp (nhiều HS khác nhau). Mỗi cặp gia sư — HS là 1 lớp riêng. |
 | R-21 | `students` | `classes` | 1 : 0..* | Một học sinh có thể học nhiều gia sư (nhiều lớp). Mỗi lớp = 1 quan hệ 1-1 riêng biệt. |
 | R-22 | `classes` | `class_schedules` | 1 : 0..* | Lịch cố định là "kế hoạch tuần" — một lớp có nhiều ca dạy mỗi tuần (VD: T2 + T5), mỗi ca có khoảng hiệu lực riêng (`valid_from`/`valid_to`). FE render lịch theo khoảng hiệu lực; ô ảo được đổi bằng `schedule_exceptions` (overlay) và nội dung buổi dạy ghi vào `teaching_logs` (không còn tạo session on-demand, V16). |
@@ -1455,8 +1451,7 @@ erDiagram
 | C-05 | `employees.employee_code` UNIQUE, NOT NULL; `employees.id` chỉ tồn tại khi `users.role IN ('ADMIN','RECEPTIONIST','ACCOUNTANT')` | `employees` | Mã nhân viên chỉ dùng cho nhân sự nội bộ trung tâm. Tương tự: `tutors.id` chỉ khi role=TUTOR, `students.id` chỉ khi role=STUDENT (kiểm tra ở backend hoặc trigger) |
 | C-06 | `profile_status` transitions | `tutors` | INCOMPLETE -> PENDING -> ACTIVE hoặc REJECTED; ACTIVE <-> INACTIVE. Không được quay lại INCOMPLETE |
 | C-07 | `class status` transitions | `classes` | TRIAL -> ACTIVE -> COMPLETED hoặc CANCELLED. Không nhảy trạng thái |
-| C-08 | `class_requests.student_id` nullable | `class_requests` | `student_id` NULL cho tới khi có hồ sơ học sinh (tin `POSTING` được gán khi chốt đề xuất); bắt buộc NOT NULL trước khi chuyển `OPEN` hoặc tạo `classes` (kiểm tra ở backend) |
-| C-09 | Partial UNIQUE (`class_request_id`) WHERE `status IN ('TRIAL','ACTIVE')` | `classes` | Mỗi đơn chỉ có tối đa 1 lớp đang hoạt động (tin `POSTING` đóng `MATCHED` ngay khi có lớp). CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`; `classes.contract_id` UNIQUE |
+| C-09 | Tối đa 1 lớp hoạt động mỗi đơn | `classes` | Mỗi đơn chỉ có tối đa 1 lớp đang `TRIAL`/`ACTIVE` (tin `POSTING` đóng `MATCHED` ngay khi có lớp). **Từ V3** không còn partial-unique index ở DB (dựa trên cột `class_request_id` đã bị bỏ) lẫn CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL` — chỉ còn enforce ở tầng service (`ContractAcceptService` khóa dòng `class_requests` `FOR UPDATE` trước khi tạo lớp mới); `classes.contract_id` vẫn UNIQUE ở DB |
 | C-10 | `SUM(approved_amount)` của các `refunds` `PAID` cùng `payment_id` ≤ `payments.received_amount` | `refunds` | Không hoàn quá số tiền trung tâm đã thực nhận, kiểm tra ở backend khi Kế toán chốt hoàn |
 | C-11 | `processed_by != requested_by`; `processed_by` có role `ACCOUNTANT` hoặc `ADMIN`; `proof_url` NOT NULL khi `status = 'PAID'` | `refunds` | Lễ tân đề xuất, Kế toán chi tiền — kiểm soát chéo |
 | C-12 | Partial UNIQUE (`complaint_id`) WHERE `status IN ('PENDING','PAID')` | `refunds` | Mỗi khiếu nại chỉ có 1 yêu cầu hoàn tiền đang chờ hoặc đã chi. `refunds` `PAID` thì khiếu nại chuyển `RESOLVED`; `REJECTED` thì khiếu nại quay về `PENDING` |
@@ -1486,8 +1481,9 @@ erDiagram
                                                    │
                                                    ▼
                               ┌────────────── classes (TRIAL) ──────────────┐
-                              │  (có class_request_id nếu từ tin đăng;      │
-                              │   luôn có contract_id)                      │
+                              │  (luôn có contract_id; liên kết tới đơn,    │
+                              │   nếu từ tin đăng, suy ra gián tiếp qua     │
+                              │   contracts/chat_rooms/class_applications)  │
                       class_schedules   payments ──→ refunds        lessons + teaching_logs
                       schedule_exceptions  complaints               quizzes → quiz_questions → quiz_answers
                                                                      v_student_skill_stats (SKP, view)

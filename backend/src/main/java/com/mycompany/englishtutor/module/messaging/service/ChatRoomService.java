@@ -470,8 +470,17 @@ public class ChatRoomService {
                                    NULLIF(CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END, ''),
                                    NULLIF(COALESCE(cr.province, p.province), '')) AS location
                         FROM class_requests cr
-                        LEFT JOIN students s ON s.id = cr.student_id
-                        LEFT JOIN users u ON u.id = cr.student_id
+                        LEFT JOIN LATERAL (
+                            SELECT lc.student_id
+                            FROM classes lc
+                            JOIN contracts lctr ON lctr.id = lc.contract_id
+                            JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                            JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                            WHERE lca.class_request_id = cr.id
+                            ORDER BY lc.id DESC LIMIT 1
+                        ) matched ON TRUE
+                        LEFT JOIN students s ON s.id = matched.student_id
+                        LEFT JOIN users u ON u.id = matched.student_id
                         LEFT JOIN parents p ON p.id = cr.parent_id
                         WHERE cr.id = ?
                         """,

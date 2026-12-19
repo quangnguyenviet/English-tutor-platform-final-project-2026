@@ -35,6 +35,24 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TutorClassRequestQueryRepository {
 
+    /**
+     * Học sinh của lớp mới nhất của đơn (nếu đã từng ghép) — class_requests.student_id đã bỏ (dư thừa).
+     * Suy ra qua chuỗi quan hệ thật: classes.contract_id -> contracts.room_id ->
+     * chat_rooms.class_application_id -> class_applications.class_request_id. Cần cho cả REMATCH, nơi
+     * lớp mới nhất đã TRIAL_FAIL/TERMINATED nhưng vẫn phải trả đúng học sinh cũ.
+     */
+    private static final String LATEST_CLASS_STUDENT_JOIN = """
+            LEFT JOIN LATERAL (
+                SELECT lc.student_id
+                FROM classes lc
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
+                ORDER BY lc.id DESC LIMIT 1
+            ) matched ON TRUE
+            """;
+
     private static final String BASE_QUERY = """
             SELECT cr.id,
                    cr.class_requirement,
@@ -60,8 +78,9 @@ public class TutorClassRequestQueryRepository {
                    ca.applied_at AS my_applied_at,
                    ca.status AS my_status
             FROM class_requests cr
-            LEFT JOIN students s ON s.id = cr.student_id
-            LEFT JOIN users u ON u.id = cr.student_id
+            """ + LATEST_CLASS_STUDENT_JOIN + """
+            LEFT JOIN students s ON s.id = matched.student_id
+            LEFT JOIN users u ON u.id = matched.student_id
             JOIN parents p ON p.id = cr.parent_id
             LEFT JOIN class_applications ca ON ca.class_request_id = cr.id AND ca.tutor_id = ?
             WHERE cr.status IN ('OPEN', 'REMATCH')
@@ -70,7 +89,8 @@ public class TutorClassRequestQueryRepository {
     private static final String COUNT_QUERY = """
             SELECT COUNT(*)
             FROM class_requests cr
-            LEFT JOIN students s ON s.id = cr.student_id
+            """ + LATEST_CLASS_STUDENT_JOIN + """
+            LEFT JOIN students s ON s.id = matched.student_id
             JOIN parents p ON p.id = cr.parent_id
             WHERE cr.status IN ('OPEN', 'REMATCH')
             """;
@@ -99,8 +119,9 @@ public class TutorClassRequestQueryRepository {
                    p.address
             FROM class_applications ca
             JOIN class_requests cr ON cr.id = ca.class_request_id
-            LEFT JOIN students s ON s.id = cr.student_id
-            LEFT JOIN users u ON u.id = cr.student_id
+            """ + LATEST_CLASS_STUDENT_JOIN + """
+            LEFT JOIN students s ON s.id = matched.student_id
+            LEFT JOIN users u ON u.id = matched.student_id
             JOIN parents p ON p.id = cr.parent_id
             WHERE ca.tutor_id = ?
             ORDER BY ca.applied_at DESC, ca.id DESC

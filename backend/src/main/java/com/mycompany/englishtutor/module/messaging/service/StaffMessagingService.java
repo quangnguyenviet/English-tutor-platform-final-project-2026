@@ -385,12 +385,15 @@ public class StaffMessagingService {
         return jdbcTemplate.query(
                 """
                 SELECT c.id, c.class_name, tu.full_name AS tutor_name, su.full_name AS student_name,
-                       pa.full_name AS parent_name, c.class_type, c.trial_date, c.created_at, c.class_request_id
+                       pa.full_name AS parent_name, c.class_type, c.trial_date, c.created_at, ca.class_request_id
                 FROM classes c
                 JOIN users tu ON tu.id = c.tutor_id
                 JOIN users su ON su.id = c.student_id
                 JOIN students s ON s.id = c.student_id
                 JOIN parents pa ON pa.id = s.parent_id
+                LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+                LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+                LEFT JOIN class_applications ca ON ca.id = room.class_application_id
                 WHERE c.contract_id IS NOT NULL AND c.status = 'TRIAL'
                 ORDER BY c.id DESC LIMIT 200
                 """,

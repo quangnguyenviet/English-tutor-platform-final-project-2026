@@ -210,12 +210,12 @@ public class ContractAcceptService {
         BigDecimal price = (BigDecimal) p.get("price_per_session");
         Long classId = jdbcTemplate.queryForObject(
                 """
-                INSERT INTO classes (class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
+                INSERT INTO classes (contract_id, tutor_id, student_id, class_name, status, teaching_mode,
                                      price_per_session, trial_date, trial_start_time, trial_end_time,
                                      class_type)
-                VALUES (?, ?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
+                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
-                Long.class, classRequestId, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
+                Long.class, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
                 p.get("class_mode"), price, p.get("trial_date"), p.get("trial_time_from"),
                 p.get("trial_time_to"), p.get("class_type"));
 
@@ -230,7 +230,7 @@ public class ContractAcceptService {
                 "UPDATE contracts SET status = 'ACCEPTED', decided_at = NOW(), rejection_reason = NULL WHERE id = ?", contractId);
 
         if (classRequestId != null) {
-            closeRequest(classRequestId, applicationId, studentId, tutorId, contractId);
+            closeRequest(classRequestId, applicationId, tutorId, contractId);
         }
 
         jdbcTemplate.update(
@@ -295,9 +295,9 @@ public class ContractAcceptService {
         }
     }
 
-    private void closeRequest(Long requestId, Long applicationId, Long studentId, Long tutorId, Long contractId) {
+    private void closeRequest(Long requestId, Long applicationId, Long tutorId, Long contractId) {
         jdbcTemplate.update(
-                "UPDATE class_requests SET status = 'MATCHED', student_id = ?, updated_at = NOW() WHERE id = ?", studentId, requestId);
+                "UPDATE class_requests SET status = 'MATCHED', updated_at = NOW() WHERE id = ?", requestId);
         jdbcTemplate.update("UPDATE class_applications SET status = 'SELECTED' WHERE id = ?", applicationId);
         List<Long> rejectedTutors = jdbcTemplate.queryForList(
                 """
@@ -358,7 +358,14 @@ public class ContractAcceptService {
 
     private AcceptResult existingResult(Long contractId) {
         Map<String, Object> row = jdbcTemplate.queryForMap(
-                "SELECT c.id, c.class_request_id, c.student_id, u.username FROM classes c JOIN users u ON u.id = c.student_id WHERE c.contract_id = ?",
+                """
+                SELECT c.id, ca.class_request_id, c.student_id, u.username
+                FROM classes c
+                JOIN users u ON u.id = c.student_id
+                LEFT JOIN chat_rooms room ON room.id = (SELECT room_id FROM contracts WHERE id = c.contract_id)
+                LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+                WHERE c.contract_id = ?
+                """,
                 contractId);
         return new AcceptResult(contractId, true, ((Number) row.get("id")).longValue(),
                 row.get("class_request_id") == null ? null : ((Number) row.get("class_request_id")).longValue(),

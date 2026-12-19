@@ -50,7 +50,7 @@ public class StaffClassRepository {
                    c.trial_start_time,
                    c.trial_end_time,
                    (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
-                   c.class_request_id,
+                   ca.class_request_id,
                    su.full_name AS student_name,
                    su.phone AS student_phone,
                    tu.full_name AS tutor_name,
@@ -77,7 +77,10 @@ public class StaffClassRepository {
             FROM classes c
             JOIN users su ON su.id = c.student_id
             LEFT JOIN users tu ON tu.id = c.tutor_id
-            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+            LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+            LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+            LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+            LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
             LEFT JOIN users pu ON pu.id = cr.parent_id
             LEFT JOIN LATERAL (
                 SELECT tr.id, tr.outcome, tr.note, tr.created_at FROM trial_reports tr
@@ -96,9 +99,13 @@ public class StaffClassRepository {
             GROUP_ACTIVE, "c.status = 'ACTIVE'",
             // Ghép lại gia sư khác cũng đóng lớp cũ (đơn chuyển REMATCH / mở lại) — đó không phải hủy lớp.
             GROUP_CANCELLED, """
-                    c.status = 'CANCELLED' AND (c.class_request_id IS NULL OR cr.status = 'CANCELLED'
+                    c.status = 'CANCELLED' AND (ca.class_request_id IS NULL OR cr.status = 'CANCELLED'
                         OR (cr.status = 'MATCHED' AND NOT EXISTS (
-                            SELECT 1 FROM classes n WHERE n.class_request_id = c.class_request_id AND n.id > c.id)))
+                            SELECT 1 FROM classes n
+                            JOIN contracts nctr ON nctr.id = n.contract_id
+                            JOIN chat_rooms nroom ON nroom.id = nctr.room_id
+                            JOIN class_applications nca ON nca.id = nroom.class_application_id
+                            WHERE nca.class_request_id = ca.class_request_id AND n.id > c.id)))
                     """);
 
     /**

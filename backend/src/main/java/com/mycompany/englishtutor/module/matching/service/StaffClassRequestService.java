@@ -58,6 +58,18 @@ public class StaffClassRequestService {
     /** Mật khẩu mặc định cấp cho học sinh mới, học sinh bị ép đổi ở lần đăng nhập đầu. */
     static final String DEFAULT_STUDENT_PASSWORD = StudentAccountService.DEFAULT_STUDENT_PASSWORD;
 
+    /**
+     * Đơn (class_requests) mà một lớp (classes, alias {@code c}) sinh ra từ đó, suy ra qua chuỗi quan hệ
+     * thật: classes.contract_id -> contracts.room_id -> chat_rooms.class_application_id ->
+     * class_applications.class_request_id. NULL nghĩa là lớp tạo trực tiếp qua chat, không qua đơn đăng.
+     */
+    private static final String CLASS_REQUEST_ID_SUBQUERY = """
+            (SELECT ca.class_request_id
+             FROM contracts ctr
+             JOIN chat_rooms room ON room.id = ctr.room_id
+             JOIN class_applications ca ON ca.id = room.class_application_id
+             WHERE ctr.id = c.contract_id)""";
+
     JdbcTemplate jdbcTemplate;
     StaffClassRequestQueryRepository queryRepository;
     UserRepository userRepository;
@@ -336,10 +348,13 @@ public class StaffClassRequestService {
 
         List<Map<String, Object>> classRows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, contract_id
-                FROM classes
-                WHERE class_request_id = ?
-                ORDER BY id DESC LIMIT 1
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id
+                FROM classes c
+                JOIN contracts ctr ON ctr.id = c.contract_id
+                JOIN chat_rooms room ON room.id = ctr.room_id
+                JOIN class_applications ca ON ca.id = room.class_application_id
+                WHERE ca.class_request_id = ?
+                ORDER BY c.id DESC LIMIT 1
                 FOR UPDATE
                 """,
                 id);
@@ -357,8 +372,10 @@ public class StaffClassRequestService {
     public void completeDirectClass(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
-                FROM classes WHERE id = ? FOR UPDATE
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id,
+                       """ + CLASS_REQUEST_ID_SUBQUERY + """
+                        AS class_request_id
+                FROM classes c WHERE c.id = ? FOR UPDATE
                 """,
                 classId);
         if (rows.isEmpty() || !"TRIAL".equalsIgnoreCase((String) rows.get(0).get("status"))
@@ -375,7 +392,8 @@ public class StaffClassRequestService {
     @Transactional
     public void cancelDirectClassForComplaint(Long classId, String reason, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, tutor_id, student_id, class_name, status, class_request_id FROM classes WHERE id = ? FOR UPDATE",
+                "SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, " + CLASS_REQUEST_ID_SUBQUERY
+                        + " AS class_request_id FROM classes c WHERE c.id = ? FOR UPDATE",
                 classId);
         if (rows.isEmpty() || rows.get(0).get("class_request_id") != null) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
@@ -424,8 +442,10 @@ public class StaffClassRequestService {
     public void tutorActivateTrial(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
-                FROM classes WHERE id = ? FOR UPDATE
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id,
+                       """ + CLASS_REQUEST_ID_SUBQUERY + """
+                        AS class_request_id
+                FROM classes c WHERE c.id = ? FOR UPDATE
                 """,
                 classId);
         if (rows.isEmpty()) {
@@ -446,7 +466,8 @@ public class StaffClassRequestService {
     @Transactional
     public void cancelDirectTrialClass(Long classId, String reason, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, tutor_id, student_id, class_name, status, class_request_id FROM classes WHERE id = ? FOR UPDATE",
+                "SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, " + CLASS_REQUEST_ID_SUBQUERY
+                        + " AS class_request_id FROM classes c WHERE c.id = ? FOR UPDATE",
                 classId);
         if (rows.isEmpty() || !"TRIAL".equalsIgnoreCase((String) rows.get(0).get("status"))
                 || rows.get(0).get("class_request_id") != null) {
@@ -704,7 +725,7 @@ public class StaffClassRequestService {
     private Map<String, Object> lockRequest(Long id) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, parent_id, student_id, class_requirement, teaching_mode,
+                SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
                        student_name, student_grade, student_school, student_learning_goal, contact_name, contact_phone
                 FROM class_requests
@@ -738,7 +759,7 @@ public class StaffClassRequestService {
     private void updateParentAndStudentInfo(Map<String, Object> row, UpdateClassRequest request) {
         Long requestId = ((Number) row.get("id")).longValue();
         Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
-        Long studentId = row.get("student_id") != null ? ((Number) row.get("student_id")).longValue() : null;
+        Long studentId = lifecycle.findLatestClass(requestId).map(ClassSnapshot::studentId).orElse(null);
 
         if (trimToNull(request.getContactPhone()) != null) {
             updatePhone(requestId, parentId, request.getContactPhone());
@@ -805,9 +826,13 @@ public class StaffClassRequestService {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT u.must_change_password, u.password_hash
-                FROM class_requests cr
-                JOIN users u ON u.id = cr.student_id
-                WHERE cr.id = ?
+                FROM classes c
+                JOIN contracts ctr ON ctr.id = c.contract_id
+                JOIN chat_rooms room ON room.id = ctr.room_id
+                JOIN class_applications ca ON ca.id = room.class_application_id
+                JOIN users u ON u.id = c.student_id
+                WHERE ca.class_request_id = ?
+                ORDER BY c.id DESC LIMIT 1
                 """,
                 requestId);
         if (rows == null || rows.isEmpty()) {

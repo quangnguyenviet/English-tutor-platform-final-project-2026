@@ -313,6 +313,7 @@ class StaffClassRequestServiceTest {
     @Test
     void update_rematchAllowedFields_notifiesApplicants() {
         givenRequest("REMATCH", null, STUDENT_ID, null);
+        when(lifecycle.findLatestClass(REQUEST_ID)).thenReturn(Optional.of(classWith("TRIAL_FAIL", null)));
         givenDetail();
 
         service.update(REQUEST_ID, UpdateClassRequest.builder()

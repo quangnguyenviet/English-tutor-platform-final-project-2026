@@ -94,7 +94,10 @@ public class PaymentQueryRepository {
                         """
                         SELECT cr.fee_percentage
                         FROM classes c
-                        JOIN class_requests cr ON cr.id = c.class_request_id
+                        JOIN contracts ctr ON ctr.id = c.contract_id
+                        JOIN chat_rooms room ON room.id = ctr.room_id
+                        JOIN class_applications ca ON ca.id = room.class_application_id
+                        JOIN class_requests cr ON cr.id = ca.class_request_id
                         WHERE c.id = ?
                         """,
                         new Object[] {classId},

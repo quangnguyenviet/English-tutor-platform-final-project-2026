@@ -71,8 +71,10 @@ public class ParentTuitionService {
                                COALESCE(NULLIF((SELECT COUNT(*) FROM contract_schedule_slots s
                                    WHERE s.contract_id = c.contract_id), 0), cr.sessions_per_week) AS sessions_per_week
                         FROM classes c
-                        LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                         LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+                        LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+                        LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+                        LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
                         WHERE c.id = ? FOR UPDATE OF c
                         """, classId)
                 .stream().findFirst().orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));

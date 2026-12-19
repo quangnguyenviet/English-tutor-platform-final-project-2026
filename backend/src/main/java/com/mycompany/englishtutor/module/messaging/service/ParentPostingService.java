@@ -26,18 +26,35 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ParentPostingService {
 
+    /**
+     * Lớp mới nhất của đơn (nếu đã từng ghép) — tra bằng chuỗi quan hệ thật: classes.contract_id ->
+     * contracts.room_id -> chat_rooms.class_application_id -> class_applications.class_request_id
+     * (class_requests.student_id và classes.class_request_id đều đã bỏ vì dư thừa).
+     */
+    private static final String LATEST_CLASS_JOIN = """
+            LEFT JOIN LATERAL (
+                SELECT lc.id, lc.student_id
+                FROM classes lc
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
+                ORDER BY lc.id DESC LIMIT 1
+            ) matched ON TRUE
+            """;
+
     private static final String POSTING_SELECT = """
             SELECT cr.id, cr.status,
-                   COALESCE((SELECT u.full_name FROM users u WHERE u.id = cr.student_id), cr.student_name) AS student_name,
+                   COALESCE((SELECT u.full_name FROM users u WHERE u.id = matched.student_id), cr.student_name) AS student_name,
                    cr.student_grade, COALESCE(cr.purpose, cr.student_learning_goal) AS purpose, cr.province, cr.ward, cr.sessions_per_week,
                    cr.session_duration_minutes, cr.price_per_session,
                    cr.teaching_mode, cr.class_requirement, cr.address, cr.gender_requirement, cr.tutor_requirement,
                    cr.duration_type, cr.preferred_schedule, cr.cancel_reason, cr.created_at,
                    (SELECT COUNT(*) FROM class_applications ca
                      WHERE ca.class_request_id = cr.id) AS applicant_count,
-                   (SELECT c.id FROM classes c WHERE c.class_request_id = cr.id ORDER BY c.id DESC LIMIT 1) AS class_id
+                   matched.id AS class_id
             FROM class_requests cr
-            """;
+            """ + LATEST_CLASS_JOIN;
 
     private final JdbcTemplate jdbcTemplate;
     private final MessagingActor actor;
