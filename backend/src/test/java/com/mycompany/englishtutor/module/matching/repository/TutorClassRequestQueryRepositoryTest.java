@@ -66,7 +66,6 @@ class TutorClassRequestQueryRepositoryTest {
         when(rs.getString("preferred_schedule")).thenReturn("Thứ 3 và thứ 6");
         when(rs.getString("tutor_requirement")).thenReturn("IELTS 7.5");
         when(rs.getString("grade")).thenReturn("Lớp 10");
-        when(rs.getString("school")).thenReturn("THPT Việt Đức");
         when(rs.getString("learning_goal")).thenReturn("Đạt IELTS 6.5");
         when(rs.getString("gender")).thenReturn("MALE");
         when(rs.getString("area_ward")).thenReturn("Thanh Xuân");
@@ -132,7 +131,7 @@ class TutorClassRequestQueryRepositoryTest {
         assertEquals(TUTOR_ID, params.get(0));
         assertEquals("ONLINE", params.get(1));
         assertTrue(params.contains("%ielts%"));
-        assertEquals(7, params.stream().filter("%ielts%"::equals).count());
+        assertEquals(6, params.stream().filter("%ielts%"::equals).count());
         assertEquals(10, params.get(params.size() - 2));
         assertEquals(10L, params.get(params.size() - 1));
     }

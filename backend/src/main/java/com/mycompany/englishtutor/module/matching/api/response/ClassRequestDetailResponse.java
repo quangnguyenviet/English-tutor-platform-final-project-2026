@@ -62,9 +62,6 @@ public class ClassRequestDetailResponse {
     @Schema(description = "Khối lớp của học sinh")
     String grade;
 
-    @Schema(description = "Trường học của học sinh")
-    String school;
-
     @Schema(description = "Mục tiêu học tập của học sinh")
     String learningGoal;
 

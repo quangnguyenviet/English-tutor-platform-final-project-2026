@@ -190,7 +190,7 @@ public class ContractAcceptService {
         if (studentId == null) {
             StudentAccountService.StudentAccount account = studentAccounts.ensureStudent(
                     parentId, (String) p.get("student_name"), parentPhone, (String) p.get("student_grade"),
-                    null, (String) p.get("student_learning_goal"));
+                    (String) p.get("student_learning_goal"));
             studentId = account.id();
             created = account.created();
             if (created) {

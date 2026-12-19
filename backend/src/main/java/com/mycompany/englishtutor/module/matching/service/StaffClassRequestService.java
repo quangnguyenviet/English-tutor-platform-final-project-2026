@@ -163,10 +163,10 @@ public class StaffClassRequestService {
                 INSERT INTO class_requests (
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
-                    student_grade, student_school, student_learning_goal,
+                    student_grade, student_learning_goal,
                     status, created_by, assigned_staff_id, assigned_at, duration_type,
                     province, ward, address
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -179,7 +179,6 @@ public class StaffClassRequestService {
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
                 trimToNull(request.getGrade()),
-                trimToNull(request.getSchool()),
                 trimToNull(request.getLearningGoal()),
                 currentUserId,
                 ownerId,
@@ -724,7 +723,7 @@ public class StaffClassRequestService {
                 """
                 SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_grade, student_school, student_learning_goal, contact_name, contact_phone
+                       student_grade, student_learning_goal, contact_name, contact_phone
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -741,7 +740,6 @@ public class StaffClassRequestService {
                 || notBlank(request.getParentEmail())
                 || notBlank(request.getParentAddress())
                 || notBlank(request.getGrade())
-                || notBlank(request.getSchool())
                 || notBlank(request.getContactPhone())
                 || notBlank(request.getGenderRequirement())
                 || notBlank(request.getDurationType())
@@ -779,7 +777,6 @@ public class StaffClassRequestService {
                 parentId);
 
         String grade = trimToNull(request.getGrade());
-        String school = trimToNull(request.getSchool());
         String goal = trimToNull(request.getLearningGoal());
 
         if (studentId == null) {
@@ -787,11 +784,10 @@ public class StaffClassRequestService {
                     """
                     UPDATE class_requests SET
                         student_grade         = COALESCE(?, student_grade),
-                        student_school        = COALESCE(?, student_school),
                         student_learning_goal = COALESCE(?, student_learning_goal)
                     WHERE id = ?
                     """,
-                    grade, school, goal, requestId);
+                    grade, goal, requestId);
             return;
         }
 
@@ -799,12 +795,11 @@ public class StaffClassRequestService {
                 """
                 UPDATE students SET
                     grade         = COALESCE(?, grade),
-                    school        = COALESCE(?, school),
                     learning_goal = COALESCE(?, learning_goal),
                     updated_at    = NOW()
                 WHERE id = ?
                 """,
-                grade, school, goal, studentId);
+                grade, goal, studentId);
     }
 
     /** Kết quả tìm/tạo học sinh: {@code created} = true khi vừa tạo tài khoản mới. */

@@ -36,9 +36,6 @@ public class CreateClassRequest {
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")
     String grade;
 
-    @Schema(description = "Trường học hiện tại", example = "THPT Chuyên Chu Văn An")
-    String school;
-
     @Schema(description = "Mục tiêu học tập", example = "Đạt IELTS 6.5 trong 6 tháng")
     String learningGoal;
 

@@ -35,7 +35,7 @@ class StudentAccountServiceTest {
         when(jdbc.queryForList(contains("FROM students"), eq(Long.class), eq(3L), eq("Lê Hoàng Nam")))
                 .thenReturn(List.of(77L));
 
-        StudentAccount account = service.ensureStudent(3L, "Lê Hoàng Nam", "0981234567", null, null, null);
+        StudentAccount account = service.ensureStudent(3L, "Lê Hoàng Nam", "0981234567", null, null);
 
         assertEquals(77L, account.id());
         assertFalse(account.created());
@@ -54,7 +54,7 @@ class StudentAccountServiceTest {
             return u;
         });
 
-        StudentAccount account = service.ensureStudent(3L, "Trần Bảo Ngọc", "0981234567", "Lớp 11", null, null);
+        StudentAccount account = service.ensureStudent(3L, "Trần Bảo Ngọc", "0981234567", "Lớp 11", null);
 
         assertTrue(account.created());
         assertEquals(90L, account.id());

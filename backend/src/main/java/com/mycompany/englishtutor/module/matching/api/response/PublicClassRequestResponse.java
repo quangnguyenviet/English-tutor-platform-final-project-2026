@@ -31,6 +31,5 @@ public class PublicClassRequestResponse {
     Integer sessionsPerWeek;
     String genderRequirement;
     String durationType;
-    String school;
     OffsetDateTime createdAt;
 }

@@ -53,7 +53,6 @@ public class PublicClassRequestService {
                    cr.tutor_requirement,
                    cr.created_at,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
                    COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                    cr.sessions_per_week,
                    cr.gender_requirement,
@@ -160,7 +159,6 @@ public class PublicClassRequestService {
                             ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
                     .genderRequirement(resultSet.getString("gender_requirement"))
                     .durationType(resultSet.getString("duration_type"))
-                    .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .build();
         }

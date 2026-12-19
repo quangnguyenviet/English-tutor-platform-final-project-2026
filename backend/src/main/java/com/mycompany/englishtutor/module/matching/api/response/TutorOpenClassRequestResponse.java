@@ -37,7 +37,6 @@ public class TutorOpenClassRequestResponse {
     Integer sessionsPerWeek;
     String genderRequirement;
     String durationType;
-    String school;
     OffsetDateTime createdAt;
 
     /** {@code OPEN} hoặc {@code REMATCH} (đang tuyển lại sau dạy thử thất bại). */

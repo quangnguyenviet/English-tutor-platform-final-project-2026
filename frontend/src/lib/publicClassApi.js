@@ -75,7 +75,7 @@ export function mapPublicClass(item) {
     schedule: item.preferredSchedule || "Trao đổi với trung tâm",
     requirements: tutorRequirement,
     teacherRequirement: tutorRequirement || "Không yêu cầu",
-    studentInfo: [gender, grade, item.school].filter(Boolean).join(" - "),
+    studentInfo: [gender, grade].filter(Boolean).join(" - "),
     learningGoal: item.learningGoal || item.classRequirement,
   };
 }

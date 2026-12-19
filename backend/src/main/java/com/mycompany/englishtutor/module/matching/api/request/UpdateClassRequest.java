@@ -45,10 +45,6 @@ public class UpdateClassRequest {
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")
     String grade;
 
-    @Size(max = 200, message = "Tên trường tối đa 200 ký tự")
-    @Schema(description = "Trường học hiện tại", example = "THPT Chuyên Chu Văn An")
-    String school;
-
     @Pattern(regexp = "^(MALE|FEMALE|ANY)$", message = "Yêu cầu giới tính không hợp lệ")
     String genderRequirement;
 

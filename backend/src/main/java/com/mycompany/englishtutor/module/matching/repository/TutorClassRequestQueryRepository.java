@@ -63,7 +63,6 @@ public class TutorClassRequestQueryRepository {
                    cr.created_at,
                    cr.status AS request_status,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
                    COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                    cr.sessions_per_week,
                    cr.gender_requirement,
@@ -107,7 +106,6 @@ public class TutorClassRequestQueryRepository {
                    cr.preferred_schedule,
                    cr.created_at AS request_created_at,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
                    COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                    cr.sessions_per_week,
                    cr.gender_requirement,
@@ -201,12 +199,11 @@ public class TutorClassRequestQueryRepository {
                     .append("unaccent(lower(cr.class_requirement)) LIKE ? ESCAPE '\\'")
                     .append(" OR unaccent(lower(cr.tutor_requirement)) LIKE ? ESCAPE '\\'")
                     .append(" OR unaccent(lower(COALESCE(s.grade, cr.student_grade))) LIKE ? ESCAPE '\\'")
-                    .append(" OR unaccent(lower(COALESCE(s.school, cr.student_school))) LIKE ? ESCAPE '\\'")
                     .append(" OR unaccent(lower(CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END)) LIKE ? ESCAPE '\\'")
                     .append(" OR unaccent(lower(COALESCE(cr.province, p.province))) LIKE ? ESCAPE '\\'")
                     .append(" OR unaccent(lower('LOP-ENG-' || LPAD(cr.id::text, 4, '0'))) LIKE ? ESCAPE '\\'")
                     .append(")");
-            for (int i = 0; i < 7; i++) {
+            for (int i = 0; i < 6; i++) {
                 params.add(pattern);
             }
         }
@@ -249,7 +246,6 @@ public class TutorClassRequestQueryRepository {
                             ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
                     .genderRequirement(resultSet.getString("gender_requirement"))
                     .durationType(resultSet.getString("duration_type"))
-                    .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .requestStatus(publicStatus(resultSet.getString("request_status")))
                     .applied(applied)

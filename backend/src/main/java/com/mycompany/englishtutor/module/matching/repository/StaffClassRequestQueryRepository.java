@@ -93,7 +93,6 @@ public class StaffClassRequestQueryRepository {
                    su.full_name AS student_name,
                    su.username   AS student_username,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
                    COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                    tu.full_name  AS tutor_name,
                    tu.email      AS tutor_email,
@@ -478,7 +477,6 @@ public class StaffClassRequestQueryRepository {
                     .parentAddress(rs.getString("parent_address"))
                     .studentName(rs.getString("student_name"))
                     .grade(rs.getString("grade"))
-                    .school(rs.getString("school"))
                     .learningGoal(rs.getString("learning_goal"))
                     .studentUsername(rs.getString("student_username"))
                     .studentAccountCreated(rs.getObject("student_id") != null)
