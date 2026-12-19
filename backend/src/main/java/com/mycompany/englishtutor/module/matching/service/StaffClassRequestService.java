@@ -163,10 +163,10 @@ public class StaffClassRequestService {
                 INSERT INTO class_requests (
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
-                    student_name, student_grade, student_school, student_learning_goal,
+                    student_grade, student_school, student_learning_goal,
                     status, created_by, assigned_staff_id, assigned_at, duration_type,
                     province, ward, address
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -178,7 +178,6 @@ public class StaffClassRequestService {
                 trimToNull(request.getPreferredSchedule()),
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
-                trimToNull(request.getStudentName()),
                 trimToNull(request.getGrade()),
                 trimToNull(request.getSchool()),
                 trimToNull(request.getLearningGoal()),
@@ -192,7 +191,6 @@ public class StaffClassRequestService {
 
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
-        details.put("studentName", request.getStudentName());
         details.put("classRequirement", classRequirementOf(request));
         auditLogService.log(currentUserId, "CREATE_CLASS_REQUEST", "CLASS_REQUEST", classRequestId, details, httpRequest);
         return getClassRequest(classRequestId);
@@ -203,8 +201,7 @@ public class StaffClassRequestService {
         String text = trimToNull(request.getClassRequirement());
         if (text != null) return text;
         String goal = trimToNull(request.getLearningGoal());
-        String studentName = trimToNull(request.getStudentName());
-        String fallback = goal != null ? goal : (studentName != null ? studentName : request.getParentName().trim());
+        String fallback = goal != null ? goal : request.getParentName().trim();
         return "Tìm gia sư tiếng Anh 1 kèm 1 - " + fallback;
     }
 
@@ -727,7 +724,7 @@ public class StaffClassRequestService {
                 """
                 SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_name, student_grade, student_school, student_learning_goal, contact_name, contact_phone
+                       student_grade, student_school, student_learning_goal, contact_name, contact_phone
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -743,7 +740,6 @@ public class StaffClassRequestService {
         return notBlank(request.getParentName())
                 || notBlank(request.getParentEmail())
                 || notBlank(request.getParentAddress())
-                || notBlank(request.getStudentName())
                 || notBlank(request.getGrade())
                 || notBlank(request.getSchool())
                 || notBlank(request.getContactPhone())
@@ -782,7 +778,6 @@ public class StaffClassRequestService {
                 trimToNull(request.getParentAddress()),
                 parentId);
 
-        String studentName = trimToNull(request.getStudentName());
         String grade = trimToNull(request.getGrade());
         String school = trimToNull(request.getSchool());
         String goal = trimToNull(request.getLearningGoal());
@@ -791,13 +786,12 @@ public class StaffClassRequestService {
             jdbcTemplate.update(
                     """
                     UPDATE class_requests SET
-                        student_name          = COALESCE(?, student_name),
                         student_grade         = COALESCE(?, student_grade),
                         student_school        = COALESCE(?, student_school),
                         student_learning_goal = COALESCE(?, student_learning_goal)
                     WHERE id = ?
                     """,
-                    studentName, grade, school, goal, requestId);
+                    grade, school, goal, requestId);
             return;
         }
 
@@ -811,10 +805,6 @@ public class StaffClassRequestService {
                 WHERE id = ?
                 """,
                 grade, school, goal, studentId);
-        if (studentName != null) {
-            jdbcTemplate.update(
-                    "UPDATE users SET full_name = ?, updated_at = NOW() WHERE id = ?", studentName, studentId);
-        }
     }
 
     /** Kết quả tìm/tạo học sinh: {@code created} = true khi vừa tạo tài khoản mới. */

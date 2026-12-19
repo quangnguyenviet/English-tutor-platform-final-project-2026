@@ -461,7 +461,7 @@ public class ChatRoomService {
         return jdbcTemplate
                 .query(
                         """
-                        SELECT COALESCE(u.full_name, cr.student_name) AS student_name,
+                        SELECT u.full_name AS student_name,
                                COALESCE(s.grade, cr.student_grade) AS grade,
                                COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
                                cr.sessions_per_week, cr.gender_requirement, cr.tutor_requirement, cr.teaching_mode,

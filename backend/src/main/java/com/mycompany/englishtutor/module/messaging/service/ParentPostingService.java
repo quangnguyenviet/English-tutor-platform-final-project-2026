@@ -45,7 +45,6 @@ public class ParentPostingService {
 
     private static final String POSTING_SELECT = """
             SELECT cr.id, cr.status,
-                   COALESCE((SELECT u.full_name FROM users u WHERE u.id = matched.student_id), cr.student_name) AS student_name,
                    cr.student_grade, COALESCE(cr.purpose, cr.student_learning_goal) AS purpose, cr.province, cr.ward, cr.sessions_per_week,
                    cr.session_duration_minutes, cr.price_per_session,
                    cr.teaching_mode, cr.class_requirement, cr.address, cr.gender_requirement, cr.tutor_requirement,
@@ -80,7 +79,6 @@ public class ParentPostingService {
         if ("AT_HOME".equals(request.teachingMode()) && blankToNull(request.address()) == null) {
             throw new AppException(ErrorCode.POSTING_ADDRESS_REQUIRED);
         }
-        String studentName = blankToNull(request.studentName());
         String studentGrade = blankToNull(request.studentGrade());
         // class_requirement bắt buộc khi tin được đăng (OPEN): dùng ghi chú hoặc mô tả theo mục đích.
         String requirement = note != null ? note : "Tìm gia sư tiếng Anh 1 kèm 1 - " + purpose;
@@ -90,14 +88,14 @@ public class ParentPostingService {
                 INSERT INTO class_requests (parent_id, status, source, purpose, province, ward, class_requirement,
                                             teaching_mode, price_per_session, sessions_per_week, session_duration_minutes, created_by,
                                             address, gender_requirement, tutor_requirement, duration_type, preferred_schedule,
-                                            student_name, student_grade, student_learning_goal)
-                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                            student_grade, student_learning_goal)
+                VALUES (?, 'NEW', 'POSTING', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, parent.parentId(), purpose, province, ward, requirement, request.teachingMode(),
                 request.referencePrice(), request.sessionsPerWeek(), sessionDurationMinutes, parent.userId(),
                 blankToNull(request.address()), request.genderRequirement(), request.tutorRequirement(),
                 request.durationType(), blankToNull(request.availableTime()),
-                studentName, studentGrade, purpose);
+                studentGrade, purpose);
         // Chỉ nhân viên hỗ trợ đang đăng nhập và còn dưới giới hạn được gán; không ai thì đơn vào mục Chưa gán.
         Long ownerId = classRequestAssignment.autoAssign(id).orElse(null);
         jdbcTemplate.update(
@@ -205,7 +203,7 @@ public class ParentPostingService {
     }
 
     private static PostingItem map(java.sql.ResultSet rs) throws java.sql.SQLException {
-        return new PostingItem(rs.getLong("id"), parentVisibleStatus(rs.getString("status")), rs.getString("student_name"),
+        return new PostingItem(rs.getLong("id"), parentVisibleStatus(rs.getString("status")),
                 rs.getString("student_grade"), rs.getString("purpose"), rs.getString("province"),
                 rs.getString("ward"), rs.getObject("sessions_per_week") == null ? null : rs.getInt("sessions_per_week"),
                 rs.getObject("session_duration_minutes") == null ? null : rs.getInt("session_duration_minutes"),

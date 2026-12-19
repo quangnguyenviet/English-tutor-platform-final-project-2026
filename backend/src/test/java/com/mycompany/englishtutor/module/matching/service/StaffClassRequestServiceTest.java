@@ -287,11 +287,8 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void publish_missingPrice_throwsNotReady() {
-        Map<String, Object> row = givenRequest("WORKING", null, null, null);
-        row.put("class_requirement", "IELTS 6.5");
-        row.put("teaching_mode", "ONLINE");
-        row.put("price_per_session", null);
+    void publish_missingClassRequirement_throwsNotReady() {
+        givenRequest("WORKING", null, null, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.publish(REQUEST_ID, null));
 
@@ -305,7 +302,7 @@ class StaffClassRequestServiceTest {
         givenRequest("REMATCH", null, STUDENT_ID, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.update(
-                REQUEST_ID, UpdateClassRequest.builder().teachingMode("ONLINE").build(), null));
+                REQUEST_ID, UpdateClassRequest.builder().grade("Lớp 10").build(), null));
 
         assertEquals(ErrorCode.CLASS_REQUEST_FIELD_LOCKED, ex.getErrorCode());
     }
@@ -326,11 +323,11 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void update_rematchWithSessionsPerWeek_throwsFieldLocked() {
+    void update_rematchWithAddressChange_throwsFieldLocked() {
         givenRequest("REMATCH", null, STUDENT_ID, null);
 
         AppException ex = assertThrows(AppException.class, () -> service.update(
-                REQUEST_ID, UpdateClassRequest.builder().sessionsPerWeek(3).build(), null));
+                REQUEST_ID, UpdateClassRequest.builder().address("12 Nguyễn Trãi").build(), null));
 
         assertEquals(ErrorCode.CLASS_REQUEST_FIELD_LOCKED, ex.getErrorCode());
     }
@@ -343,7 +340,7 @@ class StaffClassRequestServiceTest {
         service.update(REQUEST_ID, UpdateClassRequest.builder().sessionsPerWeek(3).build(), null);
 
         verify(jdbcTemplate).update(contains("sessions_per_week  = COALESCE"),
-                any(), any(), any(), eq(3), any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(REQUEST_ID));
+                any(), any(), any(), eq(3), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(REQUEST_ID));
     }
 
     @Test
@@ -357,14 +354,14 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void update_newRequestWithoutAccount_keepsStudentOnRequest() {
+    void update_newRequestWithoutAccount_keepsGradeOnRequest() {
         givenRequest("WORKING", TUTOR_ID, null, null);
         givenDetail();
 
-        service.update(REQUEST_ID, UpdateClassRequest.builder().studentName("Lê Hoàng Nam").build(), null);
+        service.update(REQUEST_ID, UpdateClassRequest.builder().grade("Lớp 10").build(), null);
 
-        verify(jdbcTemplate).update(contains("student_name          = COALESCE"),
-                eq("Lê Hoàng Nam"), any(), any(), any(), eq(REQUEST_ID));
+        verify(jdbcTemplate).update(contains("student_grade         = COALESCE"),
+                eq("Lớp 10"), any(), any(), eq(REQUEST_ID));
         verify(userRepository, never()).save(any());
     }
 
@@ -422,7 +419,6 @@ class StaffClassRequestServiceTest {
         return CreateClassRequest.builder()
                 .parentName(parentName)
                 .phone(phone == null ? "0984453212" : phone)
-                .studentName("Lê Hoàng Nam")
                 .classRequirement("IELTS 6.5")
                 .teachingMode("ONLINE")
                 .pricePerSession(BigDecimal.valueOf(300000))

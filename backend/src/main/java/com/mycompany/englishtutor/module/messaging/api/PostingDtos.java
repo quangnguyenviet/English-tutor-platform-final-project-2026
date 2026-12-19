@@ -18,7 +18,6 @@ public final class PostingDtos {
 
     /** Dữ liệu từ form đăng tin; tỉnh/phường để trống thì lấy từ hồ sơ phụ huynh. */
     public record CreatePostingRequest(
-            @Size(max = 100, message = "Họ tên của con tối đa 100 ký tự") String studentName,
             @NotBlank(message = "Vui lòng chọn khối lớp")
                     @Size(max = 50, message = "Khối lớp tối đa 50 ký tự") String studentGrade,
             @NotBlank(message = "Vui lòng nhập mục đích học")
@@ -46,7 +45,6 @@ public final class PostingDtos {
     public record PostingItem(
             Long id,
             String status,
-            String studentName,
             String studentGrade,
             String purpose,
             String province,

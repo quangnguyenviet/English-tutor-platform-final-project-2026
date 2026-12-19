@@ -68,7 +68,7 @@ public class ComplaintQueryRepository {
                    c.complainant_role, c.complaint_content, c.desired_outcome, c.case_type, c.sessions_taught,
                    c.resolution, c.reject_reason, c.request_outcome,
                    c.class_request_id, cr.created_at AS cr_created_at,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    pa.full_name AS parent_name, tu.full_name AS tutor_name,
                    c.class_id, cl.class_name,
                    COALESCE(cl.teaching_mode, cr.teaching_mode) AS teaching_mode,
@@ -91,7 +91,7 @@ public class ComplaintQueryRepository {
                    COALESCE(c.complainant_phone, a.requester_phone) AS complainant_phone,
                    COALESCE(c.class_id, a.class_id) AS class_id, cl.class_name, cr.id AS class_request_id,
                    cr.created_at AS cr_created_at,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    r.payment_id, COALESCE(p.amount, 0) AS received_amount,
                    COALESCE((SELECT SUM(r2.paid_amount) FROM disbursements r2
                              WHERE r2.payment_id = r.payment_id AND r2.status = 'PAID' AND r2.id <> r.id
@@ -140,7 +140,7 @@ public class ComplaintQueryRepository {
                      AND (LOWER(c.complainant_name) LIKE ?
                           OR c.complainant_phone LIKE ?
                           OR LOWER('KN-' || c.id) LIKE ?
-                          OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
+                          OR LOWER(COALESCE(su.full_name, '')) LIKE ?
                           OR LOWER(COALESCE(pa.full_name, '')) LIKE ?
                           OR pa.phone LIKE ?
                           OR LOWER(COALESCE(tu.full_name, '')) LIKE ?

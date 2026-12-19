@@ -123,7 +123,6 @@ class StaffClassRequestControllerTest {
         CreateClassRequest request = CreateClassRequest.builder()
                 .parentName("Lê Văn B")
                 .phone("0988776655")
-                .studentName("Lê Bé")
                 .grade("Lớp 8")
                 .school("THCS Đoàn Thị Điểm")
                 .classRequirement("Luyện nói tiếng Anh lớp 8")

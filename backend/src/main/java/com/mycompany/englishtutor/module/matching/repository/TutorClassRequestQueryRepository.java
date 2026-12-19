@@ -69,7 +69,6 @@ public class TutorClassRequestQueryRepository {
                    cr.gender_requirement,
                    cr.duration_type,
                    u.gender,
-                   COALESCE(u.full_name, cr.student_name) AS student_name,
                    CASE WHEN cr.province IS NOT NULL THEN cr.ward ELSE p.ward END AS area_ward,
                    COALESCE(cr.province, p.province) AS area_province,
                    p.address,
@@ -250,7 +249,6 @@ public class TutorClassRequestQueryRepository {
                             ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
                     .genderRequirement(resultSet.getString("gender_requirement"))
                     .durationType(resultSet.getString("duration_type"))
-                    .studentName(resultSet.getString("student_name"))
                     .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .requestStatus(publicStatus(resultSet.getString("request_status")))
