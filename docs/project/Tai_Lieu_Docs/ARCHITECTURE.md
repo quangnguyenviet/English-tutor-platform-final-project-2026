@@ -359,7 +359,7 @@ ERD đầy đủ ở [`docs/project/ERD.md`](project/ERD.md). Nhóm bảng:
 | Lớp và bài giảng (V16) | `classes` (kèm ca thử `trial_*`), `class_schedules`, `lessons`, `lesson_materials`, `teaching_logs`, `schedule_exceptions` |
 | Quiz và Elo | `skills`, `quizzes`, `quiz_questions`, `quiz_answers`, view `v_student_skill_stats`; ôn tập ngắt quãng: `spaced_repetition_reviews` (V21), `review_cards` (V24), `review_decks` (V26), `student_settings` (V25) |
 | Tài chính và khiếu nại | `payments`, `refunds`, `complaints`, `complaint_attachments` |
-| Nhắn tin (MSG, V27–V29) | `chat_rooms`, `proposal_messages`, `platform_fee_policies`, `rocket_chat_accounts`, `chat_pii_events`, `chat_outbox` |
+| Nhắn tin (MSG, V27–V29) | `chat_rooms`, `contracts`, `platform_fee_policies`, `rocket_chat_accounts`, `chat_pii_events`, `chat_outbox` |
 | Hệ thống | `notifications`, `audit_logs` |
 
 Quy ước:
@@ -430,7 +430,7 @@ Chỉ mục cần có: `quiz_answers (student_id, question_id)` duy nhất; `cla
 | AI Service | FastAPI, `/health`, `/api/v1/quiz/chat` (LLM thật: provider `openai`/`anthropic`), schema Pydantic | `/quiz/validate`, `/moderate`; tính chi phí token AI (WBS 9.2) |
 | Cơ sở dữ liệu | PostgreSQL trong Compose, Flyway V1–V30 + seed | — |
 | Frontend | 5 cổng nối API thật, design system Light/Dark, auth context + route guard theo vai trò | Dọn mock trang thừa, thống nhất UI (kế hoạch 6.2, tuần 13) |
-| Nhắn tin (MSG) | Rocket.Chat + app `pii-guard`, module `messaging` (room/proposal/Phone Gate), đăng nhập Google phụ huynh (V23) | Chỉnh luồng ghép lớp message + proposal (WBS 9.1) |
+| Nhắn tin (MSG) | Rocket.Chat + app `pii-guard`, module `messaging` (room/hợp đồng/Phone Gate), đăng nhập Google phụ huynh (V23) | Chỉnh luồng ghép lớp message + hợp đồng (WBS 9.1) |
 | Hạ tầng | Compose `postgres`, `minio`, Rocket.Chat (+MongoDB/NATS), `ai`; biến `S3_*`, `LLM_*`, `ROCKETCHAT_*`, CI | Khóa LLM thật, merge gói lưu trữ, bảng chi phí |
 
 Lưu ý: mã nguồn backend dùng **Java 21 và Spring Boot 3.2.2** (`pom.xml`), Dockerfile build theo đó. Nếu nâng/thấp phiên bản cần sửa `pom.xml` và Dockerfile cùng lúc.

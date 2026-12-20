@@ -39,7 +39,7 @@ public class StudentAccountService {
 
     /** Tìm học sinh của phụ huynh theo họ tên (không phân biệt hoa thường); chưa có thì tạo mới. */
     public StudentAccount ensureStudent(
-            Long parentId, String studentName, String phone, String grade, String school, String learningGoal) {
+            Long parentId, String studentName, String phone, String grade, String learningGoal) {
         List<Long> existing = jdbcTemplate.queryForList(
                 """
                 SELECT s.id FROM students s
@@ -76,10 +76,10 @@ public class StudentAccountService {
 
         jdbcTemplate.update(
                 """
-                INSERT INTO students (id, parent_id, school, grade, learning_goal, elo)
-                VALUES (?, ?, ?, ?, ?, 1000)
+                INSERT INTO students (id, parent_id, grade, learning_goal, elo)
+                VALUES (?, ?, ?, ?, 1000)
                 """,
-                user.getId(), parentId, school, grade, learningGoal);
+                user.getId(), parentId, grade, learningGoal);
 
         return new StudentAccount(user.getId(), true);
     }

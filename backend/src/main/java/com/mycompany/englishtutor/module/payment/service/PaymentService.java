@@ -121,7 +121,6 @@ public class PaymentService {
         PageResponse<PaymentResponse> result =
                 paymentQueryRepository.search(null, statuses, null, actor.id(), PayerType.TUTOR,
                         false, clampPage(page), clampSize(size));
-        result.getItems().forEach(PaymentService::hideLockedContact);
         return result;
     }
 
@@ -169,10 +168,6 @@ public class PaymentService {
         return String.format("%,d", amount.setScale(0, RoundingMode.HALF_UP).longValue()).replace(',', '.') + " ₫";
     }
 
-    private static void hideLockedContact(PaymentResponse response) {
-        if (response.isContactLocked()) response.setParentPhone(null);
-    }
-
     @Transactional(readOnly = true)
     public PaymentResponse getDetail(Long paymentId) { return getDetail(paymentId, currentActor()); }
 
@@ -217,7 +212,6 @@ public class PaymentService {
         if (actor != null && actor.isTutor()
                 && (!actor.id().equals(response.getTutorId()) || response.getPayerType() == PayerType.PARENT))
             throw new AppException(ErrorCode.PAYMENT_ACCESS_DENIED);
-        if (actor != null && actor.isTutor()) hideLockedContact(response);
         return response;
     }
 

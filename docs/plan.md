@@ -155,8 +155,8 @@ Chốt ngày 11/12/2026: 6 module, vẽ cả biểu đồ lớp pha phân tích,
 |---|---|---|---|---|
 | 1 | Tài khoản | users, employees, parents, students, oauth_accounts | invalidated_token, rocket_chat_accounts, notifications, audit_logs, student_settings | tutors |
 | 2 | Hồ sơ gia sư | tutors, tutor_credentials, tutor_specialties, tutor_prices, tutor_service_areas, tutor_availabilities, tutor_experiences, storage_tiers, tutor_storage_subscriptions | – | users |
-| 3 | Yêu cầu lớp và lớp học | class_requests, class_request_events, class_applications, classes, class_schedules, schedule_exceptions, trial_reports, trial_report_tasks | trial_report_task_histories | parents, students, tutors, users, proposal_messages |
-| 4 | Nhắn tin và đề xuất | chat_rooms, chat_room_assignments, proposal_messages, proposal_schedule_slots, class_chat_rooms | chat_pii_events, chat_outbox | parents, tutors, students, users, class_applications, classes |
+| 3 | Yêu cầu lớp và lớp học | class_requests, class_request_events, class_applications, classes, class_schedules, schedule_exceptions, trial_reports, trial_report_tasks | trial_report_task_histories | parents, students, tutors, users, contracts |
+| 4 | Nhắn tin và hợp đồng | chat_rooms, chat_room_assignments, contracts, contract_schedule_slots, class_chat_rooms | chat_pii_events, chat_outbox | parents, tutors, students, users, class_applications, classes |
 | 5 | Học tập, quiz và ôn tập | lessons, lesson_materials, teaching_logs, class_skills, quizzes, quiz_questions, quiz_attempts, quiz_answers, review_decks, review_cards, spaced_repetition_reviews | – | classes, students, users |
 | 6 | Thanh toán và khiếu nại | payments, payment_transactions, payment_transaction_events, platform_fee_policies, tutor_payouts, complaints, complaint_attachments, refunds | – | classes, class_requests, users |
 

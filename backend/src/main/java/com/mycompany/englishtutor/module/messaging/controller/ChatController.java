@@ -40,6 +40,7 @@ import com.mycompany.englishtutor.module.messaging.service.PiiBlockedException;
 import com.mycompany.englishtutor.module.messaging.service.ContractAcceptService;
 import com.mycompany.englishtutor.module.messaging.service.ContractPolicyService;
 import com.mycompany.englishtutor.module.messaging.service.ContractService;
+import com.mycompany.englishtutor.module.messaging.service.FeePolicyService;
 import com.mycompany.englishtutor.shared.api.ApiResponse;
 import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
@@ -64,6 +65,7 @@ public class ChatController {
     private final ContractService contractService;
     private final ContractAcceptService acceptService;
     private final ContractPolicyService contractPolicyService;
+    private final FeePolicyService feePolicyService;
     private final ChatEventHub hub;
     private final MessagingActor actor;
 
@@ -165,10 +167,14 @@ public class ChatController {
     @Operation(summary = "Xem trước điều khoản hợp đồng theo hình thức học và tỷ lệ phí (trước khi tạo hợp đồng)",
             security = @SecurityRequirement(name = BEARER))
     public ApiResponse<java.util.Map<String, Object>> contractPolicyPreview(
-            @RequestParam String classMode, @RequestParam(required = false) java.math.BigDecimal feePercentage) {
+            @RequestParam String classMode, @RequestParam(required = false) String classType,
+            @RequestParam(required = false) java.math.BigDecimal feePercentage) {
         var policy = contractPolicyService.current();
-        return ApiResponse.<java.util.Map<String, Object>>builder()
-                .result(contractPolicyService.render(policy.content(), classMode, feePercentage)).build();
+        java.math.BigDecimal resolvedFee = feePercentage != null ? feePercentage
+                : (classType != null ? feePolicyService.currentPercentage(classType) : null);
+        var rendered = new java.util.LinkedHashMap<>(contractPolicyService.render(policy.content(), classMode, resolvedFee));
+        rendered.put("feePercentage", resolvedFee);
+        return ApiResponse.<java.util.Map<String, Object>>builder().result(rendered).build();
     }
 
     @GetMapping("/contracts/{contractId}/student-account")

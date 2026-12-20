@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -31,6 +32,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 /** API khoản phí PayOS; các API minh chứng thủ công đã bị loại bỏ. */
+@Slf4j
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -47,6 +49,8 @@ public class PaymentController {
             @RequestParam(required = false) PaymentStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
+        ResponseEntity<ApiResponse<PageResponse<PaymentResponse>>> response = ok(paymentService.getMyPayments(status, page, size));
+        log.debug("Returning payments for tutor ID: {}", response);
         return ok(paymentService.getMyPayments(status, page, size));
     }
 
@@ -64,7 +68,9 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PageResponse<PaymentTransactionResponse>>> getTransactions(
             @PathVariable Long paymentId, Authentication authentication, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ok(transactionService.findForPayment(paymentId, currentUserId(authentication), page, size));
+        ResponseEntity<ApiResponse<PageResponse<PaymentTransactionResponse>>> response = ok(transactionService.findForPayment(paymentId, currentUserId(authentication), page, size));
+        log.debug("Returning transactions for payment ID: {}", paymentId);
+        return response;
     }
 
     @GetMapping("/payments")

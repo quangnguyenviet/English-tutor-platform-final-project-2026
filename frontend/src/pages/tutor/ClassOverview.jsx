@@ -114,7 +114,7 @@ export default function ClassOverview() {
           <InfoItem icon={CalendarDays} label="Ngày bắt đầu học" value={detail.startDateLabel} />
           {detail.learningAddress && <InfoItem icon={MapPin} label="Địa chỉ học" value={detail.learningAddress} />}
         </div>
-        {[["Mô tả lớp", detail.classRequirement], ["Ghi chú trong hợp đồng", detail.contractNote]]
+        {[["Yêu cầu đặc biệt về gia sư", detail.classRequirement], ["Ghi chú trong hợp đồng", detail.contractNote]]
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="mt-4">

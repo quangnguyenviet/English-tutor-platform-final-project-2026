@@ -38,12 +38,26 @@ public class ComplaintQueryRepository {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter CODE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
 
-    /** Đơn theo luồng mới gắn với lớp; đơn cũ có thể chỉ có lớp cần gia sư nên các nối đều là LEFT JOIN. */
+    /**
+     * Đơn theo luồng mới gắn với lớp; đơn cũ có thể chỉ có lớp cần gia sư nên các nối đều là LEFT JOIN.
+     * class_requests.student_id đã bỏ (dư thừa) — khi khiếu nại chưa gắn lớp cụ thể (cl là NULL), suy ra
+     * học sinh qua lớp mới nhất của đơn, theo chuỗi classes.contract_id -> contracts.room_id ->
+     * chat_rooms.class_application_id -> class_applications.class_request_id.
+     */
     private static final String COMPLAINT_FROM = """
             FROM complaints c
             LEFT JOIN class_requests cr ON cr.id = c.class_request_id
             LEFT JOIN classes cl ON cl.id = c.class_id
-            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
+            LEFT JOIN LATERAL (
+                SELECT lc.student_id
+                FROM classes lc
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
+                ORDER BY lc.id DESC LIMIT 1
+            ) matched ON TRUE
+            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, matched.student_id)
             LEFT JOIN students st ON st.id = su.id
             LEFT JOIN parents pa ON pa.id = COALESCE(cr.parent_id, st.parent_id)
             LEFT JOIN users tu ON tu.id = cl.tutor_id
@@ -54,7 +68,7 @@ public class ComplaintQueryRepository {
                    c.complainant_role, c.complaint_content, c.desired_outcome, c.case_type, c.sessions_taught,
                    c.resolution, c.reject_reason, c.request_outcome,
                    c.class_request_id, cr.created_at AS cr_created_at,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    pa.full_name AS parent_name, tu.full_name AS tutor_name,
                    c.class_id, cl.class_name,
                    COALESCE(cl.teaching_mode, cr.teaching_mode) AS teaching_mode,
@@ -77,7 +91,7 @@ public class ComplaintQueryRepository {
                    COALESCE(c.complainant_phone, a.requester_phone) AS complainant_phone,
                    COALESCE(c.class_id, a.class_id) AS class_id, cl.class_name, cr.id AS class_request_id,
                    cr.created_at AS cr_created_at,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    r.payment_id, COALESCE(p.amount, 0) AS received_amount,
                    COALESCE((SELECT SUM(r2.paid_amount) FROM disbursements r2
                              WHERE r2.payment_id = r.payment_id AND r2.status = 'PAID' AND r2.id <> r.id
@@ -93,7 +107,16 @@ public class ComplaintQueryRepository {
             LEFT JOIN abnormal_transactions a ON a.id = r.abnormal_transaction_id
             LEFT JOIN class_requests cr ON cr.id = c.class_request_id
             LEFT JOIN classes cl ON cl.id = COALESCE(c.class_id, a.class_id)
-            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, cr.student_id)
+            LEFT JOIN LATERAL (
+                SELECT lc.student_id
+                FROM classes lc
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
+                ORDER BY lc.id DESC LIMIT 1
+            ) matched ON TRUE
+            LEFT JOIN users su ON su.id = COALESCE(cl.student_id, matched.student_id)
             LEFT JOIN payments p ON p.id = r.payment_id
             LEFT JOIN users pu ON pu.id = r.processed_by
             """;
@@ -117,7 +140,7 @@ public class ComplaintQueryRepository {
                      AND (LOWER(c.complainant_name) LIKE ?
                           OR c.complainant_phone LIKE ?
                           OR LOWER('KN-' || c.id) LIKE ?
-                          OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
+                          OR LOWER(COALESCE(su.full_name, '')) LIKE ?
                           OR LOWER(COALESCE(pa.full_name, '')) LIKE ?
                           OR pa.phone LIKE ?
                           OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
@@ -168,7 +191,7 @@ public class ComplaintQueryRepository {
         }
         return jdbcTemplate.query(
                         """
-                        SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, c.class_request_id,
+                        SELECT c.id, c.class_name, c.status, c.teaching_mode, c.active_from, cr.id AS class_request_id,
                                c.tutor_id, c.student_id,
                                COALESCE(NULLIF((SELECT COUNT(*) FROM contract_schedule_slots s
                                    WHERE s.contract_id = c.contract_id), 0), cr.sessions_per_week) AS sessions_per_week,
@@ -181,8 +204,10 @@ public class ComplaintQueryRepository {
                                tp.id AS tutor_payment_id, tp.status AS tutor_payment_status,
                                tp.amount AS tutor_payment_amount, tp.fee_percentage AS tutor_fee_percentage
                         FROM classes c
-                        LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                         LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+                        LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+                        LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+                        LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
                         JOIN users su ON su.id = c.student_id
                         LEFT JOIN students st ON st.id = c.student_id
                         LEFT JOIN parents pa ON pa.id = st.parent_id
@@ -232,9 +257,10 @@ public class ComplaintQueryRepository {
                 """
                 SELECT u.id, u.full_name
                 FROM classes c
-                LEFT JOIN class_requests cr ON cr.id = c.class_request_id
                 LEFT JOIN contracts pm ON pm.id = c.contract_id
                 LEFT JOIN chat_rooms r ON r.id = pm.room_id
+                LEFT JOIN class_applications ca ON ca.id = r.class_application_id
+                LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
                 JOIN users u ON u.id = COALESCE(cr.assigned_staff_id, r.assigned_staff_id)
                 WHERE c.id = ?
                 """,
@@ -298,7 +324,11 @@ public class ComplaintQueryRepository {
                        pa.full_name AS parent_name, pa.phone AS parent_phone,
                        EXISTS (SELECT 1 FROM complaints k WHERE k.class_id = c.id
                                AND k.status IN ('PENDING', 'PROCESSING', 'NEEDS_INFO')) AS has_open,
-                       c.class_request_id IS NOT NULL AS rematchable
+                       EXISTS (
+                           SELECT 1 FROM contracts ctr
+                           JOIN chat_rooms room ON room.id = ctr.room_id
+                           WHERE ctr.id = c.contract_id AND room.class_application_id IS NOT NULL
+                       ) AS rematchable
                 FROM classes c
                 JOIN users su ON su.id = c.student_id
                 LEFT JOIN students st ON st.id = c.student_id

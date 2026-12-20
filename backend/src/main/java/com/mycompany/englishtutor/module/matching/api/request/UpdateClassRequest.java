@@ -41,17 +41,9 @@ public class UpdateClassRequest {
     @Schema(description = "Địa chỉ liên hệ phụ huynh", example = "12 Nguyễn Trãi, Thanh Xuân, Hà Nội")
     String parentAddress;
 
-    @Size(max = 100, message = "Họ tên học sinh tối đa 100 ký tự")
-    @Schema(description = "Họ tên học sinh (bắt buộc trước khi đăng lớp hoặc chuyển dạy thử)", example = "Lê Hoàng Nam")
-    String studentName;
-
     @Size(max = 50, message = "Khối lớp tối đa 50 ký tự")
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")
     String grade;
-
-    @Size(max = 200, message = "Tên trường tối đa 200 ký tự")
-    @Schema(description = "Trường học hiện tại", example = "THPT Chuyên Chu Văn An")
-    String school;
 
     @Pattern(regexp = "^(MALE|FEMALE|ANY)$", message = "Yêu cầu giới tính không hợp lệ")
     String genderRequirement;

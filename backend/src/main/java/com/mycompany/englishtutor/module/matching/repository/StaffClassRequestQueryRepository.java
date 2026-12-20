@@ -43,13 +43,21 @@ public class StaffClassRequestQueryRepository {
 
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
-    /** Một đơn có thể có nhiều lớp sau khi ghép lại, chỉ lấy lớp mới nhất để mỗi đơn là một dòng. */
+    /**
+     * Một đơn có thể có nhiều lớp sau khi ghép lại, chỉ lấy lớp mới nhất để mỗi đơn là một dòng.
+     * classes.class_request_id đã bỏ (dư thừa) — lớp của đơn được suy ra qua chuỗi quan hệ thật:
+     * classes.contract_id -> contracts.room_id -> chat_rooms.class_application_id ->
+     * class_applications.class_request_id (được tính đúng từ chuỗi này ngay lúc tạo lớp).
+     */
     private static final String LATEST_CLASS_JOIN = """
             LEFT JOIN LATERAL (
-                SELECT lc.id, lc.status, lc.tutor_id, lc.price_per_session, lc.active_from,
+                SELECT lc.id, lc.status, lc.tutor_id, lc.student_id, lc.price_per_session, lc.active_from,
                        (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = lc.contract_id) AS sessions_per_week
                 FROM classes lc
-                WHERE lc.class_request_id = cr.id
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
                 ORDER BY lc.id DESC LIMIT 1
             ) c ON TRUE
             """;
@@ -57,7 +65,7 @@ public class StaffClassRequestQueryRepository {
     private static final String SELECT_BASE = """
             SELECT cr.id,
                    CASE WHEN c.status IN ('TRIAL', 'ACTIVE') THEN c.tutor_id END AS requested_tutor_id,
-                   cr.student_id,
+                   c.student_id,
                    cr.class_requirement,
                    cr.teaching_mode,
                    cr.price_per_session,
@@ -82,11 +90,10 @@ public class StaffClassRequestQueryRepository {
                    cr.duration_type,
                    p.email       AS parent_email,
                    p.address     AS parent_address,
-                   COALESCE(su.full_name, cr.student_name) AS student_name,
+                   su.full_name AS student_name,
                    su.username   AS student_username,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
-                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal) AS learning_goal,
                    tu.full_name  AS tutor_name,
                    tu.email      AS tutor_email,
                    tu.phone      AS tutor_phone,
@@ -107,11 +114,11 @@ public class StaffClassRequestQueryRepository {
                    lu.full_name  AS last_tutor_name
             FROM class_requests cr
             LEFT JOIN parents p ON p.id = cr.parent_id
-            LEFT JOIN students s ON s.id = cr.student_id
+            """ + LATEST_CLASS_JOIN + """
+            LEFT JOIN students s ON s.id = c.student_id
             LEFT JOIN users su ON su.id = s.id
             LEFT JOIN users hu ON hu.id = cr.handled_by
             LEFT JOIN users au ON au.id = cr.assigned_staff_id
-            """ + LATEST_CLASS_JOIN + """
             LEFT JOIN users tu ON tu.id = CASE WHEN c.status IN ('TRIAL', 'ACTIVE') THEN c.tutor_id END
             LEFT JOIN users lu ON lu.id = c.tutor_id
             """;
@@ -149,9 +156,9 @@ public class StaffClassRequestQueryRepository {
 
         String countSql = "SELECT COUNT(*) FROM class_requests cr "
                 + " LEFT JOIN parents p ON p.id = cr.parent_id "
-                + " LEFT JOIN students s ON s.id = cr.student_id "
-                + " LEFT JOIN users su ON su.id = s.id "
                 + LATEST_CLASS_JOIN
+                + " LEFT JOIN students s ON s.id = c.student_id "
+                + " LEFT JOIN users su ON su.id = s.id "
                 + " LEFT JOIN users tu ON tu.id = CASE WHEN c.status IN ('TRIAL', 'ACTIVE') THEN c.tutor_id END "
                 + where;
         Long total = jdbcTemplate.queryForObject(countSql, Long.class, params.toArray());
@@ -192,7 +199,10 @@ public class StaffClassRequestQueryRepository {
                 FROM trial_reports tr
                 WHERE tr.class_id = (
                     SELECT c.id FROM classes c
-                    WHERE c.class_request_id = ? AND c.status = 'TRIAL'
+                    JOIN contracts ctr ON ctr.id = c.contract_id
+                    JOIN chat_rooms room ON room.id = ctr.room_id
+                    JOIN class_applications ca ON ca.id = room.class_application_id
+                    WHERE ca.class_request_id = ? AND c.status = 'TRIAL'
                     ORDER BY c.id DESC LIMIT 1
                 ) AND
                 """ + TrialContactLock.notRejected("tr") + """
@@ -328,7 +338,7 @@ public class StaffClassRequestQueryRepository {
         where.append("""
                  AND (LOWER(COALESCE(p.full_name, cr.contact_name, '')) LIKE ?
                       OR COALESCE(p.phone, cr.contact_phone, '') LIKE ?
-                      OR LOWER(COALESCE(su.full_name, cr.student_name, '')) LIKE ?
+                      OR LOWER(COALESCE(su.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(cr.class_requirement, '')) LIKE ?
                       OR LOWER('LOP-ENG-' || LPAD(cr.id::text, 4, '0')) LIKE ?)
@@ -467,7 +477,6 @@ public class StaffClassRequestQueryRepository {
                     .parentAddress(rs.getString("parent_address"))
                     .studentName(rs.getString("student_name"))
                     .grade(rs.getString("grade"))
-                    .school(rs.getString("school"))
                     .learningGoal(rs.getString("learning_goal"))
                     .studentUsername(rs.getString("student_username"))
                     .studentAccountCreated(rs.getObject("student_id") != null)

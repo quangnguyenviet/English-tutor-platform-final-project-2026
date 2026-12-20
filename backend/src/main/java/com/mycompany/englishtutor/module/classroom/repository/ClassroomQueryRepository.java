@@ -174,10 +174,10 @@ public class ClassroomQueryRepository {
                    c.active_from,
                    c.created_at,
                    u.full_name AS student_name,
-                   COALESCE(NULLIF(st.school, ''), NULLIF(cr.student_school, '')) AS school,
+                   NULLIF(st.school, '') AS school,
                    COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
                    COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
-                            NULLIF(cr.student_learning_goal, ''), NULLIF(cr.purpose, '')) AS learning_goal,
+                            NULLIF(cr.purpose, '')) AS learning_goal,
                    (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                    c.class_type,
                    pm.start_date,
@@ -211,7 +211,9 @@ public class ClassroomQueryRepository {
             JOIN students st ON st.id = c.student_id
             JOIN parents p ON p.id = st.parent_id
             LEFT JOIN contracts pm ON pm.id = c.contract_id
-            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+            LEFT JOIN chat_rooms room ON room.id = pm.room_id
+            LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+            LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
             CROSS JOIN LATERAL (SELECT
             """ + TrialContactLock.sql("c") + """
              AS locked) lock_

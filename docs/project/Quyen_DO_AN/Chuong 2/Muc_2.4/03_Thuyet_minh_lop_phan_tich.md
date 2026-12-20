@@ -30,7 +30,7 @@ Trung tâm gia sư dùng hệ thống để quản lý **người dùng** gồm 
 - Chứng chỉ → `TutorCredential`; chuyên môn → `TutorSpecialty`; bảng giá → `TutorPrice`; khu vực dạy → `TutorServiceArea`; lịch rảnh → `TutorAvailability`: mỗi gia sư có nhiều giá trị nên tách lớp riêng thay vì làm thuộc tính.
 - Gói lưu trữ → `StorageTier`; thuê bao → `TutorStorageSubscription`.
 - Lớp cần gia sư, tin đăng → một lớp `ClassRequest`: tin đăng của phụ huynh và yêu cầu tư vấn đều là lớp cần gia sư, phân biệt bằng thuộc tính `source`.
-- Ứng tuyển → `ClassApplication`; phòng chat → `ChatRoom`; đề xuất lớp học → `ProposalMessage`; khung lịch → `ProposalScheduleSlot`.
+- Ứng tuyển → `ClassApplication`; phòng chat → `ChatRoom`; hợp đồng dạy thử → `Contract`; khung lịch → `ContractScheduleSlot`.
 - Lớp học → `TutoringClass`; lịch học cố định → `ClassSchedule`; ngoại lệ lịch → `ScheduleException`; báo cáo dạy thử → `TrialReport`; việc xử lý dạy thử thất bại → `TrialReportTask`.
 - Bài giảng → `Lesson`; tài liệu → `LessonMaterial`; nhật ký buổi học → `TeachingLog`.
 - Quiz → `Quiz`; câu hỏi → `QuizQuestion`; kỹ năng → `Skill`; lượt làm quiz → `QuizAttempt`; câu trả lời → `QuizAnswer`.
@@ -64,9 +64,9 @@ Kết quả có **40 lớp thực thể**.
 - `Parent` – `ClassRequest` là 1-n, phía phụ huynh tùy chọn (yêu cầu tư vấn chưa gắn phụ huynh). `Student` – `ClassRequest` là 1-n tùy chọn. `Employee` – `ClassRequest` là 1-n (người phụ trách).
 - `ClassRequest` – `Tutor` là **n-n** (một lớp nhiều gia sư ứng tuyển, một gia sư ứng tuyển nhiều lớp) → đề xuất lớp `ClassApplication`.
 - `Parent` – `ChatRoom`, `Tutor` – `ChatRoom` là 1-n. `ClassApplication` – `ChatRoom` là 1-1 tùy chọn (phòng chat trực tiếp không gắn ứng tuyển). `Employee` – `ChatRoom` là 1-n (nhân viên phụ trách).
-- `ChatRoom` – `ProposalMessage` là 1-n; `ProposalMessage` – `ProposalScheduleSlot` là 1-n.
+- `ChatRoom` – `Contract` là 1-n; `Contract` – `ContractScheduleSlot` là 1-n.
 - `Tutor` – `Student` là **n-n** (gia sư dạy nhiều học sinh, học sinh học nhiều gia sư) → lớp `TutoringClass` nối một gia sư với một học sinh. Quan hệ trở thành `Tutor` – `TutoringClass` 1-n và `Student` – `TutoringClass` 1-n.
-- `ClassRequest` – `TutoringClass` là 1-n (sau mỗi lần ghép lại sinh lớp học mới); `ProposalMessage` – `TutoringClass` là 1-1 tùy chọn.
+- `ClassRequest` – `TutoringClass` là 1-n (sau mỗi lần ghép lại sinh lớp học mới); `Contract` – `TutoringClass` là 1-1 tùy chọn. Lớp học luôn được tạo qua việc phụ huynh đồng ý một hợp đồng (`Contract`); liên kết tới `ClassRequest` chỉ gắn thêm khi hợp đồng đó phát sinh từ một đơn ứng tuyển cho tin đăng tìm gia sư, dùng để truy vết nguồn gốc chứ không phải một đường tạo lớp riêng.
 - `TutoringClass` – `ClassSchedule`, `Lesson`, `TeachingLog`, `Payment`, `Complaint` là 1-n. `ClassSchedule` – `ScheduleException` là 1-n.
 - `TutoringClass` – `TrialReport` là 1-1 tùy chọn; `TrialReport` – `TrialReportTask` là 1-1 tùy chọn; `Employee` – `TrialReportTask` là 1-n.
 - `Lesson` – `LessonMaterial`, `Lesson` – `Quiz`, `Quiz` – `QuizQuestion`, `Skill` – `QuizQuestion` là 1-n.
@@ -84,7 +84,7 @@ Không còn quan hệ n-n nào chưa tách.
 - **Kế thừa**: `Employee`, `Tutor`, `Student` là người dùng chuyên biệt hóa → kế thừa `User`.
 - **Hợp thành** (bộ phận không tồn tại khi mất toàn thể):
   - Chứng chỉ, chuyên môn, bảng giá, khu vực dạy, lịch rảnh là thành phần hồ sơ của `Tutor`.
-  - Đề xuất lớp học là thành phần của `ChatRoom`; khung lịch là thành phần của `ProposalMessage`.
+  - Hợp đồng dạy thử là thành phần của `ChatRoom`; khung lịch là thành phần của `Contract`.
   - Lịch học cố định, bài giảng, nhật ký buổi học là thành phần của `TutoringClass`; ngoại lệ lịch là thành phần của `ClassSchedule`.
   - Tài liệu và quiz là thành phần của `Lesson`; câu hỏi là thành phần của `Quiz`.
   - Thẻ ôn tập là thành phần của `ReviewDeck`.
@@ -95,7 +95,7 @@ Không còn quan hệ n-n nào chưa tách.
   - `QuizAttempt`, `TutoringClass`, `TutorStorageSubscription` **không** vẽ là lớp liên kết vì một cặp đối tượng có thể sinh nhiều đối tượng (nhiều lượt làm cùng quiz, nhiều lớp giữa cùng gia sư – học sinh, nhiều lần cấp cùng gói); chúng là lớp trung gian nối hai quan hệ 1-n.
 - **Kết hợp**: các quan hệ còn lại (người phụ trách, người duyệt, phụ huynh của lớp cần gia sư, lớp học của khoản phí...) là kết hợp; sang pha thiết kế sẽ chuyển thành kết tập.
 
-Lược bớt có chủ đích: đề xuất lớp học có tham chiếu tùy chọn tới học sinh đã có tài khoản và tới gia sư, nhưng gia sư suy ra được qua phòng chat và học sinh được ghi lại bằng thông tin học sinh trong đề xuất, nên biểu đồ không vẽ hai đường này. CSDL vẫn giữ hai khóa ngoại (`proposal_messages.tutor_id`, `student_id`).
+Lược bớt có chủ đích: hợp đồng dạy thử có tham chiếu tùy chọn tới học sinh đã có tài khoản và tới gia sư, nhưng gia sư suy ra được qua phòng chat và học sinh được ghi lại bằng thông tin học sinh trong hợp đồng, nên biểu đồ không vẽ hai đường này. CSDL vẫn giữ hai khóa ngoại (`contracts.tutor_id`, `student_id`).
 
 ## 6. Biểu đồ
 
@@ -129,8 +129,8 @@ Một lớp có thể xuất hiện ở nhiều hình (ví dụ `TutoringClass`,
 | ClassRequest | source, purpose, classRequirement, teachingMode, pricePerSession, sessionsPerWeek, durationType, preferredSchedule, tutorRequirement, genderRequirement, feePercentage, studentName, studentGrade, contactName, contactPhone, province, district, address, status, cancelReason |
 | ClassApplication | message, status, appliedAt |
 | ChatRoom | roomType, rocketRoomId, status, lastMessageAt, assignedAt, disabledAt, disabledReason |
-| ProposalMessage | version, studentName, studentGrade, classType, feePercentage, pricePerSession, startDate, trialDate, trialTimeFrom, trialTimeTo, classMode, learningAddress, status, rejectionReason, expiresAt |
-| ProposalScheduleSlot | dayOfWeek, startTime, endTime |
+| Contract | version, studentName, studentGrade, classType, feePercentage, pricePerSession, startDate, trialDate, trialTimeFrom, trialTimeTo, classMode, learningAddress, status, rejectionReason, expiresAt |
+| ContractScheduleSlot | dayOfWeek, startTime, endTime |
 | TutoringClass | className, classType, status, teachingMode, pricePerSession, sessionsPerWeek, feePercentage, activeFrom, endDate, trialDate, trialStartTime, trialEndTime, trialMeetingUrl, trialLocation |
 | ClassSchedule | dayOfWeek, startTime, endTime, validFrom, validTo |
 | ScheduleException | exceptionDate, exceptionType, newDate, newStartTime, newEndTime, reason |
