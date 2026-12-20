@@ -98,13 +98,19 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
   useEffect(() => {
     if (!preview || contract.policySnapshot) return;
     let active = true;
-    apiGetContractPolicyPreview(contract.classMode, contract.feePercentage, token)
+    apiGetContractPolicyPreview(contract.classMode, contract.classType, contract.feePercentage, token)
       .then((data) => active && setPreviewPolicy(data))
       .catch(() => {});
     return () => { active = false; };
-  }, [preview, contract.policySnapshot, contract.classMode, contract.feePercentage, token]);
+  }, [preview, contract.policySnapshot, contract.classMode, contract.classType, contract.feePercentage, token]);
 
   const policy = contract.policySnapshot || previewPolicy || EMPTY_POLICY;
+  // Hợp đồng đã chốt luôn có feePercentage; bản xem trước lấy tỷ lệ phí hiện hành từ phần xem trước ở trên.
+  const effectiveFeePercentage = contract.feePercentage ?? previewPolicy?.feePercentage ?? null;
+  const sessionsPerWeek = contract.scheduleSlots.length;
+  const monthlyTuition = contract.pricePerSession * sessionsPerWeek * 4;
+  const monthlyFeeAtHome =
+    effectiveFeePercentage != null ? Math.round((monthlyTuition * Number(effectiveFeePercentage)) / 100) : null;
   // Thông tin đã điền ở form tạo hợp đồng, hiển thị ở phần đầu.
   const infoItems = [
     {
@@ -125,7 +131,22 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
             <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">{formatVnd(contract.pricePerSession)}</span> mỗi buổi
           </p>
           <p className="mt-0.5">{CLASS_TYPE_LABEL[contract.classType]}</p>
-          <p className="mt-0.5">Phí nhận lớp: {Number(contract.feePercentage)}%</p>
+          <p className="mt-0.5">
+            Phí nhận lớp: {effectiveFeePercentage != null ? `${Number(effectiveFeePercentage)}%` : "—"}
+          </p>
+          {effectiveFeePercentage != null && contract.classMode === "AT_HOME" && (
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Gia sư đóng cho trung tâm: {formatVnd(contract.pricePerSession)} × {sessionsPerWeek} buổi/tuần × 4 tuần ×{" "}
+              {Number(effectiveFeePercentage)}% ={" "}
+              <span className="font-medium text-slate-700 dark:text-slate-200">{formatVnd(monthlyFeeAtHome)}</span>/tháng
+            </p>
+          )}
+          {effectiveFeePercentage != null && contract.classMode === "ONLINE" && (
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Phụ huynh đóng học phí tháng đầu: {formatVnd(contract.pricePerSession)} × {sessionsPerWeek} buổi/tuần × 4 tuần ={" "}
+              <span className="font-medium text-slate-700 dark:text-slate-200">{formatVnd(monthlyTuition)}</span>
+            </p>
+          )}
         </>
       ),
     },
