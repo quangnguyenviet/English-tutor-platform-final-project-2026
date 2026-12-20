@@ -65,6 +65,7 @@ FROM (VALUES
     (34, 'student8',      'Bùi Khánh Linh',     'student8@englishpath.local',      '0900000034', DATE '2011-11-11', 'FEMALE', 'STUDENT',       'ACTIVE',    75,  2),
     (35, 'parent8',       'Nguyễn Văn Dũng',    'parent8@englishpath.local',       '0911000008', DATE '1981-06-06', 'MALE',   'PARENT',        'ACTIVE',    60,  9),
     (36, 'student9',      'Nguyễn Thu Trang',   'student9@englishpath.local',      '0900000036', DATE '2012-02-02', 'FEMALE', 'STUDENT',       'ACTIVE',    55,  1),
+    (37, 'parent9',       'Lê Thị Hồng',        'parent9@englishpath.local',       '0911000009', DATE '1989-02-02', 'FEMALE', 'PARENT',        'ACTIVE',    40, 20),
     (38, 'student10',     'Lê Minh Châu',       'student10@englishpath.local',     NULL,         DATE '2013-04-04', 'FEMALE', 'STUDENT',       'INACTIVE',  45, 20)
 ) AS v(id, username, full_name, email, phone, dob, gender, role, status, created_age, updated_age);
 
@@ -93,7 +94,7 @@ FROM (VALUES
     (6, 'Trần Văn Vắng',    '0911000006', 'parent6@englishpath.local',  '10 Tây Sơn, Đống Đa, Hà Nội',                      31,   'Tìm gia sư cho con',                   'Hà Nội', 'Đống Đa',     'Nam Đồng',      60, 10),
     (7, 'Bùi Thị Ngọc',     '0911000007', 'parent7@englishpath.local',  '56 Lê Văn Lương, Thanh Xuân, Hà Nội',              33,   'Luyện giao tiếp cho con',              'Hà Nội', 'Thanh Xuân',  'Nhân Chính',    70, 12),
     (8, 'Nguyễn Văn Dũng',  '0911000008', 'parent8@englishpath.local',  '19 Trần Hưng Đạo, Hoàn Kiếm, Hà Nội',              35,   'Ôn thi TOEIC cho con',                 'Hà Nội', 'Hoàn Kiếm',   'Phan Chu Trinh',50,  9),
-    (9, 'Lê Thị Hồng',      '0911000009', 'parent9@englishpath.local',  '33 Giải Phóng, Hai Bà Trưng, Hà Nội',              NULL, 'Làm quen tiếng Anh cho con',           'Hà Nội', 'Hai Bà Trưng','Đồng Tâm',      40, 20)
+    (9, 'Lê Thị Hồng',      '0911000009', 'parent9@englishpath.local',  '33 Giải Phóng, Hai Bà Trưng, Hà Nội',              37,   'Làm quen tiếng Anh cho con',           'Hà Nội', 'Hai Bà Trưng','Đồng Tâm',      40, 20)
 ) AS v(id, full_name, phone, email, address, user_id, purpose, province, district, ward, created_age, updated_age);
 
 INSERT INTO students (id, parent_id, school, grade, learning_goal, elo, updated_at)
