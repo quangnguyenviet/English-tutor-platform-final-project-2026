@@ -62,6 +62,14 @@ public class PaymentController {
         return ok(transactionService.createQr(paymentId, currentUserId(authentication)));
     }
 
+    @PostMapping("/tutor/payments/{paymentId}/sync")
+    @PreAuthorize("hasRole('TUTOR')")
+    @Operation(summary = "Hỏi PayOS trạng thái mã đang chờ, dùng khi webhook chưa tới")
+    public ResponseEntity<ApiResponse<Void>> sync(@PathVariable Long paymentId, Authentication authentication) {
+        transactionService.syncPendingForTutor(paymentId, currentUserId(authentication));
+        return ok(null);
+    }
+
     @GetMapping("/tutor/payments/{paymentId}/transactions")
     @PreAuthorize("hasRole('TUTOR')")
     @Operation(summary = "Gia sư xem lịch sử giao dịch của khoản phí")

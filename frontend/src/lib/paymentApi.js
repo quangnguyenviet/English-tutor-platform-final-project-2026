@@ -106,6 +106,10 @@ export const apiCreatePayosQr = (paymentId) =>
 export const apiGetPaymentTransactions = (paymentId, { page = 0, size = 20 } = {}) =>
   request(`/tutor/payments/${paymentId}/transactions`, { query: { page, size } });
 
+/** Gia sư: hỏi PayOS trạng thái mã đang chờ, dùng khi webhook chưa tới. */
+export const apiSyncPayosPayment = (paymentId) =>
+  request(`/tutor/payments/${paymentId}/sync`, { method: "POST" });
+
 /** Gia sư: các khoản phí của mình theo tab trạng thái (API minh chứng cũ, giữ cho màn hình nhân viên hỗ trợ). */
 export const apiGetMyPayments = ({ tab, page = 0, size = 20 } = {}) =>
   request("/tutors/me/payments", { query: { tab, page, size } });

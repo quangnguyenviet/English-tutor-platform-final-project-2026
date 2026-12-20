@@ -164,6 +164,15 @@ public class PaymentTransactionService {
                 result.amountPaid(), null, result.rawPayload()));
     }
 
+    /** Dùng khi webhook không tới được, như syncPending nhưng cho khoản phí nhận lớp của gia sư. */
+    @Transactional
+    public void syncPendingForTutor(Long paymentId, Long tutorId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        assertTutorOwns(payment, tutorId);
+        syncPending(paymentId);
+    }
+
     @Transactional
     public void handleWebhook(PayosGateway.WebhookNotification notification) {
         PaymentTransaction transaction = transactionRepository
