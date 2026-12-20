@@ -561,9 +561,11 @@ export function ClassRequestManagement() {
       if (!formData.learningGoal.trim()) return "Vui lòng nhập mục tiêu học tập.";
       if (!formData.sessionsPerWeek) return "Vui lòng chọn số buổi mỗi tuần.";
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học.";
-      if (!formData.province) return "Vui lòng chọn tỉnh / thành phố.";
-      if (!formData.ward.trim()) return "Vui lòng nhập phường / xã.";
-      if (formData.teachingMode === "AT_HOME" && !formData.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
+      if (formData.teachingMode === "AT_HOME") {
+        if (!formData.province) return "Vui lòng chọn tỉnh / thành phố.";
+        if (!formData.ward.trim()) return "Vui lòng nhập phường / xã.";
+        if (!formData.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
+      }
     }
     return "";
   };
@@ -842,6 +844,12 @@ export function ClassRequestManagement() {
 
   // ── Xem chi tiết ──────────────────────────────────────────────────────────
   const setField = (key, value) => setFormData((current) => ({ ...current, [key]: value }));
+  // Học online thì không cần địa chỉ: đổi sang online thì xóa luôn dữ liệu địa chỉ cũ.
+  const setTeachingMode = (value) => setFormData((current) => ({
+    ...current,
+    teachingMode: value,
+    ...(value !== "AT_HOME" ? { province: "", ward: "", address: "" } : {}),
+  }));
   const requiredMark = <span className="text-rose-500"> *</span>;
   // Xem inline chi tiết đơn (không phải tạo mới/ghép lại): chỉ sửa được khi đã bấm "Chỉnh sửa".
   const isInlineDetailEdit = formModal?.mode === "edit" && formModal?.inline && !formModal?.readOnly;
@@ -1381,7 +1389,7 @@ export function ClassRequestManagement() {
         )}
         <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
           <span>
-            {formModal.mode !== "create" && formModal.item?.source === "POSTING" ? "Yêu cầu đặc biệt về gia sư" : "Mô tả"}
+            Yêu cầu đặc biệt về gia sư
             {formModal.mode === "create" && <span className="text-rose-500">*</span>}
           </span>
           <textarea rows={3} value={formData.classRequirement}
@@ -1519,7 +1527,7 @@ export function ClassRequestManagement() {
             </div>
           </div>
           <PostingSelect label="Hình thức học" required value={formData.teachingMode}
-            onChange={(v) => setField("teachingMode", v)} placeholder="Chọn hình thức" options={TEACHING_MODE_OPTIONS} />
+            onChange={setTeachingMode} placeholder="Chọn hình thức" options={TEACHING_MODE_OPTIONS} />
           <PostingSelect label="Yêu cầu gia sư" value={formData.tutorRequirement}
             onChange={(v) => setField("tutorRequirement", v)} options={TUTOR_OPTIONS} />
           <div>
@@ -1586,28 +1594,32 @@ export function ClassRequestManagement() {
         </div>
       </div>
 
-      <hr className="border-slate-100 dark:border-slate-800" />
+      {formData.teachingMode === "AT_HOME" && (
+        <>
+          <hr className="border-slate-100 dark:border-slate-800" />
 
-      <div className="space-y-4">
-        <div className={postingSectionTitleClass}><MapPin size={16} /><span>3. Địa điểm học</span></div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <PostingSelect label="Tỉnh / Thành phố" required value={formData.province} placeholder="Chọn tỉnh / thành phố"
-            onChange={(v) => setFormData((c) => ({ ...c, province: v, ward: "" }))}
-            options={provincesAndDistricts.map((p) => ({ value: p.province, label: p.province }))} />
-          <div>
-            <label className={postingLabelClass}>Phường / Xã<PostingRequired /></label>
-            <input className={postingInputClass} maxLength={100} placeholder="Nhập phường/xã..." value={formData.ward}
-              onChange={(e) => setField("ward", e.target.value)} />
+          <div className="space-y-4">
+            <div className={postingSectionTitleClass}><MapPin size={16} /><span>3. Địa điểm học</span></div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <PostingSelect label="Tỉnh / Thành phố" required value={formData.province} placeholder="Chọn tỉnh / thành phố"
+                onChange={(v) => setFormData((c) => ({ ...c, province: v, ward: "" }))}
+                options={provincesAndDistricts.map((p) => ({ value: p.province, label: p.province }))} />
+              <div>
+                <label className={postingLabelClass}>Phường / Xã<PostingRequired /></label>
+                <input className={postingInputClass} maxLength={100} placeholder="Nhập phường/xã..." value={formData.ward}
+                  onChange={(e) => setField("ward", e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label className={postingLabelClass}>
+                Địa chỉ chi tiết (Số nhà, tên đường)<PostingRequired />
+              </label>
+              <input className={postingInputClass} maxLength={255} placeholder="Ví dụ: Số 12, ngõ 45 đường Nguyễn Trãi..." value={formData.address}
+                onChange={(e) => setField("address", e.target.value)} />
+            </div>
           </div>
-        </div>
-        <div>
-          <label className={postingLabelClass}>
-            Địa chỉ chi tiết (Số nhà, tên đường){formData.teachingMode === "AT_HOME" && <PostingRequired />}
-          </label>
-          <input className={postingInputClass} maxLength={255} placeholder="Ví dụ: Số 12, ngõ 45 đường Nguyễn Trãi..." value={formData.address}
-            onChange={(e) => setField("address", e.target.value)} />
-        </div>
-      </div>
+        </>
+      )}
 
       <hr className="border-slate-100 dark:border-slate-800" />
 
@@ -1985,7 +1997,7 @@ export function ClassRequestManagement() {
                       feePercentage: (v) => setField("feePercentage", v),
                       sessionsPerWeek: (v) => setField("sessionsPerWeek", v),
                       sessionDurationMinutes: (v) => setField("sessionDurationMinutes", v),
-                      teachingMode: (v) => setField("teachingMode", v),
+                      teachingMode: setTeachingMode,
                     }}
                   />
                 )}

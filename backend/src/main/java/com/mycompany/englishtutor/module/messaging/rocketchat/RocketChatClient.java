@@ -96,6 +96,29 @@ public class RocketChatClient {
         return created.path("user").path("_id").asText();
     }
 
+    /**
+     * Tạo user seed với mật khẩu cố định (dùng cho tài khoản development); nếu user đã tồn tại thì giữ nguyên.
+     * Không dùng cho tài khoản thật vì mật khẩu seed chỉ phục vụ kiểm thử.
+     */
+    public String ensureUserWithPassword(String username, String name, String email, String password) {
+        JsonNode info = callAdmin("GET", "/api/v1/users.info?username=" + enc(username), null, true, true);
+        if (info != null && info.path("success").asBoolean(false)) {
+            return info.path("user").path("_id").asText();
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("username", username);
+        body.put("name", name);
+        body.put("email", email);
+        body.put("password", password);
+        body.put("active", true);
+        body.put("verified", true);
+        body.put("joinDefaultChannels", false);
+        body.put("sendWelcomeEmail", false);
+        body.put("requirePasswordChange", false);
+        JsonNode created = callAdmin("POST", "/api/v1/users.create", body, false, false);
+        return created.path("user").path("_id").asText();
+    }
+
     /** Token tạm của một user (Rocket.Chat users.createToken). */
     public Auth createUserToken(String rocketUserId) {
         JsonNode node = callAdmin("POST", "/api/v1/users.createToken",
@@ -122,6 +145,50 @@ public class RocketChatClient {
         callAdmin("POST", "/api/v1/groups.invite", Map.of("roomId", roomId, "userId", rocketUserId), true, true);
     }
 
+    /** Thêm thành viên vào kênh công khai; đã là thành viên thì bỏ qua. */
+    public void inviteToChannel(String roomId, String rocketUserId) {
+        callAdmin("POST", "/api/v1/channels.invite", Map.of("roomId", roomId, "userId", rocketUserId), true, true);
+    }
+
+    /**
+     * Bảo đảm có private group theo tên cố định. Dùng cho seed để chạy lại không tạo phòng trùng;
+     * phòng do ứng dụng tạo bình thường vẫn dùng {@link #createPrivateRoom(String, List)} với hậu tố ngẫu nhiên.
+     */
+    public String ensurePrivateGroup(String name, List<String> usernames) {
+        JsonNode found = callAdmin("GET", "/api/v1/groups.info?roomName=" + enc(name), null, true, true);
+        if (found != null && found.path("success").asBoolean(false)) {
+            return found.path("group").path("_id").asText();
+        }
+        JsonNode created = callAdmin("POST", "/api/v1/groups.create",
+                Map.of("name", name, "members", usernames, "readOnly", false), false, true);
+        if (created != null && created.path("success").asBoolean(false)) {
+            return created.path("group").path("_id").asText();
+        }
+        JsonNode again = callAdmin("GET", "/api/v1/groups.info?roomName=" + enc(name), null, true, true);
+        if (again != null && again.path("success").asBoolean(false)) {
+            return again.path("group").path("_id").asText();
+        }
+        throw new AppException(ErrorCode.CHAT_UNAVAILABLE);
+    }
+
+    /** Bảo đảm có kênh công khai theo tên cố định; dùng cho dữ liệu seed. */
+    public String ensurePublicChannel(String name, List<String> usernames) {
+        JsonNode found = callAdmin("GET", "/api/v1/channels.info?roomName=" + enc(name), null, true, true);
+        if (found != null && found.path("success").asBoolean(false)) {
+            return found.path("channel").path("_id").asText();
+        }
+        JsonNode created = callAdmin("POST", "/api/v1/channels.create",
+                Map.of("name", name, "members", usernames), false, true);
+        if (created != null && created.path("success").asBoolean(false)) {
+            return created.path("channel").path("_id").asText();
+        }
+        JsonNode again = callAdmin("GET", "/api/v1/channels.info?roomName=" + enc(name), null, true, true);
+        if (again != null && again.path("success").asBoolean(false)) {
+            return again.path("channel").path("_id").asText();
+        }
+        throw new AppException(ErrorCode.CHAT_UNAVAILABLE);
+    }
+
     /** Gửi tin dưới danh nghĩa tài khoản hệ thống (admin). */
     public String sendSystemMessage(String roomId, String text) {
         JsonNode node = callAdmin("POST", "/api/v1/chat.sendMessage",
@@ -132,6 +199,15 @@ public class RocketChatClient {
     /** Đọc lịch sử bằng quyền admin (transcript read-only cho Nhân viên hỗ trợ). */
     public List<RcMessage> adminHistory(String roomId, int count, String latest) {
         return parseMessages(callAdmin("GET", historyPath(roomId, count, latest), null, true, false));
+    }
+
+    /** Đọc lịch sử kênh công khai bằng quyền admin (dùng cho dữ liệu seed của kênh). */
+    public List<RcMessage> adminChannelHistory(String roomId, int count, String latest) {
+        String path = "/api/v1/channels.history?roomId=" + enc(roomId) + "&count=" + count;
+        if (latest != null && !latest.isBlank()) {
+            path += "&latest=" + enc(latest);
+        }
+        return parseMessages(callAdmin("GET", path, null, true, false));
     }
 
     // ------------------------------------------------------------ user

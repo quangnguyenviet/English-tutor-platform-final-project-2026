@@ -74,8 +74,12 @@ public class TrialFailResolutionService {
     private FailedClass lockFailedClass(Long classId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT c.tutor_id, c.student_id, c.class_name, c.status, c.class_request_id, cr.status AS request_status
-                FROM classes c LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+                SELECT c.tutor_id, c.student_id, c.class_name, c.status, ca.class_request_id, cr.status AS request_status
+                FROM classes c
+                LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+                LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+                LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+                LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
                 WHERE c.id = ? FOR UPDATE OF c
                 """,
                 classId);

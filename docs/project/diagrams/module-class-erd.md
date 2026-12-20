@@ -42,7 +42,7 @@ Quan hệ: `users` 1–0..1 `tutors` (chung khóa chính); `tutors` 1–n sáu b
 
 ## Module 3 – Yêu cầu lớp và lớp học
 
-Sơ đồ: `CD-PT-3`, `CD-TK-3`, `ERD-3`. Hộp ngoài module (chỉ tên): `Parent`, `Student`, `Tutor`, `Employee`, `ProposalMessage` / `parents`, `students`, `tutors`, `users`, `proposal_messages`.
+Sơ đồ: `CD-PT-3`, `CD-TK-3`, `ERD-3`. Hộp ngoài module (chỉ tên): `Parent`, `Student`, `Tutor`, `Employee`, `Contract` / `parents`, `students`, `tutors`, `users`, `contracts`.
 
 - ERD: `class_requests`, `class_request_events` (mới), `class_applications`, `classes`, `class_schedules`, `schedule_exceptions`, `trial_reports`, `trial_report_tasks`. Chỉ ở phụ lục: `trial_report_task_histories`.
 - Đổi so với sơ đồ cũ: `class_requests` thêm `assigned_staff_id`, `assigned_at`, `unassigned_reminded_at`; ký hiệu cho phép rỗng của 7 bảng sửa theo migration.
@@ -59,20 +59,20 @@ Sơ đồ: `CD-PT-3`, `CD-TK-3`, `ERD-3`. Hộp ngoài module (chỉ tên): `Par
 | TrialReport | `submit()`, `reject()` |
 | TrialReportTask | `assignSelf()`, `unassign()`, `assign()`, `changeStatus()`, `rematch()`, `cancelClass()`, `rejectReport()` |
 
-## Module 4 – Nhắn tin và đề xuất
+## Module 4 – Nhắn tin và hợp đồng
 
 Sơ đồ: `CD-PT-4`, `CD-TK-4`, `ERD-4`. Hộp ngoài module (chỉ tên): `Parent`, `Tutor`, `Student`, `Employee`, `ClassApplication`, `TutoringClass`.
 
-- ERD: `chat_rooms`, `chat_room_assignments`, `proposal_messages`, `proposal_schedule_slots`, `class_chat_rooms` (mới). Chỉ ở phụ lục: `chat_pii_events`, `chat_outbox`.
+- ERD: `chat_rooms`, `chat_room_assignments`, `contracts`, `contract_schedule_slots`, `class_chat_rooms` (mới). Chỉ ở phụ lục: `chat_pii_events`, `chat_outbox`.
 - Cột cần có: `chat_rooms.parent_hidden_at`; `class_chat_rooms` (`class_id` int8, `rocket_room_id` varchar(64), `created_at`, `last_message_at` được rỗng).
-- Quan hệ: `parents`, `tutors` 1–n `chat_rooms`; `class_applications` 0..1–n `chat_rooms`; `chat_rooms` 1–n `chat_room_assignments`, `proposal_messages`; `proposal_messages` 1–n `proposal_schedule_slots`, 0..1–n `classes` (qua `classes.proposal_id`); `students` 0..1–n `proposal_messages`; `classes` 1–0..1 `class_chat_rooms`; `users` qua `assigned_staff_id`, `assigned_by`, `disabled_by`, `staff_id`.
-- Lớp phân tích: `ChatRoom`, `ProposalMessage`, `ProposalScheduleSlot`. `ChatRoomAssignment`, `ClassChatRoom` chỉ ở ERD và pha thiết kế.
+- Quan hệ: `parents`, `tutors` 1–n `chat_rooms`; `class_applications` 0..1–n `chat_rooms`; `chat_rooms` 1–n `chat_room_assignments`, `contracts`; `contracts` 1–n `contract_schedule_slots`, 0..1–n `classes` (qua `classes.contract_id`; mọi lớp đều tạo qua hợp đồng được chấp nhận, `classes.class_request_id` chỉ là liên kết truy vết tùy chọn khi hợp đồng đó phát sinh từ một đơn ứng tuyển); `students` 0..1–n `contracts`; `classes` 1–0..1 `class_chat_rooms`; `users` qua `assigned_staff_id`, `assigned_by`, `disabled_by`, `staff_id`.
+- Lớp phân tích: `ChatRoom`, `Contract`, `ContractScheduleSlot`. `ChatRoomAssignment`, `ClassChatRoom` chỉ ở ERD và pha thiết kế.
 
 | Lớp | Phương thức pha thiết kế (theo service) |
 |---|---|
 | ChatRoom | `openDirectRoom()`, `openApplicationRoom()`, `listMyRooms()`, `getDetail()`, `hideForParent()`, `disableRoom()`, `enableRoom()`, `assignRoom()` |
-| ProposalMessage | `create()`, `accept()`, `reject()`, `withdraw()`, `listByRoom()` |
-| ProposalScheduleSlot | không có (tạo cùng `ProposalMessage`) |
+| Contract | `create()`, `accept()`, `reject()`, `withdraw()`, `listByRoom()` |
+| ContractScheduleSlot | không có (tạo cùng `Contract`) |
 | ChatRoomAssignment | `record()` |
 | ClassChatRoom | `myChats()`, `list()`, `send()` |
 

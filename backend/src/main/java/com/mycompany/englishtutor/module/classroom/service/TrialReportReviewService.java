@@ -29,8 +29,16 @@ public class TrialReportReviewService {
     /** Lớp có đơn thì chỉ nhân viên hỗ trợ phụ trách đơn hoặc Quản trị viên được phản hồi. */
     @Transactional(readOnly = true)
     public void requireOperator(Long classId) {
-        List<Map<String, Object>> rows =
-                jdbcTemplate.queryForList("SELECT class_request_id FROM classes WHERE id = ?", classId);
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                """
+                SELECT ca.class_request_id
+                FROM classes c
+                LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+                LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+                LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+                WHERE c.id = ?
+                """,
+                classId);
         if (rows.isEmpty()) throw new AppException(ErrorCode.CLASS_NOT_FOUND);
         Number requestId = (Number) rows.get(0).get("class_request_id");
         if (requestId != null) postingOwner.requireOwnsRequest(requestId.longValue());

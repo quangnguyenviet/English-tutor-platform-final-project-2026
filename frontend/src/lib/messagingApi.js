@@ -57,8 +57,6 @@ export const apiSaveParentProfile = (payload, token) =>
 
 export const apiSubmitConsultation = (payload, token) =>
   request("/api/v1/public/consultations", { method: "POST", body: payload, token }, "Không thể gửi yêu cầu tư vấn");
-export const apiGetMyChildren = (token) =>
-  request("/api/v1/parent/children", { token }, "Không thể tải hồ sơ học sinh");
 export const apiGetChildrenProgress = (token) => request("/api/v1/parent/progress", { token }, "Không thể tải tiến độ học tập");
 export const apiGetMyPostings = (token) => request("/api/v1/parent/postings", { token }, "Không thể tải tin đăng");
 export const apiCreatePosting = (payload, token) =>
@@ -175,8 +173,9 @@ export const apiAdminAddFeePolicy = (classType, feePercentage, token) =>
   request("/api/v1/staff/chat/fee-policies", { method: "POST", body: { classType, feePercentage }, token }, "Không thể cập nhật phí");
 
 // ---------------------------------------------------------------- chính sách hợp đồng
-export const apiGetContractPolicyPreview = (classMode, feePercentage, token) => {
+export const apiGetContractPolicyPreview = (classMode, classType, feePercentage, token) => {
   const query = new URLSearchParams({ classMode });
+  if (classType != null) query.set("classType", classType);
   if (feePercentage != null) query.set("feePercentage", String(feePercentage));
   return request(`/api/v1/chat/contract-policy/preview?${query}`, { token }, "Không thể tải nội dung điều khoản");
 };

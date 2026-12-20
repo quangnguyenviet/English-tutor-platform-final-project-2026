@@ -51,9 +51,11 @@ function formError(form) {
   if (!form.purpose.trim()) return "Vui lòng nhập mục tiêu học tập.";
   if (!form.sessionsPerWeek) return "Vui lòng chọn số buổi mỗi tuần.";
   if (!form.teachingMode) return "Vui lòng chọn hình thức học.";
-  if (!form.province) return "Vui lòng chọn tỉnh / thành phố.";
-  if (!form.ward.trim()) return "Vui lòng nhập phường / xã.";
-  if (form.teachingMode === "AT_HOME" && !form.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
+  if (form.teachingMode === "AT_HOME") {
+    if (!form.province) return "Vui lòng chọn tỉnh / thành phố.";
+    if (!form.ward.trim()) return "Vui lòng nhập phường / xã.";
+    if (!form.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
+  }
   return "";
 }
 
@@ -137,8 +139,6 @@ export default function NewPostingModal({ onClose, onCreated }) {
     setSaving(true);
     try {
       await apiCreatePosting({
-        studentId: null,
-        studentName: null,
         studentGrade: form.studentGrade,
         purpose: form.purpose.trim(),
         sessionsPerWeek: Number(form.sessionsPerWeek),
@@ -149,9 +149,9 @@ export default function NewPostingModal({ onClose, onCreated }) {
         durationType: null,
         referencePrice: form.referencePrice ? Number(form.referencePrice) : null,
         availableTime: null,
-        province: form.province,
-        ward: form.ward.trim(),
-        address: form.address.trim() || null,
+        province: form.teachingMode === "AT_HOME" ? form.province : null,
+        ward: form.teachingMode === "AT_HOME" ? form.ward.trim() : null,
+        address: form.teachingMode === "AT_HOME" ? (form.address.trim() || null) : null,
         note: form.note.trim() || null,
       }, authToken);
       onCreated();
@@ -258,28 +258,32 @@ export default function NewPostingModal({ onClose, onCreated }) {
             </div>
           </div>
 
-          <hr className="border-slate-100 dark:border-slate-800" />
+          {form.teachingMode === "AT_HOME" && (
+            <>
+              <hr className="border-slate-100 dark:border-slate-800" />
 
-          <div className="space-y-4">
-            <div className={sectionTitleClass}><MapPin size={16} /><span>4. Địa điểm học</span></div>
+              <div className="space-y-4">
+                <div className={sectionTitleClass}><MapPin size={16} /><span>4. Địa điểm học</span></div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select label="Tỉnh / Thành phố" required value={form.province} placeholder="Chọn tỉnh / thành phố"
-                onChange={(province) => setForm((c) => ({ ...c, province, ward: "" }))}
-                options={provinces.map((p) => ({ value: p, label: p }))} />
-              <div>
-                <label className={labelClass}>Phường / Xã<Required /></label>
-                <input className={inputClass} maxLength={100} placeholder="Nhập phường/xã..." value={form.ward}
-                  onChange={(e) => set("ward")(e.target.value)} />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Select label="Tỉnh / Thành phố" required value={form.province} placeholder="Chọn tỉnh / thành phố"
+                    onChange={(province) => setForm((c) => ({ ...c, province, ward: "" }))}
+                    options={provinces.map((p) => ({ value: p, label: p }))} />
+                  <div>
+                    <label className={labelClass}>Phường / Xã<Required /></label>
+                    <input className={inputClass} maxLength={100} placeholder="Nhập phường/xã..." value={form.ward}
+                      onChange={(e) => set("ward")(e.target.value)} />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Địa chỉ chi tiết (Số nhà, tên đường)<Required /></label>
+                  <input className={inputClass} maxLength={255} placeholder="Ví dụ: Số 12, ngõ 45 đường Nguyễn Trãi..." value={form.address}
+                    onChange={(e) => set("address")(e.target.value)} />
+                </div>
               </div>
-            </div>
-
-            <div>
-              <label className={labelClass}>Địa chỉ chi tiết (Số nhà, tên đường){form.teachingMode === "AT_HOME" && <Required />}</label>
-              <input className={inputClass} maxLength={255} placeholder="Ví dụ: Số 12, ngõ 45 đường Nguyễn Trãi..." value={form.address}
-                onChange={(e) => set("address")(e.target.value)} />
-            </div>
-          </div>
+            </>
+          )}
 
           {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
         </form>

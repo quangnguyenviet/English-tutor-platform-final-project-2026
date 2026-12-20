@@ -27,8 +27,8 @@ Mỗi lớp thực thể thành một bảng:
 | ClassRequest | class_requests | QuizAnswer | quiz_answers |
 | ClassApplication | class_applications | ReviewDeck | review_decks |
 | ChatRoom | chat_rooms | ReviewCard | review_cards |
-| ProposalMessage | proposal_messages | SpacedRepetitionReview | spaced_repetition_reviews |
-| ProposalScheduleSlot | proposal_schedule_slots | Payment | payments |
+| Contract | contracts | SpacedRepetitionReview | spaced_repetition_reviews |
+| ContractScheduleSlot | contract_schedule_slots | Payment | payments |
 | PlatformFeePolicy | platform_fee_policies | PaymentTransaction | payment_transactions |
 | Complaint | complaints | PaymentTransactionEvent | payment_transaction_events |
 | ComplaintAttachment | complaint_attachments | Refund | refunds |
@@ -56,7 +56,7 @@ Tổng cộng **50 bảng**.
 - Thuộc tính kiểu cơ bản thành cột, tên đổi sang `snake_case` (`fullName` → `full_name`).
 - Bỏ thuộc tính đối tượng (`ClassRequest.parent`, `Tutor.credentials`...); chúng thành khóa ngoại ở bước 4.
 - Thêm cột kỹ thuật `created_at`, `updated_at` ở hầu hết bảng.
-- Một số bảng lưu **bản chụp** thông tin tại thời điểm tạo, không tham chiếu: `class_requests.student_name/grade/school/learning_goal`, `proposal_messages.student_*`, để đơn và đề xuất giữ nguyên nội dung khi hồ sơ học sinh đổi về sau.
+- Một số bảng lưu **bản chụp** thông tin tại thời điểm tạo, không tham chiếu: `class_requests.student_name/grade/school/learning_goal`, `contracts.student_*`, để đơn và hợp đồng giữ nguyên nội dung khi hồ sơ học sinh đổi về sau.
 - Kiểu cột:
 
 | Kiểu trong lớp | Kiểu cột PostgreSQL |
@@ -75,7 +75,7 @@ Tổng cộng **50 bảng**.
 
 - **1-n** giữ nguyên, khóa ngoại đặt ở bảng phía "nhiều" (ví dụ 1 `classes` – n `lessons`).
 - **1-1 do kế thừa** (`users` – `employees`, `tutors`, `students`): không gộp vào một bảng vì mỗi lớp con có nhiều cột riêng; bảng con dùng khóa chính trùng khóa chính bảng cha.
-- **1-1 tùy chọn** giữ hai bảng khi hai phía có vòng đời khác nhau: `users` – `parents` (phụ huynh có thể chưa có tài khoản), `classes` – `trial_reports`, `trial_reports` – `trial_report_tasks`, `class_applications` – `chat_rooms`, `proposal_messages` – `classes`. Tính "1" được bảo đảm bằng ràng buộc UNIQUE trên cột khóa ngoại.
+- **1-1 tùy chọn** giữ hai bảng khi hai phía có vòng đời khác nhau: `users` – `parents` (phụ huynh có thể chưa có tài khoản), `classes` – `trial_reports`, `trial_reports` – `trial_report_tasks`, `class_applications` – `chat_rooms`, `contracts` – `classes`. Tính "1" được bảo đảm bằng ràng buộc UNIQUE trên cột khóa ngoại.
 - **n-n** đã được tách ở pha phân tích nên không còn: `class_applications` (lớp cần gia sư – gia sư), `quiz_attempts` (quiz – học sinh), `quiz_answers` (lượt làm – câu hỏi), `classes` (gia sư – học sinh), `tutor_storage_subscriptions` (gia sư – gói lưu trữ).
 
 ## 4. Khóa
@@ -87,7 +87,7 @@ Tổng cộng **50 bảng**.
 | employees, tutors, students | id, đồng thời là khóa ngoại tới users.id | Lớp con kế thừa User, dùng chung định danh |
 | student_settings | student_id (khóa ngoại tới students) | Quan hệ 1-1 với học sinh |
 | rocket_chat_accounts | user_id (khóa ngoại tới users) | Mỗi người dùng một tài khoản chat |
-| proposal_schedule_slots | (proposal_id, day_of_week) | Mỗi đề xuất tối đa một khung cho mỗi thứ trong tuần |
+| contract_schedule_slots | (contract_id, day_of_week) | Mỗi hợp đồng tối đa một khung cho mỗi thứ trong tuần |
 | invalidated_token | id varchar(255) | Là mã JWT (jti) do hệ thống cấp |
 
 **Khóa ngoại.** Mỗi đường nối trên ERD ứng với một cột khóa ngoại ở bảng con trỏ tới khóa chính bảng cha. Bản số ghi theo cặp *cha – con*: `1 – n` khi cột không được null; `0..1 – n` khi cột cho phép null (đối tượng con có thể chưa gắn cha); `1 – 1` khi cột khóa ngoại là khóa chính hoặc có UNIQUE.
@@ -129,7 +129,7 @@ Danh sách đầy đủ 94 khóa ngoại (cột "Hình" là số thứ tự hìn
 | 29 | class_requests | student_id | students | 0..1 – n | 3 |
 | 30 | class_schedules | class_id | classes | 1 – n | 3 |
 | 31 | classes | class_request_id | class_requests | 0..1 – n | 3 |
-| 32 | classes | proposal_id | proposal_messages | 0..1 – 0..1 | 3 |
+| 32 | classes | contract_id | contracts | 0..1 – 0..1 | 3 |
 | 33 | classes | student_id | students | 1 – n | 3 |
 | 34 | classes | tutor_id | tutors | 1 – n | 3 |
 | 35 | schedule_exceptions | class_id | classes | 1 – n | 3 |
@@ -155,10 +155,10 @@ Danh sách đầy đủ 94 khóa ngoại (cột "Hình" là số thứ tự hìn
 | 55 | chat_rooms | disabled_by | users | 0..1 – n | 4 |
 | 56 | chat_rooms | parent_id | parents | 1 – n | 4 |
 | 57 | chat_rooms | tutor_id | tutors | 1 – n | 4 |
-| 58 | proposal_messages | room_id | chat_rooms | 1 – n | 4 |
-| 59 | proposal_messages | student_id | students | 0..1 – n | 4 |
-| 60 | proposal_messages | tutor_id | tutors | 1 – n | 4 |
-| 61 | proposal_schedule_slots | proposal_id | proposal_messages | 1 – 1 | 4 |
+| 58 | contracts | room_id | chat_rooms | 1 – n | 4 |
+| 59 | contracts | student_id | students | 0..1 – n | 4 |
+| 60 | contracts | tutor_id | tutors | 1 – n | 4 |
+| 61 | contract_schedule_slots | contract_id | contracts | 1 – 1 | 4 |
 | 62 | lesson_materials | lesson_id | lessons | 1 – n | 5 |
 | 63 | lesson_materials | uploaded_by | users | 1 – n | 5 |
 | 64 | lessons | class_id | classes | 1 – n | 5 |
@@ -203,13 +203,13 @@ Các cột có hậu tố `_id` khác không phải khóa ngoại: `rocket_room_
 - **Thuộc tính dẫn xuất bị loại**: tổng điểm, tỷ lệ đúng của một lượt làm không lưu riêng mà tính từ `correct_count` / `total_questions`; buổi học cụ thể trong tuần không lưu mà sinh từ `class_schedules` cộng `schedule_exceptions`.
 - **Dư thừa được giữ có chủ đích** (khác quy tắc chung, nêu lý do):
   - `quiz_attempts.correct_count`, `total_questions`, `elo_change` và `quizzes.total_questions`: tính lại được từ `quiz_answers` / `quiz_questions`, nhưng được lưu để xem lịch sử lượt làm mà không phải tổng hợp lại, và để kết quả không đổi khi gia sư sửa quiz sau này.
-  - `quiz_answers.student_id`, `review_cards.student_id`, `spaced_repetition_reviews.student_id`, `schedule_exceptions.class_id`, `proposal_messages.tutor_id`: suy ra được qua bảng cha, nhưng được giữ để kiểm tra quyền sở hữu và làm ràng buộc UNIQUE theo học sinh, theo lớp.
+  - `quiz_answers.student_id`, `review_cards.student_id`, `spaced_repetition_reviews.student_id`, `schedule_exceptions.class_id`, `contracts.tutor_id`: suy ra được qua bảng cha, nhưng được giữ để kiểm tra quyền sở hữu và làm ràng buộc UNIQUE theo học sinh, theo lớp.
   - `payments.amount`, `fee_percentage`: tính được từ giá mỗi buổi, số buổi và tỷ lệ phí của lớp, nhưng phải lưu vì là số tiền đã chốt tại thời điểm sinh khoản phí, không được đổi theo cấu hình phí mới.
-  - Bản chụp thông tin học sinh trong `class_requests`, `proposal_messages` (xem bước 2).
+  - Bản chụp thông tin học sinh trong `class_requests`, `contracts` (xem bước 2).
 
 ## 6. Ràng buộc toàn vẹn và chỉ mục
 
-**Ràng buộc miền giá trị (CHECK).** Mọi cột trạng thái và loại đều có CHECK liệt kê giá trị hợp lệ, ví dụ `chk_classes_status`, `chk_payments_status`, `chk_proposal_status`, `chk_quizzes_status` (sau V11 chỉ còn `DRAFT`, `ASSIGNED`), `chk_quiz_attempts_status` (`ACTIVE`, `COMPLETED`). Ngoài ra có CHECK nghiệp vụ:
+**Ràng buộc miền giá trị (CHECK).** Mọi cột trạng thái và loại đều có CHECK liệt kê giá trị hợp lệ, ví dụ `chk_classes_status`, `chk_payments_status`, `chk_contract_status`, `chk_quizzes_status` (sau V11 chỉ còn `DRAFT`, `ASSIGNED`), `chk_quiz_attempts_status` (`ACTIVE`, `COMPLETED`). Ngoài ra có CHECK nghiệp vụ:
 
 | Ràng buộc | Ý nghĩa |
 |---|---|
@@ -218,7 +218,7 @@ Các cột có hậu tố `_id` khác không phải khóa ngoại: `rocket_room_
 | chk_payments_paid_state | Khoản phí `PAID` phải có thời điểm thanh toán và giao dịch đóng; khoản chưa `PAID` không được có giao dịch đóng |
 | chk_refunds_separation_of_duties | Người lập đề xuất hoàn tiền không được là người xử lý |
 | chk_trial_reports_failed_note | Báo cáo dạy thử thất bại bắt buộc có ghi chú |
-| chk_class_schedules_time, chk_proposal_slot_time, chk_teaching_logs_time | Giờ kết thúc sau giờ bắt đầu |
+| chk_class_schedules_time, chk_contract_slot_time, chk_teaching_logs_time | Giờ kết thúc sau giờ bắt đầu |
 | chk_students_elo, chk_quiz_answers_selected, chk_quiz_questions_correct_answer | Elo không âm; đáp án thuộc A–D |
 
 **Ràng buộc duy nhất.** Ngoài khóa chính:
@@ -229,11 +229,11 @@ Các cột có hậu tố `_id` khác không phải khóa ngoại: `rocket_room_
 | parents | user_id; phone | Một tài khoản một phụ huynh; SĐT không trùng |
 | oauth_accounts | user_id; (provider, provider_user_id) | Một tài khoản Google liên kết một người dùng |
 | class_applications | (class_request_id, tutor_id) | Mỗi gia sư ứng tuyển một lớp một lần |
-| classes | proposal_id | Mỗi đề xuất tạo tối đa một lớp |
+| classes | contract_id | Mỗi hợp đồng tạo tối đa một lớp |
 | trial_reports | class_id | Mỗi lớp một báo cáo dạy thử |
 | trial_report_tasks | trial_report_id | Mỗi báo cáo một việc xử lý |
 | chat_rooms | rocket_room_id; class_application_id | Mỗi ứng tuyển tối đa một phòng chat |
-| proposal_messages | (room_id, version) | Đánh số phiên bản đề xuất trong phòng |
+| contracts | (room_id, version) | Đánh số phiên bản hợp đồng trong phòng |
 | class_schedules | (class_id, day_of_week, start_time) | Không trùng khung lịch |
 | schedule_exceptions | (schedule_id, exception_date) | Mỗi buổi một ngoại lệ |
 | teaching_logs | (class_id, log_date, start_time) | Mỗi buổi một nhật ký |
@@ -249,7 +249,7 @@ Các cột có hậu tố `_id` khác không phải khóa ngoại: `rocket_room_
 |---|---|---|
 | chat_rooms(parent_id, tutor_id) | room_type = DIRECT | Mỗi cặp phụ huynh – gia sư một phòng chat trực tiếp |
 | classes(class_request_id) | status ∈ {TRIAL, ACTIVE} | Mỗi lớp cần gia sư tối đa một lớp học còn hiệu lực |
-| proposal_messages(room_id, student_id) | status = PENDING | Mỗi học sinh tối đa một đề xuất đang chờ trong phòng |
+| contracts(room_id, student_id) | status = PENDING | Mỗi học sinh tối đa một hợp đồng đang chờ trong phòng |
 | refunds(complaint_id) | status ∈ {PENDING, PAID} | Mỗi khiếu nại tối đa một hoàn tiền đang xử lý hoặc đã chi |
 | payments(paid_transaction_id) | không null | Một giao dịch chỉ đóng một khoản phí |
 | quiz_attempts(quiz_id, student_id) | status = ACTIVE (V8) | Mỗi học sinh tối đa một lượt làm đang mở cho một quiz |
@@ -263,14 +263,14 @@ ERD gồm 50 bảng nên được chia thành sáu hình theo nhóm nghiệp v�
 
 - *Hình 2.x: Lược đồ cơ sở dữ liệu – 1. Tài khoản và xác thực* (10 bảng)
 - *Hình 2.x: … – 2. Hồ sơ gia sư* (8 bảng, tham chiếu `users`)
-- *Hình 2.x: … – 3. Yêu cầu lớp và lớp học* (8 bảng, tham chiếu `parents`, `students`, `tutors`, `users`, `proposal_messages`)
+- *Hình 2.x: … – 3. Yêu cầu lớp và lớp học* (8 bảng, tham chiếu `parents`, `students`, `tutors`, `users`, `contracts`)
 - *Hình 2.x: … – 4. Nhắn tin và đề xuất lớp học* (6 bảng, tham chiếu `parents`, `tutors`, `students`, `users`, `class_applications`)
 - *Hình 2.x: … – 5. Học tập, quiz và ôn tập* (11 bảng, tham chiếu `classes`, `students`, `users`)
 - *Hình 2.x: … – 6. Thanh toán và khiếu nại* (7 bảng, tham chiếu `classes`, `class_requests`, `users`)
 
 Ngoài sáu hình theo nhóm, ERD toàn hệ thống (50 bảng, đủ 94 khóa ngoại) được vẽ trong Visual Paradigm CE 17.3, sơ đồ *ERD - Toan he thong* trong `So_Do/_nguon/EnglishPath_SoDo_DoAn.vpp`, ảnh xuất tại `So_Do/anh/04_erd.png`. Bản CE không có kiểu `jsonb` trong danh sách kiểu PostgreSQL, nên sáu cột jsonb (`audit_logs.details`, `trial_report_task_histories.details`, `chat_pii_events.detail`, `chat_outbox.payload`, `payment_transactions.raw_payload`, `payment_transaction_events.normalized_payload`) hiển thị là `text` và ghi `jsonb` ở trường *User type* của cột.
 
-Ký hiệu trên ERD: `PK` khóa chính, `U` duy nhất, `N` cho phép null; đường nét đứt là quan hệ không định danh (khóa ngoại không thuộc khóa chính), đường liền là quan hệ định danh (khóa ngoại là khóa chính, như `employees.id`, `student_settings.student_id`, `proposal_schedule_slots.proposal_id`).
+Ký hiệu trên ERD: `PK` khóa chính, `U` duy nhất, `N` cho phép null; đường nét đứt là quan hệ không định danh (khóa ngoại không thuộc khóa chính), đường liền là quan hệ định danh (khóa ngoại là khóa chính, như `employees.id`, `student_settings.student_id`, `contract_schedule_slots.contract_id`).
 
 Kết quả thu được lược đồ cơ sở dữ liệu như các hình trên.
 
@@ -533,7 +533,6 @@ Cột **Null**, **Mặc định**, **Ràng buộc** lấy theo migration đang c
 | purpose | varchar(255) | Có | – | – | Mục đích học |
 | province | varchar(100) | Có | – | – | Tỉnh/thành phố |
 | district | varchar(100) | Có | – | – | Quận/huyện |
-| no_applicant_reminded_at | timestamptz | Có | – | – | Thời điểm đã nhắc vì chưa có ứng viên |
 | address | varchar(255) | Có | – | – | Địa chỉ học |
 | gender_requirement | varchar(10) | Có | – | CHECK ∈ {MALE, FEMALE, ANY} | Yêu cầu giới tính gia sư |
 | duration_type | varchar(20) | Có | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
@@ -582,14 +581,14 @@ Ràng buộc mức bảng:
 | trial_teaching_mode | varchar(20) | Có | – | CHECK ∈ {ONLINE, AT_HOME} | Hình thức dạy thử |
 | trial_meeting_url | varchar(500) | Có | – | – | Đường dẫn phòng học trực tuyến buổi thử |
 | trial_location | varchar(500) | Có | – | – | Địa điểm dạy thử |
-| proposal_id | bigint | Có | – | FK → proposal_messages.id; UNIQUE | Đề xuất lớp học sinh ra lớp này |
+| contract_id | bigint | Có | – | FK → contracts.id; UNIQUE | Hợp đồng dạy thử sinh ra lớp này |
 | class_type | varchar(20) | Có | – | CHECK ∈ {SHORT_TERM, REGULAR} | Loại lớp: ngắn hạn hoặc thường xuyên |
 | fee_percentage | numeric(5,2) | Có | – | – | Tỷ lệ phí nhận lớp đã chốt (%) |
 | end_date | date | Có | – | – | Ngày kết thúc lớp |
 
 Ràng buộc mức bảng:
 
-- Phải có `class_request_id` hoặc `proposal_id`.
+- Phải có `class_request_id` hoặc `contract_id`. Trên thực tế, lớp chỉ được tạo khi phụ huynh chấp nhận một hợp đồng (`contracts`) nên `contract_id` luôn có giá trị; `class_request_id` chỉ được gắn thêm khi hợp đồng đó phát sinh từ một đơn ứng tuyển (`class_applications`) cho tin đăng tìm gia sư — đây là liên kết truy vết nguồn gốc, không phải một đường tạo lớp riêng.
 - Có giờ dạy thử thì phải có `trial_date`, `trial_end_time`; thử `ONLINE` phải có `trial_meeting_url`.
 - `trial_start_time` < `trial_end_time`.
 
@@ -701,7 +700,7 @@ Ràng buộc mức bảng:
 | reason | varchar(500) | Có | – | – | Lý do |
 | created_at | timestamptz | Không | now() | – | Thời điểm tạo bản ghi |
 
-#### 8.4.3. Bảng `proposal_messages` – Đề xuất lớp học
+#### 8.4.3. Bảng `contracts` – Hợp đồng dạy thử
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
@@ -736,12 +735,12 @@ Ràng buộc mức bảng:
 - Phải có `student_id` hoặc `student_name`.
 - `trial_time_from` < `trial_time_to`.
 
-#### 8.4.4. Bảng `proposal_schedule_slots` – Khung lịch của đề xuất
+#### 8.4.4. Bảng `contract_schedule_slots` – Khung lịch của hợp đồng
 
 | Cột | Kiểu | Null | Mặc định | Ràng buộc | Mô tả |
 |---|---|---|---|---|---|
-| proposal_id | bigint | Không | – | PK (proposal_id, day_of_week); FK → proposal_messages.id, xóa theo | Đề xuất sở hữu khung lịch |
-| day_of_week | smallint | Không | – | PK (proposal_id, day_of_week); CHECK 1–7 | Thứ trong tuần (1–7) |
+| contract_id | bigint | Không | – | PK (contract_id, day_of_week); FK → contracts.id, xóa theo | Hợp đồng sở hữu khung lịch |
+| day_of_week | smallint | Không | – | PK (contract_id, day_of_week); CHECK 1–7 | Thứ trong tuần (1–7) |
 | start_time | time | Không | – | – | Giờ bắt đầu |
 | end_time | time | Không | – | – | Giờ kết thúc |
 

@@ -14,7 +14,7 @@ import com.mycompany.englishtutor.module.messaging.rocketchat.RocketChatClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Job nền của MSG: hết hạn đề xuất, kết thúc lớp ngắn hạn, nhắc tin đăng, đối soát Rocket.Chat. */
+/** Job nền của MSG: hết hạn đề xuất, kết thúc lớp ngắn hạn, đối soát Rocket.Chat. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -96,34 +96,6 @@ public class MessagingJobs {
                     "Lớp ngắn hạn đã hoàn thành sau 3 tháng.", "CLASS", ((Number) d.get("id")).longValue());
         }
         return done.size();
-    }
-
-    /** Tin đăng OPEN sau 14 ngày chưa có ứng viên: nhắc phụ huynh một lần, không tự đóng. */
-    @Scheduled(cron = "0 30 8 * * *", zone = "Asia/Ho_Chi_Minh")
-    public void remindPostingsScheduled() {
-        if (properties.isJobsEnabled()) {
-            remindPostingsWithoutApplicants();
-        }
-    }
-
-    @Transactional
-    public int remindPostingsWithoutApplicants() {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                """
-                UPDATE class_requests cr SET no_applicant_reminded_at = NOW()
-                WHERE cr.source = 'POSTING' AND cr.status = 'OPEN' AND cr.no_applicant_reminded_at IS NULL
-                  AND cr.updated_at < NOW() - INTERVAL '14 days'
-                  AND NOT EXISTS (SELECT 1 FROM class_applications ca WHERE ca.class_request_id = cr.id)
-                RETURNING cr.id, (SELECT user_id FROM parents WHERE id = cr.parent_id) AS parent_user_id
-                """);
-        for (Map<String, Object> r : rows) {
-            if (r.get("parent_user_id") != null) {
-                outbox.notifyUser(((Number) r.get("parent_user_id")).longValue(), "Tin đăng chưa có gia sư ứng tuyển",
-                        "Tin của bạn chưa có gia sư ứng tuyển. Bạn có thể điều chỉnh mức phí, khu vực hoặc tạo tin mới.",
-                        "CLASS_REQUEST", ((Number) r.get("id")).longValue());
-            }
-        }
-        return rows.size();
     }
 
     /** Đối soát: thử lại outbox lỗi và cảnh báo phòng có trong PostgreSQL nhưng mất trên Rocket.Chat. */

@@ -21,7 +21,6 @@ import com.mycompany.englishtutor.module.messaging.api.ParentProfileResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ApplicantsResponse;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CancelPostingRequest;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.CreatePostingRequest;
-import com.mycompany.englishtutor.module.messaging.api.PostingDtos.ChildItem;
 import com.mycompany.englishtutor.module.messaging.api.PostingDtos.PostingItem;
 import com.mycompany.englishtutor.module.messaging.service.ParentPostingService;
 import com.mycompany.englishtutor.module.messaging.service.ParentProfileService;
@@ -66,12 +65,6 @@ public class ParentController {
     public ApiResponse<ParentProfileResponse> saveProfile(@Valid @RequestBody ParentProfileRequest request, HttpServletRequest http) {
         return ApiResponse.<ParentProfileResponse>builder()
                 .message("Đã lưu thông tin phụ huynh").result(profileService.saveProfile(request, http)).build();
-    }
-
-    @GetMapping("/parent/children")
-    @Operation(summary = "Hồ sơ các con để chọn khi đăng tin", security = @SecurityRequirement(name = BEARER))
-    public ApiResponse<List<ChildItem>> children() {
-        return ApiResponse.<List<ChildItem>>builder().result(postingService.listChildren()).build();
     }
 
     @PostMapping("/parent/postings")

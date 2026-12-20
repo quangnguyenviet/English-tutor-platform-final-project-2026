@@ -520,8 +520,8 @@ Lớp đã học chính thức không hủy được ở `POST /class-requests/{
 ### 3.11. Nhắn tin phụ huynh – gia sư (module `messaging`, V23/V27–V29)
 
 Nhắn tin chạy trên Rocket.Chat (room 1-1 phụ huynh–gia sư); backend là cổng nghiệp vụ
-duy nhất (phân quyền, room mapping, đề xuất lớp học, Phone Gate, audit). Tin nhắn thực
-nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages` là nguồn chuẩn.
+duy nhất (phân quyền, room mapping, hợp đồng lớp học, Phone Gate, audit). Tin nhắn thực
+nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`contracts` là nguồn chuẩn.
 
 **Auth Google (module `auth`, V23):**
 
@@ -541,7 +541,7 @@ nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages`
 | GET | `/api/v1/parent/postings/{postingId}/applicants` | PARENT | Danh sách người ứng tuyển (mở room chat với ứng viên) |
 | POST | `/api/v1/parent/postings/{postingId}/cancel` | PARENT | Hủy tin đăng |
 
-**Room chat & đề xuất (PARENT, TUTOR):**
+**Room chat & hợp đồng (PARENT, TUTOR):**
 
 | Method | Path | Quyền | Mô tả |
 | --- | --- | --- | --- |
@@ -554,12 +554,12 @@ nằm ở Rocket.Chat/MongoDB, PostgreSQL giữ `chat_rooms`/`proposal_messages`
 | POST | `/api/v1/presence/ping` | đã đăng nhập | Báo online; gọi mỗi 30 giây, quá 70 giây không ping là offline (lưu trong bộ nhớ) |
 | POST | `/api/v1/chat/rooms/{roomId}/messages/check` | PARENT, TUTOR | Kiểm tra PII (chặn SĐT trước khi gửi) |
 | POST | `/api/v1/chat/rooms/{roomId}/read` | PARENT, TUTOR | Đánh dấu đã đọc |
-| GET | `/api/v1/chat/rooms/{roomId}/proposals` | PARENT, TUTOR | Đề xuất lớp học trong room |
-| POST | `/api/v1/chat/rooms/{roomId}/proposals` | TUTOR | Tạo đề xuất (ca dạy, học phí, `learning_address` với lớp `AT_HOME` — V29) |
-| POST | `/api/v1/chat/proposals/{proposalId}/accept` | PARENT | Duyệt đề xuất → tạo `classes` `TRIAL` (mang `proposal_id`, có thể không `class_request_id`) |
-| POST | `/api/v1/chat/proposals/{proposalId}/reject` | PARENT | Từ chối đề xuất (kèm lý do) |
-| POST | `/api/v1/chat/proposals/{proposalId}/withdraw` | TUTOR | Rút đề xuất chưa được xử lý |
-| GET | `/api/v1/chat/stream` | PARENT, TUTOR, RECEPTIONIST, ADMIN | Kênh realtime (SSE): `message`, `proposal`, `refresh`, `room_status`; `room_flagged` chỉ phát cho lễ tân phụ trách và Admin |
+| GET | `/api/v1/chat/rooms/{roomId}/contracts` | PARENT, TUTOR | Hợp đồng lớp học trong room |
+| POST | `/api/v1/chat/rooms/{roomId}/contracts` | TUTOR | Tạo hợp đồng (ca dạy, học phí, `learning_address` với lớp `AT_HOME` — V29) |
+| POST | `/api/v1/chat/contracts/{contractId}/accept` | PARENT | Duyệt hợp đồng → tạo `classes` `TRIAL` (mang `contract_id`, có thể không `class_request_id`) |
+| POST | `/api/v1/chat/contracts/{contractId}/reject` | PARENT | Từ chối hợp đồng (kèm lý do) |
+| POST | `/api/v1/chat/contracts/{contractId}/withdraw` | TUTOR | Rút hợp đồng chưa được xử lý |
+| GET | `/api/v1/chat/stream` | PARENT, TUTOR, RECEPTIONIST, ADMIN | Kênh realtime (SSE): `message`, `contract`, `refresh`, `room_status`; `room_flagged` chỉ phát cho lễ tân phụ trách và Admin |
 
 **Gán lễ tân:** hệ thống tự gán khi tạo phòng (ưu tiên lễ tân online, ít phòng nhất), gán lại khi phòng có tin mới mà chưa có người phụ trách hoặc người phụ trách bị khóa; lễ tân không tự nhận hay trả phòng; Admin gán và chuyển bằng `POST /staff/chat/rooms/{roomId}/assign`. Phòng chưa có người phụ trách (phòng cũ) chỉ Admin thấy cho đến khi được gán (hoặc khi có tin mới thì hệ thống tự gán). **Tin riêng** lưu trong Rocket.Chat với `customFields { fromStaff, audience }` (cần bật `Message_CustomFields_Enabled`); backend lọc theo người xem. Ngoài người trong cuộc, tin riêng (kể cả nội dung tin riêng bị chặn ở `pii-events`) chỉ lễ tân phụ trách phòng và Admin xem được.
 

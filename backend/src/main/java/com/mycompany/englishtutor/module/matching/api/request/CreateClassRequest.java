@@ -33,15 +33,8 @@ public class CreateClassRequest {
     @Schema(description = "Số điện thoại liên hệ", example = "0987654321")
     String phone;
 
-    @Size(max = 100, message = "Họ tên học sinh tối đa 100 ký tự")
-    @Schema(description = "Họ tên học sinh (không bắt buộc, chốt sau ở bước chọn gia sư)", example = "Lê Hoàng Nam")
-    String studentName;
-
     @Schema(description = "Khối lớp của học sinh", example = "Lớp 10")
     String grade;
-
-    @Schema(description = "Trường học hiện tại", example = "THPT Chuyên Chu Văn An")
-    String school;
 
     @Schema(description = "Mục tiêu học tập", example = "Đạt IELTS 6.5 trong 6 tháng")
     String learningGoal;

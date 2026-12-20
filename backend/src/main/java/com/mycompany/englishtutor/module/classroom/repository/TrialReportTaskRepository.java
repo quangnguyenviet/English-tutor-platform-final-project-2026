@@ -45,7 +45,7 @@ public class TrialReportTaskRepository {
                    c.trial_date, c.trial_start_time AS trial_start, c.trial_end_time AS trial_end,
                    c.student_id, us.full_name AS student_name,
                    c.tutor_id, ut.full_name AS tutor_name,
-                   c.class_request_id
+                   ca.class_request_id
             """;
 
     private static final String QUEUE_FROM = """
@@ -55,6 +55,9 @@ public class TrialReportTaskRepository {
             JOIN users us ON us.id = c.student_id
             JOIN users ut ON ut.id = c.tutor_id
             LEFT JOIN users ua ON ua.id = t.assigned_to
+            LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+            LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+            LEFT JOIN class_applications ca ON ca.id = room.class_application_id
             """;
 
     private static final String DETAIL_BASE = """
@@ -71,7 +74,7 @@ public class TrialReportTaskRepository {
                    c.trial_date, c.trial_start_time AS trial_start, c.trial_end_time AS trial_end,
                    c.student_id, us.full_name AS student_name,
                    c.tutor_id, ut.full_name AS tutor_name,
-                   c.class_request_id, cr.status AS request_status
+                   ca.class_request_id, cr.status AS request_status
             """;
 
     private static final String DETAIL_FROM = """
@@ -82,7 +85,10 @@ public class TrialReportTaskRepository {
             JOIN users ut ON ut.id = c.tutor_id
             LEFT JOIN users ua ON ua.id = t.assigned_to
             LEFT JOIN users ur ON ur.id = t.resolved_by
-            LEFT JOIN class_requests cr ON cr.id = c.class_request_id
+            LEFT JOIN contracts ctr ON ctr.id = c.contract_id
+            LEFT JOIN chat_rooms room ON room.id = ctr.room_id
+            LEFT JOIN class_applications ca ON ca.id = room.class_application_id
+            LEFT JOIN class_requests cr ON cr.id = ca.class_request_id
             """;
 
     // ------------------------------------------------------------------ READ
@@ -199,7 +205,13 @@ public class TrialReportTaskRepository {
                                    (SELECT pm.room_id FROM contracts pm WHERE pm.id = c.contract_id),
                                    (SELECT ar.id FROM chat_rooms ar
                                       JOIN class_applications ca ON ca.id = ar.class_application_id
-                                     WHERE ca.class_request_id = c.class_request_id AND ca.tutor_id = c.tutor_id))
+                                     WHERE ca.class_request_id = (
+                                         SELECT ca0.class_request_id
+                                         FROM contracts ctr0
+                                         JOIN chat_rooms room0 ON room0.id = ctr0.room_id
+                                         JOIN class_applications ca0 ON ca0.id = room0.class_application_id
+                                         WHERE ctr0.id = c.contract_id)
+                                       AND ca.tutor_id = c.tutor_id))
                               JOIN users u ON u.id = r.assigned_staff_id
                              WHERE c.id = tr.class_id AND u.role = 'SUPPORT_STAFF' AND u.status = 'ACTIVE')
                       FROM trial_reports tr

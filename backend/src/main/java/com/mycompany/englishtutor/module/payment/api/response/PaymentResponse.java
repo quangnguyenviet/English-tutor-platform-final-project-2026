@@ -1,6 +1,5 @@
 package com.mycompany.englishtutor.module.payment.api.response;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -34,10 +33,6 @@ public class PaymentResponse {
 
     /** SĐT phụ huynh — gia sư xem được ngay khi lớp ghép thành công (QT-4), không phụ thuộc trạng thái phí. */
     String parentPhone;
-
-    /** Dạy thử thất bại đã được xác nhận: không trả SĐT phụ huynh cho gia sư. */
-    @JsonIgnore
-    boolean contactLocked;
 
     PayerType payerType;
     BigDecimal feePercentage;
