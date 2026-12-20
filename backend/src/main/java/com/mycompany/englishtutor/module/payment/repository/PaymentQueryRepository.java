@@ -276,7 +276,7 @@ public class PaymentQueryRepository {
             conditions.add("p.paid_at < ?");
             params.add(paidTo.plusDays(1).atStartOfDay(VN_ZONE).toOffsetDateTime());
         }
-        return " WHERE " + String.join(" AND ", conditions);
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
     }
 
     /** "0988 000.022" hay "+84988000022" -> "0988000022"; null khi từ khoá không phải số điện thoại. */
