@@ -879,6 +879,46 @@ FROM (VALUES
 ) AS v(id, request_id, class_name, status, has_active, tutor_note)
 JOIN contracts c ON c.id = v.id;
 
+-- R18 (bổ sung): lớp dạy thử tại nhà (offline) cho gia sư "tutor" (tutor_id = 4).
+INSERT INTO chat_rooms (
+    id, room_type, parent_id, tutor_id, rocket_room_id, status, created_at, updated_at,
+    assigned_staff_id, assigned_at, assigned_by)
+VALUES (
+    41, 'DIRECT', 9, 4, 'seed-pending-room-41', 'ACTIVE',
+    NOW() - INTERVAL '3 days', NOW() - INTERVAL '1 day', 2, NOW() - INTERVAL '2 days', 1);
+
+INSERT INTO chat_room_assignments (room_id, staff_id, assigned_by, action, reason, created_at) VALUES
+(41, 2, 1, 'ASSIGNED', NULL, NOW() - INTERVAL '2 days');
+
+INSERT INTO contracts (
+    id, room_id, tutor_id, version, student_id, class_type, fee_percentage, price_per_session,
+    trial_date, trial_time_from, trial_time_to, class_mode, note, status, created_at, expires_at,
+    learning_address, start_date, created_by, staff_id, tutor_confirmed_at, parent_confirmed_at,
+    decided_at, policy_version)
+VALUES (
+    29, 41, 4, 1, 38, 'REGULAR', 35, 220000,
+    date_trunc('week', CURRENT_DATE)::date + 7 + 1, TIME '18:00', TIME '19:30', 'AT_HOME',
+    'Buổi học thử tại nhà, làm quen tiếng Anh cho học sinh lớp 6.', 'ACCEPTED',
+    NOW() - INTERVAL '2 days', NOW() + INTERVAL '5 days',
+    '33 Giải Phóng, Hai Bà Trưng, Hà Nội', date_trunc('week', CURRENT_DATE)::date + 7 + 1,
+    'TUTOR', NULL, NOW() - INTERVAL '2 days', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day', 1);
+
+UPDATE contracts SET policy_snapshot = public.seed_render_contract_policy(1, class_mode, fee_percentage)
+WHERE id = 29;
+
+INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_time) VALUES
+(29, 2, '18:00', '19:30'), (29, 4, '18:00', '19:30');
+
+INSERT INTO classes (
+    id, class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
+    active_from, price_per_session, tutor_note, created_at, updated_at, trial_date,
+    trial_start_time, trial_end_time, class_type, end_date)
+VALUES (
+    24, NULL, 29, 4, 38, 'Làm quen tiếng Anh tại nhà - Lê Gia Hân', 'TRIAL', 'AT_HOME',
+    NULL, 220000, 'Buổi học thử dự kiến diễn ra tại nhà học sinh.',
+    NOW() - INTERVAL '2 days', NOW(), date_trunc('week', CURRENT_DATE)::date + 7 + 1,
+    TIME '18:00', TIME '19:30', 'REGULAR', NULL);
+
 -- Lịch học cố định sinh từ lịch hợp đồng (giống ContractAcceptService).
 INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, valid_from, valid_to)
 SELECT c.id, s.day_of_week, s.start_time, s.end_time, c.trial_date,

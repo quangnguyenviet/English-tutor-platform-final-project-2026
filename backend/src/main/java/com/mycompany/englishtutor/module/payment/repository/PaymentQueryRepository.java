@@ -225,8 +225,6 @@ public class PaymentQueryRepository {
             String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
             boolean overdue, LocalDate paidFrom, LocalDate paidTo, boolean byPayer, List<Object> params) {
         List<String> conditions = new ArrayList<>();
-        // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
-        conditions.add("p.amount IS NOT NULL");
         if (payerType != null) {
             conditions.add("p.payer_type = ?");
             params.add(payerType.name());
