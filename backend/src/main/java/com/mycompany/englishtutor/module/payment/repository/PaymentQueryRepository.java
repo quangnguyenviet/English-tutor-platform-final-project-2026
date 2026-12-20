@@ -147,12 +147,6 @@ public class PaymentQueryRepository {
                 .findFirst();
     }
 
-    public PageResponse<PaymentResponse> search(
-            String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
-            boolean overdue, int page, int size) {
-        return search(keyword, status == null ? null : List.of(status), month, tutorId, payerType, overdue, page, size);
-    }
-
     /**
      * Lọc theo nhiều trạng thái cùng lúc (IN), dùng khi tab hiển thị gộp nhiều trạng thái nội bộ.
      * {@code overdue} chỉ lấy khoản chưa thanh toán đã qua hạn nộp (theo ngày giờ Việt Nam).
