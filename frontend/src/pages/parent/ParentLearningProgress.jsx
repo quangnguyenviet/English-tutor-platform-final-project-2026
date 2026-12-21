@@ -40,12 +40,14 @@ export default function ParentLearningProgress() {
 function ProgressBody({ data, query }) {
   const stats = progressStats(data);
   const scores = weeklyScores(data.quizzes);
-  const latest = data.sessions[0];
+  const today = new Date().toLocaleDateString("sv-SE");
+  const heldSessions = data.sessions.filter((s) => s.date.slice(0, 10) <= today);
+  const latest = heldSessions[0];
 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Buổi đã học" value={stats.sessionCount} />
+        <Stat label="Buổi đã học" value={heldSessions.length} />
         <Stat label="Bài kiểm tra đã làm" value={stats.completionRate === null ? "–" : `${stats.completionRate}%`} />
         <Stat label="Điểm trung bình" value={stats.averageScore === null ? "–" : stats.averageScore.toFixed(1)} />
       </div>

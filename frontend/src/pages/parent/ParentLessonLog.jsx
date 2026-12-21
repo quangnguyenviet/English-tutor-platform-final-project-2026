@@ -15,6 +15,8 @@ export default function ParentLessonLog() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const sessions = data?.sessions || [];
+  const today = new Date().toLocaleDateString("sv-SE");
+  const firstHeld = sessions.findIndex((s) => s.date.slice(0, 10) <= today);
   const thisMonth = new Date().toLocaleDateString("sv-SE").slice(0, 7);
   const inThisMonth = sessions.filter((s) => s.date.startsWith(thisMonth)).length;
 
@@ -43,7 +45,7 @@ export default function ParentLessonLog() {
 
       <ol className="space-y-3">
         {sessions.slice(0, visibleCount).map((session, index) => (
-          <SessionItem key={session.id} session={session} open={index === 0} />
+          <SessionItem key={session.id} session={session} open={index === Math.max(firstHeld, 0)} />
         ))}
       </ol>
       {visibleCount < sessions.length && (

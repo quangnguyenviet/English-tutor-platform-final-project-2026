@@ -44,7 +44,7 @@ public class ParentProgressService {
                 FROM teaching_logs t
                 JOIN classes c ON c.id = t.class_id
                 JOIN users u ON u.id = c.tutor_id
-                WHERE c.student_id = ? AND t.log_date <= CURRENT_DATE
+                WHERE c.student_id = ?
                 ORDER BY t.log_date DESC, t.start_time DESC, t.id DESC
                 """,
                 (rs, i) -> new Session(rs.getLong("id"), rs.getInt("number"), rs.getLong("class_id"),
