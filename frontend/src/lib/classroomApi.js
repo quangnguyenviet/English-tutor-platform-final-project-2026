@@ -487,7 +487,6 @@ export function mapClassDetail(item) {
     startDateLabel: item?.startDate ? formatSessionDate(item.startDate) : "",
     learningAddress: item?.learningAddress || "",
     classRequirement: item?.classRequirement || "",
-    contractNote: item?.contractNote || "",
     contactLocked: Boolean(item?.contactLocked),
     parentName: item?.parentName || "",
     parentPhone: item?.parentPhone || "",

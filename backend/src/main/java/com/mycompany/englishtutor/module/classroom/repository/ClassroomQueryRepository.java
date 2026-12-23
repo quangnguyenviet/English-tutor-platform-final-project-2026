@@ -185,7 +185,6 @@ public class ClassroomQueryRepository {
                        NULLIF(concat_ws(', ', NULLIF(cr.address, ''), NULLIF(cr.ward, ''), NULLIF(cr.province, '')), '')
                    END AS learning_address,
                    cr.class_requirement,
-                   pm.note AS contract_note,
                    p.full_name AS parent_name,
                    CASE WHEN NOT lock_.locked THEN p.phone END AS parent_phone,
                    lock_.locked AS contact_locked,
@@ -1253,7 +1252,6 @@ public class ClassroomQueryRepository {
                     .startDate(rs.getObject("start_date", LocalDate.class))
                     .learningAddress(rs.getString("learning_address"))
                     .classRequirement(rs.getString("class_requirement"))
-                    .contractNote(rs.getString("contract_note"))
                     .contactLocked(rs.getBoolean("contact_locked"))
                     .parentName(rs.getString("parent_name"))
                     .parentPhone(rs.getString("parent_phone"))

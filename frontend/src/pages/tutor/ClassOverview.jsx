@@ -102,19 +102,13 @@ export default function ClassOverview() {
             value={detail.modeLabel}
           />
           <InfoItem icon={Target} label="Mục tiêu học tập" value={detail.learningGoal} />
-          <InfoItem
-            icon={CalendarDays}
-            label="Ngày kích hoạt lớp"
-            value={detail.activeFromLabel}
-          />
-          <InfoItem icon={GraduationCap} label="Trường" value={detail.school} />
           <InfoItem icon={Target} label="Cấp lớp" value={detail.grade} />
           <InfoItem icon={CalendarDays} label="Số buổi mỗi tuần" value={detail.sessionsPerWeek && `${detail.sessionsPerWeek} buổi`} />
           <InfoItem icon={Clock} label="Loại lớp học" value={CLASS_TYPE_LABEL[detail.classType] || detail.classType} />
           <InfoItem icon={CalendarDays} label="Ngày bắt đầu học" value={detail.startDateLabel} />
           {detail.learningAddress && <InfoItem icon={MapPin} label="Địa chỉ học" value={detail.learningAddress} />}
         </div>
-        {[["Yêu cầu đặc biệt về gia sư", detail.classRequirement], ["Ghi chú trong hợp đồng", detail.contractNote]]
+        {[["Yêu cầu đặc biệt về gia sư", detail.classRequirement]]
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="mt-4">

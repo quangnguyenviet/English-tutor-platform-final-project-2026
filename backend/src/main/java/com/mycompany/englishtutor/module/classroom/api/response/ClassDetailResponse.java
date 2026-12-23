@@ -40,7 +40,6 @@ public class ClassDetailResponse {
     /** Địa chỉ ghi trong tin đăng, mở khóa cho lớp tại nhà tạo từ tin; chat trực tiếp chỉ mở khóa SĐT. */
     String learningAddress;
     String classRequirement;
-    String contractNote;
 
     /** Kết quả báo cáo dạy thử mới nhất của gia sư (trial_reports, V31): SUCCESS | FAILED, null nếu chưa báo cáo. */
     String trialReportOutcome;

@@ -45,7 +45,7 @@ public class ContractReader {
                    (p.status = 'ACCEPTED' AND lr.source = 'POSTING') AS address_unlocked,
                    """ + TrialContactLock.sql("tc") + """
                     AS contact_locked,
-                   p.class_mode, p.learning_address, p.note, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
+                   p.class_mode, p.learning_address, p.rejection_reason, p.decided_at, p.created_at, p.expires_at,
                    (p.created_by = 'STAFF') AS authored_by_staff,
                    staff.full_name AS staff_name,
                    (p.tutor_confirmed_at IS NOT NULL) AS tutor_confirmed,
@@ -127,7 +127,6 @@ public class ContractReader {
                 rs.getString("trial_time_from"),
                 rs.getString("trial_time_to"),
                 rs.getString("class_mode"),
-                rs.getString("note"),
                 rs.getString("rejection_reason"),
                 rs.getTimestamp("decided_at") == null ? null : rs.getTimestamp("decided_at").toInstant().toString(),
                 rs.getTimestamp("created_at").toInstant().toString(),
