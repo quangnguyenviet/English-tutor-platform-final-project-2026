@@ -1457,7 +1457,7 @@ export function ClassRequestManagement() {
         )}
       </FormSection>
 
-      <FormSection title={formModal.mode === "edit" ? "Địa điểm và mô tả" : "Mô tả"} step={4} icon={MapPin}>
+      <FormSection title={formModal.mode === "edit" && formData.teachingMode === "AT_HOME" ? "Địa điểm và mô tả" : "Mô tả"} step={4} icon={MapPin}>
         {formModal.mode === "edit" && formData.teachingMode === "AT_HOME" && (
           <>
             {selectField("province", "Tỉnh / Thành phố", provincesAndDistricts.map((x) => ({ value: x.province, label: x.province })))}
