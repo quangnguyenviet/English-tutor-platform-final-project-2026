@@ -212,12 +212,13 @@ public class ContractAcceptService {
                 """
                 INSERT INTO classes (contract_id, tutor_id, student_id, class_name, status, teaching_mode,
                                      price_per_session, trial_date, trial_start_time, trial_end_time,
-                                     class_type)
-                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?) RETURNING id
+                                     class_type, learning_goal, grade)
+                VALUES (?, ?, ?, ?, 'TRIAL', ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class, contractId, tutorId, studentId, "Tiếng Anh 1 kèm 1 - " + studentName,
                 p.get("class_mode"), price, p.get("trial_date"), p.get("trial_time_from"),
-                p.get("trial_time_to"), p.get("class_type"));
+                p.get("trial_time_to"), p.get("class_type"),
+                p.get("student_learning_goal"), p.get("student_grade"));
 
         createClassSchedules(classId, contractId, p.get("trial_date"));
 

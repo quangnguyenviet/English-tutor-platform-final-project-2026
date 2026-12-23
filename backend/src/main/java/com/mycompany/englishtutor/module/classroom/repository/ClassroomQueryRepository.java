@@ -175,9 +175,8 @@ public class ClassroomQueryRepository {
                    c.created_at,
                    u.full_name AS student_name,
                    NULLIF(st.school, '') AS school,
-                   COALESCE(NULLIF(st.grade, ''), NULLIF(pm.student_grade, ''), NULLIF(cr.student_grade, '')) AS grade,
-                   COALESCE(NULLIF(st.learning_goal, ''), NULLIF(pm.student_learning_goal, ''),
-                            NULLIF(cr.purpose, '')) AS learning_goal,
+                   NULLIF(c.grade, '') AS grade,
+                   NULLIF(c.learning_goal, '') AS learning_goal,
                    (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS sessions_per_week,
                    c.class_type,
                    pm.start_date,
@@ -468,6 +467,13 @@ public class ClassroomQueryRepository {
                 request.getStartTime(),
                 request.getEndTime(),
                 classId);
+    }
+
+    /** Mục tiêu học + khối lớp riêng của lớp (tách khỏi hồ sơ chung students.*). */
+    public void updateClassProfile(Long classId, String learningGoal, String grade) {
+        jdbcTemplate.update(
+                "UPDATE classes SET learning_goal = ?, grade = ?, updated_at = NOW() WHERE id = ?",
+                learningGoal, grade, classId);
     }
 
     /** Ca thử của 1 lớp khác của cùng tutor, trùng khung giờ (bộ so trùng ca thử). */

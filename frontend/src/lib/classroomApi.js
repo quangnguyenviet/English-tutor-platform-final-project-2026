@@ -81,6 +81,17 @@ export function apiUpsertTrialSlot(token, classId, payload) {
 }
 
 /**
+ * Cập nhật mục tiêu học + khối lớp riêng của lớp (tách khỏi hồ sơ chung của học sinh).
+ * @param {Object} payload - { learningGoal?: string, grade?: string }
+ */
+export function apiUpdateClassProfile(token, classId, payload) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/profile`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
  * Gia sư báo cáo kết quả dạy thử (trial_report, V31).
  * @param {Object} payload - { outcome: "SUCCESS" | "FAILED", note?: string }
  *                            (note bắt buộc khi FAILED, tối thiểu 5 ký tự)

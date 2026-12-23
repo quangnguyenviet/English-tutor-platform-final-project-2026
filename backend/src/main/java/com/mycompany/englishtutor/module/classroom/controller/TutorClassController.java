@@ -23,6 +23,7 @@ import com.mycompany.englishtutor.module.classroom.api.request.CreateLessonReque
 import com.mycompany.englishtutor.module.classroom.api.request.FinalizeScheduleRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.SaveTeachingLogRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.TrialReportRequest;
+import com.mycompany.englishtutor.module.classroom.api.request.UpdateClassProfileRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpdateLessonRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpsertTrialSessionRequest;
 import com.mycompany.englishtutor.module.classroom.api.response.ClassDetailResponse;
@@ -115,6 +116,20 @@ public class TutorClassController {
                         : "Đã gửi báo cáo dạy thử không thành công cho nhân viên hỗ trợ";
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .message(message)
+                .build());
+    }
+
+    // --------------------------------------- HỒ SƠ LỚP (learning_goal/grade riêng theo lớp)
+
+    @PutMapping("/classes/{id}/profile")
+    @Operation(
+            summary = "Gia sư cập nhật mục tiêu học + khối lớp riêng của lớp (tách khỏi hồ sơ chung students.*)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> updateClassProfile(
+            @PathVariable Long id, @Valid @RequestBody UpdateClassProfileRequest request, HttpServletRequest httpRequest) {
+        tutorClassService.updateClassProfile(id, request, httpRequest);
+        return ResponseEntity.ok(ApiResponse.<Void>builder()
+                .message("Đã cập nhật thông tin lớp học")
                 .build());
     }
 

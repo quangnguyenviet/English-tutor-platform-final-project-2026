@@ -107,9 +107,8 @@ public class SkillProfileRepository {
         return jdbcTemplate
                 .query(
                         """
-                        SELECT c.student_id, st.grade, st.learning_goal
+                        SELECT c.student_id, c.grade, c.learning_goal
                         FROM classes c
-                        JOIN students st ON st.id = c.student_id
                         WHERE c.id = ?
                         """,
                         (ResultSet rs, int rowNum) ->
