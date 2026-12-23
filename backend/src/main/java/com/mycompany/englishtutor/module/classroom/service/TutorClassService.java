@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.classroom.api.request.CreateLessonRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.FinalizeScheduleRequest;
+import com.mycompany.englishtutor.module.classroom.api.request.UpdateClassProfileRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpsertTrialSessionRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpdateLessonRequest;
 import com.mycompany.englishtutor.module.classroom.api.response.ClassDetailResponse;
@@ -173,6 +174,32 @@ public class TutorClassService {
                             : "Ca thử trùng với ca thử của lớp khác của bạn. Vui lòng chọn khung giờ khác.";
             throw new AppException(ErrorCode.SCHEDULE_CONFLICT, first);
         }
+    }
+
+    // --------------------------------------- HỒ SƠ LỚP (learning_goal/grade riêng theo lớp)
+
+    /**
+     * Gia sư tự cập nhật mục tiêu học + khối lớp riêng của lớp này — tách khỏi
+     * hồ sơ chung {@code students.learning_goal}/{@code students.grade} vì một
+     * học sinh có thể học nhiều lớp với mục tiêu/khối lớp khác nhau.
+     */
+    @Transactional
+    public void updateClassProfile(
+            Long classId, UpdateClassProfileRequest request, HttpServletRequest httpRequest) {
+        Long tutorId = requireCurrentTutor();
+        requireOwnedClass(classId, tutorId, STATUS_ACTIVE, STATUS_TRIAL);
+
+        String learningGoal = ClassroomQueryRepository.trimToNull(request.getLearningGoal());
+        String grade = ClassroomQueryRepository.trimToNull(request.getGrade());
+        classroomRepository.updateClassProfile(classId, learningGoal, grade);
+
+        auditLogService.log(
+                tutorId,
+                "UPDATE_CLASS_PROFILE",
+                "CLASS",
+                classId,
+                Map.of("learningGoal", String.valueOf(learningGoal), "grade", String.valueOf(grade)),
+                httpRequest);
     }
 
     // ------------------------------------------------- LỊCH CỐ ĐỊNH (UC-T09)

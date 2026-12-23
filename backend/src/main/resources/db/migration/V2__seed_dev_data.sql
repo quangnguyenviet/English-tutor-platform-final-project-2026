@@ -847,37 +847,40 @@ INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_t
 INSERT INTO classes (
     id, class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
     active_from, price_per_session, tutor_note, created_at, updated_at, trial_date,
-    trial_start_time, trial_end_time, class_type, end_date)
+    trial_start_time, trial_end_time, class_type, end_date, learning_goal, grade)
 SELECT v.id, v.request_id, c.id, c.tutor_id, c.student_id, v.class_name, v.status, c.class_mode,
        CASE WHEN v.has_active THEN c.trial_date + 7 ELSE NULL END,
        c.price_per_session, v.tutor_note, c.decided_at, NOW(), c.trial_date,
        c.trial_time_from, c.trial_time_to, c.class_type,
-       CASE WHEN v.has_active AND c.class_type = 'SHORT_TERM' THEN c.trial_date + 7 + 90 ELSE NULL END
+       CASE WHEN v.has_active AND c.class_type = 'SHORT_TERM' THEN c.trial_date + 7 + 90 ELSE NULL END,
+       v.learning_goal, v.grade
 FROM (VALUES
-    (1,  NULL, 'IELTS 6.5 - Đỗ Anh Khoa',                 'ACTIVE',     true,  'Học sinh chăm chỉ, cần tăng phản xạ Speaking.'),
-    (2,  NULL, 'Giao tiếp THCS - Nguyễn Minh Khôi',       'ACTIVE',     true,  'Học sinh nhút, cần khuyến khích khi nói.'),
-    (3,  7,    'IELTS Writing & Speaking - Lê Hoàng Nam', 'ACTIVE',     true,  'Tập trung Writing Task 2 và Speaking Part 2.'),
-    (4,  8,    'Giao tiếp cuối tuần - Trần Gia Bảo',      'ACTIVE',     true,  'Lớp ngắn hạn, học cuối tuần.'),
-    (5,  NULL, 'Tiếng Anh THCS - Phạm Minh Anh',          'ACTIVE',     true,  'Củng cố ngữ pháp và phản xạ nghe nói.'),
-    (6,  NULL, 'Speaking Booster - Phạm Quốc Bảo',        'ACTIVE',     true,  'Lớp ngắn hạn 3 tháng, 3 buổi mỗi tuần.'),
-    (7,  5,    'Luyện nền IELTS - Đỗ Anh Khoa',           'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.'),
-    (8,  6,    'Luyện nền tiếng Anh - Nguyễn Minh Khôi',  'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.'),
-    (9,  13,   'Luyện IELTS 5.5 - Trần Hải Đăng',         'CANCELLED',  false, 'Dạy thử không thành công, đơn đang ghép lại.'),
-    (10, NULL, 'Giao tiếp THCS - Trần Gia Bảo',           'CANCELLED',  true,  'Lớp hủy theo khiếu nại trong tháng đầu.'),
-    (11, NULL, 'IELTS 6.0 - Phạm Minh Anh',               'TRIAL',      false, 'Buổi học thử dự kiến diễn ra trong tuần tới.'),
-    (12, 9,    'IELTS 6.0 - Phạm Quốc Bảo',               'TRIAL',      false, 'Chờ phụ huynh đóng học phí tháng đầu.'),
-    (13, 10,   'Ngữ pháp vào 10 - Trần Hải Đăng',         'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.'),
-    (14, 11,   'Nghe nói THCS - Bùi Khánh Linh',          'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.'),
-    (15, 12,   'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy theo khiếu nại, chờ kế toán hoàn tiền.'),
-    (16, NULL, 'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy do phụ huynh chưa thanh toán học phí.'),
-    (17, NULL, 'Tiếng Anh giao tiếp - Bùi Khánh Linh',    'ACTIVE',     true,  'Học sinh tiến bộ nhanh, cần luyện phát âm.'),
-    (18, NULL, 'Tiếng Anh THCS - Đỗ Anh Khoa',            'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.'),
-    (19, NULL, 'IELTS 6.5 - Đỗ Anh Khoa',                 'TRIAL',      false, 'Báo cáo dạy thử thành công bị trả lại để học tiếp.'),
-    (20, NULL, 'IELTS nền - Lê Hoàng Nam',                'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.'),
-    (21, NULL, 'IELTS 6.0 - Nguyễn Minh Khôi',            'CANCELLED',  false, 'Gia sư xin dừng lớp trước khi thanh toán.'),
-    (22, NULL, 'Giao tiếp THCS - Nguyễn Minh Khôi',       'CANCELLED',  true,  'Gia sư gặp sự cố bất khả kháng.'),
-    (23, NULL, 'Tiếng Anh giao tiếp - Trần Gia Bảo',      'CANCELLED',  true,  'Lớp hủy theo khiếu nại, chờ kế toán hoàn tiền.')
-) AS v(id, request_id, class_name, status, has_active, tutor_note)
+    -- Mục tiêu học/khối lớp dưới đây riêng theo từng lớp (classes.learning_goal/grade), khác với hồ sơ
+    -- chung của học sinh ở bảng students — nhất là các học sinh có nhiều lớp (5, 23, 27) để minh họa.
+    (1,  NULL, 'IELTS 6.5 - Đỗ Anh Khoa',                 'ACTIVE',     true,  'Học sinh chăm chỉ, cần tăng phản xạ Speaking.', 'Luyện Speaking lên IELTS 6.5', 'Lớp 10'),
+    (2,  NULL, 'Giao tiếp THCS - Nguyễn Minh Khôi',       'ACTIVE',     true,  'Học sinh nhút, cần khuyến khích khi nói.', 'Tăng phản xạ giao tiếp hàng ngày', 'Lớp 8'),
+    (3,  7,    'IELTS Writing & Speaking - Lê Hoàng Nam', 'ACTIVE',     true,  'Tập trung Writing Task 2 và Speaking Part 2.', 'Writing Task 2 và Speaking Part 2', NULL),
+    (4,  8,    'Giao tiếp cuối tuần - Trần Gia Bảo',      'ACTIVE',     true,  'Lớp ngắn hạn, học cuối tuần.', 'Giao tiếp cuối tuần, phản xạ nghe nói', 'Lớp 7'),
+    (5,  NULL, 'Tiếng Anh THCS - Phạm Minh Anh',          'ACTIVE',     true,  'Củng cố ngữ pháp và phản xạ nghe nói.', 'Củng cố ngữ pháp và phản xạ nghe nói', 'Lớp 8'),
+    (6,  NULL, 'Speaking Booster - Phạm Quốc Bảo',        'ACTIVE',     true,  'Lớp ngắn hạn 3 tháng, 3 buổi mỗi tuần.', 'Luyện phản xạ Speaking ngắn hạn', NULL),
+    (7,  5,    'Luyện nền IELTS - Đỗ Anh Khoa',           'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.', 'Luyện nền ngữ pháp trước khi vào IELTS', NULL),
+    (8,  6,    'Luyện nền tiếng Anh - Nguyễn Minh Khôi',  'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.', 'Ôn tập ngữ pháp nền tảng', NULL),
+    (9,  13,   'Luyện IELTS 5.5 - Trần Hải Đăng',         'CANCELLED',  false, 'Dạy thử không thành công, đơn đang ghép lại.', 'Luyện IELTS 5.5', NULL),
+    (10, NULL, 'Giao tiếp THCS - Trần Gia Bảo',           'CANCELLED',  true,  'Lớp hủy theo khiếu nại trong tháng đầu.', 'Tăng cường kỹ năng nói', 'Lớp 7'),
+    (11, NULL, 'IELTS 6.0 - Phạm Minh Anh',               'TRIAL',      false, 'Buổi học thử dự kiến diễn ra trong tuần tới.', 'Làm quen định dạng đề IELTS', NULL),
+    (12, 9,    'IELTS 6.0 - Phạm Quốc Bảo',               'TRIAL',      false, 'Chờ phụ huynh đóng học phí tháng đầu.', 'Luyện IELTS 6.0 tổng quát', 'Lớp 10'),
+    (13, 10,   'Ngữ pháp vào 10 - Trần Hải Đăng',         'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.', 'Ôn ngữ pháp thi vào lớp 10', 'Lớp 9'),
+    (14, 11,   'Nghe nói THCS - Bùi Khánh Linh',          'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.', 'Luyện nghe nói cơ bản', 'Lớp 8'),
+    (15, 12,   'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy theo khiếu nại, chờ kế toán hoàn tiền.', 'Luyện TOEIC 700', NULL),
+    (16, NULL, 'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy do phụ huynh chưa thanh toán học phí.', 'Ôn luyện TOEIC Reading & Listening', NULL),
+    (17, NULL, 'Tiếng Anh giao tiếp - Bùi Khánh Linh',    'ACTIVE',     true,  'Học sinh tiến bộ nhanh, cần luyện phát âm.', 'Luyện phát âm và giao tiếp', 'Lớp 8'),
+    (18, NULL, 'Tiếng Anh THCS - Đỗ Anh Khoa',            'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.', 'Củng cố ngữ pháp THCS', 'Lớp 9'),
+    (19, NULL, 'IELTS 6.5 - Đỗ Anh Khoa',                 'TRIAL',      false, 'Báo cáo dạy thử thành công bị trả lại để học tiếp.', 'Luyện Speaking & Writing IELTS 6.5', 'Lớp 10'),
+    (20, NULL, 'IELTS nền - Lê Hoàng Nam',                'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.', 'Xây nền IELTS trước khi vào khóa chính', NULL),
+    (21, NULL, 'IELTS 6.0 - Nguyễn Minh Khôi',            'CANCELLED',  false, 'Gia sư xin dừng lớp trước khi thanh toán.', 'Làm quen IELTS cơ bản', 'Lớp 8'),
+    (22, NULL, 'Giao tiếp THCS - Nguyễn Minh Khôi',       'CANCELLED',  true,  'Gia sư gặp sự cố bất khả kháng.', 'Luyện phản xạ nghe nói', 'Lớp 8'),
+    (23, NULL, 'Tiếng Anh giao tiếp - Trần Gia Bảo',      'CANCELLED',  true,  'Lớp hủy theo khiếu nại, chờ kế toán hoàn tiền.', 'Luyện giao tiếp cơ bản', 'Lớp 7')
+) AS v(id, request_id, class_name, status, has_active, tutor_note, learning_goal, grade)
 JOIN contracts c ON c.id = v.id;
 
 -- R18 (bổ sung): lớp dạy thử tại nhà (offline) cho gia sư "tutor" (tutor_id = 4).
@@ -913,12 +916,12 @@ INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_t
 INSERT INTO classes (
     id, class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
     active_from, price_per_session, tutor_note, created_at, updated_at, trial_date,
-    trial_start_time, trial_end_time, class_type, end_date)
+    trial_start_time, trial_end_time, class_type, end_date, learning_goal, grade)
 VALUES (
     24, NULL, 29, 4, 38, 'Làm quen tiếng Anh tại nhà - Lê Gia Hân', 'TRIAL', 'AT_HOME',
     NULL, 220000, 'Buổi học thử dự kiến diễn ra tại nhà học sinh.',
     NOW() - INTERVAL '2 days', NOW(), date_trunc('week', CURRENT_DATE)::date + 7 + 1,
-    TIME '18:00', TIME '19:30', 'REGULAR', NULL);
+    TIME '18:00', TIME '19:30', 'REGULAR', NULL, 'Làm quen tiếng Anh cơ bản', 'Lớp 6');
 
 -- Lịch học cố định sinh từ lịch hợp đồng (giống ContractAcceptService).
 INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, valid_from, valid_to)

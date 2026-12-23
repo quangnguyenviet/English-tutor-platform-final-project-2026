@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useParams } from "react-router-dom";
-import { AlertCircle, CalendarDays, CalendarPlus, CheckCircle2, ClipboardCheck, X } from "lucide-react";
+import { AlertCircle, CalendarDays, CalendarPlus, CheckCircle2, ClipboardCheck, Target, X } from "lucide-react";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import TrialSessionForm from "../../components/tutor/TrialSessionForm";
 import FixedScheduleForm from "../../components/tutor/FixedScheduleForm";
 import TrialReportForm from "../../components/tutor/TrialReportForm";
+import ClassProfileForm from "../../components/tutor/ClassProfileForm";
 import clsx from "clsx";
 import { useAuth } from "../../context/AuthContext";
 import { students } from "../../data/mockData";
@@ -13,6 +14,7 @@ import {
   apiGetClassDetail,
   apiSubmitTrialReport,
   apiUpdateClassSchedules,
+  apiUpdateClassProfile,
   apiUpsertTrialSlot,
   formatSessionDate,
   mapClassDetail,
@@ -49,6 +51,12 @@ export default function TutorClassWorkspace() {
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState("");
+
+  // Hồ sơ lớp (mục tiêu học + khối lớp riêng): modal form sửa.
+  const [showProfileForm, setShowProfileForm] = useState(false);
+  const [profileInitial, setProfileInitial] = useState(null);
+  const [profileSubmitting, setProfileSubmitting] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   // Dữ liệu prototype còn được tab lộ trình / tài liệu dùng. Tab "Bài giảng"
   // và "Bài tập" đã nối API thật, không đọc exercisesList này nữa.
@@ -177,6 +185,34 @@ export default function TutorClassWorkspace() {
       setReportError(err.message || "Không thể gửi báo cáo dạy thử.");
     } finally {
       setReportSubmitting(false);
+    }
+  };
+
+  // ------------------------------------------------- HỒ SƠ LỚP (mục tiêu học + khối lớp riêng)
+  const openProfileForm = (initial) => {
+    setProfileInitial(initial || null);
+    setProfileError("");
+    setShowProfileForm(true);
+  };
+
+  const closeProfileForm = () => {
+    setShowProfileForm(false);
+    setProfileError("");
+  };
+
+  const handleSubmitProfile = async (payload) => {
+    if (!token || profileSubmitting) return;
+    setProfileSubmitting(true);
+    setProfileError("");
+    try {
+      await apiUpdateClassProfile(token, classId, payload);
+      setToast({ type: "success", message: "Đã cập nhật thông tin lớp học." });
+      closeProfileForm();
+      loadDetail();
+    } catch (err) {
+      setProfileError(err.message || "Không thể lưu thông tin lớp học.");
+    } finally {
+      setProfileSubmitting(false);
     }
   };
 
@@ -344,6 +380,42 @@ export default function TutorClassWorkspace() {
         </div>
       )}
 
+      {/* Modal sửa hồ sơ lớp (mục tiêu học + khối lớp riêng) */}
+      {showProfileForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+                  <Target size={18} />
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                    Sửa thông tin lớp học
+                  </h4>
+                  <p className="text-[11px] text-slate-400">{detail.className}</p>
+                </div>
+              </div>
+              <button
+                onClick={closeProfileForm}
+                className="cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Đóng"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <ClassProfileForm
+              initial={profileInitial}
+              submitting={profileSubmitting}
+              serverError={profileError}
+              onCancel={closeProfileForm}
+              onSubmit={handleSubmitProfile}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Modal báo cáo kết quả dạy thử (V31) */}
       {showReportForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
@@ -389,6 +461,7 @@ export default function TutorClassWorkspace() {
           openTrialForm,
           openScheduleForm,
           openReportForm,
+          openProfileForm,
           // Prototype còn dùng bởi lộ trình / tài liệu
           student: demoStudent,
           pathItems,

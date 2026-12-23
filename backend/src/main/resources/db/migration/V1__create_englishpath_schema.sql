@@ -490,6 +490,8 @@ CREATE TABLE public.classes (
     contract_id bigint,
     class_type character varying(20),
     end_date date,
+    learning_goal text,
+    grade character varying(20),
     CONSTRAINT chk_classes_class_type CHECK (((class_type IS NULL) OR ((class_type)::text = ANY (ARRAY[('SHORT_TERM'::character varying)::text, ('REGULAR'::character varying)::text])))),
     CONSTRAINT chk_classes_origin CHECK (((class_request_id IS NOT NULL) OR (contract_id IS NOT NULL))),
     CONSTRAINT chk_classes_price CHECK (((price_per_session IS NULL) OR (price_per_session > (0)::numeric))),
