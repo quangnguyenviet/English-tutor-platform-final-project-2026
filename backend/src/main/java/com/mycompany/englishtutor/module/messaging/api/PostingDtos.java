@@ -18,7 +18,6 @@ public final class PostingDtos {
 
     /** Dữ liệu từ form đăng tin; tỉnh/phường để trống thì lấy từ hồ sơ phụ huynh. */
     public record CreatePostingRequest(
-            @Size(max = 100, message = "Họ tên của con tối đa 100 ký tự") String studentName,
             @NotBlank(message = "Vui lòng chọn khối lớp")
                     @Size(max = 50, message = "Khối lớp tối đa 50 ký tự") String studentGrade,
             @NotBlank(message = "Vui lòng nhập mục đích học")
@@ -39,18 +38,13 @@ public final class PostingDtos {
             @Pattern(regexp = "MALE|FEMALE|ANY", message = "Yêu cầu giới tính không hợp lệ") String genderRequirement,
             @Pattern(regexp = "STUDENT|TEACHER|ANY", message = "Yêu cầu gia sư không hợp lệ") String tutorRequirement,
             @Pattern(regexp = "SHORT_TERM|REGULAR", message = "Loại lớp không hợp lệ") String durationType,
-            @Size(max = 255, message = "Thời gian có thể học tối đa 255 ký tự") String availableTime,
-            /** Hồ sơ con đã có; null là học sinh mới. */
-            Long studentId) {}
-
-    public record ChildItem(Long id, String fullName, String grade) {}
+            @Size(max = 255, message = "Thời gian có thể học tối đa 255 ký tự") String availableTime) {}
 
     public record CancelPostingRequest(@Size(max = 500) String reason) {}
 
     public record PostingItem(
             Long id,
             String status,
-            String studentName,
             String studentGrade,
             String purpose,
             String province,

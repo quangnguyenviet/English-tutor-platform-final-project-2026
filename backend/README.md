@@ -1,8 +1,8 @@
 # EnglishPath Backend
 
 Backend của EnglishPath: cổng API duy nhất của hệ thống, chứa toàn bộ nghiệp vụ
-(vận hành trung tâm và hỗ trợ giảng dạy), phân quyền RBAC theo 5 vai trò
-(`ADMIN`, `RECEPTIONIST`, `ACCOUNTANT`, `TUTOR`, `STUDENT`), ghi audit log.
+(vận hành trung tâm và hỗ trợ giảng dạy), phân quyền RBAC theo 6 vai trò
+(`ADMIN`, `SUPPORT_STAFF`, `ACCOUNTANT`, `TUTOR`, `STUDENT`, `PARENT`), ghi audit log.
 
 ## Project structure
 
@@ -52,19 +52,69 @@ modules.
 
 ## Tài khoản seed
 
-Trên cơ sở dữ liệu mới (chạy xong migration Flyway), các tài khoản mẫu được tạo
-bởi `V2__seed_dev_data.sql` — tất cả dùng mật khẩu chung `123456` (chưa ép đổi):
+Trên cơ sở dữ liệu mới (chạy xong migration Flyway), `V2__seed_dev_data.sql` tạo
+bộ tài khoản development dưới đây. **Tất cả dùng mật khẩu `123456`** và
+`must_change_password = false` để đăng nhập ngay:
 
-| Vai trò | Tên đăng nhập | Mật khẩu |
-| --- | --- | --- |
-| Quản trị viên | `admin` | `123456` |
-| Lễ tân | `receptionist` | `123456` |
-| Kế toán | `accountant` | `123456` |
-| Gia sư | `tutor` | `123456` |
-| Học viên | `student` | `123456` |
+| ID | Username | Vai trò | Trạng thái / ghi chú |
+| ---: | --- | --- | --- |
+| 1 | `admin` | ADMIN | ACTIVE |
+| 2 | `support-staff` | SUPPORT_STAFF | ACTIVE |
+| 3 | `accountant` | ACCOUNTANT | ACTIVE |
+| 4 | `tutor` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 5 | `student` | STUDENT | ACTIVE |
+| 6 | `tutor2` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 7 | `tutor3` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 8 | `tutor4` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 9 | `tutor5` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 10 | `parent` | PARENT | ACTIVE |
+| 11 | `tutor6` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 12 | `tutor7` | TUTOR | ACTIVE, hồ sơ ACTIVE |
+| 13 | `tutor8` | TUTOR | ACTIVE, hồ sơ PENDING |
+| 14 | `tutor9` | TUTOR | ACTIVE, hồ sơ PENDING |
+| 15 | `tutor10` | TUTOR | ACTIVE, hồ sơ INCOMPLETE |
+| 16 | `tutor11` | TUTOR | ACTIVE, hồ sơ REJECTED |
+| 17 | `tutor12` | TUTOR | INACTIVE, hồ sơ INACTIVE |
+| 18 | `support-staff2` | SUPPORT_STAFF | ACTIVE |
+| 19 | `support-staff3` | SUPPORT_STAFF | INACTIVE |
+| 20 | `accountant2` | ACCOUNTANT | ACTIVE |
+| 21 | `accountant3` | ACCOUNTANT | INACTIVE |
+| 22 | `parent2` | PARENT | ACTIVE |
+| 23 | `student2` | STUDENT | ACTIVE |
+| 24 | `parent3` | PARENT | ACTIVE |
+| 25 | `student3` | STUDENT | ACTIVE |
+| 26 | `parent4` | PARENT | ACTIVE |
+| 27 | `student4` | STUDENT | ACTIVE |
+| 28 | `parent5` | PARENT | ACTIVE |
+| 29 | `student5` | STUDENT | ACTIVE |
+| 30 | `student6` | STUDENT | ACTIVE |
+| 31 | `parent6` | PARENT | ACTIVE |
+| 32 | `student7` | STUDENT | ACTIVE |
+| 33 | `parent7` | PARENT | ACTIVE |
+| 34 | `student8` | STUDENT | ACTIVE |
+| 35 | `parent8` | PARENT | ACTIVE |
+| 36 | `student9` | STUDENT | ACTIVE |
+| 38 | `student10` | STUDENT | INACTIVE |
 
-> `ApplicationInitConfig` chỉ tự tạo tài khoản (mật khẩu = tên đăng nhập, ép đổi
-> lần đầu) khi tên chưa tồn tại. Vì `V2` đã tạo sẵn, mật khẩu thực dụng là `123456`.
+> `parents.id = 9` cố ý không có `user_id` (phụ huynh không có tài khoản đăng nhập);
+> id 37 không có tài khoản. `ApplicationInitConfig` chỉ tự tạo tài khoản khi tên chưa
+> tồn tại, nên các tài khoản V2 ở trên không bị ghi đè.
+
+### Tài khoản Rocket.Chat
+
+Sau khi migration chạy, module `DevSeedRocketChatProvisioner` dùng REST API của
+Rocket.Chat để tạo tài khoản cho **mọi user** trên và lưu mapping vào
+`rocket_chat_accounts`. Quy ước:
+
+- Username Rocket.Chat: `ep_u<user_id>` (ví dụ `admin` = `ep_u1`,
+  `tutor` = `ep_u4`, `student` = `ep_u5`, `parent` = `ep_u10`).
+- Mật khẩu đăng nhập trực tiếp Rocket.Chat: `EnglishPath@123`.
+- Tài khoản quản trị Rocket.Chat: `ep_admin` (mật khẩu lấy từ
+  `ROCKETCHAT_ADMIN_PASSWORD`, mặc định development `ChangeMe123!`).
+
+Provisioning chỉ bật khi `SEED_ROCKETCHAT_ENABLED=true` (compose development đặt
+mặc định `true`, ứng dụng mặc định `false`). Ở production phải tắt biến này để
+không tạo dữ liệu mẫu hoặc đổi tài khoản Rocket.Chat.
 
 ## Start application
 `mvn spring-boot:run`

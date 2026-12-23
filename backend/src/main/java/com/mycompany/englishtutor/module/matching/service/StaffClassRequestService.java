@@ -58,6 +58,18 @@ public class StaffClassRequestService {
     /** Mật khẩu mặc định cấp cho học sinh mới, học sinh bị ép đổi ở lần đăng nhập đầu. */
     static final String DEFAULT_STUDENT_PASSWORD = StudentAccountService.DEFAULT_STUDENT_PASSWORD;
 
+    /**
+     * Đơn (class_requests) mà một lớp (classes, alias {@code c}) sinh ra từ đó, suy ra qua chuỗi quan hệ
+     * thật: classes.contract_id -> contracts.room_id -> chat_rooms.class_application_id ->
+     * class_applications.class_request_id. NULL nghĩa là lớp tạo trực tiếp qua chat, không qua đơn đăng.
+     */
+    private static final String CLASS_REQUEST_ID_SUBQUERY = """
+            (SELECT ca.class_request_id
+             FROM contracts ctr
+             JOIN chat_rooms room ON room.id = ctr.room_id
+             JOIN class_applications ca ON ca.id = room.class_application_id
+             WHERE ctr.id = c.contract_id)""";
+
     JdbcTemplate jdbcTemplate;
     StaffClassRequestQueryRepository queryRepository;
     UserRepository userRepository;
@@ -151,10 +163,10 @@ public class StaffClassRequestService {
                 INSERT INTO class_requests (
                     parent_id, class_requirement, gender_requirement, teaching_mode, price_per_session,
                     sessions_per_week, preferred_schedule, tutor_requirement, fee_percentage,
-                    student_name, student_grade, student_school, student_learning_goal,
+                    student_grade, purpose,
                     status, created_by, assigned_staff_id, assigned_at, duration_type,
                     province, ward, address
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 40), ?, ?, 'WORKING', ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 Long.class,
                 parentId,
@@ -166,9 +178,7 @@ public class StaffClassRequestService {
                 trimToNull(request.getPreferredSchedule()),
                 trimToNull(request.getTutorRequirement()),
                 request.getFeePercentage(),
-                trimToNull(request.getStudentName()),
                 trimToNull(request.getGrade()),
-                trimToNull(request.getSchool()),
                 trimToNull(request.getLearningGoal()),
                 currentUserId,
                 ownerId,
@@ -180,7 +190,6 @@ public class StaffClassRequestService {
 
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
-        details.put("studentName", request.getStudentName());
         details.put("classRequirement", classRequirementOf(request));
         auditLogService.log(currentUserId, "CREATE_CLASS_REQUEST", "CLASS_REQUEST", classRequestId, details, httpRequest);
         return getClassRequest(classRequestId);
@@ -191,8 +200,7 @@ public class StaffClassRequestService {
         String text = trimToNull(request.getClassRequirement());
         if (text != null) return text;
         String goal = trimToNull(request.getLearningGoal());
-        String studentName = trimToNull(request.getStudentName());
-        String fallback = goal != null ? goal : (studentName != null ? studentName : request.getParentName().trim());
+        String fallback = goal != null ? goal : request.getParentName().trim();
         return "Tìm gia sư tiếng Anh 1 kèm 1 - " + fallback;
     }
 
@@ -336,10 +344,13 @@ public class StaffClassRequestService {
 
         List<Map<String, Object>> classRows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, contract_id
-                FROM classes
-                WHERE class_request_id = ?
-                ORDER BY id DESC LIMIT 1
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id
+                FROM classes c
+                JOIN contracts ctr ON ctr.id = c.contract_id
+                JOIN chat_rooms room ON room.id = ctr.room_id
+                JOIN class_applications ca ON ca.id = room.class_application_id
+                WHERE ca.class_request_id = ?
+                ORDER BY c.id DESC LIMIT 1
                 FOR UPDATE
                 """,
                 id);
@@ -357,8 +368,10 @@ public class StaffClassRequestService {
     public void completeDirectClass(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
-                FROM classes WHERE id = ? FOR UPDATE
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id,
+                       """ + CLASS_REQUEST_ID_SUBQUERY + """
+                        AS class_request_id
+                FROM classes c WHERE c.id = ? FOR UPDATE
                 """,
                 classId);
         if (rows.isEmpty() || !"TRIAL".equalsIgnoreCase((String) rows.get(0).get("status"))
@@ -375,7 +388,8 @@ public class StaffClassRequestService {
     @Transactional
     public void cancelDirectClassForComplaint(Long classId, String reason, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, tutor_id, student_id, class_name, status, class_request_id FROM classes WHERE id = ? FOR UPDATE",
+                "SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, " + CLASS_REQUEST_ID_SUBQUERY
+                        + " AS class_request_id FROM classes c WHERE c.id = ? FOR UPDATE",
                 classId);
         if (rows.isEmpty() || rows.get(0).get("class_request_id") != null) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
@@ -424,8 +438,10 @@ public class StaffClassRequestService {
     public void tutorActivateTrial(Long classId, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, tutor_id, student_id, class_name, status, class_request_id, contract_id
-                FROM classes WHERE id = ? FOR UPDATE
+                SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id,
+                       """ + CLASS_REQUEST_ID_SUBQUERY + """
+                        AS class_request_id
+                FROM classes c WHERE c.id = ? FOR UPDATE
                 """,
                 classId);
         if (rows.isEmpty()) {
@@ -446,7 +462,8 @@ public class StaffClassRequestService {
     @Transactional
     public void cancelDirectTrialClass(Long classId, String reason, HttpServletRequest httpRequest) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT id, tutor_id, student_id, class_name, status, class_request_id FROM classes WHERE id = ? FOR UPDATE",
+                "SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, " + CLASS_REQUEST_ID_SUBQUERY
+                        + " AS class_request_id FROM classes c WHERE c.id = ? FOR UPDATE",
                 classId);
         if (rows.isEmpty() || !"TRIAL".equalsIgnoreCase((String) rows.get(0).get("status"))
                 || rows.get(0).get("class_request_id") != null) {
@@ -704,9 +721,9 @@ public class StaffClassRequestService {
     private Map<String, Object> lockRequest(Long id) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT id, parent_id, student_id, class_requirement, teaching_mode,
+                SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_name, student_grade, student_school, student_learning_goal, contact_name, contact_phone
+                       student_grade, contact_name, contact_phone
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -722,9 +739,7 @@ public class StaffClassRequestService {
         return notBlank(request.getParentName())
                 || notBlank(request.getParentEmail())
                 || notBlank(request.getParentAddress())
-                || notBlank(request.getStudentName())
                 || notBlank(request.getGrade())
-                || notBlank(request.getSchool())
                 || notBlank(request.getContactPhone())
                 || notBlank(request.getGenderRequirement())
                 || notBlank(request.getDurationType())
@@ -738,7 +753,7 @@ public class StaffClassRequestService {
     private void updateParentAndStudentInfo(Map<String, Object> row, UpdateClassRequest request) {
         Long requestId = ((Number) row.get("id")).longValue();
         Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
-        Long studentId = row.get("student_id") != null ? ((Number) row.get("student_id")).longValue() : null;
+        Long studentId = lifecycle.findLatestClass(requestId).map(ClassSnapshot::studentId).orElse(null);
 
         if (trimToNull(request.getContactPhone()) != null) {
             updatePhone(requestId, parentId, request.getContactPhone());
@@ -761,22 +776,14 @@ public class StaffClassRequestService {
                 trimToNull(request.getParentAddress()),
                 parentId);
 
-        String studentName = trimToNull(request.getStudentName());
         String grade = trimToNull(request.getGrade());
-        String school = trimToNull(request.getSchool());
         String goal = trimToNull(request.getLearningGoal());
 
         if (studentId == null) {
+            // purpose đã được cập nhật ở câu UPDATE chính phía trên; ở đây chỉ còn cần lưu khối lớp tạm.
             jdbcTemplate.update(
-                    """
-                    UPDATE class_requests SET
-                        student_name          = COALESCE(?, student_name),
-                        student_grade         = COALESCE(?, student_grade),
-                        student_school        = COALESCE(?, student_school),
-                        student_learning_goal = COALESCE(?, student_learning_goal)
-                    WHERE id = ?
-                    """,
-                    studentName, grade, school, goal, requestId);
+                    "UPDATE class_requests SET student_grade = COALESCE(?, student_grade) WHERE id = ?",
+                    grade, requestId);
             return;
         }
 
@@ -784,16 +791,11 @@ public class StaffClassRequestService {
                 """
                 UPDATE students SET
                     grade         = COALESCE(?, grade),
-                    school        = COALESCE(?, school),
                     learning_goal = COALESCE(?, learning_goal),
                     updated_at    = NOW()
                 WHERE id = ?
                 """,
-                grade, school, goal, studentId);
-        if (studentName != null) {
-            jdbcTemplate.update(
-                    "UPDATE users SET full_name = ?, updated_at = NOW() WHERE id = ?", studentName, studentId);
-        }
+                grade, goal, studentId);
     }
 
     /** Kết quả tìm/tạo học sinh: {@code created} = true khi vừa tạo tài khoản mới. */
@@ -805,9 +807,13 @@ public class StaffClassRequestService {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT u.must_change_password, u.password_hash
-                FROM class_requests cr
-                JOIN users u ON u.id = cr.student_id
-                WHERE cr.id = ?
+                FROM classes c
+                JOIN contracts ctr ON ctr.id = c.contract_id
+                JOIN chat_rooms room ON room.id = ctr.room_id
+                JOIN class_applications ca ON ca.id = room.class_application_id
+                JOIN users u ON u.id = c.student_id
+                WHERE ca.class_request_id = ?
+                ORDER BY c.id DESC LIMIT 1
                 """,
                 requestId);
         if (rows == null || rows.isEmpty()) {

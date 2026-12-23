@@ -2,7 +2,7 @@
 
 > Mã tính năng: **MSG** (Messaging + Proposal)
 > Phiên bản: 2.3 (02/12/2026) — đối chiếu mã nguồn hiện tại; thay thế bản 2.2 (01/12), 2.1, 2.0 (18/11) và 1.x (luồng đơn CHAT + Lễ tân xác nhận đã bỏ). Các mã migration (V27, V29, V34) là mã lịch sử; thư mục migration hiện đã gộp thành V1–V3.
-> Changelog v2.3 (02/12/2026, đối chiếu nhánh `feature/project-docs`): màn quản trị đổi thành "Hội thoại" — Lễ tân/Admin nhận phụ trách phòng và nhắn tin trong phòng (migration V4); duyệt tin đăng thực hiện tại trang "Lớp cần gia sư"; log kiểm duyệt, lớp dạy thử từ chat và bảng phí chỉ còn API; trùng khung giờ của học sinh khi tạo đề xuất là chặn cứng (`PROPOSAL_STUDENT_BUSY`), không phải cảnh báo mềm.
+> Changelog v2.3 (02/12/2026, đối chiếu nhánh `feature/project-docs`): màn quản trị đổi thành "Hội thoại" — Lễ tân/Admin nhận phụ trách phòng và nhắn tin trong phòng (migration V4); duyệt tin đăng thực hiện tại trang "Lớp cần gia sư"; log kiểm duyệt, lớp dạy thử từ chat và bảng phí chỉ còn API; trùng khung giờ của học sinh khi tạo đề xuất là chặn cứng (`CONTRACT_STUDENT_BUSY`), không phải cảnh báo mềm.
 > Changelog v2.2: khoản phí tạo khi đồng ý đề xuất ở trạng thái `UNPAID` có số tiền tạm tính (không phải bản nháp `NEW`); lớp chuyển `ACTIVE` do báo cáo dạy thử thành công của gia sư hoặc Lễ tân xác nhận (UC-REC-20), không phải do bước chốt lịch; phí nhận lớp thanh toán qua QR PayOS (UC-T03); tham chiếu UC-REC-18/19/20 cho phần việc của Lễ tân/Admin.
 > Changelog v2.1: form hồ sơ phụ huynh là một màn hình (thêm địa chỉ nhà bắt buộc); bổ sung trường địa chỉ học của đề xuất, đầy đủ trường form đăng tin; gia sư cũng đăng nhập Google; room APPLICATION còn ghi được khi tin `MATCHED`; chỉnh schema `chat_pii_events` (lưu `blocked_text`, duyệt nội bộ); bỏ CHECK không tồn tại của `chat_rooms`
 > Phạm vi: **thay thế UC-PA-03** (Gửi yêu cầu học với gia sư chỉ định) và **UC-PA-04** (Gửi yêu cầu tìm gia sư — form khách). Lễ tân chỉ còn **1 điểm dừng**: duyệt tin đăng. Việc chốt gia sư do phụ huynh và gia sư tự thỏa thuận qua chat + đề xuất.
@@ -20,7 +20,7 @@ Hai luồng, cả hai **bắt buộc phụ huynh đăng nhập Google** (gia sư
 | Luồng | Đường đi | Thay thế |
 |---|---|---|
 | **A. Nhắn tin trực tiếp** | Phụ huynh chọn gia sư → **Nhắn tin** → room `DIRECT` (phụ huynh–gia sư) → proposal → phụ huynh đồng ý → `classes` TRIAL (**không có** `class_request_id`) | UC-PA-03 |
-| **B. Đăng tin "Lớp cần gia sư"** | Phụ huynh đăng tin → **Lễ tân duyệt** → gia sư ứng tuyển (`class_applications`) → phụ huynh xem ứng viên, chọn 1 người để chat → room `APPLICATION` → proposal → phụ huynh đồng ý → `classes` TRIAL (có `class_request_id` + `proposal_id`), **tin chuyển `MATCHED` (không nhận ứng tuyển mới; room chat của ứng viên được chọn vẫn mở, mục 5.3)** | UC-PA-04 |
+| **B. Đăng tin "Lớp cần gia sư"** | Phụ huynh đăng tin → **Lễ tân duyệt** → gia sư ứng tuyển (`class_applications`) → phụ huynh xem ứng viên, chọn 1 người để chat → room `APPLICATION` → proposal → phụ huynh đồng ý → `classes` TRIAL (có `class_request_id` + `contract_id`), **tin chuyển `MATCHED` (không nhận ứng tuyển mới; room chat của ứng viên được chọn vẫn mở, mục 5.3)** | UC-PA-04 |
 
 > **Hai room độc lập:** một phụ huynh có thể có đồng thời room `DIRECT` và room `APPLICATION` với cùng một gia sư; hai room không gộp, lịch sử và đề xuất riêng.
 
@@ -50,7 +50,7 @@ Phụ huynh bấm "Nhắn tin" trên hồ sơ/card gia sư
   ▼ [2] Room DIRECT (parent_id + tutor_id): chat văn bản có kiểm duyệt PII
   ▼ [3] Gia sư tạo đề xuất (PENDING)
         ├─ Phụ huynh ĐỒNG Ý → (a) mở khóa SĐT; (b) tạo/gắn học sinh;
-        │                      (c) tạo classes TRIAL (proposal_id, không class_request_id)
+        │                      (c) tạo classes TRIAL (contract_id, không class_request_id)
         ├─ Phụ huynh TỪ CHỐI → gia sư có thể tạo đề xuất mới
         └─ Gia sư RÚT LẠI → CANCELLED
 ```
@@ -65,7 +65,7 @@ Phụ huynh bấm "Tìm gia sư" → [0] đăng nhập Google → [1] Form đăn
   ▼ [4] Phụ huynh vào tin của mình → xem danh sách ứng viên (hồ sơ + lời nhắn)
         └─ chọn 1 ứng viên → "Nhắn tin" → room APPLICATION (parent_id + class_application_id)
   ▼ [5] Chat → gia sư tạo đề xuất → phụ huynh ĐỒNG Ý
-        └─ tạo classes TRIAL (class_request_id + proposal_id) + tin → MATCHED (không nhận ứng tuyển mới;
+        └─ tạo classes TRIAL (class_request_id + contract_id) + tin → MATCHED (không nhận ứng tuyển mới;
            room APPLICATION của ứng viên được chọn vẫn ghi được để chat tiếp — mục 5.3)
            + application được chọn → SELECTED, các ứng viên còn lại → REJECTED (có thông báo)
 ```
@@ -144,7 +144,7 @@ Quét mọi tin trước khi gửi: số điện thoại VN (kể cả biến th
 | Học sinh | ✔ | **Con có sẵn** (chọn trong `students` của phụ huynh → `student_id`) hoặc **học sinh mới** (họ tên bắt buộc, khối lớp/trường/mục tiêu tùy chọn → `student_name`, `student_grade`, `student_school`, `student_learning_goal`) |
 | `class_type` | ✔ | `SHORT_TERM` (1 tháng) hoặc `REGULAR` (không giới hạn) — quyết định tỷ lệ phí (mục 8.4) |
 | `price_per_session` | ✔ | VND/buổi; gợi ý từ `tutor_prices` |
-| Lịch học (`proposal_schedule_slots`) | ✔ | Các thứ trong tuần (1–7), **mỗi thứ một giờ bắt đầu – kết thúc riêng**; số buổi/tuần = số thứ chọn |
+| Lịch học (`contract_schedule_slots`) | ✔ | Các thứ trong tuần (1–7), **mỗi thứ một giờ bắt đầu – kết thúc riêng**; số buổi/tuần = số thứ chọn |
 | `start_date` (ngày bắt đầu học) | ✔ | Ngày bất kỳ, không ở quá khứ |
 | `trial_date`, `trial_time_from/to` | tự tính | **Buổi dạy thử** = buổi đầu tiên trong lịch tính từ `start_date` (nếu lúc phụ huynh đồng ý ngày đó đã qua thì tính từ thời điểm đồng ý) |
 | `class_mode` | ✔ | `AT_HOME` / `ONLINE` |
@@ -156,7 +156,7 @@ Mỗi học sinh là **một tài khoản `users` (role `STUDENT`) + dòng `stud
 
 - **Con có sẵn:** đề xuất mang `student_id`; không tạo tài khoản.
 - **Học sinh mới:** khi phụ huynh đồng ý, hệ thống dùng lại logic `ensureStudent` hiện hành: tìm học sinh của phụ huynh theo họ tên (không phân biệt hoa thường); **có thì dùng lại, chưa có thì tạo** `users` (username `hs_<SĐT phụ huynh>[_n]`, mật khẩu mặc định, `must_change_password = true`) và `students`. Mật khẩu khởi tạo hiển thị cho **phụ huynh** một lần ở màn đồng ý (thay cho việc Lễ tân bàn giao).
-- Chặn: học sinh đã có lớp `TRIAL`/`ACTIVE` **với cùng gia sư**; học sinh được học với gia sư khác (nhiều lớp). Khi gia sư tạo đề xuất cho **con có sẵn** mà lịch học hoặc ca dạy thử **trùng khung giờ** với lớp đang có của học sinh, hệ thống **chặn tạo đề xuất** (`PROPOSAL_STUDENT_BUSY`, 409 — "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác"); với học sinh mới chưa có tài khoản thì không kiểm tra.
+- Chặn: học sinh đã có lớp `TRIAL`/`ACTIVE` **với cùng gia sư**; học sinh được học với gia sư khác (nhiều lớp). Khi gia sư tạo đề xuất cho **con có sẵn** mà lịch học hoặc ca dạy thử **trùng khung giờ** với lớp đang có của học sinh, hệ thống **chặn tạo đề xuất** (`CONTRACT_STUDENT_BUSY`, 409 — "Khung giờ học hoặc dạy thử trùng lịch học hiện có của học sinh, vui lòng chọn khung giờ khác"); với học sinh mới chưa có tài khoản thì không kiểm tra.
 
 ### 8.3. State machine
 ```
@@ -182,7 +182,7 @@ Chạy trong **một transaction**, khóa dòng đề xuất (và dòng `class_r
 1. Kiểm tra: gia sư còn `ACTIVE`; lịch gia sư (ca thử + lịch cố định) không trùng lớp khác — trùng thì đề xuất `EXPIRED` kèm thông báo; học sinh không vi phạm mục 8.2; với room `APPLICATION`, tin phải còn `OPEN`/`REMATCH` (nếu đã `MATCHED` → từ chối, thông báo "tin đã đóng").
 2. Đề xuất → `ACCEPTED`, ghi `decided_at`.
 3. Xác định học sinh (mục 8.2).
-4. Tạo `classes` `TRIAL`: `tutor_id`, `student_id`, `proposal_id`, `class_request_id` (room `APPLICATION`: lấy từ application; room `DIRECT`: NULL), `class_type`, `fee_percentage`, `price_per_session`, `teaching_mode`, `sessions_per_week` (= số thứ trong tuần), `trial_date`/`trial_start_time`/`trial_end_time` (dùng các cột ca thử sẵn có của `classes`; link phòng học/địa điểm ca thử do gia sư bổ sung ở UC-T08). Lịch cố định trong đề xuất được điền sẵn khi gia sư chốt lịch (UC-T09). `end_date` của lớp `SHORT_TERM` được tính khi lớp chuyển `ACTIVE` (+1 tháng).
+4. Tạo `classes` `TRIAL`: `tutor_id`, `student_id`, `contract_id`, `class_request_id` (room `APPLICATION`: lấy từ application; room `DIRECT`: NULL), `class_type`, `fee_percentage`, `price_per_session`, `teaching_mode`, `sessions_per_week` (= số thứ trong tuần), `trial_date`/`trial_start_time`/`trial_end_time` (dùng các cột ca thử sẵn có của `classes`; link phòng học/địa điểm ca thử do gia sư bổ sung ở UC-T08). Lịch cố định trong đề xuất được điền sẵn khi gia sư chốt lịch (UC-T09). `end_date` của lớp `SHORT_TERM` được tính khi lớp chuyển `ACTIVE` (+1 tháng).
 5. Tạo khoản phí nhận lớp (`payments` `UNPAID`) với tỷ lệ từ đề xuất, số tiền tạm tính theo 1 buổi/tuần (tính lại khi lớp chuyển `ACTIVE`).
 6. Room `APPLICATION`: `class_requests` → `MATCHED`; application được chọn → `SELECTED`, các application `APPLIED` còn lại → `REJECTED` + thông báo.
 7. Mở khóa SĐT phụ huynh cho gia sư (mục 9), ghi `chat_pii_events` `PHONE_UNLOCKED`.
@@ -208,8 +208,8 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 | Lễ tân duyệt | NEW → OPEN / CANCELLED | `class_requests` |
 | Gia sư ứng tuyển | Tạo lượt ứng tuyển | `class_applications` |
 | Phụ huynh mở chat | Tạo room APPLICATION hoặc DIRECT | `chat_rooms` |
-| Gia sư tạo đề xuất | Chụp `fee_percentage` từ bảng phí | `proposal_messages`, `platform_fee_policies` |
-| Phụ huynh đồng ý | Mục 8.5 | `proposal_messages`, `students`, `users`, `classes`, `payments`, `class_requests`, `class_applications`, `chat_pii_events` |
+| Gia sư tạo đề xuất | Chụp `fee_percentage` từ bảng phí | `contracts`, `platform_fee_policies` |
+| Phụ huynh đồng ý | Mục 8.5 | `contracts`, `students`, `users`, `classes`, `payments`, `class_requests`, `class_applications`, `chat_pii_events` |
 | Dạy thử (UC-T08) | Gia sư dạy buổi thử đã đặt trong đề xuất | `classes`, `lessons` |
 | Báo cáo dạy thử thành công (UC-T09b) hoặc Lễ tân/Admin xác nhận chính thức (UC-REC-20) | `TRIAL → ACTIVE`, tính lại khoản phí theo `FeeCalculator` với tỷ lệ của lớp (vẫn `UNPAID`) | `classes`, `trial_reports`, `payments` |
 | Chốt lịch (UC-T09) | Sinh `class_schedules` (lớp phải đang `ACTIVE`); không thay đổi khoản phí | `class_schedules` |
@@ -226,7 +226,7 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 | E-1 | Gõ SĐT/email/link liên hệ | Chặn: tin **không gửi vào chat** (không nằm ở lịch sử Rocket.Chat), người gửi thấy phần vi phạm tô đỏ; ghi `chat_pii_events` loại `PII_BLOCKED` kèm nguyên văn tin trong `blocked_text` (PostgreSQL) để trung tâm kiểm duyệt (mục 13) |
 | E-2 | Đổi SĐT ở form hồ sơ khi đã có room | SĐT mới chưa ai dùng → cập nhật, giữ room; thuộc phụ huynh khác → chặn |
 | E-3 | Gia sư `INACTIVE` khi room có đề xuất PENDING | Room khóa (chỉ đọc); đề xuất `EXPIRED` sau 7 ngày; gia sư `ACTIVE` lại thì mở lại |
-| E-4 | Học sinh học nhiều lớp | Cho phép với gia sư khác nhau; chặn trùng (học sinh, gia sư) còn `TRIAL`/`ACTIVE`; trùng khung giờ với lớp khác của học sinh → chặn tạo đề xuất (`PROPOSAL_STUDENT_BUSY`) |
+| E-4 | Học sinh học nhiều lớp | Cho phép với gia sư khác nhau; chặn trùng (học sinh, gia sư) còn `TRIAL`/`ACTIVE`; trùng khung giờ với lớp khác của học sinh → chặn tạo đề xuất (`CONTRACT_STUDENT_BUSY`) |
 | E-5 | Gia sư đã có lớp trùng giờ khi phụ huynh đồng ý | Đề xuất `EXPIRED`, gia sư tạo đề xuất mới |
 | E-6 | Hẹn gặp ngoài hệ thống | Không phát hiện tự động; Lễ tân xem nội dung hội thoại tại màn "Hội thoại" khi có khiếu nại (log kiểm duyệt hiện chỉ có API) |
 | E-7 | Tin chặn nhầm | Lễ tân/Admin xem log (kèm nguyên văn tin trong `blocked_text`) và đánh dấu đã xem xét nội bộ (kèm ghi chú) qua API `GET /api/v1/staff/chat/pii-events`, `POST .../pii-events/{eventId}/review` (chưa có màn hình); tin **không bao giờ** tự công khai lại chat, các bên phải nhắn lại nội dung hợp lệ |
@@ -246,17 +246,17 @@ Từ chối: đề xuất `REJECTED` kèm lý do, SĐT vẫn ẩn, chat tiếp t
 - **`oauth_accounts`** — đã triển khai ở MSG-02.
 - **`chat_outbox`**: hàng đợi tin hệ thống (đề xuất được đồng ý/từ chối/rút/hết hạn) gửi sang Rocket.Chat; Rocket.Chat tạm lỗi không làm hỏng nghiệp vụ.
 - **`chat_rooms`**: `id`, `room_type` (`DIRECT`/`APPLICATION`), `parent_id`, `tutor_id`, `class_application_id` (NULL với DIRECT), `rocket_room_id`, `status` (`ACTIVE`/`CLOSED`), timestamps. Ràng buộc: `UNIQUE(class_application_id)`; unique một phần `(parent_id, tutor_id)` khi `room_type = 'DIRECT'`. Khi application bị xóa, `class_application_id` bị `SET NULL` nên không có ràng buộc ép khớp chiều `room_type`.
-- **`proposal_messages`**: `id`, `room_id`, `tutor_id`, `version`, `student_id` / `student_name` / `student_grade` / `student_school` / `student_learning_goal`, `class_type`, `fee_percentage` (snapshot), `price_per_session`, `start_date` (V34), `trial_date`, `trial_time_from/to`, `class_mode`, `learning_address` (địa chỉ học khi `class_mode = AT_HOME`, NULL khi `ONLINE`; thêm ở V29), `note`, `status`, `rejection_reason`, `decided_at`, `rocket_message_id`. `UNIQUE(room_id, version)`; CHECK `student_id` hoặc `student_name` có giá trị; unique một phần cho đề xuất `PENDING` theo học sinh. Lịch tuần nằm ở **`proposal_schedule_slots`** (V34): `proposal_id`, `day_of_week`, `start_time`, `end_time`; PK (`proposal_id`, `day_of_week`).
+- **`contracts`**: `id`, `room_id`, `tutor_id`, `version`, `student_id` / `student_name` / `student_grade` / `student_school` / `student_learning_goal`, `class_type`, `fee_percentage` (snapshot), `price_per_session`, `start_date` (V34), `trial_date`, `trial_time_from/to`, `class_mode`, `learning_address` (địa chỉ học khi `class_mode = AT_HOME`, NULL khi `ONLINE`; thêm ở V29), `note`, `status`, `rejection_reason`, `decided_at`, `rocket_message_id`. `UNIQUE(room_id, version)`; CHECK `student_id` hoặc `student_name` có giá trị; unique một phần cho đề xuất `PENDING` theo học sinh. Lịch tuần nằm ở **`contract_schedule_slots`** (V34): `contract_id`, `day_of_week`, `start_time`, `end_time`; PK (`contract_id`, `day_of_week`).
 - **`platform_fee_policies`**: `id`, `class_type`, `fee_percentage`, `effective_from`, `active`, `created_by`, `created_at`. Seed `SHORT_TERM = 25`, `REGULAR = 35`.
 - **`chat_pii_events`**: `id`, `room_id`, `user_id` (người liên quan, NULL với sự kiện do hệ thống), `type` (`PII_BLOCKED`/`PHONE_UNLOCKED`/`REVIEW_REINSTATED`), `detail` (JSONB), `blocked_text` (nguyên văn tin vi phạm, chỉ `PII_BLOCKED`), `reviewed_by`/`reviewed_at`/`review_note` (đánh dấu xem xét nội bộ cho E-7), `created_at`. Tin thường **không** lưu PostgreSQL; `blocked_text` là ngoại lệ có chủ đích — chỉ để trung tâm kiểm duyệt, không gửi lại chat.
 - **`rocket_chat_accounts`**: ánh xạ `users` ↔ tài khoản Rocket.Chat.
-- Tin nhắn thường **không** lưu ở PostgreSQL — nằm ở Rocket.Chat/MongoDB. Mỗi phòng là một **private group** Rocket.Chat gồm phụ huynh, gia sư và tài khoản hệ thống (gửi tin hệ thống, đọc transcript cho Lễ tân). PostgreSQL (`chat_rooms`) là nguồn chuẩn cho ánh xạ phụ huynh/gia sư/application; thẻ đề xuất nối với tin Rocket.Chat qua `proposal_messages.rocket_message_id` (Rocket.Chat mặc định tắt `customFields`). Trình duyệt chỉ gọi backend; realtime đi qua kênh SSE của backend, không cấp token Rocket.Chat cho trình duyệt.
+- Tin nhắn thường **không** lưu ở PostgreSQL — nằm ở Rocket.Chat/MongoDB. Mỗi phòng là một **private group** Rocket.Chat gồm phụ huynh, gia sư và tài khoản hệ thống (gửi tin hệ thống, đọc transcript cho Lễ tân). PostgreSQL (`chat_rooms`) là nguồn chuẩn cho ánh xạ phụ huynh/gia sư/application; thẻ đề xuất nối với tin Rocket.Chat qua `contracts.rocket_message_id` (Rocket.Chat mặc định tắt `customFields`). Trình duyệt chỉ gọi backend; realtime đi qua kênh SSE của backend, không cấp token Rocket.Chat cho trình duyệt.
 
 ### Thay đổi bảng có sẵn
 | Bảng | Thay đổi |
 |---|---|
 | `class_requests` | **Xóa `requested_tutor_id`**; thêm `source` (`POSTING`/`STAFF`), `purpose`, `province`, `district`, `no_applicant_reminded_at`; đơn `NEW` đang chỉ định gia sư được chuyển `CANCELLED` khi migrate |
-| `classes` | Đã có sẵn `trial_*`, `sessions_per_week` (dùng lại). `class_request_id` → **nullable**; thêm `proposal_id` (FK, UNIQUE); CHECK `class_request_id IS NOT NULL OR proposal_id IS NOT NULL`; thêm `class_type`, `fee_percentage`, `end_date`; chỉnh `uq_classes_one_current_per_request` cho phù hợp |
+| `classes` | Đã có sẵn `trial_*`, `sessions_per_week` (dùng lại). `class_request_id` → **nullable**; thêm `contract_id` (FK, UNIQUE); CHECK `class_request_id IS NOT NULL OR contract_id IS NOT NULL`; thêm `class_type`, `fee_percentage`, `end_date`; chỉnh `uq_classes_one_current_per_request` cho phù hợp |
 | `parents` | Thêm `purpose`, `province`, `district` (V27). Cột `address` đã có từ trước; từ V29 trở thành **bắt buộc** trước khi nhắn tin/đăng tin (mục 4.2) |
 | `class_applications` | Giữ nguyên; `status` dùng `SELECTED`/`REJECTED` khi lớp được tạo |
 

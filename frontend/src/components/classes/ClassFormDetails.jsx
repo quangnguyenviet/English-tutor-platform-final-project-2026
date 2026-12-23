@@ -28,7 +28,7 @@ export default function ClassFormDetails({ info }) {
     ]],
     ["Địa điểm và mô tả", [
       ["Khu vực", info.generalLocation, true],
-      ["Mô tả", info.classRequirement, true],
+      ["Yêu cầu đặc biệt về gia sư", info.classRequirement, true],
     ]],
   ];
 

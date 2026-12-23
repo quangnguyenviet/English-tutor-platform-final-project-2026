@@ -14,7 +14,6 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.mycompany.englishtutor.shared.util.TrialContactLock;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentResponse;
 import com.mycompany.englishtutor.module.payment.api.response.PaymentTransferResponse;
 import com.mycompany.englishtutor.module.payment.domain.enums.PayerType;
@@ -43,9 +42,7 @@ public class PaymentQueryRepository {
                    c.class_name, c.teaching_mode, c.price_per_session, c.active_from, c.tutor_id,
                    tu.full_name AS tutor_name, tu.phone AS tutor_phone,
                    su.full_name AS student_name, pa.full_name AS parent_name, pa.phone AS parent_phone,
-                   (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS slots_per_week,
-                   """ + TrialContactLock.sql("c") + """
-                    AS contact_locked
+                   (SELECT COUNT(*) FROM contract_schedule_slots s WHERE s.contract_id = c.contract_id) AS slots_per_week
             """;
 
     private static final String FROM_JOINS =
@@ -94,7 +91,10 @@ public class PaymentQueryRepository {
                         """
                         SELECT cr.fee_percentage
                         FROM classes c
-                        JOIN class_requests cr ON cr.id = c.class_request_id
+                        JOIN contracts ctr ON ctr.id = c.contract_id
+                        JOIN chat_rooms room ON room.id = ctr.room_id
+                        JOIN class_applications ca ON ca.id = room.class_application_id
+                        JOIN class_requests cr ON cr.id = ca.class_request_id
                         WHERE c.id = ?
                         """,
                         new Object[] {classId},
@@ -142,12 +142,6 @@ public class PaymentQueryRepository {
                         paymentId)
                 .stream()
                 .findFirst();
-    }
-
-    public PageResponse<PaymentResponse> search(
-            String keyword, PaymentStatus status, YearMonth month, Long tutorId, PayerType payerType,
-            boolean overdue, int page, int size) {
-        return search(keyword, status == null ? null : List.of(status), month, tutorId, payerType, overdue, page, size);
     }
 
     /**
@@ -228,8 +222,6 @@ public class PaymentQueryRepository {
             String keyword, List<PaymentStatus> statuses, YearMonth month, Long tutorId, PayerType payerType,
             boolean overdue, LocalDate paidFrom, LocalDate paidTo, boolean byPayer, List<Object> params) {
         List<String> conditions = new ArrayList<>();
-        // Học phí phụ huynh chưa được yêu cầu đóng (chưa có số tiền) thì chưa phải khoản thu.
-        conditions.add("p.amount IS NOT NULL");
         if (payerType != null) {
             conditions.add("p.payer_type = ?");
             params.add(payerType.name());
@@ -284,7 +276,7 @@ public class PaymentQueryRepository {
             conditions.add("p.paid_at < ?");
             params.add(paidTo.plusDays(1).atStartOfDay(VN_ZONE).toOffsetDateTime());
         }
-        return " WHERE " + String.join(" AND ", conditions);
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
     }
 
     /** "0988 000.022" hay "+84988000022" -> "0988000022"; null khi từ khoá không phải số điện thoại. */
@@ -335,7 +327,6 @@ public class PaymentQueryRepository {
                 .studentName(rs.getString("student_name"))
                 .parentName(rs.getString("parent_name"))
                 .parentPhone(rs.getString("parent_phone"))
-                .contactLocked(rs.getBoolean("contact_locked"))
                 .payerType(PayerType.valueOf(rs.getString("payer_type")))
                 .feePercentage(rs.getBigDecimal("fee_percentage"))
                 .pricePerSession(rs.getBigDecimal("price_per_session"))

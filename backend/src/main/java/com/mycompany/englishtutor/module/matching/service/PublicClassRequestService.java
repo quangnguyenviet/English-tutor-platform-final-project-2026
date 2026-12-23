@@ -26,6 +26,24 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PublicClassRequestService {
+
+    /**
+     * Học sinh của lớp mới nhất của đơn (nếu đã từng ghép) — class_requests.student_id đã bỏ (dư thừa).
+     * Suy ra qua chuỗi quan hệ thật: classes.contract_id -> contracts.room_id ->
+     * chat_rooms.class_application_id -> class_applications.class_request_id.
+     */
+    private static final String LATEST_CLASS_STUDENT_JOIN = """
+            LEFT JOIN LATERAL (
+                SELECT lc.student_id
+                FROM classes lc
+                JOIN contracts lctr ON lctr.id = lc.contract_id
+                JOIN chat_rooms lcroom ON lcroom.id = lctr.room_id
+                JOIN class_applications lca ON lca.id = lcroom.class_application_id
+                WHERE lca.class_request_id = cr.id
+                ORDER BY lc.id DESC LIMIT 1
+            ) matched ON TRUE
+            """;
+
     private static final String BASE_QUERY = """
             SELECT cr.id,
                    cr.class_requirement,
@@ -35,8 +53,7 @@ public class PublicClassRequestService {
                    cr.tutor_requirement,
                    cr.created_at,
                    COALESCE(s.grade, cr.student_grade) AS grade,
-                   COALESCE(s.school, cr.student_school) AS school,
-                   COALESCE(cr.purpose, s.learning_goal, cr.student_learning_goal) AS learning_goal,
+                   COALESCE(cr.purpose, s.learning_goal) AS learning_goal,
                    cr.sessions_per_week,
                    cr.gender_requirement,
                    cr.duration_type,
@@ -45,8 +62,9 @@ public class PublicClassRequestService {
                    COALESCE(cr.province, p.province) AS area_province,
                    p.address
             FROM class_requests cr
-            LEFT JOIN students s ON s.id = cr.student_id
-            LEFT JOIN users u ON u.id = cr.student_id
+            """ + LATEST_CLASS_STUDENT_JOIN + """
+            LEFT JOIN students s ON s.id = matched.student_id
+            LEFT JOIN users u ON u.id = matched.student_id
             JOIN parents p ON p.id = cr.parent_id
             WHERE cr.status IN ('OPEN', 'REMATCH')
             """;
@@ -56,7 +74,8 @@ public class PublicClassRequestService {
     private static final String COUNT_QUERY = """
             SELECT COUNT(*)
             FROM class_requests cr
-            LEFT JOIN students s ON s.id = cr.student_id
+            """ + LATEST_CLASS_STUDENT_JOIN + """
+            LEFT JOIN students s ON s.id = matched.student_id
             WHERE cr.status IN ('OPEN', 'REMATCH')
             """;
 
@@ -140,7 +159,6 @@ public class PublicClassRequestService {
                             ? null : ((Number) resultSet.getObject("sessions_per_week")).intValue()))
                     .genderRequirement(resultSet.getString("gender_requirement"))
                     .durationType(resultSet.getString("duration_type"))
-                    .school(resultSet.getString("school"))
                     .createdAt(resultSet.getObject("created_at", OffsetDateTime.class))
                     .build();
         }

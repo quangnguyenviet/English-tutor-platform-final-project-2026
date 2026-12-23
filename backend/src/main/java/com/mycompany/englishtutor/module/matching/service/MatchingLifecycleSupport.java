@@ -42,13 +42,26 @@ public class MatchingLifecycleSupport {
         return LocalDate.now(VN_ZONE);
     }
 
+    /**
+     * Chuỗi liên kết thật từ 1 đơn (class_requests) tới các lớp (classes) sinh ra từ đơn đó:
+     * classes.contract_id -> contracts.room_id -> chat_rooms.class_application_id ->
+     * class_applications.class_request_id. classes.class_request_id (đã bỏ) chỉ là bản sao tắt của
+     * chuỗi này, được tính ra đúng từ đây ngay lúc tạo lớp (xem ContractAcceptService).
+     */
+    private static final String CLASS_BY_REQUEST_JOIN = """
+            JOIN contracts ctr ON ctr.id = c.contract_id
+            JOIN chat_rooms room ON room.id = ctr.room_id
+            JOIN class_applications ca ON ca.id = room.class_application_id
+            """;
+
     /** Lớp mới nhất (bất kể trạng thái) của đơn, dùng để kiểm tra "đang dạy thử". */
     public Optional<ClassSnapshot> findLatestClass(Long classRequestId) {
         List<ClassSnapshot> rows = jdbcTemplate.query(
                 """
                 SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.active_from
                 FROM classes c
-                WHERE c.class_request_id = ?
+                """ + CLASS_BY_REQUEST_JOIN + """
+                WHERE ca.class_request_id = ?
                 ORDER BY c.id DESC LIMIT 1
                 FOR UPDATE
                 """,
@@ -71,7 +84,8 @@ public class MatchingLifecycleSupport {
      */
     public void closeOpenClasses(Long classRequestId) {
         List<Long> trialClassIds = jdbcTemplate.queryForList(
-                "SELECT id FROM classes WHERE class_request_id = ? AND status = 'TRIAL'",
+                "SELECT c.id FROM classes c " + CLASS_BY_REQUEST_JOIN
+                        + " WHERE ca.class_request_id = ? AND c.status = 'TRIAL'",
                 Long.class, classRequestId);
         for (Long classId : trialClassIds) {
             paymentService.cancelDraftPayment(classId);
@@ -82,8 +96,10 @@ public class MatchingLifecycleSupport {
 
         jdbcTemplate.update(
                 """
-                UPDATE classes SET status = 'CANCELLED', updated_at = NOW()
-                WHERE class_request_id = ? AND status IN ('TRIAL', 'ACTIVE')
+                UPDATE classes c SET status = 'CANCELLED', updated_at = NOW()
+                FROM contracts ctr, chat_rooms room, class_applications ca
+                WHERE c.contract_id = ctr.id AND ctr.room_id = room.id AND room.class_application_id = ca.id
+                  AND ca.class_request_id = ? AND c.status IN ('TRIAL', 'ACTIVE')
                 """,
                 classRequestId);
     }

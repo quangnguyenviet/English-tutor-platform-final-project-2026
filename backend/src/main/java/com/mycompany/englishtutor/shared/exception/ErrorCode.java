@@ -362,7 +362,6 @@ public enum ErrorCode {
     CONTRACT_NOT_STAFF_AUTHORED(1733, "Hợp đồng này do gia sư tự tạo, không cần xác nhận thêm", HttpStatus.CONFLICT),
     FEE_POLICY_NOT_FOUND(1740, "Chưa cấu hình tỷ lệ phí cho loại lớp này", HttpStatus.INTERNAL_SERVER_ERROR),
     POSTING_ADDRESS_REQUIRED(1750, "Vui lòng nhập địa chỉ chi tiết khi học tại nhà", HttpStatus.BAD_REQUEST),
-    POSTING_STUDENT_NOT_FOUND(1756, "Hồ sơ học sinh không thuộc phụ huynh này", HttpStatus.BAD_REQUEST),
     POSTING_NOT_FOUND(1751, "Tin đăng không tồn tại", HttpStatus.NOT_FOUND),
     POSTING_INVALID_STATE(1752, "Tin đăng không ở trạng thái cho phép thao tác này", HttpStatus.CONFLICT),
     PARENT_PHONE_REQUIRED(
