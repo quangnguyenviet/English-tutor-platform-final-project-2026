@@ -34,8 +34,8 @@ public class ContractStatsService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final int TOP_LIMIT = 10;
 
-    /** Lớp đã qua dạy thử, kể cả lớp đang bị khóa vì chưa đóng học phí. */
-    private static final Set<String> OFFICIAL_CLASS_STATUSES = Set.of("ACTIVE", "LOCKED", "COMPLETED");
+    /** Lớp đã qua dạy thử. */
+    private static final Set<String> OFFICIAL_CLASS_STATUSES = Set.of("ACTIVE", "COMPLETED");
 
     private static final String SELECT = """
             SELECT p.tutor_id, u.full_name AS tutor_name, p.status, p.created_at, p.decided_at,
