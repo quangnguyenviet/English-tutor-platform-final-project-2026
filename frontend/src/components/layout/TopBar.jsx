@@ -61,7 +61,6 @@ const routeMeta = {
 const classSubTabs = {
   overview: "Tổng quan",
   schedule: "Lịch dạy",
-  path: "Lộ trình học",
   messages: "Tin nhắn",
   exercises: "Bài tập",
   materials: "Tài liệu & video",
