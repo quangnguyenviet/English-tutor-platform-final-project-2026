@@ -30,6 +30,7 @@ function Flag({ complaint }) {
   return <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">Kế toán trả lại</p>;
 }
 
+/** Bảng danh sách đơn: màn lớn (>= lg) hiện dạng bảng, màn nhỏ hiện dạng thẻ; bấm một dòng thì gọi onOpen(id) để mở ngăn chi tiết (ComplaintDrawer). */
 function ComplaintTable({ items, loading, openId, onOpen }) {
   const status = (c) => <StatusBadge meta={metaOf(COMPLAINT_STATUS_META, c.status)} />;
   return (
@@ -97,11 +98,13 @@ function ComplaintTable({ items, loading, openId, onOpen }) {
   );
 }
 
+// Hai tab của trang: đơn hủy lớp/ghép lại (khiếu nại) và đơn giao dịch bất thường. Tab nằm trên URL (?tab=abnormal) để tải lại trang vẫn giữ đúng tab.
 const TABS = [
   { key: "cancel", label: "Đơn hủy lớp / ghép lại" },
   { key: "abnormal", label: "Giao dịch bất thường" },
 ];
 
+// Hai loại đơn có thể tạo ở bước chọn loại: mỗi loại mở một form riêng (ComplaintFormModal hoặc AbnormalFormModal).
 const CREATE_OPTIONS = [
   { key: "cancel", label: "Đơn hủy lớp / ghép lại", hint: "Hủy lớp hoặc đổi gia sư khi lớp đang dạy thử hoặc trong tháng đầu.", icon: XCircle },
   { key: "abnormal", label: "Đơn giao dịch bất thường", hint: "Gửi Kế toán xác minh và hoàn tiền.", icon: ArrowLeftRight },
@@ -149,17 +152,21 @@ export default function ComplaintWorkspace({ canManage = true }) {
   // null: đóng; "choose": chọn loại đơn; "cancel" | "abnormal": form tương ứng.
   const [creating, setCreating] = useState(null);
   const [params, setParams] = useSearchParams();
+  // Tab hiện tại đọc từ query string; chỉ 'abnormal' là tab thứ hai, mọi giá trị khác về tab khiếu nại.
   const tab = params.get("tab") === "abnormal" ? "abnormal" : "cancel";
   const setTab = (key) => setParams(key === "abnormal" ? { tab: key } : {}, { replace: true });
 
+  // Tăng 'version' để các useEffect bên dưới chạy lại và tải mới danh sách + số đếm (dùng sau khi tạo/sửa/xử lý một đơn).
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
+  // Đổi bộ lọc hoặc từ khóa thì về trang 1.
   useEffect(() => setPage(1), [filter, keyword]);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setError("");
+    // Mỗi bộ lọc (Cần xử lý / Chờ kế toán / Đã xong / Tất cả) tương ứng một nhóm trạng thái gửi lên BE; API đánh số trang từ 0 nên gửi page - 1.
     const statuses = COMPLAINT_FILTERS.find((f) => f.key === filter).statuses;
     apiGetComplaints({ status: statuses, keyword, page: page - 1, size: PAGE_SIZE })
       .then((result) => alive && setData(result))
@@ -181,6 +188,7 @@ export default function ComplaintWorkspace({ canManage = true }) {
   }, [version]);
 
   useEffect(() => {
+    // Khi người dùng quay lại tab trình duyệt thì tải lại, để thấy ngay trạng thái Kế toán vừa cập nhật (ví dụ khoản đã chuyển hoặc bị trả lại).
     const onVisible = () => {
       if (document.visibilityState === "visible") reload();
     };

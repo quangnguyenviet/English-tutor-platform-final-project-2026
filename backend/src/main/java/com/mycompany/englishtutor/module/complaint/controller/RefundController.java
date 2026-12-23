@@ -30,6 +30,7 @@ public class RefundController {
 
     private final RefundService refundService;
 
+    /** GET (gốc): danh sách khoản hoàn/chuyển tiền cho Kế toán theo tab PENDING/PAID/REJECTED, có phân trang. */
     @GetMapping
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Danh sách yêu cầu hoàn tiền theo tab", security = @SecurityRequirement(name = "bearerAuth"))
@@ -40,6 +41,7 @@ public class RefundController {
         return ok(refundService.search(tab, page, size));
     }
 
+    /** GET /counts: số khoản theo từng trạng thái cho các tab. */
     @GetMapping("/counts")
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Số yêu cầu hoàn tiền theo trạng thái", security = @SecurityRequirement(name = "bearerAuth"))
@@ -51,10 +53,15 @@ public class RefundController {
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Chi tiết yêu cầu kèm số đã thu, đã hoàn, còn lại",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /{id}: chi tiết một khoản kèm thông tin người nhận tiền và đơn khiếu nại liên quan. */
     public ResponseEntity<ApiResponse<RefundResponse>> getDetail(@PathVariable Long id) {
         return ok(refundService.getDetail(id));
     }
 
+    /**
+     * POST /{id}/pay (multipart): Kế toán nộp biên lai chuyển khoản để chốt khoản PENDING -> PAID.
+     * Kế toán phải khác người lập (BR-22); Service khóa dòng để hai người không chi cùng một khoản.
+     */
     @PostMapping(value = "/{id}/pay", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Xác nhận đã hoàn tiền kèm biên lai", security = @SecurityRequirement(name = "bearerAuth"))
@@ -64,6 +71,7 @@ public class RefundController {
         return ok(refundService.pay(id, file));
     }
 
+    /** POST /{id}/reject: Kế toán trả khoản về (REJECTED) kèm lý do bắt buộc; đơn khiếu nại chuyển sang NEEDS_INFO để nhân viên sửa thông tin. */
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     @Operation(summary = "Từ chối hoàn tiền kèm lý do", security = @SecurityRequirement(name = "bearerAuth"))
@@ -72,6 +80,7 @@ public class RefundController {
         return ok(refundService.reject(id, request.getReason()));
     }
 
+    /** Hàm gói kết quả vào ApiResponse rồi trả HTTP 200. */
     private static <T> ResponseEntity<ApiResponse<T>> ok(T result) {
         return ResponseEntity.ok(ApiResponse.<T>builder().result(result).build());
     }

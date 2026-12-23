@@ -18,6 +18,7 @@ export class ApiError extends Error {
   }
 }
 
+// Hàm gọi API chung của file: gửi JSON, chỉ gắn Bearer khi có token (API công khai gọi khi chưa đăng nhập), lỗi mạng và lỗi BE đều ném ApiError mang thông điệp tiếng Việt.
 async function request(path, { method = "GET", body, token } = {}, fallbackMessage = "Thao tác thất bại") {
   let res;
   try {
@@ -55,6 +56,7 @@ export const apiGetChildAccount = (studentId, token) =>
 export const apiSaveParentProfile = (payload, token) =>
   request("/api/v1/parents/me/profile", { method: "PUT", body: payload, token }, "Không thể lưu thông tin");
 
+// A2 - Khách gửi yêu cầu tư vấn (họ tên + số điện thoại) - POST /api/v1/public/consultations; phụ huynh đã đăng nhập thì gửi kèm token để BE gắn parent_id vào đơn.
 export const apiSubmitConsultation = (payload, token) =>
   request("/api/v1/public/consultations", { method: "POST", body: payload, token }, "Không thể gửi yêu cầu tư vấn");
 export const apiGetChildrenProgress = (token) => request("/api/v1/parent/progress", { token }, "Không thể tải tiến độ học tập");

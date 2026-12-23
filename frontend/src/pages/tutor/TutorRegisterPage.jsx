@@ -17,9 +17,11 @@ import ThemeToggle from "../../components/theme-toggle";
 
 import { useAuth } from "../../context/AuthContext";
 
+/** [A3] Trang /tutor/register: Khách tự đăng ký tài khoản gia sư bằng họ tên, email, mật khẩu. Thành công thì BE đã tạo tài khoản + hồ sơ INCOMPLETE và trả JWT, trang tự đăng nhập rồi chuyển sang /tutor/profile. */
 export default function TutorRegisterPage() {
   const navigate = useNavigate();
   const { registerAsTutor } = useAuth();
+  // Dữ liệu form: confirmPassword chỉ dùng kiểm tra ở FE, không gửi lên BE.
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -32,6 +34,7 @@ export default function TutorRegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Cập nhật trường theo thuộc tính name của ô nhập; đang có lỗi thì xóa lỗi khi người dùng gõ lại.
   const handleChange = (e) => {
     setFormData((prev) => ({
       ...prev,
@@ -40,6 +43,7 @@ export default function TutorRegisterPage() {
     if (error) setError("");
   };
 
+  // Gửi đăng ký: kiểm tra phía FE trước (có họ tên, email có '@', mật khẩu >= 6 ký tự, hai ô mật khẩu khớp) rồi gọi registerAsTutor (POST /auth/register-tutor). BE còn kiểm lại độ mạnh mật khẩu và trùng email; lỗi từ BE hiện ở dòng thông báo lỗi.
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");

@@ -37,6 +37,7 @@ export default function ProfileView({ profile }) {
   const status = p.profileStatus || PROFILE_STATUS.INCOMPLETE;
   const checklist = getCompletionChecklist(mapApiToForm(p));
 
+  // Mỗi tab là một panel; tab không được chọn chỉ bị ẩn bằng CSS (class hidden) chứ không bỏ khỏi DOM, nên dữ liệu các tab giữ nguyên khi chuyển qua lại.
   const panel = (id, children) => (
     <div className={activeTab === id ? "space-y-6" : "hidden"}>{children}</div>
   );

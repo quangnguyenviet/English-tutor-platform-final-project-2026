@@ -36,6 +36,10 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+/**
+ * [A3 - Khách/mọi vai trò] Controller xác thực: đăng nhập, đăng ký gia sư, đổi mật khẩu, làm mới và thu hồi token.
+ * Các endpoint /api/v1/auth/** cho phép gọi không cần token (trừ đổi mật khẩu). Controller chỉ nhận/trả dữ liệu; nghiệp vụ nằm ở AuthenticationService và GoogleAuthenticationService.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/v1/auth")
@@ -45,6 +49,10 @@ public class AuthenticationController {
     AuthenticationService authenticationService;
     GoogleAuthenticationService googleAuthenticationService;
 
+    /**
+     * GET /google/authorization-url: tạo đường dẫn đăng nhập Google (OAuth2 + PKCE).
+     * FE phải sinh sẵn state, nonce, codeChallenge (độ dài bị ràng buộc bằng @Size) rồi gửi lên; Service ghép thành URL để chuyển hướng người dùng sang Google.
+     */
     @GetMapping("/google/authorization-url")
     ApiResponse<GoogleAuthorizationUrlResponse> googleAuthorizationUrl(
             @RequestParam @NotBlank String redirectUri,
@@ -57,6 +65,7 @@ public class AuthenticationController {
         return ApiResponse.<GoogleAuthorizationUrlResponse>builder().result(result).build();
     }
 
+    /** POST /google/callback: Google chuyển về kèm code; Service đổi code lấy thông tin tài khoản rồi cấp JWT của hệ thống. */
     @PostMapping("/google/callback")
     ApiResponse<GoogleAuthenticationResponse> googleCallback(
             @Valid @RequestBody GoogleOAuthCallbackRequest request) {
@@ -65,6 +74,7 @@ public class AuthenticationController {
                 .build();
     }
 
+    /** POST /token: đăng nhập bằng tài khoản + mật khẩu, trả JWT (xem AuthenticationService.authenticate). */
     @PostMapping("/token")
     ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
         var result = authenticationService.authenticate(request);
@@ -77,16 +87,19 @@ public class AuthenticationController {
      */
     @PostMapping("/change-password")
     ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request, Authentication authentication) {
+        // Tên người dùng lấy từ token đã xác thực (không nhận từ client), nên chỉ đổi được mật khẩu của chính mình.
         authenticationService.changePassword(authentication.getName(), request);
         return ApiResponse.<Void>builder().message("Đổi mật khẩu thành công").build();
     }
 
+    /** POST /register-tutor: Khách tự đăng ký làm gia sư (A3). Tạo users (role TUTOR) + tutors (INCOMPLETE) và trả JWT để vào trang hồ sơ ngay. */
     @PostMapping("/register-tutor")
     ApiResponse<TutorRegistrationResponse> registerTutor(@RequestBody @Valid TutorRegistrationRequest request) {
         var result = authenticationService.registerTutor(request);
         return ApiResponse.<TutorRegistrationResponse>builder().result(result).build();
     }
 
+    /** POST /introspect: kiểm tra token còn hợp lệ hay không (chữ ký, hạn dùng, chưa bị thu hồi). */
     @PostMapping("/introspect")
     ApiResponse<IntrospectResponse> authenticate(@RequestBody IntrospectRequest request)
             throws ParseException, JOSEException {
@@ -94,6 +107,7 @@ public class AuthenticationController {
         return ApiResponse.<IntrospectResponse>builder().result(result).build();
     }
 
+    /** POST /refresh: đổi token cũ (còn trong thời hạn làm mới) lấy token mới; token cũ bị đưa vào danh sách thu hồi. */
     @PostMapping("/refresh")
     ApiResponse<AuthenticationResponse> authenticate(@RequestBody RefreshRequest request)
             throws ParseException, JOSEException {
@@ -101,6 +115,7 @@ public class AuthenticationController {
         return ApiResponse.<AuthenticationResponse>builder().result(result).build();
     }
 
+    /** POST /logout: đăng xuất bằng cách ghi token vào bảng invalidated_tokens để không dùng lại được. */
     @PostMapping("/logout")
     ApiResponse<Void> logout(@RequestBody LogoutRequest request) throws ParseException, JOSEException {
         authenticationService.logout(request);

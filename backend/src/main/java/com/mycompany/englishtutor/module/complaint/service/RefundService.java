@@ -61,16 +61,19 @@ public class RefundService {
     ActorProvider actorProvider;
     AbnormalTransactionRepository abnormalRepository;
 
+    /** Danh sách khoản chuyển theo tab trạng thái (PENDING/PAID/REJECTED); trang >= 0, kích thước 1..100. */
     @Transactional(readOnly = true)
     public PageResponse<RefundResponse> search(RefundStatus tab, int page, int size) {
         return queryRepository.searchRefunds(tab, Math.max(0, page), Math.max(1, Math.min(size, 100)));
     }
 
+    /** Số khoản theo từng trạng thái, hiện trên các tab. */
     @Transactional(readOnly = true)
     public Map<String, Long> counts() {
         return queryRepository.countRefundsByStatus();
     }
 
+    /** Chi tiết một khoản chuyển; link biên lai được ký tạm thời vì file nằm ở MinIO (ký lỗi chỉ ghi log). */
     @Transactional(readOnly = true)
     public RefundResponse getDetail(Long id) {
         RefundResponse response = queryRepository.findRefund(id)
@@ -92,6 +95,7 @@ public class RefundService {
      */
     @Transactional
     public RefundResponse pay(Long id, MultipartFile file) {
+        // Bước 1: kiểm tra biên lai TRƯỚC khi khóa bất cứ dòng nào: bắt buộc có file, đúng dung lượng và đúng loại (ảnh/PDF).
         ActorProvider.Actor actor = actorProvider.current();
         if (file == null || file.isEmpty()) {
             throw new AppException(ErrorCode.REFUND_PROOF_REQUIRED);
@@ -103,9 +107,11 @@ public class RefundService {
             throw new AppException(ErrorCode.FILE_INVALID_TYPE);
         }
 
+        // Bước 2: khóa khoản chuyển và bắt buộc còn PENDING; nguyên tắc "bốn mắt": người chuyển phải khác người yêu cầu.
         // Thứ tự khóa refund → complaint → payment, giống reject, để tránh deadlock.
         Refund refund = lockPending(id);
         requireDifferentActor(refund, actor);
+        // Khoản chuyển của đơn giao dịch bất thường đi nhánh riêng (không có khoản phí để đối soát).
         if (refund.getAbnormalTransactionId() != null) {
             return payAbnormal(refund, file, actor);
         }
@@ -114,6 +120,7 @@ public class RefundService {
         Payment payment = paymentRepository.findByIdForUpdate(refund.getPaymentId())
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
+        // Bước 3: chặn hoàn vượt quá số trung tâm đã thu: còn lại = số khoản phí đã nhận - tổng các khoản đã hoàn (PAID) khác.
         BigDecimal remaining = remaining(payment, queryRepository.sumPaidRefunds(payment.getId(), refund.getId()));
         BigDecimal approvedAmount = refund.getRequestedAmount();
         if (approvedAmount.compareTo(remaining) > 0) {
@@ -123,6 +130,8 @@ public class RefundService {
                             + formatVnd(remaining) + ").");
         }
 
+        // Bước 4: đưa biên lai lên MinIO (ngoài giao dịch DB) rồi ghi PENDING -> PAID kèm số tiền duyệt, biên lai, người và giờ xử lý;
+        // closeIfSettled đóng đơn khiếu nại (RESOLVED) khi không còn khoản nào chờ chuyển. DB lỗi thì xóa biên lai vừa tải để khỏi mồ côi.
         String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
         try {
             OffsetDateTime now = OffsetDateTime.now();
@@ -142,6 +151,8 @@ public class RefundService {
             throw e;
         }
 
+        // Bước 5: ghi audit PAY_REFUND rồi báo: người tiếp nhận đơn, người yêu cầu (nếu khác) và bên được hoàn
+        // (gia sư nếu người khiếu nại là gia sư, còn lại là học sinh/phụ huynh).
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("complaintId", complaint.getId());
         details.put("paymentId", payment.getId());
@@ -169,6 +180,7 @@ public class RefundService {
     /** Kế toán trả lại kèm lý do (sai thông tin nhận tiền...): refund {@code REJECTED}, đơn sang {@code NEEDS_INFO}. */
     @Transactional
     public RefundResponse reject(Long id, String reason) {
+        // Bước 1: bắt buộc có lý do; khóa khoản chuyển (phải PENDING) và áp dụng quy tắc người xử lý khác người yêu cầu.
         ActorProvider.Actor actor = actorProvider.current();
         if (reason == null || reason.isBlank()) {
             throw new AppException(ErrorCode.REFUND_REJECT_REASON_REQUIRED);
@@ -178,6 +190,7 @@ public class RefundService {
         if (refund.getAbnormalTransactionId() != null) {
             return rejectAbnormal(refund, reason.trim(), actor);
         }
+        // Bước 2: khóa đơn khiếu nại, đánh dấu khoản chuyển REJECTED kèm lý do, người và giờ xử lý.
         Complaint complaint = complaintRepository.findByIdForUpdate(refund.getComplaintId())
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
 
@@ -187,11 +200,13 @@ public class RefundService {
         refund.setProcessedAt(OffsetDateTime.now());
         refundRepository.saveAndFlush(refund);
 
+        // Bước 3: đơn PROCESSING -> NEEDS_INFO để nhân viên hỗ trợ bổ sung thông tin nhận tiền (C3: updateTransferInfo).
         if (complaint.getStatus() == ComplaintStatus.PROCESSING) {
             complaint.setStatus(ComplaintStatus.NEEDS_INFO);
             complaintRepository.saveAndFlush(complaint);
         }
 
+        // Bước 4: ghi audit REJECT_REFUND và báo người đã yêu cầu chuyển kèm lý do.
         audit(actor, "REJECT_REFUND", id, Map.of("complaintId", complaint.getId(), "reason", reason.trim()));
         queryRepository.notifyUser(refund.getRequestedBy(), "Kế toán trả lại khoản chuyển",
                 "Đơn " + ComplaintQueryRepository.complaintCode(complaint.getId())
@@ -204,6 +219,8 @@ public class RefundService {
 
     /** Hoàn tiền đơn giao dịch bất thường: không có khoản phí để đối soát, đơn chuyển {@code REFUNDED}. */
     private RefundResponse payAbnormal(Refund refund, MultipartFile file, ActorProvider.Actor actor) {
+        // Khóa đơn bất thường; tải biên lai; khoản chuyển PENDING -> PAID, đơn AWAITING_REFUND -> REFUNDED (cùng giao dịch);
+        // DB lỗi thì xóa biên lai; cuối cùng audit + báo người lập đơn.
         AbnormalTransaction item = lockAbnormal(refund);
         String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
         try {
@@ -232,6 +249,7 @@ public class RefundService {
         return getDetail(refund.getId());
     }
 
+    /** Kế toán trả lại khoản chuyển của đơn bất thường: khoản REJECTED, đơn bất thường sang NEEDS_INFO để người lập đơn bổ sung. */
     private RefundResponse rejectAbnormal(Refund refund, String reason, ActorProvider.Actor actor) {
         AbnormalTransaction item = lockAbnormal(refund);
         refund.setStatus(RefundStatus.REJECTED);
@@ -250,6 +268,7 @@ public class RefundService {
         return getDetail(refund.getId());
     }
 
+    /** Khóa dòng đơn giao dịch bất thường gắn với khoản chuyển (SELECT ... FOR UPDATE). */
     private AbnormalTransaction lockAbnormal(Refund refund) {
         return abnormalRepository.findByIdForUpdate(refund.getAbnormalTransactionId())
                 .orElseThrow(() -> new AppException(ErrorCode.ABNORMAL_NOT_FOUND));
@@ -264,6 +283,7 @@ public class RefundService {
         return received.subtract(paid).max(BigDecimal.ZERO);
     }
 
+    /** Định dạng tiền Việt cho thông báo: 1500000 -> "1.500.000₫". */
     static String formatVnd(BigDecimal amount) {
         if (amount == null) {
             return "0₫";
@@ -271,6 +291,7 @@ public class RefundService {
         return String.format("%,d", amount.longValue()).replace(',', '.') + "₫";
     }
 
+    /** Khóa dòng khoản chuyển; chỉ PENDING mới xử lý được, đã PAID/REJECTED thì REFUND_INVALID_STATE (409): chặn bấm hai lần. */
     private Refund lockPending(Long id) {
         Refund refund = refundRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(ErrorCode.REFUND_NOT_FOUND));
@@ -280,12 +301,14 @@ public class RefundService {
         return refund;
     }
 
+    /** Bốn mắt: người chuyển/từ chối không được là người đã yêu cầu chuyển (REFUND_SAME_ACTOR); DB cũng có ràng buộc chk_*_separation_of_duties. */
     private static void requireDifferentActor(Refund refund, ActorProvider.Actor actor) {
         if (actor.id().equals(refund.getRequestedBy())) {
             throw new AppException(ErrorCode.REFUND_SAME_ACTOR);
         }
     }
 
+    /** Ghi nhật ký audit cho khoản chuyển (loại thực thể REFUND). */
     private void audit(ActorProvider.Actor actor, String action, Long refundId, Object details) {
         auditLogService.log(actor.id(), action, ENTITY_TYPE, refundId, details, actorProvider.currentHttpRequest());
     }

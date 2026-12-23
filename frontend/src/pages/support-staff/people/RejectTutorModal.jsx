@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import Modal from "../../../components/ui/Modal";
 import Button from "../../../components/ui/Button";
 
+// Các lý do thường gặp; bấm một lý do là điền sẵn vào ô nhập để nhân viên sửa thêm.
 const QUICK_REASONS = [
   "Ảnh chứng chỉ không rõ",
   "Thiếu bằng cấp / chứng chỉ",
@@ -16,6 +17,7 @@ export default function RejectTutorModal({ open, names = [], onCancel, onConfirm
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Đóng hộp thoại và xóa nội dung; không cho đóng khi đang gửi.
   const close = () => {
     if (busy) return;
     setReason("");
@@ -23,6 +25,7 @@ export default function RejectTutorModal({ open, names = [], onCancel, onConfirm
     onCancel();
   };
 
+  // Bắt buộc có lý do rồi gọi onConfirm(reason) do TutorPanel truyền vào (gọi API từ chối); busy khóa nút trong lúc chờ.
   const submit = async () => {
     if (!reason.trim()) {
       setError("Vui lòng nhập lý do từ chối.");

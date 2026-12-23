@@ -7,6 +7,7 @@ import { apiGetTutorCounts, apiGetTutors } from "../../../lib/tutorApi";
 import TutorPanel from "./TutorPanel";
 import { EDUCATION_LABEL, TUTOR_STATUS, exportCsv } from "./utils";
 
+// Các cột của tệp CSV khi bấm 'Xuất Excel': mỗi phần tử gồm tiêu đề cột và hàm lấy giá trị từ một gia sư.
 const TUTOR_COLUMNS = [
   { label: "Mã", value: (t) => `GS-${t.tutorId}` },
   { label: "Họ tên", value: (t) => t.fullName },
@@ -26,8 +27,10 @@ export default function SupportStaffTutors() {
   const toast = useToast();
   const [counts, setCounts] = useState(null);
   const [exporting, setExporting] = useState(false);
+  // Lưu bộ lọc hiện tại do TutorPanel báo lên (ref để không gây vẽ lại) và dùng khi xuất CSV để file đúng với danh sách đang xem.
   const tutorFilters = useRef({});
 
+  // Lấy số hồ sơ theo trạng thái (GET /tutors/counts) cho các tab; lỗi thì bỏ qua vì chỉ là số hiển thị.
   const refreshCounts = useCallback(async () => {
     try {
       setCounts(await apiGetTutorCounts(token));
@@ -40,6 +43,7 @@ export default function SupportStaffTutors() {
     refreshCounts();
   }, [refreshCounts]);
 
+  // Xuất CSV: lấy lần lượt từng trang kết quả theo bộ lọc hiện tại cho tới khi hết rồi tạo tệp tải về (tên gia-su-YYYY-MM-DD.csv).
   const handleExport = async () => {
     setExporting(true);
     const stamp = new Date().toISOString().slice(0, 10);

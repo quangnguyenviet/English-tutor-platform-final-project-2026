@@ -106,6 +106,13 @@ import AccountantDashboard from "./pages/accountant/AccountantDashboard";
 
 import TutorRegisterPage from "./pages/tutor/TutorRegisterPage";
 
+/**
+ * Cổng bảo vệ route theo vai trò (chỉ chặn ở FE để chuyển trang; quyền thật do BE kiểm bằng @PreAuthorize).
+ * - Đang kiểm tra token lúc khởi động (authLoading): hiện màn chờ.
+ * - Chưa đăng nhập: chuyển tới /login kèm returnTo để quay lại trang cũ.
+ * - Sai vai trò: đưa về trang chủ của vai trò hiện tại. role có thể là một chuỗi hoặc mảng.
+ * - Tài khoản nhân sự/học sinh lần đầu phải đổi mật khẩu trước khi vào các trang khác.
+ */
 function RequireRole({ role, children }) {
   const { session, authLoading } = useAuth();
   const { pathname, search } = useLocation();
@@ -130,11 +137,13 @@ function RequireRole({ role, children }) {
   return children;
 }
 
+// Vào /tutor/classes/:classId thì tự chuyển sang tab Tổng quan của lớp.
 function ClassWorkspaceDefaultTab() {
   const { classId } = useParams();
   return <Navigate to={`/tutor/classes/${classId}/overview`} replace />;
 }
 
+/** Khai báo toàn bộ route, chia nhóm theo vai trò: khách (GuestLayout, không cần đăng nhập), phụ huynh, gia sư, nhân viên hỗ trợ, kế toán, admin; mỗi nhóm bọc bằng RequireRole. Các Provider ngoài cùng cấp theme, đăng nhập, thông báo và buổi học cho mọi trang. */
 export default function App() {
   return (
     <ThemeProvider>
@@ -223,7 +232,7 @@ export default function App() {
             <Route path="payments" element={<AccountantPayments />} />
             <Route path="payment-transactions" element={<PaymentTransactions />} />
             <Route path="staff" element={<StaffManagement />} />
-            <Route path="contracts" element={<AdminContractStats />} />
+            <Route path="contract-stats" element={<AdminContractStats />} />
             <Route path="contract-policy" element={<ContractPolicySettings />} />
             {/* Giữ đường dẫn cũ để không vỡ link đã lưu */}
             <Route path="support-staff" element={<StaffManagement />} />

@@ -59,6 +59,7 @@ public class StaffClassRequestController {
     private final ClassRequestAssignmentService assignmentService;
     private final ContractService contractService;
 
+    /** GET (gốc): danh sách đơn theo tab (hộp thư Của tôi/Chưa gán/Tất cả), lọc và phân trang. */
     @GetMapping
     @Operation(summary = "Danh sách lớp cần gia sư phân trang theo tab", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<PageResponse<ClassRequestSummaryResponse>>> getClassRequests(
@@ -74,12 +75,14 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** GET /fee-rates: tỷ lệ phí nhận lớp mặc định theo loại lớp; FE lấy về để điền sẵn khi tạo đơn. */
     @GetMapping("/fee-rates")
     @Operation(summary = "Tỷ lệ phí nhận lớp mặc định theo loại lớp")
     public ApiResponse<Map<String, BigDecimal>> feeRates() {
         return ApiResponse.<Map<String, BigDecimal>>builder().result(parentAccountService.feeRates()).build();
     }
 
+    /** GET /counts: số đơn theo từng tab trạng thái. */
     @GetMapping("/counts")
     @Operation(summary = "Số lượng lớp theo từng tab thống kê", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Map<String, Long>>> getTabCounts() {
@@ -88,6 +91,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** GET /inbox-summary: số đơn theo hộp thư (của tôi/chưa gán/tất cả) và trạng thái. */
     @GetMapping("/inbox-summary")
     @Operation(summary = "Số đếm hộp thư lớp cần gia sư theo tab và trạng thái", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<InboxSummaryResponse>> getInboxSummary() {
@@ -96,6 +100,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** GET /{id}: chi tiết đơn kèm danh sách ứng tuyển và lịch sử sự kiện. */
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết lớp cần gia sư kèm danh sách ứng tuyển", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> getClassRequest(@PathVariable Long id) {
@@ -104,6 +109,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** GET /{id}/applications: các gia sư đã ứng tuyển đơn này. */
     @GetMapping("/{id}/applications")
     @Operation(summary = "Danh sách gia sư ứng tuyển lớp (UC-REC-03)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<ClassApplicationResponse>>> getApplications(@PathVariable Long id) {
@@ -112,6 +118,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST (gốc): nhân viên tạo đơn mới (nguồn STAFF) cho phụ huynh; Service tìm/tạo hồ sơ phụ huynh theo số điện thoại. */
     @PostMapping
     @Operation(summary = "Tạo mới lớp cần gia sư (UC-REC-02, UC-ADM-01)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> create(
@@ -123,6 +130,7 @@ public class StaffClassRequestController {
                         .build());
     }
 
+    /** POST /parent-check: tra số điện thoại xem đã có phụ huynh nào, tên có khớp không (chỉ đọc, dùng khi nhập form). */
     @PostMapping("/parent-check")
     @Operation(summary = "Kiểm tra SĐT đã thuộc về phụ huynh nào và họ tên có khớp không", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ParentCheckResponse>> checkParent(@Valid @RequestBody ParentCheckRequest request) {
@@ -131,6 +139,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** PUT /{id}: sửa đơn; trường nào cho sửa tùy trạng thái (WORKING/REMATCH). Người sửa phải là chủ đơn. */
     @PutMapping("/{id}")
     @Operation(summary = "Sửa thông tin lớp: đủ trường khi chờ xử lý, chỉ học phí, mục tiêu, yêu cầu gia sư khi đang ghép lại", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> update(
@@ -141,6 +150,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/publish: đăng đơn lên trang gia sư (WORKING -> OPEN). */
     @PostMapping("/{id}/publish")
     @Operation(summary = "Đăng tuyển lớp lên trang gia sư (NEW → OPEN)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> publish(
@@ -155,6 +165,7 @@ public class StaffClassRequestController {
     @Operation(
             summary = "Gỡ đăng tuyển để sửa lại thông tin (OPEN → WORKING hoặc NEW)",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** POST /{id}/unpublish: gỡ đăng để sửa (OPEN -> WORKING hoặc NEW); các lượt ứng tuyển APPLIED bị xóa. */
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> unpublish(
             @PathVariable Long id,
             @RequestParam(required = false, defaultValue = "WORKING") String status,
@@ -172,6 +183,7 @@ public class StaffClassRequestController {
     @PostMapping("/{id}/applications/{applicationId}/contracts")
     @Operation(summary = "Tạo hợp đồng cho một lượt ứng tuyển (UC-REC-03, UC-ADM-02); cần gia sư và phụ huynh cùng xác nhận mới tạo lớp dạy thử",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** POST /{id}/applications/{applicationId}/contracts: tạo hợp đồng cho một gia sư đã ứng tuyển; cần cả gia sư và phụ huynh chấp nhận thì mới ghép xong. */
     public ResponseEntity<ApiResponse<ContractItem>> createContract(
             @PathVariable Long id, @PathVariable Long applicationId,
             @Valid @RequestBody ContractRequest request, HttpServletRequest httpRequest) {
@@ -181,6 +193,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/complete-match: xác nhận ghép thành công sau dạy thử (lớp TRIAL -> ACTIVE). */
     @PostMapping("/{id}/complete-match")
     @Operation(summary = "Xác nhận ghép thành công sau dạy thử", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> complete(
@@ -191,6 +204,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/rematch: ghép lại khi dạy thử không đạt; gia sư cũ bị loại, đơn về REMATCH. */
     @PostMapping("/{id}/rematch")
     @Operation(summary = "Ghép lại khi dạy thử không thành công, gia sư cũ bị loại khỏi lớp", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> rematch(
@@ -201,6 +215,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/cancel: hủy đơn, bắt buộc có lý do; lớp đã ACTIVE chỉ hủy qua khiếu nại. */
     @PostMapping("/{id}/cancel")
     @Operation(summary = "Hủy lớp kèm lý do, lớp đã ghép thành công chỉ hủy trong 7 ngày", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> cancel(
@@ -211,6 +226,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/assign: Admin đổi nhân viên phụ trách đơn. */
     @PostMapping("/{id}/assign")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Admin đổi nhân viên hỗ trợ phụ trách tin đăng, các đoạn chat của tin đi theo", security = @SecurityRequirement(name = "bearerAuth"))
@@ -222,6 +238,7 @@ public class StaffClassRequestController {
                 .build());
     }
 
+    /** POST /{id}/claim: nhân viên tự nhận đơn chưa gán (ClassRequestAssignmentService.claim). */
     @PostMapping("/{id}/claim")
     @PreAuthorize("hasRole('SUPPORT_STAFF')")
     @Operation(summary = "Nhân viên hỗ trợ tự nhận đơn chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
@@ -230,6 +247,7 @@ public class StaffClassRequestController {
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã nhận xử lý đơn").build());
     }
 
+    /** POST /{id}/release: chủ đơn trả đơn về mục Chưa gán. */
     @PostMapping("/{id}/release")
     @Operation(summary = "Chủ đơn trả đơn về mục Chưa gán", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> release(@PathVariable Long id, HttpServletRequest httpRequest) {
@@ -237,6 +255,7 @@ public class StaffClassRequestController {
         return ResponseEntity.ok(ApiResponse.<Void>builder().message("Đã trả đơn về mục Chưa gán").build());
     }
 
+    /** POST /{id}/start: chủ đơn bắt đầu xử lý (NEW -> WORKING) sau khi đã gọi điện cho phụ huynh. */
     @PostMapping("/{id}/start")
     @Operation(summary = "Chủ đơn bắt đầu xử lý: Chờ xử lý -> Đang xử lý", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<Void>> start(@PathVariable Long id, HttpServletRequest httpRequest) {

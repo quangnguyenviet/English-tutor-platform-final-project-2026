@@ -360,8 +360,8 @@ class StaffClassRequestServiceTest {
 
         service.update(REQUEST_ID, UpdateClassRequest.builder().grade("Lớp 10").build(), null);
 
-        verify(jdbcTemplate).update(contains("student_grade         = COALESCE"),
-                eq("Lớp 10"), any(), eq(REQUEST_ID));
+        verify(jdbcTemplate).update(contains("student_grade = COALESCE(?, student_grade)"),
+                eq("Lớp 10"), eq(REQUEST_ID));
         verify(userRepository, never()).save(any());
     }
 

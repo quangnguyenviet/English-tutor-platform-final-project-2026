@@ -41,6 +41,7 @@ public class TutorClassRequestController {
     @Operation(
             summary = "Danh sách lớp đang tuyển kèm cờ đã ứng tuyển (phân trang, page bắt đầu từ 0)",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /open-requests: gia sư xem các đơn đang tuyển (OPEN), lọc và phân trang. */
     public ResponseEntity<ApiResponse<PageResponse<TutorOpenClassRequestResponse>>> getOpenRequests(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
@@ -58,6 +59,7 @@ public class TutorClassRequestController {
     @Operation(
             summary = "Chi tiết lớp đang tuyển (ẩn thông tin liên hệ phụ huynh)",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /open-requests/{id}: chi tiết một đơn đang tuyển. */
     public ResponseEntity<ApiResponse<TutorOpenClassRequestResponse>> getOpenRequest(
             @PathVariable Long classRequestId) {
         return ResponseEntity.ok(ApiResponse.<TutorOpenClassRequestResponse>builder()
@@ -69,6 +71,7 @@ public class TutorClassRequestController {
     @Operation(
             summary = "Ứng tuyển lớp đang mở (lời nhắn kèm theo tùy chọn)",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** POST /open-requests/{id}/apply: ứng tuyển đơn. Hồ sơ gia sư phải ACTIVE; mỗi gia sư ứng tuyển một đơn một lần. */
     public ResponseEntity<ApiResponse<TutorApplicationResponse>> apply(
             @PathVariable Long classRequestId, @Valid @RequestBody ApplyClassRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -81,6 +84,7 @@ public class TutorClassRequestController {
     @Operation(
             summary = "Rút đơn ứng tuyển khi lớp còn mở và chưa chọn gia sư",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** DELETE /applications/{id}: rút lượt ứng tuyển của chính mình. */
     public ResponseEntity<ApiResponse<Void>> withdrawApplication(@PathVariable Long applicationId) {
         tutorClassRequestService.withdrawApplication(applicationId);
         return ResponseEntity.ok(ApiResponse.<Void>builder()
@@ -92,6 +96,7 @@ public class TutorClassRequestController {
     @Operation(
             summary = "Lịch sử ứng tuyển và kết quả của gia sư",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /applications: các lượt ứng tuyển của gia sư hiện tại. */
     public ResponseEntity<ApiResponse<List<TutorApplicationResponse>>> getMyApplications() {
         return ResponseEntity.ok(ApiResponse.<List<TutorApplicationResponse>>builder()
                 .result(tutorClassRequestService.getMyApplications())

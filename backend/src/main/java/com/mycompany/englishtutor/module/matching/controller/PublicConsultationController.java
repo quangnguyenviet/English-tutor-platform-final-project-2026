@@ -16,6 +16,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * [A2 - Khách] Controller công khai nhận yêu cầu tư vấn tìm gia sư; không cần đăng nhập.
+ * Mỗi yêu cầu được lưu thành một dòng class_requests (nguồn CONSULTATION), không có bảng riêng.
+ */
 @RestController
 @RequestMapping("/api/v1/public/consultations")
 @RequiredArgsConstructor
@@ -24,6 +28,10 @@ public class PublicConsultationController {
 
     private final ConsultationService consultationService;
 
+    /**
+     * POST /api/v1/public/consultations: Khách gửi họ tên + số điện thoại để trung tâm gọi lại.
+     * @Valid kiểm tra định dạng DTO (ConsultationRequest) trước khi vào Service. Thành công trả HTTP 201 kèm thông điệp tiếng Việt, không có dữ liệu trả về.
+     */
     @PostMapping
     @Operation(summary = "Gửi họ tên và số điện thoại để trung tâm gọi lại tư vấn")
     public ResponseEntity<ApiResponse<Void>> submit(@Valid @RequestBody ConsultationRequest request) {

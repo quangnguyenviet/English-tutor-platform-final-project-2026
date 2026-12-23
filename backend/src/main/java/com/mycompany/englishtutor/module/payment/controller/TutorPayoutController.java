@@ -24,6 +24,10 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * [D1 - Kế toán / Gia sư] Controller chi công gia sư (bảng disbursements, loại TUTOR_PAYOUT).
+ * Kế toán/Admin xem và chi; gia sư chỉ xem khoản của chính mình.
+ */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -32,12 +36,14 @@ public class TutorPayoutController {
     private final TutorPayoutService payoutService;
     private final UserRepository userRepository;
 
+    /** GET /payouts?status=PENDING|PAID: danh sách khoản phải chi / đã chi cho Kế toán, mặc định PENDING. */
     @GetMapping("/payouts")
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     public ApiResponse<List<TutorPayoutResponse>> list(@RequestParam(defaultValue = "PENDING") String status) {
         return ok(payoutService.list(status));
     }
 
+    /** POST /payouts/{id}/pay (multipart): Kế toán nộp biên lai chuyển công cho gia sư; khoản PENDING -> PAID. */
     @PostMapping(value = "/payouts/{id}/pay", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     public ApiResponse<TutorPayoutResponse> pay(
@@ -50,12 +56,14 @@ public class TutorPayoutController {
         return ok(payoutService.pay(id, recipientName, bankName, bankAccountNumber, file, userId(authentication)));
     }
 
+    /** GET /tutor/payouts: gia sư xem các khoản công của chính mình (id lấy từ token). */
     @GetMapping("/tutor/payouts")
     @PreAuthorize("hasRole('TUTOR')")
     public ApiResponse<List<TutorPayoutResponse>> mine(Authentication authentication) {
         return ok(payoutService.listForTutor(userId(authentication)));
     }
 
+    /** Lấy id người dùng từ token đã xác thực. */
     private Long userId(Authentication authentication) {
         if (authentication == null) throw new AppException(ErrorCode.UNAUTHENTICATED);
         return userRepository.findByUsername(authentication.getName())
@@ -63,6 +71,7 @@ public class TutorPayoutController {
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
     }
 
+    /** Gói kết quả vào ApiResponse. */
     private static <T> ApiResponse<T> ok(T result) {
         return ApiResponse.<T>builder().result(result).build();
     }

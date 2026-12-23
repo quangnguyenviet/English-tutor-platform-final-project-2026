@@ -17,6 +17,7 @@ const STATUS_GROUPS = [
   { group: "Hoạt động (đã duyệt)", options: [["ACTIVE", "Đang hoạt động"], ["INACTIVE", "Ngưng hoạt động"]] },
 ];
 
+/** [C1] Bảng danh sách gia sư của nhân viên hỗ trợ: lọc theo trạng thái, tìm theo từ khóa, phân trang, chọn nhiều hồ sơ để duyệt/từ chối/ngưng hoặc kích hoạt hàng loạt, và mở ngăn chi tiết (TutorDrawer). Mặc định lọc SUBMITTED (mọi hồ sơ đã gửi). */
 export default function TutorPanel({ token, counts, refreshCounts, filtersRef }) {
   const toast = useToast();
   const [status, setStatus] = useState("SUBMITTED");
@@ -25,6 +26,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], totalItems: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
+  // selected: các hồ sơ đang được tích chọn (Map theo tutorId); busyIds: hồ sơ đang xử lý để khóa nút; rejectTargets: hồ sơ đang chờ nhập lý do từ chối.
   const [selected, setSelected] = useState(() => new Map());
   const [openTutor, setOpenTutor] = useState(null);
   const [busyIds, setBusyIds] = useState(() => new Set());
@@ -35,6 +37,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     if (filtersRef) filtersRef.current = { status, keyword };
   }, [filtersRef, status, keyword]);
 
+  // Tải trang danh sách theo bộ lọc hiện tại. API đánh số trang từ 0 nên gửi page - 1.
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -58,6 +61,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     setSelected(new Map());
   }, [status, keyword]);
 
+  // Sau khi duyệt/từ chối/đổi trạng thái: bỏ chọn, cập nhật trạng thái của hồ sơ đang mở trong ngăn chi tiết (nếu có) rồi tải lại danh sách và số đếm.
   const afterChange = async (changedIds, newStatus) => {
     setSelected(new Map());
     if (openTutor && changedIds.includes(openTutor.tutorId) && newStatus) {
@@ -66,6 +70,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     await Promise.all([load(), refreshCounts()]);
   };
 
+  // Đánh dấu các hồ sơ đang xử lý (khóa nút) trong lúc chạy work, và luôn gỡ dấu ở finally kể cả khi lỗi.
   const withBusy = async (items, work) => {
     const ids = items.map((t) => t.tutorId);
     setBusyIds((s) => new Set([...s, ...ids]));
@@ -76,8 +81,10 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     }
   };
 
+  // Báo kết quả hàng loạt bằng toast: số hồ sơ thành công và các lỗi (nếu có).
   const report = (res, doneText) => reportResult(toast, res, doneText);
 
+  // Duyệt: gọi POST /tutors/{id}/approve cho từng hồ sơ cùng lúc (runEach dùng Promise.allSettled), hồ sơ nào lỗi thì chỉ tính lỗi riêng chứ không dừng cả lô. BE chỉ cho duyệt hồ sơ PENDING.
   const approve = (items) =>
     withBusy(items, async () => {
       const res = await runEach(items, (t) => apiApproveTutor(t.tutorId, token));
@@ -85,6 +92,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
       await afterChange(items.map((t) => t.tutorId), "ACTIVE");
     });
 
+  // Từ chối: lý do nhập ở RejectTutorModal áp dụng cho tất cả hồ sơ đã chọn; BE bắt buộc có lý do và chỉ cho từ chối hồ sơ PENDING.
   const reject = async (reason) => {
     const items = rejectTargets;
     await withBusy(items, async () => {
@@ -95,6 +103,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     });
   };
 
+  // Ngưng (INACTIVE) hoặc kích hoạt lại (ACTIVE) gia sư đã duyệt qua PATCH /tutors/{id}/status, ghi chú mặc định 'Nhân viên hỗ trợ điều chỉnh'.
   const setActive = (items, target) =>
     withBusy(items, async () => {
       const res = await runEach(items, (t) =>
@@ -104,8 +113,10 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
       await afterChange(items.map((t) => t.tutorId), target);
     });
 
+  // Nút bật/tắt một gia sư: đang ACTIVE thì ngưng, ngược lại thì kích hoạt.
   const toggle = (t) => setActive([t], t.profileStatus === "ACTIVE" ? "INACTIVE" : "ACTIVE");
 
+  // Tích/bỏ tích một dòng; dùng Map để tra theo tutorId nhanh và giữ được đối tượng gia sư.
   const toggleSelect = (t) =>
     setSelected((prev) => {
       const next = new Map(prev);
@@ -113,15 +124,18 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
       else next.set(t.tutorId, t);
       return next;
     });
+  // Chọn tất cả chỉ tính các dòng của trang hiện tại.
   const allSelected = data.items.length > 0 && data.items.every((t) => selected.has(t.tutorId));
   const toggleAll = () =>
     setSelected(allSelected ? new Map() : new Map(data.items.map((t) => [t.tutorId, t])));
 
+  // Tách các hồ sơ đã chọn theo trạng thái: chỉ PENDING mới duyệt/từ chối được, chỉ ACTIVE mới ngưng được (dùng để bật các nút hàng loạt).
   const selectedItems = [...selected.values()];
   const pendingSel = selectedItems.filter((t) => t.profileStatus === "PENDING");
   const activeSel = selectedItems.filter((t) => t.profileStatus === "ACTIVE");
   const countOf = (key) => counts?.[key] ?? 0;
 
+  // Nút thao tác nhanh của mỗi dòng: hồ sơ PENDING hiện Duyệt/Từ chối, còn lại hiện 'Chi tiết' để mở ngăn bên.
   const quickActions = (t) => {
     const busy = busyIds.has(t.tutorId);
     if (t.profileStatus === "PENDING") {
@@ -145,6 +159,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     );
   };
 
+  // Ô chuyên môn: hiện chuyên môn đầu tiên, các chuyên môn còn lại gom thành '+N' (xem đầy đủ khi rê chuột).
   const specialtiesCell = (t) => {
     const list = t.specialties || [];
     if (!list.length) return <span className="text-slate-400">—</span>;
@@ -160,6 +175,7 @@ export default function TutorPanel({ token, counts, refreshCounts, filtersRef })
     );
   };
 
+  // Dòng phụ: tình trạng học vấn và số năm kinh nghiệm.
   const eduLine = (t) =>
     [EDUCATION_LABEL[t.educationStatus] || t.educationStatus, t.experienceYears != null ? `${t.experienceYears} năm KN` : null]
       .filter(Boolean)

@@ -30,6 +30,12 @@ import lombok.RequiredArgsConstructor;
 public class TutorPayoutService {
     private static final String PROOF_FOLDER = "payouts/proofs";
 
+    /**
+     * Câu SELECT chung để dựng một dòng "khoản chi công gia sư" (bảng disbursements, type = TUTOR_PAYOUT) kèm lớp, gia sư, khoản thu:
+     * - payable: khoản theo khiếu nại (complaint_id có) thì chi đúng số đã tính; khoản thường thì số tiền trừ các khoản hoàn (PAID) đã chi.
+     * - refund_pending: khoản thường còn khoản hoàn đang chờ -> chưa được chi (tránh chi rồi lại hoàn).
+     * - tài khoản nhận: ưu tiên thông tin ghi trên khoản chi, không có thì lấy tài khoản gia sư đã khai trong hồ sơ.
+     */
     private static final String SELECT = """
             SELECT o.id, c.id AS class_id, c.class_name, u.full_name AS tutor_name,
                    p.amount AS collected, p.fee_percentage, (p.status = 'PAID') AS parent_paid,
@@ -58,12 +64,14 @@ public class TutorPayoutService {
     private final AuditLogService auditLogService;
     private final ComplaintSettlementCloser settlementCloser;
 
+    /** Danh sách khoản chi cho Kế toán theo tab: PAID (đã chi) hoặc mặc định PENDING (chờ chi); sắp theo hạn chi. */
     @Transactional(readOnly = true)
     public List<TutorPayoutResponse> list(String status) {
         return jdbcTemplate.query(SELECT + " WHERE o.status = ? ORDER BY o.due_date, o.id",
                 (rs, i) -> map(rs), "PAID".equals(status) ? "PAID" : "PENDING");
     }
 
+    /** Các khoản chi của một gia sư (để gia sư tự xem trạng thái nhận tiền), mới nhất trước. */
     @Transactional(readOnly = true)
     public List<TutorPayoutResponse> listForTutor(Long tutorId) {
         return jdbcTemplate.query(SELECT + " WHERE c.tutor_id = ? ORDER BY o.id DESC", (rs, i) -> map(rs), tutorId);
@@ -76,6 +84,7 @@ public class TutorPayoutService {
     @Transactional
     public TutorPayoutResponse pay(Long id, String recipientName, String bankName, String accountNumber,
             MultipartFile file, Long actorId) {
+        // Bước 1: kiểm tra đầu vào TRƯỚC khi khóa: có đủ tên người nhận, ngân hàng, số tài khoản; biên lai có, đúng dung lượng và loại.
         if (isBlank(recipientName) || isBlank(bankName) || isBlank(accountNumber))
             throw new AppException(ErrorCode.PAYOUT_BANK_REQUIRED);
         if (file == null || file.isEmpty()) throw new AppException(ErrorCode.PAYMENT_PROOF_REQUIRED);
@@ -83,6 +92,8 @@ public class TutorPayoutService {
         if (file.getContentType() == null || !fileProperties.getProofAllowedTypes().contains(file.getContentType()))
             throw new AppException(ErrorCode.FILE_INVALID_TYPE);
 
+        // Bước 2: khóa khoản chi (FOR UPDATE OF o), rồi khóa khoản thu của lớp. Cùng thứ tự khóa với hoàn tiền nên không deadlock,
+        // và hoàn tiền không chạy chen giữa lúc đang chi.
         // Khóa khoản chi rồi khoản thu, để hoàn tiền (khóa khoản thu) không chạy chen giữa.
         List<Map<String, Object>> locked = jdbcTemplate.queryForList(
                 """
@@ -93,10 +104,14 @@ public class TutorPayoutService {
                 """, id);
         if (locked.isEmpty()) throw new AppException(ErrorCode.PAYOUT_NOT_FOUND);
         jdbcTemplate.queryForList("SELECT id FROM payments WHERE id = ? FOR UPDATE", locked.get(0).get("payment_id"));
+        // Bước 3: đọc lại khoản chi SAU khi khóa và kiểm tra đủ điều kiện chi: còn PENDING, đã đến hạn, không còn khoản hoàn chờ,
+        // phụ huynh đã đóng học phí. Thiếu một điều kiện -> PAYOUT_NOT_READY (409).
         TutorPayoutResponse payout = find(id);
         if (!"PENDING".equals(payout.getStatus()) || !payout.isDue() || payout.isRefundPending() || !payout.isParentPaid())
             throw new AppException(ErrorCode.PAYOUT_NOT_READY);
 
+        // Bước 4: đưa biên lai lên MinIO rồi đánh dấu PENDING -> PAID kèm số tiền thực chi, tài khoản nhận, người và giờ chi.
+        // Lưu ý: hàm này KHÔNG có try/catch xóa biên lai khi DB lỗi sau đó, nên có thể sót file mồ côi trên MinIO (khác RefundService.pay).
         String proofUrl = storageService.uploadFile(PROOF_FOLDER, file);
         jdbcTemplate.update(
                 """
@@ -106,6 +121,7 @@ public class TutorPayoutService {
                 """,
                 payout.getPayableAmount(), recipientName.strip(), bankName.strip(), accountNumber.strip(),
                 proofUrl, actorId, id);
+        // Bước 5: ghi audit; khoản theo khiếu nại thì thử đóng đơn khiếu nại (RESOLVED nếu không còn khoản nào chờ); báo gia sư.
         auditLogService.log(actorId, "PAY_TUTOR_PAYOUT", "TUTOR_PAYOUT", id,
                 Map.of("amount", payout.getPayableAmount()), null);
         if (payout.getComplaintId() != null) {
@@ -121,11 +137,13 @@ public class TutorPayoutService {
         return find(id);
     }
 
+    /** Đọc một khoản chi theo mã (không có -> PAYOUT_NOT_FOUND). */
     private TutorPayoutResponse find(Long id) {
         return jdbcTemplate.query(SELECT + " WHERE o.id = ?", (rs, i) -> map(rs), id).stream()
                 .findFirst().orElseThrow(() -> new AppException(ErrorCode.PAYOUT_NOT_FOUND));
     }
 
+    /** Dòng SQL -> DTO; "due" = đã đến hạn chi; số tiền hiển thị là số đã chi nếu PAID, chưa thì số phải chi; biên lai được ký link tạm thời. */
     private TutorPayoutResponse map(ResultSet rs) throws SQLException {
         String status = rs.getString("status");
         LocalDate dueDate = rs.getObject("due_date", LocalDate.class);

@@ -25,13 +25,18 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * [B1 - Gia sư] Controller hồ sơ của chính gia sư đang đăng nhập (/api/v1/tutors/me/**).
+ * Mọi hàm đều @PreAuthorize("hasRole('TUTOR')"); id gia sư lấy từ token trong Service, không nhận từ client.
+ * Lưu ý: controller này trả DTO trực tiếp (không bọc ApiResponse) - xem R17 trong Plan.
+ */
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/tutors")
 @RequiredArgsConstructor
 @Tag(name = "Tutor Profile", description = "Tutor profile management APIs")
 public class TutorProfileController {
-
+//hi
     private final TutorProfileService tutorProfileService;
     private final TutorStorageService tutorStorageService;
 
@@ -44,6 +49,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "404", description = "Tutor profile not found")
     })
+    /** GET /me/storage: gói lưu trữ tài liệu buổi học (hạn mức và dung lượng đã dùng). */
     public ResponseEntity<TutorStorageResponse> getStorage() {
         return ResponseEntity.ok(tutorStorageService.getMyStorage());
     }
@@ -56,6 +62,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "404", description = "Tutor profile not found")
     })
+    /** GET /me/profile: lấy hồ sơ đầy đủ của gia sư hiện tại (kèm các danh sách con). */
     public ResponseEntity<TutorProfileResponse> getProfile() {
         return ResponseEntity.ok(tutorProfileService.getProfile());
     }
@@ -69,6 +76,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "400", description = "Invalid request")
     })
+    /** POST /me/profile: lưu (tạo/sửa) hồ sơ. Hành vi phụ thuộc trạng thái hồ sơ (PENDING bị từ chối, ACTIVE chỉ sửa trường cho phép). */
     public ResponseEntity<TutorProfileResponse> upsertProfile(
             @RequestBody @Valid TutorProfileUpsertRequest request) {
 
@@ -85,6 +93,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "400", description = "Invalid file")
     })
+    /** POST /me/profile/avatar: tải ảnh đại diện lên MinIO, trả URL; gia sư lưu URL này vào hồ sơ ở bước lưu. */
     public ResponseEntity<Map<String, String>> uploadAvatar(
             @RequestParam("avatar") MultipartFile avatar) {
 
@@ -100,6 +109,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "400", description = "Invalid files")
     })
+    /** POST /me/profile/credentials/upload: tải các tệp bằng cấp/chứng chỉ trước, trả danh sách URL để gắn vào từng bằng cấp khi lưu hồ sơ. */
     public ResponseEntity<List<String>> uploadCredentialFiles(
             @RequestParam("files") List<MultipartFile> files) {
 
@@ -115,6 +125,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "409", description = "Profile already submitted")
     })
+    /** POST /me/profile/submit: gửi hồ sơ cho nhân viên duyệt (đặt PENDING). BE không kiểm hồ sơ đủ thông tin, chỉ FE kiểm (R13). */
     public ResponseEntity<TutorProfileResponse> submitForReview() {
         return ResponseEntity.ok(tutorProfileService.submitForReview());
     }
@@ -128,6 +139,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
             @ApiResponse(responseCode = "404", description = "Tutor profile not found")
     })
+    /** PATCH /me/open-to-teaching: bật/tắt cờ "đang mở nhận lớp", không đổi trạng thái duyệt. */
     public ResponseEntity<TutorProfileResponse> setOpenToTeaching(
             @RequestBody @Valid OpenToTeachingRequest request) {
         return ResponseEntity.ok(tutorProfileService.setOpenToTeaching(request.getOpen()));
@@ -142,6 +154,7 @@ public class TutorProfileController {
             @ApiResponse(responseCode = "404", description = "Tutor profile not found"),
             @ApiResponse(responseCode = "409", description = "Profile is not in PENDING status")
     })
+    /** POST /me/profile/cancel: rút hồ sơ đang chờ duyệt về INCOMPLETE (chỉ khi PENDING, không thì 409). Giao diện chưa có nút gọi (R12). */
     public ResponseEntity<TutorProfileResponse> cancelForReview() {
         return ResponseEntity.ok(tutorProfileService.cancelProfileForReview());
     }

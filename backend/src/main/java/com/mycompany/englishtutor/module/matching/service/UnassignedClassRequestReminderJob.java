@@ -34,6 +34,7 @@ public class UnassignedClassRequestReminderJob {
         this.remindMinutes = remindMinutes;
     }
 
+    /** Chạy nền mỗi 60 giây (sau lần khởi động 45 giây); bật/tắt bằng cấu hình jobs-enabled. */
     @Scheduled(fixedDelay = 60_000L, initialDelay = 45_000L)
     public void remindScheduled() {
         if (properties.isJobsEnabled()) {
@@ -41,6 +42,11 @@ public class UnassignedClassRequestReminderJob {
         }
     }
 
+    /**
+     * Một câu UPDATE ... RETURNING vừa đánh dấu đã nhắc vừa lấy danh sách đơn: chỉ đơn NEW, chưa có người phụ trách,
+     * chưa nhắc lần nào và đã chờ quá ngưỡng (mặc định 30 phút). Cờ {@code unassigned_reminded_at} bảo đảm mỗi đơn chỉ nhắc một lần.
+     * Rồi báo tất cả Quản trị viên. Trả về số đơn vừa nhắc.
+     */
     @Transactional
     public int remind() {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(

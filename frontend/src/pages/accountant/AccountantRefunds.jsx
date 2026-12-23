@@ -32,11 +32,14 @@ export default function AccountantRefunds() {
   const [version, setVersion] = useState(0);
   const [openId, setOpenId] = useState(null);
 
+  // Tăng 'version' để useEffect tải lại danh sách và số đếm (gọi sau khi xử lý xong một khoản).
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
+  // Đổi tab thì về trang đầu (trang ở đây đánh số từ 0 như BE).
   useEffect(() => setPage(0), [tab]);
 
   useEffect(() => {
+    // Tải danh sách theo tab + trang và số đếm các tab; cờ alive bỏ qua kết quả của lần gọi đã cũ. Số hiển thị: khoản đã chuyển thì dùng số duyệt (approvedAmount), chưa thì dùng số yêu cầu.
     let alive = true;
     setLoading(true);
     setError("");

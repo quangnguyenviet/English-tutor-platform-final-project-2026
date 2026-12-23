@@ -1,20 +1,24 @@
+// [A1] Nhãn tiếng Việt cho giới tính (BE trả mã MALE/FEMALE/OTHER).
 const GENDER_LABELS = {
   MALE: "Nam",
   FEMALE: "Nữ",
   OTHER: "Khác",
 };
 
+// Nhãn cho hình thức dạy.
 const MODE_LABELS = {
   ONLINE: "Dạy trực tuyến",
   AT_HOME: "Dạy tại nhà",
 };
 
+// Nhãn cho tình trạng học vấn của gia sư.
 const EDUCATION_STATUS_LABELS = {
   STUDENT: "Sinh viên",
   GRADUATED: "Đã tốt nghiệp",
   LECTURER: "Giảng viên",
 };
 
+// Lấy chữ cái đầu của hai từ cuối trong tên làm avatar thay thế khi gia sư chưa có ảnh (không có tên thì 'GS').
 function getInitials(fullName = "") {
   return fullName
     .trim()
@@ -32,6 +36,7 @@ export function mapPublicTutor(profile) {
   const serviceAreas = profile.serviceAreas || [];
   const specialties = profile.specialties || [];
   const credentials = profile.credentials || [];
+  // Gộp hình thức dạy không trùng; khi có nhiều hơn một (hoặc không có) thì coi là 'both' để thẻ gia sư hiện cả hai.
   const modes = [...new Set((profile.teachingModes || []).filter(Boolean))];
   const firstArea = serviceAreas[0] || {};
   const mode = modes.length === 0 ? "both" : modes.length > 1 ? "both" : modes[0] === "ONLINE" ? "online" : "offline";
@@ -53,6 +58,7 @@ export function mapPublicTutor(profile) {
     .map((item) => [item.title, item.score].filter(Boolean).join(" "))
     .filter(Boolean);
 
+  // subjects = tên chuyên môn, gradeLevels = nhóm lớp, đều bỏ giá trị rỗng và trùng.
   const subjects = [...new Set(specialties.map((item) => item.specialty).filter(Boolean))];
   const gradeLevels = [...new Set(specialties.map((item) => item.gradeLevel).filter(Boolean))];
 

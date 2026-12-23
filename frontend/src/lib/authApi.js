@@ -35,6 +35,7 @@ export async function apiLogin(username, password) {
   return data.result; // { token, authenticated, mustChangePassword? }
 }
 
+// Bước 1 đăng nhập Google: gửi state, codeChallenge (PKCE) và nonce lên BE để lấy URL chuyển hướng sang Google (GET /auth/google/authorization-url).
 export async function apiGetGoogleAuthorizationUrl({ redirectUri, state, codeChallenge, nonce }) {
   const query = new URLSearchParams({ redirectUri, state, codeChallenge, nonce });
   const res = await fetch(`${BASE}/api/v1/auth/google/authorization-url?${query}`);
@@ -45,6 +46,7 @@ export async function apiGetGoogleAuthorizationUrl({ redirectUri, state, codeCha
   return data.result.authorizationUrl;
 }
 
+// Bước 2 đăng nhập Google: gửi code Google trả về kèm codeVerifier lên BE (POST /auth/google/callback); BE trả JWT và cờ newUser, không có cờ authenticated thì coi là thất bại.
 export async function apiGoogleCallback(body) {
   const res = await fetch(`${BASE}/api/v1/auth/google/callback`, {
     method: "POST",

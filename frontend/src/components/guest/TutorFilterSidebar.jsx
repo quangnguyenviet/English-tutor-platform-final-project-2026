@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, SlidersHorizontal } from "lucide-react";
 
+// Danh sách tỉnh/thành và quận/huyện cho ô lọc khu vực (dữ liệu tĩnh ở FE); khi chọn tỉnh thì ô quận/huyện hiện đúng danh sách của tỉnh đó.
 export const PROVINCES_DATA = {
   "Tất cả": [],
   "Hà Nội": [
@@ -32,6 +33,7 @@ export const PROVINCES_DATA = {
   ]
 };
 
+// Các chuyên môn cho lọc nhiều lựa chọn.
 export const SUBJECTS = [
   "IELTS",
   "TOEIC",
@@ -44,6 +46,7 @@ export const SUBJECTS = [
   "Tiếng Anh Mất gốc / Foundation"
 ];
 
+// Các cấp lớp cho ô lọc (mục đầu = không lọc).
 export const GRADE_LEVELS = [
   "Tất cả cấp lớp",
   "Tiểu học (Lớp 1 - 5)",
@@ -53,14 +56,17 @@ export const GRADE_LEVELS = [
   "Người đi làm / Sinh viên"
 ];
 
+// Các hình thức học cho ô lọc (mục đầu = không lọc).
 export const LEARNING_MODES = [
   "Tất cả",
   "Online",
   "Tại nhà"
 ];
 
+// Lựa chọn giới tính gia sư.
 export const GENDERS = ["Tất cả", "Nam", "Nữ"];
 
+// Bộ lọc mặc định (không lọc gì); nút 'Đặt lại' đưa về giá trị này.
 export const DEFAULT_FILTERS = {
   search: "",
   province: "Tất cả",
@@ -73,6 +79,7 @@ export const DEFAULT_FILTERS = {
 
 const selectClass = "w-full cursor-pointer rounded-[10px] border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
+// Một nhóm trong thanh lọc, có tiêu đề nhỏ.
 function FilterSection({ title, children }) {
   return (
     <div className="border-b border-border px-5 py-4 last:border-b-0">
@@ -82,6 +89,7 @@ function FilterSection({ title, children }) {
   );
 }
 
+// Nút dạng viên thuốc để chọn nhiều giá trị; đang chọn thì tô màu chính.
 function Pill({ active, onClick, children }) {
   return (
     <button type="button" onClick={onClick}
@@ -100,6 +108,7 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
   const filters = initialFilters;
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Đổi một tiêu chí rồi báo bộ lọc mới cho trang cha qua onFilterChange.
   function update(key, value) {
     const next = { ...filters, [key]: value };
     // Đổi tỉnh/thành thì bỏ quận/huyện đã chọn.
@@ -107,13 +116,16 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
     onFilterChange?.(next);
   }
 
+  // Thêm hoặc bỏ một giá trị trong tiêu chí nhiều lựa chọn (chuyên môn).
   function toggleMulti(key, val) {
     const arr = filters[key] || [];
     update(key, arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val]);
   }
 
+  // Đưa tất cả tiêu chí về mặc định.
   const reset = () => onFilterChange?.(DEFAULT_FILTERS);
 
+  // Đếm số tiêu chí đang bật để hiện số trên nhãn 'Bộ lọc' và trên nút mở ngăn ở di động.
   const activeCount =
     (filters.province && filters.province !== "Tất cả" ? 1 : 0) +
     (filters.district && filters.district !== "Tất cả quận/huyện" ? 1 : 0) +
@@ -125,6 +137,7 @@ export function TutorFilterSidebar({ onFilterChange, initialFilters = DEFAULT_FI
 
   const availableDistricts = PROVINCES_DATA[filters.province] || [];
 
+  // Nội dung thanh lọc dùng chung: cố định bên trái trên màn lớn, mở dạng ngăn trượt trên di động (mobileOpen).
   const SidebarContent = (
     <div>
       <div className="flex items-center justify-between border-b border-border px-5 py-4">

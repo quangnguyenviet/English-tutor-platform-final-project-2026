@@ -131,18 +131,24 @@ public class MinIOStorageService implements StorageService {
         }
     }
 
+    /** Tải file hồ sơ (ảnh, PDF, video): kiểm tra rỗng, dung lượng tối đa và loại file cho phép rồi lưu lên MinIO. */
     @Override
     public String uploadFile(String folder, MultipartFile file) {
         validateFile(file, MAX_FILE_SIZE, true);
         return storeFile(folder, file);
     }
 
+    /** Bản có giới hạn dung lượng tùy chọn; không kiểm tra loại file (nơi gọi tự kiểm tra). */
     @Override
     public String uploadFile(String folder, MultipartFile file, long maxBytes) {
         validateFile(file, maxBytes, false);
         return storeFile(folder, file);
     }
 
+    /**
+     * Ghi file vào bucket với tên ngẫu nhiên (UUID + đuôi gốc) để không đoán được/ghi đè; trả URL đầy đủ để lưu vào DB.
+     * Chỉ lưu URL trong DB, nội dung file nằm ở MinIO nên ngoài giao dịch DB (xem ghi chú dọn file mồ côi ở D1).
+     */
     private String storeFile(String folder, MultipartFile file) {
         String originalFilename = file.getOriginalFilename();
         String extension = "";
@@ -168,6 +174,7 @@ public class MinIOStorageService implements StorageService {
         }
     }
 
+    /** Xóa file theo key hoặc URL đầy đủ (tự cắt phần sau tên bucket để lấy key). */
     @Override
     public void deleteFile(String key) {
         // Extract key from full URL if needed
@@ -221,6 +228,7 @@ public class MinIOStorageService implements StorageService {
         }
     }
 
+    /** Chặn file rỗng, quá dung lượng và (khi checkType) sai loại: chỉ ảnh, tài liệu PDF, video mới được nhận. */
     private void validateFile(MultipartFile file, long maxBytes, boolean checkType) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File is empty");

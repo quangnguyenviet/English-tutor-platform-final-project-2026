@@ -68,31 +68,45 @@ public class PublicTutorService {
             List<String> specialties,
             String gradeGroup) {}
 
+    /**
+     * Khách tìm gia sư công khai (không cần đăng nhập): chỉ gia sư {@code ACTIVE}, lọc theo từ khóa, khu vực,
+     * giới tính, hình thức dạy, chuyên môn, khối lớp; có phân trang.
+     */
     @Transactional(readOnly = true)
     public PageResponse<PublicTutorResponse> searchActiveTutors(Filter filter, Integer page, Integer size) {
+        // Bước 1: chặn số trang/kích thước trang ngoài khoảng cho phép (tránh kéo cả bảng); mới cập nhật xếp trước.
         Pageable pageable = PageRequest.of(
                 PublicSearchSupport.clampPage(page),
                 PublicSearchSupport.clampSize(size),
                 Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id")));
 
+        // Bước 2: truy vấn gia sư theo bộ lọc động (Specification), rồi gom dữ liệu bảng con cho cả trang cùng lúc.
         Page<Tutor> tutors = tutorRepository.findAll(buildSpecification(filter), pageable);
         List<PublicTutorResponse> items = mapToPublicResponses(tutors.getContent());
         return PageResponse.of(items, tutors.getNumber(), tutors.getSize(), tutors.getTotalElements());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) 
+    // @Transactional(readOnly = true) bảo Spring: chạy toàn bộ hàm này trong một transaction, và transaction đó chỉ để đọc.
     public PublicTutorResponse getActiveTutor(Long tutorId) {
+        // Xem một hồ sơ công khai: chỉ gia sư ACTIVE; không có hoặc chưa duyệt -> TUTOR_PROFILE_UNAVAILABLE.
         Tutor tutor = tutorRepository
                 .findPublicByIdAndProfileStatus(tutorId, ProfileStatus.ACTIVE.name())
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_UNAVAILABLE));
         return mapToPublicResponses(List.of(tutor)).get(0);
     }
 
+    /**
+     * Ghép các điều kiện lọc thành một câu WHERE (AND). Điều kiện nào người dùng không gửi thì bỏ qua.
+     * Lọc theo bảng con (khu vực, hình thức dạy, chuyên môn) dùng {@code EXISTS (subquery)} để không nhân đôi dòng gia sư.
+     */
     private Specification<Tutor> buildSpecification(Filter filter) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            // Điều kiện 1 (luôn có): chỉ gia sư đã được duyệt (ACTIVE) mới hiện công khai.
             predicates.add(cb.equal(root.get("profileStatus"), ProfileStatus.ACTIVE.name()));
 
+            // Điều kiện 2: từ khóa tìm theo họ tên hoặc trường đại học; so sánh không dấu, không phân biệt hoa thường.
             String keyword = PublicSearchSupport.normalize(filter.keyword());
             if (keyword != null) {
                 String pattern = PublicSearchSupport.likeContains(keyword);
@@ -101,11 +115,13 @@ public class PublicTutorService {
                         likeUnaccent(cb, root.<String>get("university"), pattern)));
             }
 
+            // Điều kiện 3: giới tính (so khớp đúng).
             String gender = filter.gender() == null ? "" : filter.gender().trim().toUpperCase();
             if (!gender.isEmpty()) {
                 predicates.add(cb.equal(root.get("user").get("gender"), gender));
             }
 
+            // Điều kiện 4: khu vực dạy (tỉnh/quận) - có ít nhất một dòng tutor_service_areas khớp.
             String province = PublicSearchSupport.normalize(filter.province());
             String district = PublicSearchSupport.normalize(filter.district());
             if (province != null || district != null) {
@@ -125,6 +141,7 @@ public class PublicTutorService {
                 predicates.add(cb.exists(sub));
             }
 
+            // Điều kiện 5: hình thức dạy (ONLINE/OFFLINE) - gia sư có khai bảng giá cho hình thức đó.
             TeachingMode mode = parseTeachingMode(filter.teachingMode());
             if (mode != null) {
                 Subquery<Long> sub = query.subquery(Long.class);
@@ -134,6 +151,8 @@ public class PublicTutorService {
                 predicates.add(cb.exists(sub));
             }
 
+            // Điều kiện 6: chuyên môn (khớp một trong các cụm từ). Lưu ý: hàm có chữ "verified" nhưng KHÔNG lọc
+            // is_verified, nên chuyên môn gia sư tự thêm sau khi duyệt vẫn được tìm thấy (R15 trong file ôn tập).
             List<String> specialties = filter.specialties() == null
                     ? List.of()
                     : filter.specialties().stream()
@@ -144,6 +163,7 @@ public class PublicTutorService {
                 predicates.add(cb.exists(verifiedSpecialtyExists(query.subquery(Long.class), root, cb, "specialty", specialties)));
             }
 
+            // Điều kiện 7: nhóm khối lớp (ví dụ tiểu học, THPT) đổi thành các mẫu chữ rồi so với cột grade_level.
             List<String> gradePatterns = PublicSearchSupport.gradePatterns(filter.gradeGroup());
             if (!gradePatterns.isEmpty()) {
                 predicates.add(cb.exists(verifiedSpecialtyExists(query.subquery(Long.class), root, cb, "gradeLevel", gradePatterns)));
@@ -164,11 +184,13 @@ public class PublicTutorService {
                 .where(cb.equal(specialty.get("tutor"), tutor), anyValue);
     }
 
+    /** So khớp "chứa" không dấu: hàm unaccent của PostgreSQL + lower; dấu '\\' là ký tự escape cho %, _ trong mẫu. */
     private static Predicate likeUnaccent(CriteriaBuilder cb, Path<String> column, String pattern) {
         Expression<String> normalized = cb.function("unaccent", String.class, cb.lower(column));
         return cb.like(normalized, pattern, '\\');
     }
 
+    /** Giá trị lạ hoặc rỗng thì coi như không lọc (null), không ném lỗi. */
     private static TeachingMode parseTeachingMode(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -208,10 +230,15 @@ public class PublicTutorService {
                 .toList();
     }
 
+    /** Gom các dòng bảng con theo mã gia sư để tra nhanh khi dựng từng hồ sơ. */
     private static <T> Map<Long, List<T>> groupByTutor(Collection<T> rows, Function<T, Long> tutorId) {
         return rows.stream().collect(Collectors.groupingBy(tutorId));
     }
 
+    /**
+     * Dựng một hồ sơ công khai: chỉ chọn các trường được phép lộ. Học phí không công khai (chỉ hiện hình thức dạy);
+     * {@code address} và {@code fileUrl} bằng cấp hiện đang vẫn được trả ra (R14 trong file ôn tập).
+     */
     private PublicTutorResponse mapToPublicResponse(
             Tutor tutor,
             List<TutorServiceArea> areas,

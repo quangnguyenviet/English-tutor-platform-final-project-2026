@@ -32,6 +32,7 @@ export function InfoRow({ label, children, mono = false }) {
 
 /** Hộp cảnh báo / lỗi. */
 export function Notice({ tone = "rose", children }) {
+  // Ba tông màu cảnh báo theo bảng màu chuẩn (rose = lỗi, amber = lưu ý, blue = thông tin), có cả chế độ tối.
   const tones = {
     rose: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400",
     amber: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400",
@@ -60,6 +61,7 @@ export function Section({ title, children, aside }) {
 
 /** Ba ô thông tin tài khoản nhận: tên chủ tài khoản, ngân hàng, số tài khoản. */
 export function BankFields({ value, onChange }) {
+  // Cập nhật một trường của đối tượng tài khoản nhận mà không đụng các trường khác.
   const set = (key) => (e) => onChange((b) => ({ ...b, [key]: e.target.value }));
   return (
     <div className="space-y-3">

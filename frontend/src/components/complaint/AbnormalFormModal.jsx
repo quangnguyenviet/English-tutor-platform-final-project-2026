@@ -10,8 +10,11 @@ import { CLASS_STATUS_META, ROLE_LABEL, metaOf, validateBank } from "../../lib/c
 import { formatVnd, parseMoneyInput } from "../../lib/paymentModel";
 import { BankFields, Field, Notice, inputClass } from "./fields";
 
+// Số điện thoại Việt Nam dạng 0xxxxxxxxx hoặc +84xxxxxxxxx (9-10 chữ số sau tiền tố); chỉ kiểm sơ bộ ở FE.
 const PHONE_PATTERN = /^(0|\+84)[0-9]{9,10}$/;
+// Tài khoản nhận trống, dùng làm giá trị ban đầu và khi người yêu cầu chưa có tài khoản đã biết.
 const EMPTY_BANK = { recipientName: "", bankName: "", bankAccountNumber: "" };
+// Kiểu hai nút chọn vai trò (Phụ huynh/Gia sư): nút đang chọn tô xanh.
 const choiceClass = (active) =>
   clsx(
     "cursor-pointer rounded-xl border px-3 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
@@ -20,6 +23,7 @@ const choiceClass = (active) =>
       : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
   );
 
+// Một dòng tóm tắt lớp trong danh sách tìm: tên lớp, trạng thái lớp, phụ huynh, gia sư.
 function ClassLine({ item }) {
   const status = metaOf(CLASS_STATUS_META, item.status);
   return (
@@ -131,6 +135,7 @@ function PhoneClassPicker({ value, onChange, error }) {
 /** Nhân viên hỗ trợ tạo đơn giao dịch bất thường gửi Kế toán xác minh. */
 export default function AbnormalFormModal({ onClose, onSaved }) {
   const toast = useToast();
+  // cls = lớp được chọn; role = đơn do Phụ huynh hay Gia sư yêu cầu; name/phone = người yêu cầu; amount = số tiền cần hoàn; reason = lý do; bank = tài khoản nhận hoàn tiền.
   const [cls, setCls] = useState(null);
   const [role, setRole] = useState("PARENT");
   const [name, setName] = useState("");
@@ -142,6 +147,7 @@ export default function AbnormalFormModal({ onClose, onSaved }) {
   const [serverError, setServerError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Lấy thông tin phụ huynh hoặc gia sư của lớp theo vai trò.
   const party = (item, forRole) => (forRole === "PARENT" ? item?.parent : item?.tutor);
   const accounts = party(cls, role)?.accounts || [];
   const amountValue = parseMoneyInput(amount);
@@ -156,11 +162,13 @@ export default function AbnormalFormModal({ onClose, onSaved }) {
     setBank(account ? { ...account, recipientName: account.recipientName || "" } : EMPTY_BANK);
   }
 
+  // Chọn lớp: nếu vai trò hiện tại không có trong lớp thì tự đổi sang vai trò còn lại, rồi điền sẵn thông tin.
   function pickClass(item) {
     setCls(item);
     fill(item, item && !party(item, role) ? (item.parent ? "PARENT" : "TUTOR") : role);
   }
 
+  // Kiểm tra phía FE: đã chọn lớp có đúng vai trò, có họ tên, SĐT hợp lệ, số tiền > 0, có lý do và tài khoản nhận đầy đủ.
   function validate() {
     const next = {};
     if (!cls) next.cls = "Vui lòng chọn lớp.";
@@ -175,6 +183,7 @@ export default function AbnormalFormModal({ onClose, onSaved }) {
     return Object.keys(next).length === 0;
   }
 
+  // POST /abnormal-transactions: gửi đơn cho Kế toán xác minh (PENDING). Lỗi từ BE hiện trong form.
   async function submit() {
     if (!validate()) return;
     setBusy(true);

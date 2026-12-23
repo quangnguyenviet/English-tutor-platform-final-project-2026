@@ -70,6 +70,11 @@ public class TutorProfileMapper {
                 .build();
     }
 
+    /**
+     * Chuyển users + tutors thành hồ sơ đầy đủ (TutorProfileResponse) cho trang hồ sơ của gia sư và trang duyệt của nhân viên.
+     * Khác mapToSummary: hàm này đọc thêm các bảng con (khu vực dạy, chuyên môn, học phí, lịch rảnh, bằng cấp, kinh nghiệm) và gói lưu trữ,
+     * nên chỉ gọi cho MỘT hồ sơ mỗi lần; danh sách nhiều hồ sơ dùng mapToSummary để tránh N+1 truy vấn.
+     */
     public TutorProfileResponse mapToResponse(User user, Tutor tutor) {
         List<TutorServiceArea> serviceAreas = tutorServiceAreaRepository.findByTutorId(tutor.getId());
         List<TutorSpecialty> specialties = tutorSpecialtyRepository.findByTutorId(tutor.getId());

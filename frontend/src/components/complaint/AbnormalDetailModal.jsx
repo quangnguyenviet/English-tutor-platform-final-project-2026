@@ -34,6 +34,7 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
   const toast = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // item = đơn đang xem; file = ảnh xác minh Kế toán chọn; rejecting/reason cho nhánh từ chối; bank = tài khoản nhận để nhân viên sửa lại khi đơn NEEDS_INFO; confirm = hành động đang chờ xác nhận ('confirm' | 'reject' | 'resubmit').
   const [item, setItem] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [file, setFile] = useState(null);
@@ -62,10 +63,12 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
     };
   }, [id]);
 
+  // verifying: Kế toán đang xác minh đơn PENDING. editing: nhân viên đang sửa tài khoản nhận khi Kế toán đã trả khoản hoàn (NEEDS_INFO).
   const verifying = canVerify && item?.status === "PENDING";
   const editing = canEdit && item?.status === "NEEDS_INFO";
   const status = item ? metaOf(ABNORMAL_STATUS_META, item.status) : null;
 
+  // Chọn ảnh xác minh: kiểm tra kiểu và dung lượng, sai thì báo lỗi và bỏ tệp.
   function pickProof(e) {
     const picked = e.target.files?.[0] || null;
     e.target.value = "";
@@ -75,6 +78,7 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
     setFile(problem ? null : picked);
   }
 
+  // Kiểm tra trước khi mở popup: xác nhận cần ảnh xác minh, từ chối cần lý do, gửi lại cần tài khoản nhận hợp lệ.
   function ask(action) {
     let problem = "";
     if (action === "confirm" && !file) problem = "Vui lòng đính kèm ảnh minh chứng trước khi xác nhận.";
@@ -84,6 +88,7 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
     if (!problem) setConfirm(action);
   }
 
+  // Gọi API theo hành động đã xác nhận: confirm = POST /confirm (đơn sang AWAITING_REFUND), reject = POST /reject, resubmit = PUT /transfer-info. Sau 'confirm' tự chuyển Kế toán sang trang Hoàn tiền (đường dẫn lấy theo cổng /accountant hoặc /admin) để chuyển ngay.
   async function run() {
     const action = confirm;
     setConfirm(null);
@@ -129,6 +134,7 @@ export default function AbnormalDetailModal({ id, canVerify = false, canEdit = f
     footer = <Button onClick={() => ask("resubmit")} disabled={busy} className="cursor-pointer">{spinner}Gửi lại Kế toán</Button>;
   }
 
+  // Nội dung popup xác nhận cho từng hành động.
   const messages = {
     confirm: "Xác nhận đây là giao dịch bất thường? Đơn sẽ chuyển sang Hoàn tiền.",
     reject: "Từ chối đơn này? Thao tác không thể hoàn tác.",

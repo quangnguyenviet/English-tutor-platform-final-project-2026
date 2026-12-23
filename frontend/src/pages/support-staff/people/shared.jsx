@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import Badge from "../../../components/ui/Badge";
 
+// Huy hiệu trạng thái từ một mục meta { label, tone } (lấy từ các bảng *_STATUS).
 export function StatusBadge({ meta }) {
   if (!meta) return null;
   return (
@@ -11,6 +12,7 @@ export function StatusBadge({ meta }) {
   );
 }
 
+// Ô tìm kiếm có biểu tượng kính lúp; chỉ báo giá trị ra ngoài, việc trì hoãn gọi API do useDebounced lo.
 export function SearchBox({ value, onChange, placeholder }) {
   return (
     <label className="order-first flex h-10 w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-400 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 sm:order-none sm:ml-auto sm:w-80 dark:border-slate-800 dark:bg-slate-950/40 dark:focus-within:ring-blue-950">
@@ -26,6 +28,7 @@ export function SearchBox({ value, onChange, placeholder }) {
   );
 }
 
+// Tiêu đề nhỏ của từng khối trong ngăn chi tiết.
 export function SectionTitle({ children }) {
   return <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{children}</h3>;
 }
@@ -46,6 +49,7 @@ export function InfoList({ rows }) {
   );
 }
 
+// Khối thông báo rỗng dùng chung (không có dữ liệu hoặc lọc không ra kết quả).
 export function EmptyState({ text = "Không có kết quả phù hợp", hint = "Thử đổi từ khóa hoặc bỏ bớt bộ lọc." }) {
   return (
     <div className="px-4 py-12 text-center">
@@ -58,6 +62,7 @@ export function EmptyState({ text = "Không có kết quả phù hợp", hint = 
   );
 }
 
+// Khung chờ dạng dòng bảng trong lúc tải danh sách.
 export function TableSkeleton({ rows = 5 }) {
   return (
     <div className="space-y-3 p-4">

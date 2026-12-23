@@ -83,7 +83,8 @@ test("hai trang giữ contract responsive không dùng chiều rộng filter c�
 
   // Trang bài tập đã chuyển sang dạng tab + thẻ (không còn bộ lọc): chỉ cần không có chiều rộng cố định
   assert.doesNotMatch(exercisePage, /min-w-\[220px\]/);
-  assert.match(progressPage, /grid-cols-1/);
-  assert.match(progressPage, /w-full sm:w-auto/);
+  // Trang tiến bộ không còn bộ lọc: khối chỉ số dùng lưới 3 cột và lưới 2 khối chuyển cột ở màn lớn.
+  assert.match(progressPage, /grid grid-cols-3/);
+  assert.match(progressPage, /lg:grid-cols-\[/);
   assert.doesNotMatch(progressPage, /min-w-\[220px\]/);
 });

@@ -21,6 +21,7 @@ import { Field, Notice, inputClass } from "./fields";
 
 const PHONE_PATTERN = /^(0|\+84)[0-9]{9,10}$/;
 
+// Giá trị ban đầu của form: khi sửa thì lấy từ đơn đang có, khi tạo mới thì để trống, mặc định người khiếu nại là Phụ huynh và hướng xử lý là Hủy lớp.
 function initialForm(complaint) {
   return {
     complainantName: complaint?.complainantName || "",
@@ -37,6 +38,7 @@ function initialForm(complaint) {
 export default function ComplaintFormModal({ open, complaint, onClose, onSaved }) {
   const toast = useToast();
   const editing = Boolean(complaint);
+  // form = thông tin người khiếu nại + nội dung; cls = lớp được chọn (chỉ khi tạo mới); estimate = kết quả BE ước tính tình huống, số buổi, tiền; confirm = hộp thoại xác nhận khi sửa; busy khóa nút khi đang lưu.
   const [form, setForm] = useState(() => initialForm(complaint));
   const [cls, setCls] = useState(null);
   const [errors, setErrors] = useState({});
@@ -87,6 +89,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     };
   }, [editing, classId, role, caseType, sessions, sessionsEdited]);
 
+  // Tạo hàm xử lý onChange cho từng trường của form.
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   // Chọn lớp hoặc đổi vai trò thì điền sẵn họ tên, SĐT của người yêu cầu từ lớp.
@@ -99,12 +102,14 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       complainantPhone: role === "PARENT" ? (item.parentPhone || "").replace(/\s/g, "") : "",
     }));
   }
+  // Xóa kết quả ước tính, tình huống và số buổi (khi đổi lớp hoặc vai trò thì phải tính lại từ đầu).
   function resetEstimate() {
     setEstimate(null);
     setCaseType("");
     setSessions("");
     setSessionsEdited(false);
   }
+  // Chọn lớp: tính lại từ đầu, điền sẵn tên và SĐT của người khiếu nại theo vai trò hiện tại, và nếu lớp không ghép lại được (tạo từ nhắn tin) thì ép hướng xử lý về Hủy lớp.
   function pickClass(item) {
     resetEstimate();
     setCls(item);
@@ -114,12 +119,14 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
       setForm((f) => ({ ...f, desiredOutcome: REQUEST_OUTCOME.CANCELLED }));
     }
   }
+  // Đổi vai trò người khiếu nại (Phụ huynh/Gia sư): tính lại ước tính và điền lại thông tin liên hệ từ lớp đã chọn.
   function pickRole(role) {
     resetEstimate();
     if (cls) fillFrom(cls, role);
     else setForm((f) => ({ ...f, complainantRole: role }));
   }
 
+  // Kiểm tra phía FE trước khi gửi: có tên, SĐT hợp lệ, có lý do; khi tạo mới còn phải chọn được lớp hợp lệ, có tình huống và số buổi là số nguyên không âm (tình huống TRIAL không cần số buổi). BE vẫn kiểm lại tất cả.
   function validate() {
     const next = {};
     if (!form.complainantName.trim()) next.complainantName = "Vui lòng nhập họ tên người khiếu nại.";
@@ -135,6 +142,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     return Object.keys(next).length === 0;
   }
 
+  // Gọi API: sửa thì PUT /complaints/{id} với payload thông tin; tạo mới thì POST kèm classId, caseType, sessionsTaught (TRIAL luôn là 0). Lỗi từ BE (ví dụ lớp đã có đơn mở) hiện trong form.
   async function save() {
     setConfirm(null);
     setBusy(true);
@@ -164,6 +172,7 @@ export default function ComplaintFormModal({ open, complaint, onClose, onSaved }
     }
   }
 
+  // Bấm Lưu/Tạo đơn: validate trước; sửa đơn thì hỏi xác nhận, tạo mới thì lưu ngay.
   function submit() {
     if (!validate()) return;
     if (editing) setConfirm("save");

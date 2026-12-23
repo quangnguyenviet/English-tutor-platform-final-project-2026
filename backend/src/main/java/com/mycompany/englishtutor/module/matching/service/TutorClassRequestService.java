@@ -74,15 +74,21 @@ public class TutorClassRequestService {
 
     // ----------------------------------------------------------------- WRITE
 
+    /**
+     * Nút "Ứng tuyển" của gia sư: tạo một lượt {@code APPLIED} cho đơn đang tuyển ({@code OPEN} hoặc {@code REMATCH}).
+     * Mỗi gia sư chỉ một lượt cho mỗi đơn; nhân viên hỗ trợ và phụ huynh được báo.
+     */
     @Transactional
     public TutorApplicationResponse apply(Long classRequestId, ApplyClassRequest request) {
+        // Bước 1: lấy gia sư đang đăng nhập, hồ sơ phải ACTIVE (đã được duyệt ở C1), không thì TUTOR_NOT_ACTIVE.
         User user = getCurrentUser();
         Tutor tutor = requireActiveTutor(user.getId());
-        // Tắt "Đang mở nhận lớp" thì không nhận đơn mới, lớp đang dạy giữ nguyên (ERD tutors.is_open_to_teaching).
+        // Bước 2: tắt "Đang mở nhận lớp" thì không nhận đơn mới, lớp đang dạy giữ nguyên (ERD tutors.is_open_to_teaching).
         if (!tutor.isOpenToTeaching()) {
             throw new AppException(ErrorCode.TUTOR_NOT_OPEN_TO_TEACHING);
         }
 
+        // Bước 3: khóa dòng đơn và đọc trạng thái; đơn phải đang tuyển (OPEN/REMATCH), không thì CLASS_REQUEST_NOT_OPEN.
         // Khóa dòng đơn để không đua với Nhân viên hỗ trợ đang publish/cancel/select (T7-A3).
         List<String> statuses = applicationRepository.lockRequestStatus(classRequestId);
         if (statuses.isEmpty()) {
@@ -93,6 +99,8 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_OPEN);
         }
 
+        // Bước 4: kiểm tra đã có lượt chưa: TERMINATED -> APPLICATION_TERMINATED, REJECTED -> APPLICATION_REJECTED,
+        // còn lại (đang APPLIED) -> CLASS_ALREADY_APPLIED.
         // Mỗi gia sư chỉ một lượt cho mỗi lớp. Khi ghép lại, lượt REJECTED đã được khôi phục về APPLIED,
         // chỉ gia sư bị loại sau dạy thử (TERMINATED) là không ứng tuyển lại được.
         applicationRepository.findByRequestAndTutor(classRequestId, user.getId()).ifPresent(existing -> {
@@ -103,6 +111,7 @@ public class TutorClassRequestService {
             }
         });
 
+        // Bước 5: lưu lượt ứng tuyển trạng thái APPLIED kèm lời nhắn (không có thì chuỗi rỗng).
         String message = (request.getMessage() == null) ? "" : request.getMessage().trim();
         Long applicationId;
         try {
@@ -112,6 +121,7 @@ public class TutorClassRequestService {
             throw new AppException(ErrorCode.CLASS_ALREADY_APPLIED);
         }
 
+        // Bước 6: báo nhân viên hỗ trợ và phụ huynh có gia sư mới ứng tuyển, rồi trả lượt vừa tạo.
         applicationRepository.notifySupportStaffs(classRequestId, user.getFullName());
         applicationRepository.notifyParentNewApplicant(classRequestId, user.getFullName());
         return TutorApplicationResponse.builder()
@@ -122,10 +132,12 @@ public class TutorClassRequestService {
                 .build();
     }
 
+    /** Gia sư rút lượt ứng tuyển: chỉ khi còn APPLIED, đơn còn tuyển và chưa có ai được chọn; lượt bị XÓA hẳn. */
     @Transactional
     public void withdrawApplication(Long applicationId) {
         Long tutorId = getCurrentUserId();
 
+        // Bước 1: đọc trạng thái lượt ứng tuyển và đơn; không có -> APPLICATION_NOT_FOUND.
         ClassApplicationRepository.WithdrawState state = applicationRepository
                 .findForWithdraw(applicationId)
                 .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND));
@@ -134,12 +146,14 @@ public class TutorClassRequestService {
         if (!tutorId.equals(state.tutorId())) {
             throw new AppException(ErrorCode.APPLICATION_NOT_FOUND);
         }
+        // Bước 2: lượt phải đang APPLIED, đơn còn tuyển và chưa chọn ai (hasSelected), không thì APPLICATION_NOT_WITHDRAWABLE.
         if (!"APPLIED".equals(state.applicationStatus())
                 || !isRecruiting(state.requestStatus())
                 || state.hasSelected()) {
             throw new AppException(ErrorCode.APPLICATION_NOT_WITHDRAWABLE);
         }
 
+        // Bước 3: xóa lượt ứng tuyển.
         applicationRepository.delete(applicationId);
     }
 
@@ -156,6 +170,7 @@ public class TutorClassRequestService {
         return getCurrentUser().getId();
     }
 
+    /** Chỉ gia sư có hồ sơ ACTIVE (đã duyệt) mới được ứng tuyển; chưa duyệt/bị từ chối -> TUTOR_NOT_ACTIVE. */
     private Tutor requireActiveTutor(Long tutorId) {
         Tutor tutor = tutorRepository.findById(tutorId)
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_NOT_ACTIVE));

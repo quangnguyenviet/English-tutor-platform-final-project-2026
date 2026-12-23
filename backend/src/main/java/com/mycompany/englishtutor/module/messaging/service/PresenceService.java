@@ -28,10 +28,15 @@ public class PresenceService {
         this.clock = clock;
     }
 
+    /** Ghi thời điểm thấy người dùng lần cuối (gọi mỗi khi trình duyệt ping, khoảng 30 giây/lần). */
     public void ping(Long userId) {
         lastSeen.put(userId, clock.instant());
     }
 
+    /**
+     * Online nếu lần ping cuối cách hiện tại không quá TIMEOUT (70 giây). userId null hoặc chưa từng ping thì offline.
+     * Dùng khi tự chia đơn mới cho nhân viên đang online (ClassRequestAssignmentService.autoAssign).
+     */
     public boolean isOnline(Long userId) {
         Instant seen = userId == null ? null : lastSeen.get(userId);
         return seen != null && Duration.between(seen, clock.instant()).compareTo(TIMEOUT) <= 0;

@@ -69,17 +69,24 @@ public class ParentAccountService {
         return rates;
     }
 
-    /** Hồ sơ phụ huynh của SĐT, bảo đảm có tài khoản đăng nhập (mật khẩu mặc định, phải đổi lần đầu). */
+    /**
+     * Hồ sơ phụ huynh của SĐT, bảo đảm có tài khoản đăng nhập (mật khẩu mặc định, phải đổi lần đầu).
+     * Trả về id bảng parents. lookup(phone) cho biết SĐT đang ở một trong ba tình huống:
+     * HAS_ACCOUNT, NO_ACCOUNT (có hồ sơ phụ huynh nhưng chưa có tài khoản), NEW (chưa có gì).
+     */
     public Long ensureParent(String fullName, String phone) {
         PhoneStatus existing = lookup(phone);
+        // Tình huống 1: đã có hồ sơ và tài khoản -> dùng lại, không tạo thêm. Không so tên với tên đã lưu.
         if ("HAS_ACCOUNT".equals(existing.status())) {
             return existing.parentId();
         }
+        // Tình huống 2: có hồ sơ phụ huynh nhưng chưa có tài khoản -> tạo users (username = SĐT) rồi gắn vào hồ sơ cũ.
         if (existing.parentId() != null) {
             User user = createUser(existing.parentName(), phone);
             jdbcTemplate.update("UPDATE parents SET user_id = ? WHERE id = ?", user.getId(), existing.parentId());
             return existing.parentId();
         }
+        // Tình huống 3: SĐT hoàn toàn mới -> tạo users trước, rồi INSERT parents trỏ tới user đó và lấy id vừa sinh (RETURNING id).
         User user = createUser(fullName, phone);
         return jdbcTemplate.queryForObject(
                 "INSERT INTO parents (user_id, full_name, phone) VALUES (?, ?, ?) RETURNING id",

@@ -51,6 +51,13 @@ public class SessionCounter {
         return count(slots, exceptions, activeFrom, now);
     }
 
+    /**
+     * Bước 2 (hàm thuần, dễ viết test): với mỗi ca cố định, duyệt từng ngày từ activeFrom đến hôm nay.
+     * - Bỏ ngày khác thứ của ca, hoặc nằm ngoài khoảng hiệu lực validFrom..validTo của ca.
+     * - Ngày không có ngoại lệ: tính 1 buổi nếu ca đã kết thúc (ngày trong quá khứ, hoặc hôm nay mà giờ kết thúc đã qua).
+     * - Ngày có ngoại lệ hủy: không tính. Ngoại lệ dời: tính ở ngày mới (không trước activeFrom) với giờ kết thúc mới nếu có.
+     * Khóa tra ngoại lệ là "id ca _ ngày gốc" để tìm nhanh.
+     */
     static int count(List<Slot> slots, List<SlotException> exceptions, LocalDate activeFrom, LocalDateTime now) {
         Map<String, SlotException> byDay = new HashMap<>();
         for (SlotException ex : exceptions) {
@@ -75,6 +82,7 @@ public class SessionCounter {
         return total;
     }
 
+    /** Ca đã học xong chưa: ngày trước hôm nay là xong; đúng hôm nay thì giờ kết thúc không được sau giờ hiện tại. */
     private static boolean ended(LocalDate date, LocalTime end, LocalDateTime now) {
         return date.isBefore(now.toLocalDate()) || (date.isEqual(now.toLocalDate()) && !end.isAfter(now.toLocalTime()));
     }

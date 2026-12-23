@@ -56,40 +56,54 @@ public final class SettlementCalculator {
         return sessionsPerWeek * WEEKS_PER_MONTH;
     }
 
+    /**
+     * Tính 4 khoản tiền (xem {@link Result}) từ số buổi thực tế và khoản thu đã phát hành. Hàm thuần, không ghi DB.
+     * Ví dụ giá 200.000, phí 20%, dạy 3 buổi, P = 1.600.000 (online): used = 600.000, công gia sư = 480.000,
+     * đã đóng thì hoàn phụ huynh 1.000.000, chưa đóng thì sửa khoản thu còn 600.000.
+     */
     public static Result calculate(Input in) {
+        // Bước 1: số buổi không được âm.
         if (in.sessionsTaught() < 0) {
             throw new AppException(ErrorCode.COMPLAINT_SESSIONS_INVALID);
         }
+        // Bước 2: dạy thử chưa thu tiền -> không có khoản nào để hoàn hay chi.
         if (in.caseType() == ComplaintCaseType.TRIAL) {
             // Chưa thu tiền: chỉ hủy khoản chưa đóng.
             return new Result(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO);
         }
+        // Bước 3: paid (P) = số tiền đã phát hành; actual (A) = giá buổi x số buổi thực tế.
         BigDecimal paid = in.paymentAmount() == null ? BigDecimal.ZERO : in.paymentAmount();
         boolean hasPayment = in.paymentAmount() != null;
         BigDecimal actual = in.pricePerSession().multiply(BigDecimal.valueOf(in.sessionsTaught()));
 
+        // Bước 4a: lớp ONLINE - phụ huynh trả học phí, trung tâm giữ phí rồi chuyển công cho gia sư.
         if (in.online()) {
-            // Giá trị buổi đã dạy, không vượt số đã phát hành.
+            // Giá trị buổi đã dạy, không vượt số đã phát hành (dạy quá cam kết không truy thu thêm).
             BigDecimal used = round(actual).min(paid);
+            // Công gia sư = used trừ phần phí trung tâm giữ lại.
             BigDecimal tutorPayout = used.subtract(percentOf(used, in.feePercentage())).max(BigDecimal.ZERO);
             if (!hasPayment) {
                 return new Result(BigDecimal.ZERO, tutorPayout, null, BigDecimal.ZERO);
             }
+            // Đã đóng: hoàn phụ huynh phần dư P - used. Chưa đóng: sửa khoản thu xuống đúng số đã dạy (paymentDue = used).
             return in.paymentPaid()
                     ? new Result(paid.subtract(used).max(BigDecimal.ZERO), tutorPayout, null, BigDecimal.ZERO)
                     : new Result(BigDecimal.ZERO, tutorPayout, used, BigDecimal.ZERO);
         }
 
-        // Offline: chỉ có phí nhận lớp của gia sư.
+        // Bước 4b: lớp OFFLINE - chỉ có phí nhận lớp của gia sư, không có học phí qua trung tâm.
         if (!hasPayment) {
             return new Result(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO);
         }
+        // Phí phải nộp theo số buổi thực tế = phí% x A, không vượt số đã phát hành.
         BigDecimal feeDue = percentOf(actual, in.feePercentage()).min(paid);
+        // Đã nộp: hoàn gia sư phần nộp dư P - feeDue. Chưa nộp: sửa khoản thu xuống còn feeDue.
         return in.paymentPaid()
                 ? new Result(BigDecimal.ZERO, BigDecimal.ZERO, null, paid.subtract(feeDue).max(BigDecimal.ZERO))
                 : new Result(BigDecimal.ZERO, BigDecimal.ZERO, feeDue, BigDecimal.ZERO);
     }
 
+    /** value x percent / 100, làm tròn đến đồng. Ví dụ percentOf(600.000, 20) = 120.000. */
     private static BigDecimal percentOf(BigDecimal value, BigDecimal percent) {
         return round(value.multiply(percent).divide(ONE_HUNDRED));
     }

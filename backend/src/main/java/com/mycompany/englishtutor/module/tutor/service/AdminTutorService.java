@@ -77,16 +77,20 @@ public class AdminTutorService {
      */
     @Transactional(readOnly = true)
     public PageResponse<TutorPendingSummaryResponse> getTutors(String status, String keyword, int page, int size) {
+        // Bước 1: chuẩn hóa trạng thái lọc: rỗng hoặc "ALL" = không lọc; còn lại viết hoa (PENDING, ACTIVE, ...,
+        // hoặc nhóm APPROVED/SUBMITTED, xem resolveStatuses).
         String normalizedStatus = null;
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status.trim())) {
             normalizedStatus = status.trim().toUpperCase();
         }
         List<String> statuses = resolveStatuses(normalizedStatus);
 
+        // Bước 2: cắt từ khóa, chặn kích thước trang trong 1..100 và trang >= 0 (client gửi bậy cũng không kéo cả bảng).
         String trimmedKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
         int clampedSize = Math.max(1, Math.min(size, 100));
         int clampedPage = Math.max(0, page);
 
+        // Bước 3: truy vấn một trang gia sư theo trạng thái + từ khóa.
         Pageable pageable = PageRequest.of(clampedPage, clampedSize);
         Page<Tutor> tutorPage = tutorRepository.findTutorsWithFilter(
                 statuses == null, statuses == null ? List.of("") : statuses, trimmedKeyword, pageable);
@@ -94,6 +98,7 @@ public class AdminTutorService {
         log.info("Fetched {} tutor(s) with filter [status={}, keyword={}, page={}, size={}]",
                 tutorPage.getNumberOfElements(), normalizedStatus, trimmedKeyword, clampedPage, clampedSize);
 
+        // Bước 4: nạp hàng loạt chuyên môn và số lớp đang dạy cho cả trang (mỗi thứ một truy vấn, tránh N+1) rồi ghép vào từng dòng.
         List<Long> ids = tutorPage.getContent().stream().map(Tutor::getId).toList();
         Map<Long, List<String>> specialtiesByTutor = loadSpecialtyNames(ids);
         Map<Long, Integer> classCounts = loadActiveClassCounts(ids);
@@ -138,6 +143,7 @@ public class AdminTutorService {
         };
     }
 
+    /** Tên chuyên môn (bỏ trùng) của từng gia sư trong trang, gom theo mã gia sư. */
     private Map<Long, List<String>> loadSpecialtyNames(List<Long> tutorIds) {
         if (tutorIds.isEmpty()) return Map.of();
         Map<Long, List<String>> result = new HashMap<>();
@@ -148,6 +154,7 @@ public class AdminTutorService {
         return result;
     }
 
+    /** Số lớp đang TRIAL/ACTIVE của từng gia sư trong trang (một câu GROUP BY). */
     private Map<Long, Integer> loadActiveClassCounts(List<Long> tutorIds) {
         if (tutorIds.isEmpty()) return Map.of();
         Map<Long, Integer> result = new HashMap<>();
@@ -229,9 +236,11 @@ public class AdminTutorService {
      */
     @Transactional
     public TutorProfileResponse approve(Long tutorId) {
+        // Bước 1: người duyệt = nhân viên đang đăng nhập; hồ sơ phải đang PENDING (không thì TUTOR_PROFILE_NOT_PENDING, 409).
         Long reviewerId = getCurrentUserId();
         Tutor tutor = getPendingTutor(tutorId);
 
+        // Bước 2: PENDING -> ACTIVE, xóa lý do từ chối cũ, ghi ai duyệt và duyệt lúc nào.
         String oldStatus = tutor.getProfileStatus();
         tutor.setProfileStatus(ProfileStatus.ACTIVE.name());
         tutor.setRejectionReason(null);
@@ -239,6 +248,8 @@ public class AdminTutorService {
         tutor.setReviewedAt(OffsetDateTime.now());
         tutorRepository.save(tutor);
 
+        // Bước 3: đóng dấu "đã xác minh" (is_verified, người xác minh, thời điểm) cho TOÀN BỘ chuyên môn hiện có của gia sư.
+        // Chuyên môn gia sư thêm SAU khi duyệt sẽ có is_verified = false (xem R15).
         if (tutorSpecialtyRepository != null) {
             List<TutorSpecialty> specialties = tutorSpecialtyRepository.findByTutorId(tutorId);
             if (specialties != null && !specialties.isEmpty()) {
@@ -251,6 +262,7 @@ public class AdminTutorService {
             }
         }
 
+        // Bước 4: tương tự, đóng dấu xác minh cho toàn bộ bằng cấp/chứng chỉ.
         if (tutorCredentialRepository != null) {
             List<TutorCredential> credentials = tutorCredentialRepository.findByTutorId(tutorId);
             if (credentials != null && !credentials.isEmpty()) {
@@ -263,6 +275,7 @@ public class AdminTutorService {
             }
         }
 
+        // Bước 5: ghi nhật ký audit APPROVE_TUTOR (trạng thái cũ/mới) rồi trả hồ sơ đã cập nhật.
         // Ghi Audit Log
         if (auditLogService != null) {
             Map<String, Object> details = Map.of(
@@ -285,9 +298,11 @@ public class AdminTutorService {
      */
     @Transactional
     public TutorProfileResponse reject(Long tutorId, TutorProfileRejectRequest request) {
+        // Bước 1: người duyệt = nhân viên đang đăng nhập; hồ sơ phải đang PENDING.
         Long reviewerId = getCurrentUserId();
         Tutor tutor = getPendingTutor(tutorId);
 
+        // Bước 2: bắt buộc có lý do từ chối (không rỗng) để gia sư biết đường sửa; thiếu -> MISSING_REJECTION_REASON.
         if (request == null || request.getRejectionReason() == null || request.getRejectionReason().trim().isBlank()) {
             throw new AppException(ErrorCode.MISSING_REJECTION_REASON);
         }
@@ -295,12 +310,14 @@ public class AdminTutorService {
         String rejectionReason = request.getRejectionReason().trim();
         String oldStatus = tutor.getProfileStatus();
 
+        // Bước 3: PENDING -> REJECTED, lưu lý do + người/thời điểm duyệt. Gia sư sửa rồi gửi duyệt lại (B1) thì quay về PENDING.
         tutor.setProfileStatus(ProfileStatus.REJECTED.name());
         tutor.setRejectionReason(rejectionReason);
         tutor.setReviewedBy(reviewerId);
         tutor.setReviewedAt(OffsetDateTime.now());
         tutorRepository.save(tutor);
 
+        // Bước 4: ghi nhật ký audit REJECT_TUTOR kèm lý do.
         // Ghi Audit Log
         if (auditLogService != null) {
             Map<String, Object> details = Map.of(
@@ -323,10 +340,12 @@ public class AdminTutorService {
      */
     @Transactional
     public TutorProfileResponse updateStatus(Long tutorId, TutorStatusUpdateRequest request) {
+        // Bước 1: lấy người thao tác và hồ sơ gia sư (không có -> TUTOR_PROFILE_NOT_FOUND).
         Long actorId = getCurrentUserId();
         Tutor tutor = tutorRepository.findById(tutorId)
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND));
 
+        // Bước 2: chỉ cho ACTIVE <-> INACTIVE (ngưng hoạt động / mở lại); mọi đường chuyển khác -> INVALID_STATUS_TRANSITION (409).
         String currentStatus = tutor.getProfileStatus();
         String targetStatus = request.getStatus().trim().toUpperCase();
 
@@ -340,6 +359,7 @@ public class AdminTutorService {
             throw new AppException(ErrorCode.INVALID_STATUS_TRANSITION);
         }
 
+        // Bước 3: đổi trạng thái và ghi audit UPDATE_TUTOR_STATUS (kèm ghi chú nếu có).
         tutor.setProfileStatus(targetStatus);
         tutorRepository.save(tutor);
 
@@ -364,12 +384,14 @@ public class AdminTutorService {
      */
     @Transactional
     public TutorProfileResponse updateProfile(Long tutorId, TutorAdminUpdateRequest request) {
+        // Bước 1: lấy người thao tác và hồ sơ chi tiết.
         Long actorId = getCurrentUserId();
         Tutor tutor = tutorRepository.findDetailById(tutorId)
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND));
 
         User user = tutor.getUser();
 
+        // Bước 2: sửa họ tên, SĐT (bảng users); chỉ ghi trường có gửi và không rỗng.
         // Cập nhật thông tin User nếu có
         boolean userUpdated = false;
         if (request.getFullName() != null && !request.getFullName().isBlank()) {
@@ -384,6 +406,7 @@ public class AdminTutorService {
             userRepository.save(user);
         }
 
+        // Bước 3: sửa thông tin gia sư (trường, học vấn, quê quán, địa chỉ, giới thiệu, video), cắt khoảng trắng hai đầu.
         // Cập nhật thông tin Tutor
         if (request.getUniversity() != null) tutor.setUniversity(request.getUniversity().trim());
         if (request.getEducationStatus() != null) tutor.setEducationStatus(request.getEducationStatus().trim());
@@ -394,6 +417,7 @@ public class AdminTutorService {
 
         // Gói lưu trữ tài liệu buổi học (V30): đổi gói (catalog storage_tiers) + thời hạn theo
         // tháng (nhân viên hỗ trợ gán). Request truyền mã gói (FREE/PRO/PREMIUM) — tra catalog lấy quota/thuộc tính.
+        // Bước 4: gán gói lưu trữ tài liệu buổi học. Nhớ gói/hạn cũ để so sánh khi ghi audit.
         java.time.OffsetDateTime oldExpiresAt = tutor.getStorageTierExpiresAt();
         String oldTier = storageTierRepository.findById(tutor.getStorageTierId())
                 .map(StorageTier::getCode)
@@ -421,6 +445,7 @@ public class AdminTutorService {
             }
         }
 
+        // Bước 5: lưu hồ sơ và ghi audit UPDATE_TUTOR_PROFILE (chỉ ghi gói cũ/mới khi gói hoặc hạn có đổi).
         tutorRepository.save(tutor);
 
         // Ghi Audit Log
@@ -446,6 +471,7 @@ public class AdminTutorService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /** Lấy request HTTP hiện tại để audit log ghi IP/thiết bị; chạy ngoài luồng web thì trả null. */
     private HttpServletRequest getCurrentHttpRequest() {
         RequestAttributes attribs = RequestContextHolder.getRequestAttributes();
         if (attribs instanceof ServletRequestAttributes servletRequestAttributes) {
@@ -469,6 +495,7 @@ public class AdminTutorService {
         return tutor;
     }
 
+    /** Mã người dùng đang đăng nhập, tra theo username trong token. */
     private Long getCurrentUserId() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();

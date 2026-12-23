@@ -106,21 +106,28 @@ public class ComplaintService {
 
     // ------------------------------------------------------------------ READ
 
+    /** Danh sách đơn khiếu nại có lọc theo trạng thái + từ khóa; trang >= 0, kích thước 1..100. */
     @Transactional(readOnly = true)
     public PageResponse<ComplaintResponse> search(List<ComplaintStatus> statuses, String keyword, int page, int size) {
         return queryRepository.search(statuses, keyword, Math.max(0, page), Math.max(1, Math.min(size, 100)));
     }
 
+    /** Số đơn theo từng trạng thái, hiện thành số trên các tab. */
     @Transactional(readOnly = true)
     public Map<String, Long> counts() {
         return queryRepository.countByStatus();
     }
 
+    /** Lớp còn trong hạn khiếu nại để nhân viên chọn khi tạo đơn (hôm nay là mốc tính hạn). */
     @Transactional(readOnly = true)
     public List<EligibleClassResponse> eligibleClasses(String keyword) {
         return queryRepository.findEligibleClasses(keyword, today());
     }
 
+    /**
+     * Chi tiết một đơn: thông tin đơn, "đối tượng" (lớp + thông tin tiền), minh chứng, các khoản hoàn và chi công.
+     * Link file (minh chứng, biên lai) được ký tạm thời (presign) vì file nằm ở MinIO, không công khai.
+     */
     @Transactional(readOnly = true)
     public ComplaintDetailResponse getDetail(Long id) {
         ComplaintResponse complaint = queryRepository.findComplaint(id)
@@ -158,12 +165,15 @@ public class ComplaintService {
     @Transactional(readOnly = true)
     public ComplaintEstimateResponse estimate(
             Long classId, ComplainantRole role, ComplaintCaseType caseType, Integer sessions) {
+        // Bước 1: nạp bản chụp lớp (không khóa dòng vì chỉ đọc) và hỏi bộ đánh giá: với vai trò này, hôm nay được chọn tình huống nào.
         ClassContext cls = queryRepository.loadClassContext(classId, false)
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
         Evaluation evaluation = ComplaintTargetEvaluator.evaluate(stateOf(cls), role, today());
         List<ComplaintCaseType> allowed = evaluation.allowedCases();
+        // Bước 2: số buổi gợi ý: tình huống đầu là TRIAL (dạy thử) thì 0, còn lại đếm theo lịch học (SessionCounter).
         int counted = ComplaintCaseType.TRIAL.equals(allowed.isEmpty() ? null : allowed.get(0)) ? 0
                 : sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE));
+        // Bước 3: dựng phần thông tin chung của kết quả (tình huống được phép, số buổi, online/offline, tỷ lệ phí, khoản đã phát hành).
         ComplaintEstimateResponse.ComplaintEstimateResponseBuilder out = ComplaintEstimateResponse.builder()
                 .allowedCases(allowed.stream().map(Enum::name).toList())
                 .sessionsTaught(sessions != null ? sessions : counted)
@@ -172,9 +182,12 @@ public class ComplaintService {
         boolean hasPayment = cls.online() ? cls.parentPaymentId() != null : cls.tutorPaymentId() != null;
         out.paymentAmount(!hasPayment ? null : cls.online() ? cls.parentPaymentAmount() : cls.tutorPaymentAmount())
                 .paymentPaid(cls.online() ? cls.parentPaid() : cls.tutorFeePaid());
+        // Bước 4: không có tình huống nào được phép (ví dụ quá hạn) thì mọi số tiền = 0.
         if (allowed.isEmpty()) {
             return out.parentRefund(BigDecimal.ZERO).tutorPayout(BigDecimal.ZERO).tutorFeeRefund(BigDecimal.ZERO).build();
         }
+        // Bước 5: chọn tình huống (đúng cái người dùng chọn nếu hợp lệ, không thì cái đầu tiên) rồi tính tiền bằng calculate().
+        // Không tính được (thiếu học phí/tỷ lệ phí) thì vẫn trả kết quả kèm cảnh báo, không ném lỗi.
         ComplaintCaseType used = caseType != null && allowed.contains(caseType) ? caseType : allowed.get(0);
         int taught = used == ComplaintCaseType.TRIAL ? 0 : sessions != null ? Math.max(0, sessions) : counted;
         Result money;
@@ -199,14 +212,14 @@ public class ComplaintService {
     /** Tạo đơn ở {@code PENDING}. Chỉ lưu đơn, lớp chưa đổi trạng thái. */
     @Transactional
     public ComplaintDetailResponse create(ComplaintCreateRequest request) {
-        ActorProvider.Actor actor = actorProvider.current();
-        ClassContext cls = queryRepository.loadClassContext(request.getClassId(), true)
+        ActorProvider.Actor actor = actorProvider.current(); // Lấy thông tin nhân viên đang đăng nhập
+        ClassContext cls = queryRepository.loadClassContext(request.getClassId(), true) // Kiểm tra lớp tồn tại không
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
-        if (queryRepository.findOpenComplaintId(cls.id(), null).isPresent()) {
+        if (queryRepository.findOpenComplaintId(cls.id(), null).isPresent()) { // Kiểm tra xem lớp đã có đơn chưa
             throw new AppException(ErrorCode.COMPLAINT_ALREADY_OPEN);
         }
-        ComplaintTargetEvaluator.requireEligible(
-                ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), today()),
+        ComplaintTargetEvaluator.requireEligible( // Check xem số buổi hợp lệ ko
+                ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), today()), // Kiểm tra xem lớp còn trong hạn khiếu nại không
                 request.getDesiredOutcome());
 
         // Số buổi: Nhân viên hỗ trợ đã chốt khi tạo đơn, hoặc hệ thống đếm theo lịch học; còn xác nhận lại với bên kia trước khi chuyển Kế toán.
@@ -215,8 +228,8 @@ public class ComplaintService {
                         ? sessionCounter.count(cls.id(), cls.activeFrom(), LocalDateTime.now(VN_ZONE))
                         : 0;
         if (request.getCaseType() != null && !ComplaintTargetEvaluator
-                .evaluate(stateOf(cls), request.getComplainantRole(), today()).allowedCases()
-                .contains(request.getCaseType())) {
+                .evaluate(stateOf(cls), request.getComplainantRole(), today()).allowedCases() // Role người khiếu nại
+                .contains(request.getCaseType())) { // loại đơn khiếu nại
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
         }
         Complaint complaint = complaintRepository.saveAndFlush(Complaint.builder()
@@ -245,9 +258,9 @@ public class ComplaintService {
         ActorProvider.Actor actor = actorProvider.current();
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
         requireNewFlow(complaint);
-        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
+        ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false) //lớp có đúng k
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
-        ComplaintTargetEvaluator.requireEligible(
+        ComplaintTargetEvaluator.requireEligible( // còn thời gian không
                 ComplaintTargetEvaluator.evaluate(stateOf(cls), request.getComplainantRole(), createdDate(complaint)),
                 request.getDesiredOutcome());
 
@@ -264,8 +277,10 @@ public class ComplaintService {
     /** Rút đơn: chỉ đóng đơn, lớp giữ nguyên. */
     @Transactional
     public ComplaintDetailResponse cancel(Long id) {
+        // Bước 1: khóa đơn và bắt buộc đang PENDING (khác -> COMPLAINT_INVALID_STATE, 409).
         ActorProvider.Actor actor = actorProvider.current();
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        // Bước 2: PENDING -> CANCELLED, ghi audit; không đụng tới lớp hay tiền.
         complaint.setStatus(ComplaintStatus.CANCELLED);
         complaintRepository.saveAndFlush(complaint);
         audit(actor, "CANCEL_COMPLAINT", id, null);
@@ -275,17 +290,21 @@ public class ComplaintService {
     /** Từ chối đơn không đủ điều kiện, lớp giữ nguyên. */
     @Transactional
     public ComplaintDetailResponse reject(Long id, String reason) {
+        // Bước 1: bắt buộc có lý do từ chối.
         ActorProvider.Actor actor = actorProvider.current();
         if (reason == null || reason.isBlank()) {
             throw new AppException(ErrorCode.COMPLAINT_RESOLUTION_REQUIRED, "Vui lòng nhập lý do từ chối.");
         }
+        // Bước 2: khóa đơn (phải PENDING) và kiểm tra người này được phép xử lý (phụ trách lớp hoặc Admin).
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
         requireResponsible(actor, complaint.getClassId());
+        // Bước 3: PENDING -> REJECTED, lưu lý do, người và thời điểm xử lý.
         complaint.setStatus(ComplaintStatus.REJECTED);
         complaint.setRejectReason(reason.trim());
         complaint.setResolvedBy(actor.id());
         complaint.setResolvedAt(OffsetDateTime.now());
         complaintRepository.saveAndFlush(complaint);
+        // Bước 4: ghi audit và báo người đã tiếp nhận đơn (receivedBy) biết đơn bị từ chối kèm lý do.
         audit(actor, "REJECT_COMPLAINT", id, Map.of("reason", reason.trim()));
         queryRepository.notifyUser(complaint.getReceivedBy(), "Đơn khiếu nại bị từ chối",
                 "Đơn " + ComplaintQueryRepository.complaintCode(id) + " bị từ chối. Lý do: " + reason.trim(),
@@ -296,16 +315,19 @@ public class ComplaintService {
     /** Xem trước số tiền theo tình huống và số buổi đã dạy, không thay đổi dữ liệu. */
     @Transactional(readOnly = true)
     public SettlementPreviewResponse preview(Long id, ComplaintPreviewRequest request) {
+        // Bước 1: chỉ xem trước đơn đang PENDING (không khóa dòng vì không ghi gì).
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
         if (complaint.getStatus() != ComplaintStatus.PENDING) {
             throw new AppException(ErrorCode.COMPLAINT_INVALID_STATE);
         }
         requireNewFlow(complaint);
+        // Bước 2: tình huống nhân viên chọn phải nằm trong các tình huống được phép của lớp (tính theo ngày TẠO đơn, không phải hôm nay).
         ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
         Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
                 stateOf(cls), complaint.getComplainantRole(), createdDate(complaint));
+        // Bước 3: tính tiền bằng calculate() (cùng hàm với resolve nên số xem trước = số sẽ ghi) rồi đổi sang dạng hiển thị.
         ComplaintTargetEvaluator.require(evaluation, request.getCaseType(), complaint.getDesiredOutcome());
         return toPreview(request.getCaseType(), request.getSessionsTaught(), cls,
                 calculate(cls, request.getCaseType(), request.getSessionsTaught()));
@@ -317,7 +339,10 @@ public class ComplaintService {
      */
     @Transactional
     public ComplaintDetailResponse resolve(Long id, ResolveCommand command) {
+        // Bước 1: lấy nhân viên đang đăng nhập (người giải quyết).
         ActorProvider.Actor actor = actorProvider.current();
+        // Bước 2: kiểm tra dữ liệu đầu vào TRƯỚC khi khóa (rẻ, tránh giữ khóa vô ích).
+        // Bắt buộc có tình huống, số buổi đã dạy và hướng xử lý (Hủy lớp / Ghép lại).
         if (command.caseType() == null) {
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID);
         }
@@ -327,22 +352,34 @@ public class ComplaintService {
         if (command.outcome() == null) {
             throw new AppException(ErrorCode.COMPLAINT_OUTCOME_REQUIRED);
         }
+        // Bước 3: lọc bỏ tệp rỗng, rồi kiểm tra tệp minh chứng (tối đa 5 tệp, đúng kiểu, đúng cỡ).
+        // Lưu ý: code KHÔNG bắt buộc phải có ít nhất một tệp.
         List<MultipartFile> evidence = command.files() == null
                 ? List.of()
                 : command.files().stream().filter(f -> f != null && !f.isEmpty()).toList();
         validateEvidence(evidence);
 
+        // Bước 4: khóa dòng đơn và bắt buộc đang PENDING (COMPLAINT_INVALID_STATE nếu đã xử lý rồi).
         Complaint complaint = lockWithStatus(id, ComplaintStatus.PENDING);
+        // Bước 5: chỉ Admin hoặc nhân viên đang phụ trách lớp mới được giải quyết (BR-21).
         requireResponsible(actor, complaint.getClassId());
+        // Bước 6: bỏ qua đơn luồng cũ (không có mong muốn / không gắn lớp).
         requireNewFlow(complaint);
+        // Bước 7: đọc và KHÓA dòng lớp, vì sắp đổi trạng thái lớp và các khoản tiền của lớp.
         ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), true)
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
+        // Bước 8: tình huống và hướng xử lý nhân viên chọn phải nằm trong danh sách hợp lệ của lớp
+        // (tính theo trạng thái lớp và NGÀY LẬP ĐƠN, nên đơn lập lúc còn hạn vẫn giải quyết được).
         Evaluation evaluation = ComplaintTargetEvaluator.evaluate(
                 stateOf(cls), complaint.getComplainantRole(), createdDate(complaint));
         ComplaintTargetEvaluator.require(evaluation, command.caseType(), command.outcome());
 
+        // Bước 9: tính tiền (SettlementCalculator): hoàn phụ huynh, công gia sư, phí còn phải nộp, hoàn phí gia sư.
+        // Hàm này chỉ tính, chưa ghi gì vào DB.
         Result money = calculate(cls, command.caseType(), command.sessionsTaught());
         // Phụ huynh nhận hoàn tiền; gia sư nhận công (lớp Online) hoặc hoàn phí nhận lớp (lớp Offline).
+        // Bước 10: có tiền phải chuyển cho ai thì bắt buộc nhập đủ tài khoản ngân hàng của người đó
+        // (signum() > 0 nghĩa là số tiền lớn hơn 0), thiếu thì COMPLAINT_BANK_REQUIRED.
         boolean parentNeedsBank = money.parentRefund().signum() > 0;
         boolean tutorNeedsBank = needsTutorBank(cls, money);
         if (parentNeedsBank && (command.bank() == null || !command.bank().complete())) {
@@ -351,25 +388,34 @@ public class ComplaintService {
         if (tutorNeedsBank && (command.tutorBank() == null || !command.tutorBank().complete())) {
             throw new AppException(ErrorCode.COMPLAINT_BANK_REQUIRED, "Vui lòng nhập đủ tài khoản nhận của gia sư.");
         }
+        // Bước 11: lớp online mà công gia sư ĐÃ ĐƯỢC CHI rồi thì không giải quyết nữa (tiền đã đi, hủy sẽ làm sổ sách sai).
         if (cls.online() && cls.parentPaymentId() != null
                 && "PAID".equals(settlementRepository.findPayoutStatus(cls.parentPaymentId()).orElse(null))) {
             throw new AppException(ErrorCode.COMPLAINT_PAYOUT_ALREADY_PAID);
         }
 
+        // Bước 12: xử lý lớp: hủy lớp (CANCELLED) hoặc ghép lại gia sư khác (REMATCH), tùy hướng xử lý.
+        // Đi qua StaffClassRequestService nên còn kiểm tra thêm quyền phụ trách đơn lớp. note là ghi chú giải quyết của nhân viên.
         String note = command.resolution() == null ? "" : command.resolution().trim();
         closeClass(complaint, cls, command.outcome(), "Giải quyết khiếu nại "
                 + ComplaintQueryRepository.complaintCode(id) + (note.isEmpty() ? "" : ": " + note));
 
+        // Bước 13: xử lý tiền: tạo khoản chuyển (bảng disbursements, trạng thái PENDING) hoặc sửa khoản chưa đóng.
+        // Trả về khoản hoàn (Refund) nếu có tiền phải chuyển, không thì null.
         Refund refund = applyMoney(complaint, cls, money, command.bank(), command.tutorBank(), actor);
         // Công gia sư chỉ được ghi khi phụ huynh đã đóng học phí (xem applyMoney); không thì không có gì để Kế toán chuyển.
         boolean payoutCreated = cls.online() && cls.parentPaymentId() != null && cls.parentPaid()
                 && money.tutorPayout().signum() > 0;
+        // Bước 14: còn việc cho Kế toán không? Quyết định đơn đóng ngay hay chuyển sang PROCESSING.
         boolean awaitsAccountant = refund != null || payoutCreated;
 
+        // Bước 15: ghi quyết định cuối cùng của nhân viên lên đơn (tình huống, số buổi, hướng xử lý, ghi chú).
         complaint.setCaseType(command.caseType());
         complaint.setSessionsTaught(command.sessionsTaught());
         complaint.setRequestOutcome(command.outcome());
         complaint.setResolution(note.isEmpty() ? null : note);
+        // Bước 16: đổi trạng thái. Có khoản Kế toán phải chuyển -> PROCESSING (chờ kế toán);
+        // không có -> RESOLVED ngay, kèm người và thời điểm giải quyết (DB bắt buộc cặp này khi RESOLVED: chk_complaints_resolved).
         if (awaitsAccountant) {
             complaint.setStatus(ComplaintStatus.PROCESSING);
         } else {
@@ -378,6 +424,9 @@ public class ComplaintService {
             complaint.setResolvedAt(OffsetDateTime.now());
         }
 
+        // Bước 17: lưu tệp minh chứng. Tệp nằm trên MinIO, KHÔNG thuộc transaction của DB nên không tự rollback được:
+        // nhớ lại URL đã tải (uploaded) để lỗi thì xóa đi, tránh tệp mồ côi.
+        // Chỗ hở: lỗi xảy ra SAU khối try này (audit, thông báo, commit) thì DB rollback nhưng tệp vẫn còn trên MinIO.
         List<String> uploaded = new ArrayList<>();
         try {
             for (MultipartFile file : evidence) {
@@ -396,6 +445,8 @@ public class ComplaintService {
             throw e;
         }
 
+        // Bước 18: ghi nhật ký RESOLVE_COMPLAINT kèm các con số tiền để truy vết sau này
+        // (LinkedHashMap giữ đúng thứ tự thêm khi lưu thành JSON).
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("classId", cls.id());
         details.put("caseType", command.caseType());
@@ -408,11 +459,13 @@ public class ComplaintService {
         details.put("attachments", uploaded.size());
         audit(actor, "RESOLVE_COMPLAINT", id, details);
 
+        // Bước 19: có khoản cần chuyển thì báo cả nhóm Kế toán; liên kết tới khoản hoàn nếu có, không thì tới đơn khiếu nại.
         if (awaitsAccountant) {
             queryRepository.notifyRole(UserRole.ACCOUNTANT.name(), "Có khoản cần chuyển theo khiếu nại",
                     "Đơn " + ComplaintQueryRepository.complaintCode(id) + " đã được Nhân viên hỗ trợ xử lý, cần Kế toán chuyển tiền.",
                     refund != null ? "REFUND" : "COMPLAINT", refund != null ? refund.getId() : id);
         }
+        // Bước 20: trả chi tiết đơn (trạng thái mới, khoản tiền, minh chứng) để FE cập nhật.
         return getDetail(id);
     }
 
@@ -421,6 +474,7 @@ public class ComplaintService {
     public List<TutorClassLineResponse> tutorOtherClasses(Long id) {
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
+        // Chỉ đọc: tìm các lớp khác gia sư này đang dạy để liệt kê trong hộp xác nhận "Khóa gia sư" (khóa là các lớp đó bị ảnh hưởng).
         ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false)
                 .orElseThrow(() -> new AppException(ErrorCode.CLASS_NOT_FOUND));
         return cls.tutorId() == null ? List.of() : settlementRepository.findOtherOpenClasses(cls.tutorId(), cls.id());
@@ -430,11 +484,13 @@ public class ComplaintService {
     @Transactional
     public ComplaintDetailResponse lockTutor(Long id) {
         ActorProvider.Actor actor = actorProvider.current();
+        // Bước 1: khóa đơn. Điều kiện: đúng tình huống "Gia sư bỏ lớp" ...
         Complaint complaint = complaintRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_NOT_FOUND));
         if (complaint.getCaseType() != ComplaintCaseType.TUTOR_ABANDONED) {
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID, "Chỉ khóa gia sư với đơn Gia sư bỏ lớp.");
         }
+        // ... và đơn đã được giải quyết (không phải PENDING/REJECTED/CANCELLED).
         if (complaint.getStatus() == ComplaintStatus.PENDING || complaint.getStatus() == ComplaintStatus.REJECTED
                 || complaint.getStatus() == ComplaintStatus.CANCELLED) {
             throw new AppException(ErrorCode.COMPLAINT_INVALID_STATE);
@@ -444,6 +500,7 @@ public class ComplaintService {
         if (cls.tutorId() == null) {
             throw new AppException(ErrorCode.CLASS_NOT_FOUND);
         }
+        // Bước 2: khóa tài khoản gia sư của lớp và ghi audit LOCK_TUTOR_BY_COMPLAINT.
         settlementRepository.lockTutor(cls.tutorId());
         audit(actor, "LOCK_TUTOR_BY_COMPLAINT", id, Map.of("tutorId", cls.tutorId()));
         return getDetail(id);
@@ -453,14 +510,18 @@ public class ComplaintService {
     @Transactional
     public ComplaintDetailResponse updateTransferInfo(Long id, TransferInfoRequest request) {
         ActorProvider.Actor actor = actorProvider.current();
+        // Bước 1: khóa đơn, phải đang NEEDS_INFO (Kế toán đã trả lại vì thiếu/sai thông tin nhận tiền).
         Complaint complaint = lockWithStatus(id, ComplaintStatus.NEEDS_INFO);
+        // Bước 2: lấy khoản chuyển gần nhất, phải đang REJECTED, không thì COMPLAINT_INVALID_STATE.
         Refund rejected = queryRepository.findLatestRefundId(id)
                 .flatMap(refundRepository::findById)
                 .filter(r -> r.getStatus() == RefundStatus.REJECTED)
                 .orElseThrow(() -> new AppException(ErrorCode.COMPLAINT_INVALID_STATE));
+        // Bước 3: tạo khoản chuyển MỚI (PENDING) cùng loại và số tiền cũ nhưng với thông tin ngân hàng đã sửa; khoản cũ giữ nguyên làm lịch sử.
         Refund resubmitted = newTransfer(complaint, rejected.getPaymentId(), rejected.getTransferType(),
                 rejected.getRequestedAmount(),
                 new BankInfo(request.getRecipientName(), request.getBankName(), request.getBankAccountNumber()), actor);
+        // Bước 4: đơn NEEDS_INFO -> PROCESSING, ghi audit và báo tất cả Kế toán có khoản cần chuyển lại.
         complaint.setStatus(ComplaintStatus.PROCESSING);
         complaintRepository.saveAndFlush(complaint);
         audit(actor, "UPDATE_TRANSFER_INFO", id, Map.of("refundId", resubmitted.getId()));
@@ -474,6 +535,7 @@ public class ComplaintService {
 
     /** Hủy lớp hoặc ghép lại gia sư theo lớp có đơn "lớp cần gia sư" hoặc lớp tạo từ nhắn tin. */
     private void closeClass(Complaint complaint, ClassContext cls, RequestOutcome outcome, String reason) {
+        // Lớp tạo từ nhắn tin (không có đơn lớp) -> hủy thẳng lớp; lớp có đơn lớp -> hủy đơn (CANCELLED) hoặc ghép lại gia sư (REMATCH).
         if (cls.classRequestId() == null) {
             classRequestService.cancelDirectClassForComplaint(cls.id(), reason, actorProvider.currentHttpRequest());
         } else if (outcome == RequestOutcome.CANCELLED) {
@@ -489,10 +551,13 @@ public class ComplaintService {
      */
     private Refund applyMoney(Complaint complaint, ClassContext cls, Result money, BankInfo parentBank,
             BankInfo tutorBank, ActorProvider.Actor actor) {
+        // Nhánh ONLINE: phụ huynh trả học phí cho nền tảng, nền tảng chi công cho gia sư.
         if (cls.online()) {
+            // Không có khoản học phí nào được phát hành thì không có tiền để xử lý.
             if (cls.parentPaymentId() == null) {
                 return null;
             }
+            // Học phí chưa đóng: chỉ chỉnh số tiền phải đóng về đúng thực tế, không có gì để hoàn.
             if (!cls.parentPaid()) {
                 // Chưa đóng: sửa học phí về đúng số thực tế (0 thì hủy khoản thu) và công gia sư theo đó.
                 // Công gia sư chưa gắn với đơn vì chưa có gì để Kế toán chuyển.
@@ -500,6 +565,7 @@ public class ComplaintService {
                 setUnpaidPayment(cls, cls.parentPaymentId(), money.paymentDue());
                 return null;
             }
+            // Học phí đã đóng: không được hoàn quá số đã đóng; ghi công gia sư (kèm tài khoản nhận) và tạo khoản hoàn cho phụ huynh nếu > 0.
             BigDecimal paid = cls.parentPaymentAmount() == null ? BigDecimal.ZERO : cls.parentPaymentAmount();
             if (money.parentRefund().compareTo(paid) > 0) {
                 throw new AppException(ErrorCode.REFUND_AMOUNT_EXCEEDED);
@@ -513,9 +579,11 @@ public class ComplaintService {
         }
 
         // Offline: phí nhận lớp của gia sư được tính lại theo số buổi thực tế.
+        // Không có khoản phí gia sư, hoặc lớp còn TRIAL (chưa phát sinh phí): không có gì để xử lý.
         if (cls.tutorPaymentId() == null || "TRIAL".equalsIgnoreCase(cls.status())) {
             return null;
         }
+        // Phí đã đóng -> hoàn phần dư cho gia sư (nếu > 0); chưa đóng -> chỉnh số phí phải đóng.
         if (cls.tutorFeePaid()) {
             return money.tutorFeeRefund().signum() > 0
                     ? newTransfer(complaint, cls.tutorPaymentId(), TransferType.TUTOR_FEE_REFUND,
@@ -543,6 +611,7 @@ public class ComplaintService {
         return money.tutorFeeRefund().signum() > 0;
     }
 
+    /** Tạo một khoản chuyển tiền ở trạng thái PENDING (Kế toán sẽ chuyển ở D1), lưu tài khoản nhận và người yêu cầu. */
     private Refund newTransfer(Complaint complaint, Long paymentId, TransferType type, BigDecimal amount,
             BankInfo bank, ActorProvider.Actor actor) {
         return refundRepository.saveAndFlush(Refund.builder()
@@ -558,28 +627,39 @@ public class ComplaintService {
                 .build());
     }
 
+    /** Tỷ lệ phí nhận lớp: ưu tiên tỷ lệ của lớp (hợp đồng/khoản học phí/đơn lớp), không có thì lấy tỷ lệ ghi trên khoản phí gia sư. */
     private static BigDecimal feeOf(ClassContext cls) {
         return cls.feePercentage() != null ? cls.feePercentage() : cls.tutorFeePercentage();
     }
 
+    /**
+     * Chuẩn bị số liệu rồi giao cho {@link SettlementCalculator} tính tiền (hàm này chỉ tính, không ghi DB).
+     * Lớp online tính theo khoản học phí của phụ huynh; lớp offline tính theo phí nhận lớp của gia sư.
+     */
     private Result calculate(ClassContext cls, ComplaintCaseType caseType, int sessionsTaught) {
+        // Bước 1: lớp còn dạy thử chưa thu tiền -> truyền toàn số 0, kết quả không có khoản nào.
         if (caseType == ComplaintCaseType.TRIAL) {
             return SettlementCalculator.calculate(new Input(
                     cls.online(), caseType, 0, BigDecimal.ZERO, BigDecimal.ZERO, null, false));
         }
+        // Bước 2: xác định lớp đã có khoản thu của đúng bên chưa (online: học phí phụ huynh; offline: phí nhận lớp gia sư).
         boolean hasPayment = cls.online() ? cls.parentPaymentId() != null : cls.tutorPaymentId() != null;
         if (!hasPayment) {
             // Lớp chưa có khoản thu nào: không có tiền để hoàn hay chi.
             return new Result(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO);
         }
+        // Bước 3: cần có giá mỗi buổi và tỷ lệ phí mới tính được, thiếu thì báo lỗi cho nhân viên bổ sung.
         BigDecimal fee = feeOf(cls);
         if (cls.pricePerSession() == null || fee == null) {
             throw new AppException(ErrorCode.COMPLAINT_CASE_INVALID,
                     "Lớp chưa có đủ học phí mỗi buổi hoặc tỷ lệ phí để tính tiền.");
         }
+        // Bước 4: lấy số tiền đã phát hành (P) và trạng thái đã đóng của đúng khoản.
+        // (Nhánh "!hasPayment ? null" thực tế không chạy vì bước 2 đã thoát sớm khi không có khoản thu.)
         BigDecimal amount = !hasPayment ? null
                 : cls.online() ? cls.parentPaymentAmount() : cls.tutorPaymentAmount();
         boolean paid = cls.online() ? cls.parentPaid() : cls.tutorFeePaid();
+        // Bước 5: giao cho SettlementCalculator tính. Khoản có nhưng số tiền null thì coi là 0 để không lỗi null.
         return SettlementCalculator.calculate(new Input(
                 cls.online(), caseType, sessionsTaught, cls.pricePerSession(), fee,
                 hasPayment && amount == null ? BigDecimal.ZERO : amount, paid));
@@ -610,6 +690,7 @@ public class ComplaintService {
         }
     }
 
+    /** Admin luôn được; còn lại phải là nhân viên phụ trách lớp. Lớp chưa có người phụ trách thì ai cũng được (orElse(true)). */
     private boolean canHandle(ActorProvider.Actor actor, Long classId) {
         if (actor.role() != null && actor.role().toUpperCase().contains("ADMIN")) {
             return true;
@@ -619,6 +700,11 @@ public class ComplaintService {
                 .orElse(true);
     }
 
+    /**
+     * Dựng khối "đối tượng khiếu nại" cho trang chi tiết: thông tin lớp, học sinh, phụ huynh, gia sư, nhân viên phụ trách,
+     * tài khoản nhận tiền của gia sư, hạn khiếu nại, các tình huống/mong muốn được phép và số buổi đã ghi nhận.
+     * Hạn khiếu nại tính theo ngày tạo đơn.
+     */
     private ComplaintTargetResponse buildTarget(ComplaintResponse complaint) {
         ClassContext cls = queryRepository.loadClassContext(complaint.getClassId(), false).orElse(null);
         if (cls == null) {
@@ -666,6 +752,7 @@ public class ComplaintService {
                 .build();
     }
 
+    /** Rút từ bản chụp lớp ra những trường bộ đánh giá điều kiện (ComplaintTargetEvaluator) cần: trạng thái, online, ngày bắt đầu, có đơn lớp, phụ huynh đã đóng. */
     private static ClassState stateOf(ClassContext cls) {
         return new ClassState(
                 cls.status(), cls.online(), cls.activeFrom(), cls.classRequestId() != null, cls.parentPaid());
@@ -691,6 +778,7 @@ public class ComplaintService {
         return complaint.getCreatedAt().atZoneSameInstant(VN_ZONE).toLocalDate();
     }
 
+    /** Ngày hôm nay theo giờ Việt Nam, dùng để tính hạn khiếu nại. */
     private static LocalDate today() {
         return LocalDate.now(VN_ZONE);
     }
@@ -699,6 +787,7 @@ public class ComplaintService {
         return value != null && !value.isBlank();
     }
 
+    /** Kiểm tra minh chứng: tối đa số file cho phép, mỗi file không quá dung lượng và đúng loại cấu hình. */
     private void validateEvidence(List<MultipartFile> files) {
         if (files.size() > MAX_EVIDENCE_FILES) {
             throw new AppException(ErrorCode.COMPLAINT_TOO_MANY_FILES);
@@ -714,6 +803,7 @@ public class ComplaintService {
         }
     }
 
+    /** Đổi key/URL file ở MinIO thành link xem tạm thời (hết hạn sau TTL cấu hình); lỗi thì trả lại chuỗi gốc, không làm hỏng trang. */
     private String presign(String keyOrUrl) {
         if (keyOrUrl == null) {
             return null;
@@ -726,6 +816,7 @@ public class ComplaintService {
         }
     }
 
+    /** Xóa file ở MinIO, lỗi chỉ ghi log; dùng để dọn file khi giao dịch DB thất bại (file nằm ngoài giao dịch DB). */
     private void deleteQuietly(List<String> urls) {
         for (String url : urls) {
             try {
@@ -736,6 +827,7 @@ public class ComplaintService {
         }
     }
 
+    /** Ghi nhật ký audit cho thao tác trên đơn khiếu nại (ai, làm gì, đơn nào, chi tiết). */
     private void audit(ActorProvider.Actor actor, String action, Long complaintId, Object details) {
         auditLogService.log(actor.id(), action, ENTITY_TYPE, complaintId, details, actorProvider.currentHttpRequest());
     }

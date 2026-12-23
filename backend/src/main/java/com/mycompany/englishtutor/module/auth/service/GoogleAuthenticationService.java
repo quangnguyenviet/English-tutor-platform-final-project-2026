@@ -19,6 +19,12 @@ import com.mycompany.englishtutor.shared.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * [A3 - Khách] Đăng nhập/đăng ký bằng tài khoản Google (OAuth2 + PKCE), dùng cho Phụ huynh và Gia sư.
+ * Luồng: FE xin đường dẫn Google (authorizationUrl) -> người dùng đồng ý -> Google trả code về FE -> FE gửi code + codeVerifier lên (authenticate)
+ * -> hệ thống đổi code lấy thông tin (GoogleIdentity), tìm hoặc tạo user rồi cấp JWT như đăng nhập thường.
+ * Tài khoản Google không có mật khẩu (passwordHash = null).
+ */
 @Service
 @RequiredArgsConstructor
 public class GoogleAuthenticationService {
@@ -31,10 +37,20 @@ public class GoogleAuthenticationService {
     private final JdbcTemplate jdbcTemplate;
     private final TutorRepository tutorRepository;
 
+    /** Ghép URL đăng nhập Google từ redirectUri, state (chống CSRF), codeChallenge (PKCE) và nonce (chống phát lại). */
     public String authorizationUrl(String redirectUri, String state, String codeChallenge, String nonce) {
         return googleOAuthClient.buildAuthorizationUrl(redirectUri, state, codeChallenge, nonce);
     }
 
+    /**
+     * Xử lý callback Google trong một giao dịch:
+     * 1. Đổi code lấy GoogleIdentity (Google xác thực nonce và codeVerifier).
+     * 2. Vai trò yêu cầu là TUTOR nếu FE gửi role=TUTOR, còn lại coi là PARENT.
+     * 3. Đã từng liên kết Google (oauth_accounts) thì lấy user cũ; chưa thì tạo gia sư (liên kết nếu email đã có) hoặc tạo phụ huynh.
+     * 4. Vai trò của user khác vai trò yêu cầu -> GOOGLE_OAUTH_ACCOUNT_CONFLICT; tài khoản không ACTIVE -> ACCOUNT_INACTIVE.
+     * 5. Phụ huynh cũ: giữ tên trong hồ sơ parents, chỉ cập nhật ảnh và email từ Google.
+     * 6. Cấp JWT và trả cờ newUser để FE biết có phải lần đầu hay không; gia sư kèm profileStatus để FE chuyển đúng trang.
+     */
     @Transactional
     public GoogleAuthenticationResponse authenticate(GoogleOAuthCallbackRequest request) {
         GoogleIdentity identity = googleOAuthClient.exchangeCode(
@@ -138,6 +154,10 @@ public class GoogleAuthenticationService {
         }
     }
 
+    /**
+     * Phụ huynh lần đầu đăng nhập Google: email đã có tài khoản bất kỳ thì từ chối (tránh chiếm tài khoản).
+     * Tạo users + oauth_accounts + dòng parents (phone để NULL, phụ huynh bổ sung sau).
+     */
     private User createParent(GoogleIdentity identity) {
         if (userRepository.findByEmailIgnoreCase(identity.email()).isPresent()) {
             throw new AppException(ErrorCode.GOOGLE_OAUTH_ACCOUNT_CONFLICT);
@@ -174,6 +194,7 @@ public class GoogleAuthenticationService {
         }
     }
 
+    /** Sinh username không trùng từ mã định danh Google (subject): giữ ký tự chữ-số, cắt tối đa 32 ký tự, thêm hậu tố _1, _2... nếu trùng (tối đa 999 lần). */
     private String uniqueUsername(String providerSubject, String prefix) {
         String normalized = providerSubject.replaceAll("[^a-zA-Z0-9]", "");
         if (normalized.isBlank()) {

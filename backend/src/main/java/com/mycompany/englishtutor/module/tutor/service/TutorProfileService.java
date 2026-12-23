@@ -49,6 +49,7 @@ public class TutorProfileService {
         return user.getId();
     }
 
+    /** Gia sư xem hồ sơ của chính mình (lấy user từ token, không nhận mã từ FE nên không xem được hồ sơ người khác). */
     @Transactional(readOnly = true)
     public TutorProfileResponse getProfile() {
         Long userId = getCurrentUserId();
@@ -62,8 +63,13 @@ public class TutorProfileService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /**
+     * Lưu hồ sơ (tạo mới hoặc cập nhật). Quyền sửa phụ thuộc trạng thái hồ sơ:
+     * INCOMPLETE/REJECTED sửa tất cả, PENDING bị khóa, ACTIVE chỉ sửa trường trong danh sách cho phép.
+     */
     @Transactional
     public TutorProfileResponse upsertProfile(TutorProfileUpsertRequest request) {
+        // Bước 1: xác định gia sư đang đăng nhập; chưa có dòng tutors thì tạo mới ở trạng thái INCOMPLETE.
         Long userId = getCurrentUserId();
 
         User user = userRepository.findById(userId)
@@ -90,6 +96,7 @@ public class TutorProfileService {
         }
 
         // 3. INCOMPLETE / REJECTED → sửa tất cả trường
+        // Bước 2: cập nhật thông tin cá nhân ở bảng users. Chỉ ghi trường FE có gửi (khác null); SĐT phải chưa ai dùng.
         // Update user fields
         if (request.getFullName() != null) {
             user.setFullName(request.getFullName());
@@ -109,6 +116,7 @@ public class TutorProfileService {
 
         userRepository.save(user);
 
+        // Bước 3: cập nhật thông tin gia sư ở bảng tutors (địa chỉ, quê quán, trường, chuyên ngành, giới thiệu, video).
         // Update tutor fields
         if (request.getAddress() != null) {
             tutor.setAddress(request.getAddress());
@@ -134,6 +142,8 @@ public class TutorProfileService {
 
         tutorRepository.save(tutor);
 
+        // Bước 4: ghi 6 danh sách con theo kiểu "xóa hết cũ rồi chèn lại". Lưu ý: mỗi hàm xóa trước khi kiểm tra rỗng,
+        // nên FE không gửi một danh sách (null) cũng làm danh sách đó bị xóa sạch.
         // Update related entities (delete old, insert new)
         updateServiceAreas(tutor, request.getServiceAreas());
         updateSpecialties(tutor, request.getSpecialties());
@@ -199,6 +209,7 @@ public class TutorProfileService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /** Tải ảnh đại diện lên MinIO (thư mục "avatars") và trả URL; chưa ghi vào hồ sơ, FE giữ URL rồi gửi lại khi lưu hồ sơ. */
     @Transactional
     public String uploadAvatar(MultipartFile avatarFile) {
         // Chỉ cần xác thực user tồn tại (giữ guard)
@@ -209,6 +220,7 @@ public class TutorProfileService {
         return avatarUrl;  // FE giữ URL, gửi lại trong upsert payload
     }
 
+    /** Tải các file minh chứng bằng cấp/chứng chỉ lên MinIO (thư mục "credentials"), bỏ qua file rỗng; trả danh sách URL. */
     @Transactional
     public List<String> uploadCredentialFiles(List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
@@ -227,6 +239,7 @@ public class TutorProfileService {
         return fileUrls;
     }
 
+    /** Nút "Gửi duyệt": INCOMPLETE/REJECTED -> PENDING để nhân viên hỗ trợ thẩm định (C1). */
     @Transactional
     public TutorProfileResponse submitForReview() {
         Long userId = getCurrentUserId();
@@ -234,6 +247,7 @@ public class TutorProfileService {
         Tutor tutor = tutorRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND));
 
+        // Đã gửi (PENDING) hoặc đã duyệt (ACTIVE) thì không gửi lại: TUTOR_PROFILE_ALREADY_SUBMITTED (409).
         if ("PENDING".equals(tutor.getProfileStatus()) || "ACTIVE".equals(tutor.getProfileStatus())) {
             throw new AppException(ErrorCode.TUTOR_PROFILE_ALREADY_SUBMITTED);
         }
@@ -276,6 +290,7 @@ public class TutorProfileService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /** Nút "Hủy gửi duyệt": chỉ khi đang PENDING, quay về INCOMPLETE để sửa tiếp; xóa dấu vết duyệt cũ. */
     @Transactional
     public TutorProfileResponse cancelProfileForReview() {
         Long userId = getCurrentUserId();
@@ -283,6 +298,7 @@ public class TutorProfileService {
         Tutor tutor = tutorRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.TUTOR_PROFILE_NOT_FOUND));
 
+        // Không phải PENDING (đã được duyệt/từ chối trong lúc chờ) thì không hủy được: TUTOR_PROFILE_NOT_PENDING.
         if (!"PENDING".equals(tutor.getProfileStatus())) {
             throw new AppException(ErrorCode.TUTOR_PROFILE_NOT_PENDING);
         }
@@ -301,6 +317,7 @@ public class TutorProfileService {
         return tutorProfileMapper.mapToResponse(user, tutor);
     }
 
+    /** Khu vực dạy: xóa hết dòng cũ của gia sư rồi chèn lại theo danh sách mới. */
     private void updateServiceAreas(Tutor tutor, List<TutorProfileUpsertRequest.ServiceAreaDto> dtos) {
         tutorServiceAreaRepository.deleteByTutorId(tutor.getId());
 
@@ -319,6 +336,7 @@ public class TutorProfileService {
         tutorServiceAreaRepository.saveAll(entities);
     }
 
+    /** Chuyên môn: xóa cũ chèn mới; mọi dòng mới luôn có is_verified = false (cờ này không được dùng để lọc khi tìm công khai, xem R15). */
     private void updateSpecialties(Tutor tutor, List<TutorProfileUpsertRequest.SpecialtyDto> dtos) {
         tutorSpecialtyRepository.deleteByTutorId(tutor.getId());
 

@@ -8,11 +8,13 @@ import { PAYMENT_ERROR_MESSAGES } from "./paymentModel";
 const BASE = import.meta.env.VITE_API_BASE_URL;
 const TOKEN_KEY = "gsa_token";
 
+// Header gọi API: xin JSON và gắn Bearer từ localStorage nếu đã đăng nhập.
 function authHeaders(extra = {}) {
   const token = localStorage.getItem(TOKEN_KEY);
   return { Accept: "application/json", ...(token ? bearerHeader(token) : {}), ...extra };
 }
 
+// Đọc phản hồi an toàn: không phải JSON hoặc JSON hỏng thì trả {} để không ném lỗi parse che mất lỗi thật.
 async function readJson(res) {
   const contentType = res.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) return {};
@@ -34,6 +36,7 @@ function errorMessage(data, fallback) {
   return fallback;
 }
 
+// Hàm gọi API chung: dựng URL /api/v1 + path + query, gửi JSON (anonymous = true thì không gửi token), trả data.result; lỗi ném Error với thông điệp tiếng Việt.
 async function request(path, { method = "GET", json, query, anonymous = false } = {}) {
   const qs = new URLSearchParams();
   Object.entries(query || {}).forEach(([k, v]) => {
@@ -191,8 +194,10 @@ export const apiCreatePublicTuitionQr = (token) =>
 
 /** Khoản chi cho gia sư (học phí tháng đầu trừ phí nhận lớp). */
 export const apiGetPayouts = (status) => request("/payouts", { query: { status } });
+// Gia sư xem các khoản công của chính mình (GET /tutor/payouts).
 export const apiGetMyPayouts = () => request("/tutor/payouts");
 
+// D1 - Kế toán chi công cho gia sư: gửi thông tin tài khoản nhận + biên lai (multipart form) tới POST /payouts/{id}/pay; khoản PENDING chuyển sang PAID.
 export function apiPayPayout(id, { recipientName, bankName, bankAccountNumber, file }) {
   const form = new FormData();
   form.append("recipientName", recipientName);

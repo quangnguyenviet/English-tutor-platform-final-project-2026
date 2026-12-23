@@ -78,11 +78,13 @@ export default function ProfileEditForm({
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("personal");
 
+  // Danh sách tiêu chí hoàn thiện hồ sơ (để thẻ tiến độ hiện mục còn thiếu); tính lại khi form hoặc ảnh đổi.
   const checklist = useMemo(
     () => getCompletionChecklist(form, avatarFile),
     [form, avatarFile],
   );
 
+  // Cập nhật một trường của form và xóa lỗi đang hiện của chính trường đó.
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     // Xóa lỗi của trường vừa sửa
@@ -118,6 +120,7 @@ export default function ProfileEditForm({
     }
   };
 
+  // Nút 'Gửi duyệt': validate đầy đủ rồi gọi onSubmitForReview (trang cha lưu hồ sơ và gọi API gửi duyệt, hồ sơ sang PENDING).
   const handleSubmitForReview = async () => {
     if (!runValidation()) return;
     setSaving(true);

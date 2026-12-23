@@ -74,6 +74,7 @@ export function ProofPicker({ file, onPick, disabled }) {
  */
 export default function RefundProcessModal({ refundId, currentUserId, onClose, onDone }) {
   const toast = useToast();
+  // refund = khoản cần xử lý; file = biên lai của khoản này; payout = khoản chi công gia sư cùng đơn (nếu còn PENDING) và payoutAccount/payoutFile là tài khoản + biên lai của khoản đó; rejecting/reason cho nhánh trả lại; progress là % tải biên lai lên.
   const [refund, setRefund] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [file, setFile] = useState(null);
@@ -87,6 +88,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
 
+  // Tải chi tiết khoản. Nếu khoản còn PENDING và thuộc một đơn khiếu nại thì tải thêm đơn để tìm khoản chi công gia sư (lớp Online) còn PENDING, cho Kế toán chuyển chung một lượt; lỗi phần này bị bỏ qua vì công gia sư vẫn chi được ở trang riêng.
   useEffect(() => {
     let alive = true;
     apiGetRefund(refundId)
@@ -116,9 +118,11 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     };
   }, [refundId]);
 
+  // pending: chỉ khoản PENDING mới xử lý được. sameActor: người đang đăng nhập chính là người lập khoản thì không được tự xử lý (nguyên tắc bốn mắt, BR-22; BE cũng chặn).
   const pending = refund?.status === REFUND_STATUS.PENDING;
   const sameActor = refund && isRefundRequester(refund, currentUserId);
 
+  // Chọn tệp biên lai: kiểm tra kiểu (JPG/PNG/PDF) và dung lượng, hợp lệ thì lưu vào state do setter chỉ định (dùng chung cho biên lai hoàn tiền và biên lai chi công); đặt lại value của input để chọn lại cùng một tệp vẫn kích hoạt onChange.
   const pickProof = (setter) => (e) => {
     const picked = e.target.files?.[0] || null;
     e.target.value = "";
@@ -128,6 +132,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     setter(problem ? null : picked);
   };
 
+  // Bấm 'Xác nhận chuyển khoản': bắt buộc có biên lai; nếu còn khoản chi công cho gia sư thì cũng bắt buộc tài khoản nhận đầy đủ và biên lai thứ hai. Hợp lệ thì mở popup xác nhận.
   function submitPay() {
     let problem = "";
     if (!file) {
@@ -140,6 +145,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     if (!problem) setConfirm("pay");
   }
 
+  // Bấm 'Trả lại': bắt buộc có lý do để nhân viên hỗ trợ biết cần bổ sung gì, rồi mở popup xác nhận.
   function submitReject() {
     if (!reason.trim()) {
       setError("Vui lòng nhập lý do trả lại để Nhân viên hỗ trợ bổ sung thông tin.");
@@ -149,6 +155,7 @@ export default function RefundProcessModal({ refundId, currentUserId, onClose, o
     setConfirm("reject");
   }
 
+  // Thực hiện sau popup. Nhánh pay: PAY khoản hoàn (multipart, có tiến độ tải lên) rồi mới chi công gia sư; nếu chi công lỗi thì khoản hoàn đã ghi xong, chỉ báo để làm tiếp ở trang 'Chi cho gia sư'. Nhánh reject: gọi reject, đơn khiếu nại sang NEEDS_INFO.
   async function run(action) {
     setConfirm(null);
     setBusy(true);

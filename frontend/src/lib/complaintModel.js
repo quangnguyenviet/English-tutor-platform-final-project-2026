@@ -6,6 +6,7 @@ import { PROOF_ALLOWED_TYPES, PROOF_MAX_BYTES, formatVnd } from "./paymentModel.
 
 export { formatVnd, formatDateTime, parseMoneyInput } from "./paymentModel.js";
 
+// Trạng thái đơn khiếu nại - phải khớp enum ComplaintStatus của BE: PENDING (chờ xử lý) -> PROCESSING (chờ Kế toán chuyển) -> RESOLVED; NEEDS_INFO khi Kế toán trả lại; REJECTED/CANCELLED là kết thúc.
 export const COMPLAINT_STATUS = {
   PENDING: "PENDING",
   PROCESSING: "PROCESSING",
@@ -15,6 +16,7 @@ export const COMPLAINT_STATUS = {
   CANCELLED: "CANCELLED",
 };
 
+// Tình huống khiếu nại (case_type) do BE tính theo trạng thái lớp và vai trò người khiếu nại; FE chỉ dùng để hiển thị nhãn.
 export const COMPLAINT_CASE = {
   TRIAL: "TRIAL",
   FIRST_MONTH_CANCEL: "FIRST_MONTH_CANCEL",
@@ -24,17 +26,20 @@ export const COMPLAINT_CASE = {
   TUTOR_ABANDONED: "TUTOR_ABANDONED",
 };
 
+// Hướng xử lý mong muốn đối với lớp: CANCELLED (hủy hẳn lớp) hoặc REMATCH (đổi sang gia sư khác).
 export const REQUEST_OUTCOME = {
   CANCELLED: "CANCELLED",
   REMATCH: "REMATCH",
 };
 
+// Trạng thái một khoản chuyển tiền của Kế toán (bảng refunds/disbursements): PENDING -> PAID, hoặc REJECTED khi bị trả lại.
 export const REFUND_STATUS = {
   PENDING: "PENDING",
   PAID: "PAID",
   REJECTED: "REJECTED",
 };
 
+// Số tệp minh chứng tối đa khi giải quyết đơn - phải bằng giới hạn kiểm ở BE (ComplaintService.validateEvidence).
 export const MAX_EVIDENCE_FILES = 5;
 
 /** Bộ lọc trạng thái của trang xử lý đơn: `statuses` gửi lên API, đếm bằng tổng counts. */
@@ -81,6 +86,7 @@ export const REFUND_TABS = [
   { key: REFUND_STATUS.REJECTED, label: "Đã trả lại" },
 ];
 
+// Nhãn tiếng Việt + tông màu Badge cho từng trạng thái đơn (tone khớp bảng màu trong frontend/AGENTS.md).
 export const COMPLAINT_STATUS_META = {
   PENDING: { label: "Chờ xử lý", tone: "amber" },
   PROCESSING: { label: "Chờ kế toán", tone: "blue" },
@@ -90,12 +96,14 @@ export const COMPLAINT_STATUS_META = {
   CANCELLED: { label: "Đã rút", tone: "slate" },
 };
 
+// Nhãn + tông màu cho trạng thái khoản chuyển tiền.
 export const REFUND_STATUS_META = {
   PENDING: { label: "Chờ Kế toán chuyển", tone: "amber" },
   PAID: { label: "Đã chuyển", tone: "emerald" },
   REJECTED: { label: "Đã trả lại", tone: "rose" },
 };
 
+// Nhãn, tông màu và gợi ý ngắn cho từng tình huống khiếu nại, hiện trong form tạo đơn và trang chi tiết.
 export const CASE_META = {
   TRIAL: { label: "Dạy thử", tone: "sky", hint: "Học thử không phát sinh tiền." },
   FIRST_MONTH_CANCEL: { label: "Hủy lớp trong tháng đầu", tone: "amber", hint: "Chỉ trả tiền các buổi đã dạy, phần còn lại được hoàn." },
@@ -105,12 +113,14 @@ export const CASE_META = {
   TUTOR_ABANDONED: { label: "Gia sư bỏ lớp", tone: "rose", hint: "Gia sư tự ý ngừng dạy, không báo trước." },
 };
 
+// Nhãn loại khoản chuyển (cột type của khoản): hoàn phụ huynh, hoàn phí nhận lớp cho gia sư, hoàn tiền giao dịch bất thường.
 export const TRANSFER_TYPE_LABEL = {
   PARENT_REFUND: "Hoàn tiền cho phụ huynh",
   TUTOR_FEE_REFUND: "Hoàn phí nhận lớp cho gia sư",
   ABNORMAL_REFUND: "Hoàn tiền giao dịch bất thường",
 };
 
+// Nhãn + tông màu trạng thái đơn giao dịch bất thường: PENDING -> AWAITING_REFUND -> REFUNDED, hoặc REJECTED / NEEDS_INFO.
 export const ABNORMAL_STATUS_META = {
   PENDING: { label: "Chờ xác minh", tone: "amber" },
   AWAITING_REFUND: { label: "Chờ hoàn tiền", tone: "blue" },
@@ -119,6 +129,7 @@ export const ABNORMAL_STATUS_META = {
   REJECTED: { label: "Đã từ chối", tone: "slate" },
 };
 
+// Nhãn + gợi ý cho hai hướng xử lý (hủy lớp / ghép lại).
 export const OUTCOME_META = {
   CANCELLED: { label: "Hủy lớp", tone: "rose", hint: "Dừng hẳn lớp này" },
   REMATCH: { label: "Ghép lại", tone: "violet", hint: "Đổi sang gia sư khác" },
@@ -131,12 +142,14 @@ export function outcomesForClass(item) {
     : [REQUEST_OUTCOME.CANCELLED, REQUEST_OUTCOME.REMATCH];
 }
 
+// Nhãn vai trò người khiếu nại.
 export const ROLE_LABEL = {
   PARENT: "Phụ huynh",
   TUTOR: "Gia sư",
   STUDENT: "Học sinh",
 };
 
+// Nhãn + tông màu trạng thái lớp học hiển thị trong đơn.
 export const CLASS_STATUS_META = {
   TRIAL: { label: "Đang dạy thử", tone: "sky" },
   ACTIVE: { label: "Đang học chính thức", tone: "emerald" },
@@ -144,11 +157,13 @@ export const CLASS_STATUS_META = {
   COMPLETED: { label: "Đã hoàn thành", tone: "slate" },
 };
 
+// Nhãn hình thức dạy của lớp.
 export const TEACHING_MODE_LABEL = {
   ONLINE: "Online",
   AT_HOME: "Tại nhà",
 };
 
+// Tra nhãn/tông màu trong bảng meta; khóa lạ thì trả chính khóa đó với tông trung tính để giao diện không vỡ.
 export function metaOf(table, key) {
   return table[key] || { label: key || "—", tone: "neutral" };
 }
@@ -168,10 +183,12 @@ export function isEditable(complaint) {
   return complaint?.status === COMPLAINT_STATUS.PENDING;
 }
 
+// Cho phép bấm 'Giải quyết' khi đơn còn PENDING và thuộc luồng mới.
 export function canResolve(complaint) {
   return isEditable(complaint) && isCurrentFlow(complaint);
 }
 
+// Cho phép sửa thông tin nhận tiền khi Kế toán đã trả lại (NEEDS_INFO).
 export function canFixTransfer(complaint) {
   return complaint?.status === COMPLAINT_STATUS.NEEDS_INFO;
 }

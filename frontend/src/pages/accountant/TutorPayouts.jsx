@@ -10,7 +10,9 @@ import { apiGetPayouts, apiPayPayout } from "../../lib/paymentApi";
 import { formatDateTime, formatVnd } from "../../lib/paymentModel";
 import BankCombobox from "../../components/ui/BankCombobox";
 
+// Hai tab: khoản chờ chuyển (PENDING) và đã chuyển (PAID).
 const TABS = [{ key: "PENDING", label: "Chờ chuyển" }, { key: "PAID", label: "Đã chuyển" }];
+// Ba trường thông tin nhận tiền kèm độ dài tối đa (khớp giới hạn cột trong DB); dùng để vẽ form và kiểm tra không để trống.
 const FIELDS = [
   { key: "recipientName", label: "Tên người nhận", max: 100 },
   { key: "bankName", label: "Ngân hàng", max: 100 },
@@ -20,8 +22,10 @@ const inputClass =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 " +
   "focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 
+// Đổi chuỗi ngày 'YYYY-MM-DD' của BE thành ngày kiểu Việt Nam (dd/MM/yyyy).
 const viDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN");
 
+/** Hộp thoại 'Xác nhận đã chuyển tiền': Kế toán xem lại hoặc sửa tài khoản nhận của gia sư (điền sẵn từ hồ sơ) và đính kèm biên lai chuyển khoản. Số tiền do BE tính, FE chỉ hiển thị. */
 function PayModal({ payout, onClose, onPaid }) {
   const [form, setForm] = useState({
     recipientName: payout.recipientName || payout.tutorName,
@@ -32,6 +36,7 @@ function PayModal({ payout, onClose, onPaid }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Bắt buộc đủ ba trường và biên lai rồi gọi POST /payouts/{id}/pay (multipart); thành công thì onPaid làm mới danh sách, lỗi hiện trong form và mở lại nút.
   async function submit(event) {
     event.preventDefault();
     if (FIELDS.some((f) => !form[f.key].trim()) || !form.file) {
@@ -87,8 +92,10 @@ function blockReason(p) {
   return null;
 }
 
+/** Hộp thoại xem chi tiết một khoản: số tiền, số đã thu, căn cứ tính (theo đơn khiếu nại hoặc theo tỷ lệ phí), hạn chuyển; khoản đã chuyển thì thêm tài khoản nhận và liên kết biên lai. */
 function DetailModal({ payout: p, onClose, onPay }) {
   const paid = p.status === "PAID";
+  // Các dòng nhãn - giá trị của hộp chi tiết; khoản PAID hiện thời điểm chuyển, khoản PENDING hiện hạn chuyển.
   const rows = [
     ["Gia sư", p.tutorName],
     ["Số tiền chi", formatVnd(p.payableAmount)],
@@ -132,12 +139,14 @@ function DetailModal({ payout: p, onClose, onPay }) {
 
 /** Kế toán / Admin chuyển cho gia sư phần học phí tháng đầu của lớp Online. */
 export default function TutorPayouts() {
+  // tab đang xem; items = null nghĩa là đang tải; paying = khoản đang mở hộp chuyển tiền; viewing = khoản đang mở hộp chi tiết.
   const [tab, setTab] = useState("PENDING");
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [paying, setPaying] = useState(null);
   const [viewing, setViewing] = useState(null);
 
+  // Tải danh sách khoản theo tab (GET /payouts?status=...). Đặt items = null để hiện khung chờ khi đổi tab.
   const load = useCallback(() => {
     setItems(null);
     setError("");

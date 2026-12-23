@@ -39,12 +39,14 @@ export default function TutorProfile() {
   const navigate = useNavigate();
   const toast = useToast();
 
+  // profile = hồ sơ lấy từ BE (null khi gia sư chưa tạo hồ sơ); formKey tăng lên sau mỗi lần lưu để form được dựng lại từ dữ liệu mới (bỏ các File đã tải lên).
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [togglingOpen, setTogglingOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
+  // Tải hồ sơ của gia sư đang đăng nhập (GET /tutors/me/profile). 404 nghĩa là chưa có hồ sơ (cho tạo mới); 401 là phiên hết hạn; lỗi khác hiện message. Không có token thì báo hết phiên ngay.
   const loadProfile = useCallback(async function loadProfile() {
     if (!token) {
       setLoading(false);
@@ -76,6 +78,7 @@ export default function TutorProfile() {
     loadProfile();
   }, [loadProfile, token]);
 
+  // Hai nút ở màn lỗi: 'Thử lại' tải lại hồ sơ, 'Đăng nhập lại' sang trang đăng nhập gia sư.
   const retry = () => loadProfile();
   const handleGoLogin = () => navigate("/login?role=tutor");
 
@@ -146,6 +149,7 @@ export default function TutorProfile() {
     setFormKey((k) => k + 1);
   };
 
+  // Nút 'Lưu hồ sơ': lưu nhưng chưa gửi duyệt; lỗi hiện bằng toast.
   const handleSave = async (data) => {
     try {
       await persist(data, false);
@@ -154,6 +158,7 @@ export default function TutorProfile() {
     }
   };
 
+  // Nút 'Gửi duyệt': lưu rồi gọi tiếp API gửi duyệt (hồ sơ chuyển PENDING).
   const handleSubmitForReview = async (data) => {
     try {
       await persist(data, true);
@@ -162,6 +167,7 @@ export default function TutorProfile() {
     }
   };
 
+  // Bật/tắt 'đang nhận lớp' (PATCH /tutors/me/open-to-teaching): chỉ đổi cờ, không đổi trạng thái duyệt. Chặn bấm lặp bằng togglingOpen.
   const handleToggleOpenToTeaching = async () => {
     if (!token || togglingOpen) return;
     const next = profile?.openToTeaching === false;

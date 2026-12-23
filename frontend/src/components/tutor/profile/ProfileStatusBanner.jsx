@@ -9,6 +9,7 @@ const STATUS_CONFIG = {
   INACTIVE: { label: "Tạm ngưng", tone: "slate", Icon: Slash },
 };
 
+// Class màu (có dark mode) cho từng tông của badge trạng thái hồ sơ.
 const TONE_CLASS = {
   amber: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400",
   emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400",

@@ -19,9 +19,11 @@ export function RejectComplaintModal({ complaint, onClose, onDone }) {
   const toast = useToast();
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  // reason = lý do từ chối bắt buộc; confirming bật popup xác nhận cuối; busy khóa nút khi đang gọi API.
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Kiểm tra phía FE: bắt buộc có lý do (BE cũng kiểm lại) rồi mới mở popup xác nhận.
   function submit() {
     if (!reason.trim()) {
       setError("Vui lòng nhập lý do từ chối.");
@@ -31,6 +33,7 @@ export function RejectComplaintModal({ complaint, onClose, onDone }) {
     setConfirming(true);
   }
 
+  // Sau khi xác nhận: POST /complaints/{id}/reject kèm lý do (đã trim); thành công thì đơn REJECTED và lớp giữ nguyên.
   async function reject() {
     setConfirming(false);
     setBusy(true);
@@ -99,8 +102,10 @@ export function TransferInfoModal({ complaint, refund, onClose, onDone }) {
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Tạo hàm xử lý onChange cho từng trường của form tài khoản nhận.
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  // Nhân viên gửi lại thông tin nhận tiền sau khi Kế toán trả (đơn NEEDS_INFO): kiểm tra đủ tên chủ tài khoản, ngân hàng, số tài khoản rồi PUT /complaints/{id}/transfer-info; BE tạo khoản chuyển mới và đơn về PROCESSING.
   async function submit() {
     const problem = validateBank(form);
     if (problem) {
@@ -172,6 +177,7 @@ export function LockTutorConfirm({ complaint, tutorName, onClose, onDone }) {
   const [classes, setClasses] = useState(null);
   const [error, setError] = useState("");
 
+  // Tải các lớp khác của gia sư (GET /complaints/{id}/tutor-classes) để hiện trong cảnh báo trước khi khóa tài khoản.
   useEffect(() => {
     let alive = true;
     apiGetTutorClasses(complaint.id)
@@ -182,6 +188,7 @@ export function LockTutorConfirm({ complaint, tutorName, onClose, onDone }) {
     };
   }, [complaint.id]);
 
+  // Xác nhận khóa tài khoản gia sư (POST /complaints/{id}/lock-tutor); lỗi thì báo bằng toast và đóng hộp thoại.
   async function lock() {
     try {
       const result = await apiLockTutor(complaint.id);

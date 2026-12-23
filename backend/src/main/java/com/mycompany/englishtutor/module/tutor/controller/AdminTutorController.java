@@ -47,6 +47,7 @@ public class AdminTutorController {
             summary = "Lấy danh sách gia sư có phân trang và bộ lọc",
             description = "Hỗ trợ lọc theo trạng thái (status) và tìm kiếm từ khóa (keyword theo tên, email, SĐT, trường đại học).",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET (gốc): danh sách gia sư theo tab/trạng thái, có tìm kiếm và phân trang. Giao cho AdminTutorService.getTutors. */
     public ResponseEntity<ApiResponse<PageResponse<TutorPendingSummaryResponse>>> getTutors(
             @Parameter(description = "Trạng thái hồ sơ: PENDING, ACTIVE, INACTIVE, REJECTED, ALL")
             @RequestParam(required = false) String status,
@@ -70,6 +71,7 @@ public class AdminTutorController {
     @Operation(
             summary = "Lấy số lượng gia sư theo từng trạng thái để làm badge đếm",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /counts: số hồ sơ theo từng trạng thái để hiển thị số trên các tab. */
     public ResponseEntity<ApiResponse<Map<String, Long>>> getStatusCounts() {
         return ResponseEntity.ok(ApiResponse.<Map<String, Long>>builder()
                 .result(adminTutorService.getStatusCounts())
@@ -81,6 +83,7 @@ public class AdminTutorController {
     @Operation(
             summary = "Lấy danh sách hồ sơ gia sư đang chờ duyệt (Rút gọn)",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /pending: danh sách hồ sơ đang chờ duyệt (PENDING), cũ nhất trước. */
     public ResponseEntity<ApiResponse<List<TutorPendingSummaryResponse>>> getPendingProfiles() {
         List<TutorPendingSummaryResponse> pendingProfiles = adminTutorService.getPendingProfiles();
 
@@ -101,6 +104,7 @@ public class AdminTutorController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Không có quyền SUPPORT_STAFF hoặc ADMIN"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Không tìm thấy hồ sơ gia sư")
     })
+    /** GET /{tutorId}: xem chi tiết một hồ sơ (kèm bằng cấp, chuyên môn...) để thẩm định trước khi duyệt. */
     public ResponseEntity<ApiResponse<TutorProfileResponse>> getProfileDetail(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId) {
 
@@ -121,6 +125,7 @@ public class AdminTutorController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Không tìm thấy hồ sơ"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Hồ sơ không ở trạng thái PENDING")
     })
+    /** POST /{tutorId}/approve: duyệt hồ sơ PENDING -> ACTIVE. Hồ sơ không ở PENDING thì 409. */
     public ResponseEntity<ApiResponse<TutorProfileResponse>> approve(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId) {
 
@@ -142,6 +147,7 @@ public class AdminTutorController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Không tìm thấy hồ sơ"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Hồ sơ không ở trạng thái PENDING")
     })
+    /** POST /{tutorId}/reject: từ chối hồ sơ PENDING -> REJECTED, bắt buộc có lý do (body). */
     public ResponseEntity<ApiResponse<TutorProfileResponse>> reject(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId,
             @RequestBody @Valid TutorProfileRejectRequest request) {
@@ -161,6 +167,7 @@ public class AdminTutorController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Chuyển trạng thái vi phạm máy trạng thái")
     })
+    /** PATCH /{tutorId}/status: ngưng/mở lại gia sư (ACTIVE <-> INACTIVE), chuyển khác thì 409. */
     public ResponseEntity<ApiResponse<TutorProfileResponse>> updateStatus(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId,
             @RequestBody @Valid TutorStatusUpdateRequest request) {
@@ -172,6 +179,7 @@ public class AdminTutorController {
                 .build());
     }
 
+    /** PATCH /{tutorId}: nhân viên/Admin sửa thay một số trường hồ sơ (chỉ trường khác null được ghi). */
     @PatchMapping("/{tutorId:\\d+}")
     @PreAuthorize("hasRole('SUPPORT_STAFF') or hasRole('ADMIN')")
     @Operation(summary = "Quản trị viên cập nhật thông tin hồ sơ gia sư", security = @SecurityRequirement(name = "bearerAuth"))
@@ -192,6 +200,7 @@ public class AdminTutorController {
             summary = "Lịch sử thuê bao gói lưu trữ (V30) của gia sư",
             description = "Danh sách các lần cấp/gia hạn gói trả phí (mới nhất trước).",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /{tutorId}/storage-subscriptions: lịch sử gói lưu trữ của gia sư. */
     public ResponseEntity<ApiResponse<List<StorageSubscriptionItem>>> getStorageSubscriptions(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId) {
 
@@ -207,6 +216,7 @@ public class AdminTutorController {
     @Operation(
             summary = "Các lớp đang dạy thử / dạy chính thức của gia sư",
             security = @SecurityRequirement(name = "bearerAuth"))
+    /** GET /{tutorId}/classes: các lớp gia sư đang dạy (TRIAL/ACTIVE) để nhân viên cân nhắc trước khi ngưng gia sư. */
     public ResponseEntity<ApiResponse<List<TutorClassItem>>> getActiveClasses(
             @Parameter(description = "ID hồ sơ gia sư") @PathVariable Long tutorId) {
         return ResponseEntity.ok(ApiResponse.<List<TutorClassItem>>builder()

@@ -6,6 +6,7 @@ import { bearerHeader } from "./authApi";
 
 const BASE = import.meta.env.VITE_API_BASE_URL;
 
+// Đọc phản hồi an toàn: không phải JSON hoặc JSON hỏng thì trả {}.
 async function readJson(res) {
   const contentType = res.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
@@ -18,6 +19,7 @@ async function readJson(res) {
   }
 }
 
+// Lấy thông điệp lỗi: ưu tiên message của BE, sau đó details (mảng hoặc chuỗi), cuối cùng dùng chuỗi mặc định.
 function extractErrorMessage(data, fallback) {
   if (data?.message) return data.message;
   if (Array.isArray(data?.details)) return data.details.join("; ");
@@ -25,6 +27,7 @@ function extractErrorMessage(data, fallback) {
   return fallback;
 }
 
+// Hàm gọi API chung cho các lớp cần gia sư: gắn Bearer token, gửi JSON, trả data.result (hoặc cả data); lỗi ném Error kèm mã HTTP.
 async function request(path, { method = "GET", body, token } = {}, fallbackMessage) {
   const res = await fetch(`${BASE}${path}`, {
     method,

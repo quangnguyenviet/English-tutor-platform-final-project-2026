@@ -4,6 +4,7 @@ import Button from "../ui/Button";
 import { useAuth } from "../../context/AuthContext";
 import { apiSubmitConsultation } from "../../lib/messagingApi";
 
+// Số điện thoại di động Việt Nam: bắt đầu bằng 0, +84 hoặc 84, tiếp theo đầu số 3/5/7/8/9 và 8 chữ số. BE kiểm lại bằng mẫu ^0[35789]\d{8}$ sau khi chuẩn hóa nên đây chỉ là kiểm tra sớm cho người dùng.
 const PHONE_PATTERN = /^(0|\+84|84)(3|5|7|8|9)[0-9]{8}$/;
 
 const inputClass =
@@ -11,6 +12,7 @@ const inputClass =
   "focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
 const labelClass = "block space-y-1.5 text-sm font-medium text-slate-900 dark:text-white";
 
+/** [A2] Form nhận tư vấn: họ tên + số điện thoại. Phụ huynh đã đăng nhập được điền sẵn tên và gửi kèm token để đơn gắn đúng tài khoản; Khách thì gửi ẩn danh. */
 function ConsultationForm({ onClose }) {
   const { session, token } = useAuth();
   const isParent = session?.role === "parent";
@@ -20,6 +22,7 @@ function ConsultationForm({ onClose }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
+  // Gửi form: kiểm tra phía trình duyệt (tên >= 2 ký tự, số điện thoại hợp lệ sau khi bỏ khoảng trắng, dấu chấm, gạch, ngoặc), rồi gọi API. Lỗi từ BE (ví dụ vượt 5 lần/giờ) hiện ngay dưới form; thành công thì chuyển sang màn 'Đã nhận yêu cầu'.
   async function submit(event) {
     event.preventDefault();
     const cleanPhone = phone.replace(/[\s.\-()]/g, "");

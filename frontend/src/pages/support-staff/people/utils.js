@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 export const PAGE_SIZE = 20;
 
+// Nhãn tiếng Việt và tông màu Badge cho từng trạng thái hồ sơ gia sư.
 export const TUTOR_STATUS = {
   PENDING: { label: "Chờ duyệt", tone: "amber" },
   ACTIVE: { label: "Đang hoạt động", tone: "emerald" },
@@ -10,18 +11,22 @@ export const TUTOR_STATUS = {
   INCOMPLETE: { label: "Chưa hoàn thiện", tone: "slate" },
 };
 
+// Nhãn và tông màu cho trạng thái học sinh.
 export const STUDENT_STATUS = {
   ACTIVE: { label: "Đang hoạt động", tone: "emerald" },
   INACTIVE: { label: "Ngưng hoạt động", tone: "slate" },
 };
 
+// Nhãn và tông màu cho trạng thái lớp hiển thị trong ngăn chi tiết.
 export const CLASS_STATUS = {
   TRIAL: { label: "Đang dạy thử", tone: "amber" },
   ACTIVE: { label: "Đang học", tone: "emerald" },
 };
 
+// Nhãn học vấn hiển thị từ mã của BE.
 export const EDUCATION_LABEL = { STUDENT: "Sinh viên", GRADUATED: "Đã tốt nghiệp", LECTURER: "Giảng viên" };
 
+// Các lựa chọn của ô lọc cấp học (giá trị rỗng = mọi cấp).
 export const LEVEL_OPTIONS = [
   { value: "", label: "Mọi cấp học" },
   { value: "TIEU_HOC", label: "Tiểu học" },
@@ -30,6 +35,7 @@ export const LEVEL_OPTIONS = [
   { value: "KHAC", label: "Khác" },
 ];
 
+// Lấy chữ cái đầu của hai từ cuối trong họ tên làm ảnh đại diện chữ (ví dụ 'Nguyễn Minh Khôi' -> 'MK').
 export function initialsOf(name) {
   return (name || "?")
     .trim()
@@ -40,15 +46,18 @@ export function initialsOf(name) {
     .toUpperCase();
 }
 
+// Định dạng ngày kiểu Việt Nam; rỗng hoặc sai thì hiện '—'.
 export function formatDate(value) {
   if (!value) return "—";
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("vi-VN");
 }
 
+// Class Tailwind dùng chung cho các ô chọn (select) ở thanh lọc.
 export const selectClass =
   "h-10 min-w-0 flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:flex-none dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:focus:ring-blue-950";
 
+// Hook trì hoãn giá trị: chỉ cập nhật sau khi ngừng đổi 350 ms, tránh gọi API ở mỗi phím gõ trong ô tìm kiếm.
 export function useDebounced(value, delay = 350) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {

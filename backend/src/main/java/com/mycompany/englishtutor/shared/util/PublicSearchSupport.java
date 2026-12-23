@@ -21,10 +21,12 @@ public final class PublicSearchSupport {
 
     private PublicSearchSupport() {}
 
+    /** Số trang: không truyền hoặc âm thì về trang 0 (trang đầu, đánh số từ 0). */
     public static int clampPage(Integer page) {
         return page == null || page < 0 ? 0 : page;
     }
 
+    /** Kích thước trang: không hợp lệ thì dùng mặc định 20; tối đa 100 để không ai kéo cả bảng trong một lần. */
     public static int clampSize(Integer size) {
         if (size == null || size < 1) {
             return DEFAULT_PAGE_SIZE;

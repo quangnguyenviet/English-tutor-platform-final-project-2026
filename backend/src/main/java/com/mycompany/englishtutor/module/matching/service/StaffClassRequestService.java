@@ -94,6 +94,10 @@ public class StaffClassRequestService {
     }
 
     @Transactional(readOnly = true)
+    /**
+     * Đọc chi tiết một đơn để trả về FE: nạp đơn, tính cờ canOperate (người xem có được thao tác không),
+     * và chỉ người được thao tác mới nhận mật khẩu khởi tạo của phụ huynh (để đọc cho phụ huynh qua điện thoại).
+     */
     public ClassRequestDetailResponse getClassRequest(Long id) {
         ClassRequestDetailResponse detail = loadVisibleDetail(id);
         detail.setCanOperate(postingOwner.canOperateRequest(detail.getAssignedStaffId()));
@@ -143,21 +147,29 @@ public class StaffClassRequestService {
 
     // ----------------------------------------------------------------- WRITE
 
+    /**
+     * Nút "Tạo yêu cầu lớp": Nhân viên hỗ trợ lập đơn hộ phụ huynh (phụ huynh không tự đăng đơn trên web).
+     * Đơn sinh ra ở trạng thái {@code WORKING} (chưa đăng), nằm trong một transaction.
+     */
     @Transactional
     public ClassRequestDetailResponse create(CreateClassRequest request, HttpServletRequest httpRequest) {
+        // Bước 1: tìm phụ huynh theo SĐT đã chuẩn hóa (0912... và +84912... là một); chưa có thì tạo hồ sơ phụ huynh.
         String parentName = request.getParentName().trim();
         ParentResolver.Parent parent =
                 parentResolver.resolve(parentName, PhoneNumbers.normalize(request.getPhone()));
+        // Bước 2: SĐT đã thuộc phụ huynh khác tên (so tên bỏ dấu, không phân biệt hoa thường) -> chặn nhập nhầm SĐT.
         if (!ParentResolver.sameName(parent.fullName(), parentName)) {
             throw new AppException(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER);
         }
         Long parentId = parent.id();
-        // Phụ huynh chưa có tài khoản thì tạo luôn để đăng nhập bằng SĐT.
+        // Bước 3: phụ huynh chưa có tài khoản thì tạo luôn để đăng nhập bằng SĐT.
         parentAccountService.ensureParent(parent.fullName(), PhoneNumbers.normalize(request.getPhone()));
         Long currentUserId = getCurrentUserId();
-        // Nhân viên hỗ trợ tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
+        // Bước 4: nhân viên hỗ trợ tạo đơn hộ phụ huynh thì tự phụ trách và đang xử lý luôn; Quản trị viên tạo thì chưa gán.
         Long ownerId = postingOwner.isAdminActor() ? null : currentUserId;
 
+        // Bước 5: INSERT đơn, trạng thái 'WORKING' ngay (bỏ qua bước "NEW"). RETURNING id lấy mã đơn vừa tạo.
+        // fee_percentage để trống thì mặc định 40 (COALESCE(?, 40)); assigned_at chỉ ghi khi có người phụ trách.
         Long classRequestId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO class_requests (
@@ -188,10 +200,12 @@ public class StaffClassRequestService {
                 trimToNull(request.getWard()),
                 trimToNull(request.getAddress()));
 
+        // Bước 6: ghi nhật ký CREATE_CLASS_REQUEST (ai tạo đơn cho phụ huynh nào).
         Map<String, Object> details = new HashMap<>();
         details.put("parentName", request.getParentName());
         details.put("classRequirement", classRequirementOf(request));
         auditLogService.log(currentUserId, "CREATE_CLASS_REQUEST", "CLASS_REQUEST", classRequestId, details, httpRequest);
+        // Bước 7: đọc lại đơn đầy đủ (kèm tên phụ huynh, người phụ trách...) để FE mở ngay ngăn chi tiết.
         return getClassRequest(classRequestId);
     }
 
@@ -211,8 +225,10 @@ public class StaffClassRequestService {
      */
     @Transactional
     public ClassRequestDetailResponse update(Long id, UpdateClassRequest request, HttpServletRequest httpRequest) {
+        // Bước 1: khóa dòng đơn (SELECT ... FOR UPDATE) rồi kiểm quyền: chỉ NV đang phụ trách hoặc Admin được sửa.
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
+        // Bước 2: chỉ sửa đơn WORKING hoặc REMATCH. Đơn NEW phải "Bắt đầu xử lý" trước; các trạng thái khác không sửa được.
         String status = (String) row.get("status");
         boolean rematch = "REMATCH".equalsIgnoreCase(status);
         if (!rematch && !"WORKING".equalsIgnoreCase(status)) {
@@ -220,10 +236,12 @@ public class StaffClassRequestService {
             throw new AppException("NEW".equalsIgnoreCase(status)
                     ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_EDITABLE);
         }
+        // Bước 3: đơn ghép lại (REMATCH) đã có phụ huynh/học sinh nên chỉ được sửa vài trường (học phí, số buổi...).
         if (rematch && touchesLockedField(request)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_FIELD_LOCKED);
         }
 
+        // Bước 4: UPDATE các cột của đơn. COALESCE(?, cột) = chỉ ghi trường nào FE có gửi, trường null thì giữ nguyên.
         jdbcTemplate.update(
                 """
                 UPDATE class_requests SET
@@ -259,9 +277,12 @@ public class StaffClassRequestService {
                 trimToNull(request.getAddress()),
                 limit(trimToNull(request.getLearningGoal()), 255),
                 id);
+        // Bước 5: cập nhật tên/SĐT phụ huynh và thông tin học sinh (hàm riêng bên dưới).
         updateParentAndStudentInfo(row, request);
 
+        // Bước 6: ghi nhật ký UPDATE_CLASS_REQUEST.
         auditLogService.log(getCurrentUserId(), "UPDATE_CLASS_REQUEST", "CLASS_REQUEST", id, null, httpRequest);
+        // Bước 7: đơn ghép lại đã có gia sư ứng tuyển lại từ trước -> báo họ xem lại học phí/yêu cầu mới trước khi nhận lớp.
         if (rematch) {
             notifyApplicants(id, "Lớp bạn ứng tuyển đã cập nhật thông tin",
                     "Lớp bạn đang ứng tuyển vừa được cập nhật học phí hoặc yêu cầu. Vui lòng xem lại trước khi nhận lớp.");
@@ -269,36 +290,50 @@ public class StaffClassRequestService {
         return getClassRequest(id);
     }
 
+    /**
+     * Nút "Đăng lớp": chuyển đơn WORKING -> OPEN để gia sư thấy và ứng tuyển.
+     * Chạy trong một transaction: lỗi ở bất kỳ bước nào thì hủy toàn bộ (kể cả tài khoản phụ huynh vừa tạo).
+     */
     @Transactional
     public ClassRequestDetailResponse publish(Long id, HttpServletRequest httpRequest) {
+        // Bước 1: khóa dòng đơn (SELECT ... FOR UPDATE) và đọc dữ liệu mới nhất; không có đơn thì báo CLASS_REQUEST_NOT_FOUND.
         Map<String, Object> row = lockRequest(id);
+        // Bước 2: chỉ nhân viên đang phụ trách đơn hoặc Admin được đăng; người khác (hoặc đơn chưa ai nhận) -> POSTING_NOT_OWNER.
         postingOwner.requireOwnsRequest(id);
+        // Bước 3: đơn phải đang WORKING. Đơn NEW -> báo "phải Bắt đầu xử lý trước", trạng thái khác -> CLASS_REQUEST_NOT_NEW.
         if (!"WORKING".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException("NEW".equalsIgnoreCase((String) row.get("status"))
                     ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_NEW);
         }
         // Tên học sinh và học phí không bắt buộc ở bước đăng tuyển; được chốt sau ở bước "Tạo lớp" khi chọn gia sư (xem startTrial).
+        // Bước 4: đủ thông tin tối thiểu để đăng = có "yêu cầu lớp" và "hình thức học" (notBlank: khác null và không toàn khoảng trắng).
         boolean ready = notBlank(row.get("class_requirement"))
                 && notBlank(row.get("teaching_mode"));
         if (!ready) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_READY);
         }
 
+        // Bước 5: id của nhân viên đang bấm đăng (lấy từ JWT), sẽ ghi vào cột handled_by.
         Long currentUserId = getCurrentUserId();
+        // Bước 6: đơn từ form tư vấn chưa có phụ huynh (parent_id null) thì phải có tài khoản phụ huynh trước khi đăng.
         Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
         if (parentId == null) {
             // Yêu cầu tư vấn: nhân viên hỗ trợ đã gọi xác nhận SĐT, gắn vào hồ sơ sẵn có hoặc tạo tài khoản mới.
             parentId = parentAccountService.ensureParent(
                     (String) row.get("contact_name"), (String) row.get("contact_phone"));
         }
+        // Bước 7: đổi trạng thái sang OPEN, gắn phụ huynh (nếu vừa tạo/tìm thấy) và ghi người xử lý.
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'OPEN', parent_id = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",
                 parentId, currentUserId, id);
+        // Bước 8: gửi thông báo trong hệ thống cho phụ huynh (chỉ khi phụ huynh có tài khoản).
         notifyParent(parentId, "Lớp của bạn đã được duyệt",
                 "Trung tâm đã đăng lớp của bạn. Gia sư có thể bắt đầu ứng tuyển.", id);
 
+        // Bước 9: ghi nhật ký thao tác (ai, làm gì, trên đơn nào, từ IP nào) vào bảng audit_logs.
         auditLogService.log(currentUserId, "PUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("status", "OPEN"), httpRequest);
+        // Bước 10: đọc lại đơn đầy đủ (kèm quyền thao tác, mật khẩu khởi tạo của phụ huynh) để FE cập nhật màn hình.
         return getClassRequest(id);
     }
 
@@ -309,39 +344,50 @@ public class StaffClassRequestService {
      */
     @Transactional
     public ClassRequestDetailResponse unpublish(Long id, String targetStatus, HttpServletRequest httpRequest) {
+        // Bước 1: trạng thái đích mặc định là WORKING; chỉ chấp nhận WORKING hoặc NEW, giá trị khác -> lỗi.
         String target = targetStatus == null ? "WORKING" : targetStatus.toUpperCase();
         if (!"WORKING".equals(target) && !"NEW".equals(target)) {
             throw new AppException(ErrorCode.CLASS_REQUEST_INVALID_STATE);
         }
 
+        // Bước 2: khóa đơn, kiểm quyền phụ trách, và đơn phải đang OPEN (đang đăng) mới gỡ được.
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         if (!"OPEN".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_PUBLISHED);
         }
 
+        // Bước 3: báo các gia sư đang ứng tuyển, rồi XÓA hẳn các lượt APPLIED (không chuyển REJECTED) vì đơn sẽ đăng lại.
         Long currentUserId = getCurrentUserId();
         notifyApplicants(id, "Lớp cần gia sư đã gỡ đăng tuyển",
                 "Lớp bạn đang ứng tuyển đã được trung tâm gỡ khỏi danh sách đăng tuyển để cập nhật lại thông tin.");
         lifecycle.deletePendingApplications(id);
 
+        // Bước 4: đổi trạng thái OPEN -> WORKING (hoặc NEW).
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = ?, updated_at = NOW() WHERE id = ?", target, id);
 
+        // Bước 5: ghi nhật ký UNPUBLISH_CLASS_REQUEST kèm trạng thái đích, rồi trả chi tiết đơn.
         auditLogService.log(currentUserId, "UNPUBLISH_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("status", target), httpRequest);
         return getClassRequest(id);
     }
 
 
+    /**
+     * Nút "Xác nhận dạy thử đạt": nhân viên chuyển lớp {@code TRIAL} sang {@code ACTIVE} (chính thức).
+     * Đơn vẫn ở {@code MATCHED}; phần kích hoạt nằm ở {@link #activateTrialClass}.
+     */
     @Transactional
     public ClassRequestDetailResponse complete(Long id, HttpServletRequest httpRequest) {
+        // Bước 1: khóa đơn, kiểm quyền phụ trách; đơn đã hủy thì không xác nhận nữa.
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
 
+        // Bước 2: tìm lớp mới nhất của đơn (đi theo chuỗi hợp đồng -> phòng chat -> lượt ứng tuyển -> đơn) và khóa dòng lớp.
         List<Map<String, Object>> classRows = jdbcTemplate.queryForList(
                 """
                 SELECT c.id, c.tutor_id, c.student_id, c.class_name, c.status, c.contract_id
@@ -354,10 +400,12 @@ public class StaffClassRequestService {
                 FOR UPDATE
                 """,
                 id);
+        // Bước 3: lớp phải đang TRIAL (chưa có lớp hoặc đã ACTIVE rồi -> MATCH_REQUEST_NOT_TRIAL).
         if (classRows.isEmpty() || !"TRIAL".equalsIgnoreCase((String) classRows.get(0).get("status"))) {
             throw new AppException(ErrorCode.MATCH_REQUEST_NOT_TRIAL);
         }
 
+        // Bước 4: kích hoạt lớp chính thức (ACTIVE, sinh khoản phí...), rồi trả chi tiết đơn.
         activateTrialClass(classRows.get(0), id, httpRequest);
 
         return getClassRequest(id);
@@ -484,15 +532,18 @@ public class StaffClassRequestService {
 
     /** Chuyển lớp {@code TRIAL} sang {@code ACTIVE} và kích hoạt phí; dùng cho lớp có đơn và lớp tạo từ đề xuất. */
     private void activateTrialClass(Map<String, Object> cl, Long id, HttpServletRequest httpRequest) {
+        // Bước 1: lấy thông tin lớp từ dòng đã khóa ở hàm gọi (id = mã đơn, null nếu lớp tạo thẳng từ đề xuất).
         Long classId = ((Number) cl.get("id")).longValue();
         Long tutorId = ((Number) cl.get("tutor_id")).longValue();
         Long studentId = ((Number) cl.get("student_id")).longValue();
         String className = (String) cl.get("class_name");
+        // Lớp chưa có hợp đồng thì chưa đủ căn cứ tính tiền -> CLASS_FEE_INCOMPLETE.
         if (cl.get("contract_id") == null) {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
         }
         Long contractId = ((Number) cl.get("contract_id")).longValue();
 
+        // Bước 2: lấy giá, tỷ lệ phí, số buổi/tuần (= số ca trong lịch hợp đồng) từ HỢP ĐỒNG.
         // Số tiền phải đúng như hợp đồng gia sư đã ký — không cho sửa qua form, tránh tranh chấp
         // "không giống hợp đồng" nếu dữ liệu trên lớp bị chỉnh sau khi tạo.
         Map<String, Object> contract = jdbcTemplate.queryForMap(
@@ -510,7 +561,8 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_FEE_INCOMPLETE);
         }
 
-        // Lớp thu học phí phụ huynh: bắt buộc đã đóng tháng đầu mới được chính thức.
+        // Bước 3: lớp thu học phí phụ huynh (có khoản payer PARENT, tức lớp online): bắt buộc đã đóng tháng đầu mới được chính thức.
+        // Danh sách `tuition` rỗng nghĩa là lớp offline (không có khoản học phí qua trung tâm); biến này còn dùng ở bước 6.
         List<String> tuition = jdbcTemplate.queryForList(
                 "SELECT status FROM payments WHERE class_id = ? AND payer_type = 'PARENT' ORDER BY id DESC LIMIT 1",
                 String.class, classId);
@@ -523,6 +575,8 @@ public class StaffClassRequestService {
                 "UPDATE classes SET price_per_session = ?, updated_at = NOW() WHERE id = ?",
                 pricePerSession, classId);
 
+        // Bước 4: đổi lớp TRIAL -> ACTIVE, ghi ngày chính thức active_from (mốc tính hạn khiếu nại 1 tháng);
+        // lớp ngắn hạn (SHORT_TERM) còn được đặt end_date = ngày chính thức + 3 tháng.
         Long currentUserId = getCurrentUserId();
         jdbcTemplate.update(
                 """
@@ -533,17 +587,21 @@ public class StaffClassRequestService {
                 WHERE id = ?
                 """,
                 classId);
+        // Bước 5: đơn (nếu có) chỉ chạm updated_at và ghi người xử lý; trạng thái đơn vẫn là MATCHED.
         if (id != null) {
             jdbcTemplate.update(
                     "UPDATE class_requests SET updated_at = NOW(), handled_by = COALESCE(handled_by, ?) WHERE id = ?",
                     currentUserId, id);
         }
 
+        // Bước 6: sinh khoản tiền theo loại lớp.
         // Lớp Offline: đây là lần đầu tạo phí nhận lớp của gia sư (tính amount theo số buổi thực tế).
         if (tuition.isEmpty()) {
             paymentService.createForClassWithFeeInfo(classId, feePercentage, sessionsPerWeek, pricePerSession);
         }
 
+        // Lớp Online (phụ huynh đã đóng): ghi khoản chi công gia sư TUTOR_PAYOUT cho Kế toán (D1).
+        // Lớp Offline: đặt hạn nộp phí nhận lớp.
         if (!tuition.isEmpty()) {
             paymentService.createTutorPayout(classId);
         } else {
@@ -556,10 +614,12 @@ public class StaffClassRequestService {
                     classId);
         }
 
+        // Bước 7: ghi nhật ký COMPLETE_CLASS_REQUEST (gắn vào đơn nếu có đơn, không thì gắn vào lớp).
         auditLogService.log(currentUserId, "COMPLETE_CLASS_REQUEST", id != null ? "CLASS_REQUEST" : "CLASS",
                 id != null ? id : classId,
                 Map.of("classId", classId, "tutorId", tutorId, "status", "ACTIVE"), httpRequest);
 
+        // Bước 8: báo gia sư và học sinh lớp đã chính thức.
         String safeName = safe(className);
         lifecycle.notifyUser(tutorId, "Ghép lớp thành công",
                 "Lớp học " + safeName + " đã hoàn tất dạy thử và chính thức bắt đầu giảng dạy.", "CLASS", classId);
@@ -599,6 +659,7 @@ public class StaffClassRequestService {
     @Transactional
     public void rematchClass(
             Long id, String reason, boolean allowActive, boolean skipStatusGuard, HttpServletRequest httpRequest) {
+        // Bước 1: khóa đơn, kiểm quyền phụ trách; đơn đã hủy thì không ghép lại được.
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         String status = (String) row.get("status");
@@ -606,6 +667,10 @@ public class StaffClassRequestService {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
 
+        // Bước 2: tìm lớp mới nhất của đơn (khóa dòng) và kiểm tra có được ghép lại không:
+        //  - đơn phải MATCHED (trừ khi skipStatusGuard, dùng cho hàng đợi dạy thử thất bại);
+        //  - lớp phải TRIAL; hoặc TRIAL_FAIL khi skipStatusGuard; hoặc ACTIVE khi gọi từ khiếu nại (allowActive).
+        // Không thỏa -> MATCH_REQUEST_NOT_TRIAL.
         ClassSnapshot trial = lifecycle.findLatestClass(id)
                 .filter(cl -> skipStatusGuard || "MATCHED".equalsIgnoreCase(status))
                 .filter(cl -> cl.isTrial()
@@ -616,10 +681,15 @@ public class StaffClassRequestService {
 
         Long currentUserId = getCurrentUserId();
 
+        // Bước 3: dọn lớp cũ.
+        //  - closeOpenClasses: lớp TRIAL/ACTIVE -> CANCELLED, hủy khoản phí nháp, ẩn bài giảng của lớp TRIAL;
+        //  - terminateTutor: gia sư cũ vào trạng thái TERMINATED (UNIQUE chặn họ ứng tuyển lại đơn này);
+        //  - reopenRejectedApplications: các gia sư từng bị loại vì người khác được chọn quay lại APPLIED.
         lifecycle.closeOpenClasses(id);
         lifecycle.terminateTutor(id, trial.tutorId());
         List<Long> reopenedTutors = lifecycle.reopenRejectedApplications(id);
 
+        // Bước 4: đơn chuyển sang REMATCH (đăng lại để tìm gia sư mới).
         jdbcTemplate.update(
                 """
                 UPDATE class_requests
@@ -628,10 +698,12 @@ public class StaffClassRequestService {
                 """,
                 currentUserId, id);
 
+        // Bước 5: ghi nhật ký REMATCH_CLASS_REQUEST kèm lý do, gia sư cũ, lớp bị hủy.
         auditLogService.log(currentUserId, "REMATCH_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("reason", reason, "oldTutorId", trial.tutorId(), "cancelledClassId", trial.id()),
                 httpRequest);
 
+        // Bước 6: gửi thông báo. Lời nhắn khác nhau tùy lớp đang ACTIVE (do khiếu nại) hay TRIAL (dạy thử không đạt).
         if (fromActive) {
             lifecycle.notifyUser(trial.tutorId(), "Lớp học đã kết thúc theo khiếu nại",
                     "Lớp " + safe(trial.className()) + " đã kết thúc theo khiếu nại, trung tâm sẽ tìm gia sư khác. "
@@ -669,13 +741,20 @@ public class StaffClassRequestService {
         cancelRequest(id, reason, true, httpRequest);
     }
 
+    /**
+     * Hủy đơn dùng chung cho nút "Hủy" ({@code fromComplaint = false}) và giải quyết khiếu nại ({@code true}).
+     * Đơn chuyển {@code CANCELLED} và không thể mở lại.
+     */
     private void cancelRequest(Long id, String reason, boolean fromComplaint, HttpServletRequest httpRequest) {
+        // Bước 1: khóa đơn, kiểm quyền phụ trách; đã hủy rồi thì không hủy lại.
         Map<String, Object> row = lockRequest(id);
         postingOwner.requireOwnsRequest(id);
         if ("CANCELLED".equalsIgnoreCase((String) row.get("status"))) {
             throw new AppException(ErrorCode.CLASS_REQUEST_ALREADY_CANCELLED);
         }
 
+        // Bước 2: lớp đã học chính thức (ACTIVE) không hủy được từ trang đơn, vì còn phải tính tiền hoàn
+        // -> phải đi qua khiếu nại (C3). Gọi từ khiếu nại thì bỏ qua kiểm tra này.
         Optional<ClassSnapshot> latestClass = lifecycle.findLatestClass(id);
         if (!fromComplaint && latestClass.filter(cl -> "ACTIVE".equalsIgnoreCase(cl.status())).isPresent()) {
             throw new AppException(ErrorCode.CLASS_REQUEST_CANCEL_EXPIRED);
@@ -683,18 +762,23 @@ public class StaffClassRequestService {
 
         Long currentUserId = getCurrentUserId();
 
+        // Bước 3: báo các gia sư đang ứng tuyển.
         // Thông báo trước khi đổi APPLIED → REJECTED để giữ được danh sách người nhận.
         notifyApplicants(id, "Lớp cần gia sư đã bị hủy", "Lớp bạn ứng tuyển đã bị hủy. Lý do: " + reason);
 
+        // Bước 4: dọn lớp và ứng viên: đóng lớp TRIAL/ACTIVE đang mở, chấm dứt gia sư của lớp đó (TERMINATED),
+        // chuyển các lượt còn APPLIED sang REJECTED.
         Optional<ClassSnapshot> openClass = latestClass.filter(ClassSnapshot::isOpen);
         lifecycle.closeOpenClasses(id);
         openClass.ifPresent(cl -> lifecycle.terminateTutor(id, cl.tutorId()));
         lifecycle.rejectPendingApplications(id);
 
+        // Bước 5: đơn thành CANCELLED, lưu lý do (cancel_reason) và người xử lý.
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'CANCELLED', cancel_reason = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",
                 reason, currentUserId, id);
 
+        // Bước 6: ghi nhật ký CANCEL_CLASS_REQUEST; rồi báo gia sư và học sinh của lớp vừa bị đóng (nếu có lớp).
         auditLogService.log(currentUserId, "CANCEL_CLASS_REQUEST", "CLASS_REQUEST", id,
                 Map.of("reason", reason), httpRequest);
 
@@ -718,7 +802,8 @@ public class StaffClassRequestService {
         return detail;
     }
 
-    private Map<String, Object> lockRequest(Long id) {
+    private Map<String, Object> lockRequest(Long id) { 
+        // lockRequest(id) làm ba việc trong một câu lệnh: kiểm đơn có tồn tại, đọc dữ liệu hiện tại, và khóa trạng thái đơn
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
                 SELECT id, parent_id, class_requirement, teaching_mode,
@@ -729,7 +814,7 @@ public class StaffClassRequestService {
                 FOR UPDATE
                 """,
                 id);
-        if (rows.isEmpty()) {
+        if (rows.isEmpty()) { // kiểm tra xem đơn có tồn tại ko
             throw new AppException(ErrorCode.CLASS_REQUEST_NOT_FOUND);
         }
         return rows.get(0);
@@ -833,6 +918,10 @@ public class StaffClassRequestService {
                 : null;
     }
 
+    /**
+     * Id của người đang đăng nhập. Spring Security đã giải mã JWT và đặt username vào SecurityContext;
+     * hàm này tra username đó trong bảng users để lấy id. Chưa đăng nhập hoặc không thấy thì trả null.
+     */
     private Long getCurrentUserId() {
         var context = SecurityContextHolder.getContext();
         if (context == null || context.getAuthentication() == null) {
@@ -897,7 +986,10 @@ public class StaffClassRequestService {
         }
     }
 
-    /** Thông báo cho phụ huynh nếu hồ sơ đã có tài khoản. */
+    /**
+     * Thông báo cho phụ huynh nếu hồ sơ đã có tài khoản. Thêm một dòng vào bảng notifications cho phụ huynh, kèm liên kết tới đơn (link_entity_*).
+     * Dùng INSERT ... SELECT từ bảng parents: phụ huynh chưa có tài khoản (user_id null) thì không chèn gì, không báo lỗi.
+     */
     private void notifyParent(Long parentId, String title, String content, Long classRequestId) {
         jdbcTemplate.update(
                 """
@@ -919,6 +1011,7 @@ public class StaffClassRequestService {
                 title, content, classRequestId, classRequestId);
     }
 
+    /** true khi giá trị khác null và không rỗng / không toàn khoảng trắng. Nhận Object vì giá trị lấy từ Map của JdbcTemplate. */
     private static boolean notBlank(Object value) {
         return value != null && !value.toString().isBlank();
     }

@@ -8,16 +8,19 @@ import { apiGetTutorClasses, apiGetTutorDetail } from "../../../lib/tutorApi";
 import { EmptyState, InfoList, SectionTitle, StatusBadge } from "./shared";
 import { CLASS_STATUS, EDUCATION_LABEL, TUTOR_STATUS, formatDate, initialsOf } from "./utils";
 
+// Ba tab của ngăn chi tiết gia sư: hồ sơ, các lớp đang dạy, lịch sử mốc thời gian.
 const TABS = [
   { key: "profile", label: "Hồ sơ" },
   { key: "classes", label: "Lớp đang dạy" },
   { key: "history", label: "Lịch sử" },
 ];
 
+// Đoán một đường dẫn có phải ảnh không (theo đuôi tệp, bỏ qua query của link ký sẵn) để quyết định xem trước trong khung hay mở tab mới (PDF).
 const isImage = (url) => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url || "");
 
 /** Ngăn chi tiết gia sư. `tutor` là dòng tóm tắt trong danh sách (null = đóng). */
 export default function TutorDrawer({ tutor, token, busy, onClose, onApprove, onReject, onToggle }) {
+  // detail = hồ sơ đầy đủ; classes = các lớp của gia sư; preview = chứng chỉ đang phóng to; null nghĩa là đang tải.
   const [tab, setTab] = useState("profile");
   const [detail, setDetail] = useState(null);
   const [classes, setClasses] = useState(null);
@@ -25,6 +28,7 @@ export default function TutorDrawer({ tutor, token, busy, onClose, onApprove, on
   const [preview, setPreview] = useState(null);
   const tutorId = tutor?.tutorId;
 
+  // Mỗi khi mở một gia sư khác: về tab Hồ sơ, xóa dữ liệu cũ rồi tải song song hồ sơ chi tiết (GET /tutors/{id}) và danh sách lớp. Cờ alive bỏ qua kết quả của lần mở cũ.
   useEffect(() => {
     if (!tutorId) return undefined;
     let alive = true;
@@ -48,6 +52,7 @@ export default function TutorDrawer({ tutor, token, busy, onClose, onApprove, on
   const status = tutor?.profileStatus;
   const name = tutor?.fullName || "";
 
+  // Thanh nút dưới theo trạng thái: PENDING có Từ chối/Duyệt hồ sơ, ACTIVE có Ngưng hoạt động, INACTIVE có Kích hoạt lại. Các hàm onApprove/onReject/onToggle do TutorPanel truyền xuống.
   const footer = tutor && (
     <>
       {status === "PENDING" && (
@@ -101,6 +106,7 @@ export default function TutorDrawer({ tutor, token, busy, onClose, onApprove, on
   );
 }
 
+// Khung chờ trong lúc tải chi tiết.
 function DrawerSkeleton() {
   return (
     <div className="space-y-3">
@@ -111,8 +117,11 @@ function DrawerSkeleton() {
   );
 }
 
+/** Tab Hồ sơ: lý do từ chối (nếu có), giới thiệu, chuyên môn, khu vực dạy, học vấn, kinh nghiệm, chứng chỉ (bấm để xem ảnh/PDF). */
 function ProfileTab({ detail, onPreview }) {
+  // Chuyên môn gộp trùng (Set) vì một chuyên môn có thể xuất hiện nhiều dòng theo cấp học.
   const specialties = [...new Set((detail.specialties || []).map((s) => s.specialty))];
+  // Mỗi khu vực ghép thành 'Quận/Huyện, Tỉnh/Thành' và bỏ phần thiếu.
   const areas = (detail.serviceAreas || []).map((a) => [a.district, a.province].filter(Boolean).join(", "));
   return (
     <>
@@ -212,6 +221,7 @@ function ProfileTab({ detail, onPreview }) {
   );
 }
 
+/** Danh sách lớp (dùng chung cho gia sư và học sinh): mỗi dòng gồm tên lớp, tên người đối diện (personKey) và trạng thái dạy thử/đang học. */
 export function ClassList({ classes, personKey, personLabel, emptyText }) {
   if (!classes) return null;
   if (!classes.length) return <EmptyState text={emptyText} hint="" />;
@@ -237,10 +247,12 @@ export function ClassList({ classes, personKey, personLabel, emptyText }) {
   );
 }
 
+// Tab các lớp gia sư đang dạy.
 function ClassesTab({ classes }) {
   return <ClassList classes={classes} personKey="studentName" personLabel="Học sinh" emptyText="Gia sư chưa nhận lớp nào." />;
 }
 
+// Tab lịch sử: ghép các mốc (gửi hồ sơ, được duyệt/từ chối, ngưng hoạt động) từ các trường thời gian của hồ sơ, hiển thị theo thứ tự đó (không có bảng lịch sử riêng).
 function HistoryTab({ detail }) {
   const events = [];
   if (detail.submittedAt) events.push([detail.submittedAt, "Gửi hồ sơ duyệt"]);

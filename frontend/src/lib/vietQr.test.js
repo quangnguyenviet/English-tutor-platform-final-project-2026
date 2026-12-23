@@ -12,7 +12,9 @@ const qr = (bin) =>
 
 test("đọc được ngân hàng, số tài khoản, nội dung", () => {
   assert.deepEqual(parseVietQr(qr("970422")), {
+    bin: "970422",
     bankName: "MB Bank",
+    bankFullName: "Ngân hàng TMCP Quân đội",
     accountNumber: "VQRQ0001234",
     content: "CS12 Hoc phi 34",
   });

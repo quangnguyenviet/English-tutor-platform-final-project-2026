@@ -43,6 +43,7 @@ import {
   apiUpdateTutorProfile,
 } from "../../lib/tutorApi";
 
+// Các tab lọc trạng thái hồ sơ kèm tông màu và biểu tượng; 'ALL' không gửi tham số status lên BE.
 const statusTabs = [
   { value: "ALL", label: "Tất cả", tone: "blue", icon: Users },
   { value: "PENDING", label: "Chờ duyệt", tone: "amber", icon: Clock },
@@ -50,6 +51,7 @@ const statusTabs = [
   { value: "INACTIVE", label: "Ngưng hoạt động", tone: "slate", icon: UserX },
 ];
 
+// Nhãn tiếng Việt và tông màu Badge cho trạng thái hồ sơ gia sư.
 const statusMeta = {
   PENDING: { label: "Chờ duyệt", tone: "amber" },
   ACTIVE: { label: "Đang hoạt động", tone: "emerald" },
@@ -58,6 +60,7 @@ const statusMeta = {
   INCOMPLETE: { label: "Chưa hoàn thiện", tone: "zinc" },
 };
 
+/** [C1/Admin] Màn quản lý gia sư của Admin: danh sách có tab trạng thái, tìm kiếm, phân trang; xem chi tiết hồ sơ, duyệt, từ chối (bắt buộc lý do), ngưng/kích hoạt và chỉnh sửa hồ sơ. Logic duyệt giống màn của nhân viên hỗ trợ (cùng API /tutors). */
 export function TutorManagement() {
   const { token: authToken } = useAuth();
   const token = authToken || localStorage.getItem("gsa_token");
@@ -111,11 +114,13 @@ export function TutorManagement() {
   // Toast
   const [toastMessage, setToastMessage] = useState(null);
 
+  // Hiện thông báo nhỏ 4 giây rồi tự tắt (isError = true thì tô màu lỗi).
   const showToast = (msg, isError = false) => {
     setToastMessage({ text: msg, isError });
     setTimeout(() => setToastMessage(null), 4000);
   };
 
+  // Đóng hộp xác nhận chung và bỏ hàm onConfirm đã gắn.
   const closeConfirmModal = () => {
     setConfirmModal((prev) => ({ ...prev, open: false, onConfirm: null }));
   };

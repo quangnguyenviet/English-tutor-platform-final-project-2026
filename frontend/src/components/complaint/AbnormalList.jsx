@@ -44,6 +44,7 @@ export default function AbnormalList({ canVerify = false, canEdit = false, versi
   }, [canVerify, filter, page, version, reloadKey]);
 
   const items = data?.items || [];
+  // Tăng reloadKey để useEffect tải lại danh sách (dùng sau khi một đơn được xử lý).
   const reload = () => setReloadKey((v) => v + 1);
 
   return (

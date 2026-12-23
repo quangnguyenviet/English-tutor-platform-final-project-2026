@@ -5,9 +5,12 @@ import { apiGetParentProfile, initialsOf } from "../lib/messagingApi";
 import { decodeJwt, scopeToRole, isTokenExpired } from "../lib/jwtDecode";
 import { beginGoogleOAuth, completeGoogleOAuth } from "../lib/googleOAuth";
 
+// Context đăng nhập dùng chung toàn app: giữ phiên (session), token JWT và các hàm đăng nhập/đăng ký/đăng xuất. Component lấy ra bằng hook useAuth().
 const AuthContext = createContext(null);
+// Hai khóa localStorage: gsa_session là thông tin hiển thị của phiên (vai trò, tên, hạn token...), gsa_token là chuỗi JWT gửi lên BE ở header Authorization.
 const STORAGE_KEY = "gsa_session";
 const TOKEN_KEY = "gsa_token";
+// Tài khoản mẫu chỉ dùng cho các hàm loginAsXxx (giả lập để xem giao diện); đăng nhập thật đi qua login() gọi BE.
 const ADMIN_ACCOUNT = { name: "Quản trị hệ thống", initials: "QT", email: "admin@englishpath.vn" };
 const SUPPORT_STAFF_ACCOUNT = { name: supportStaffData.name, initials: supportStaffData.initials, email: supportStaffData.email };
 
@@ -85,6 +88,7 @@ const initialNotifications = [
   },
 ];
 
+/** Provider bọc toàn app. Gồm: (1) khôi phục và tự gia hạn phiên, (2) đăng nhập/đăng ký/đăng xuất thật qua BE, (3) dữ liệu mẫu cho các trang chưa nối API (phần state tutorList, studentList... bên dưới). */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [token, setToken] = useState(null);
@@ -243,6 +247,7 @@ export function AuthProvider({ children }) {
     await beginGoogleOAuth(returnTo, accountRole);
   }
 
+  // Hoàn tất đăng nhập Google khi Google chuyển về trang callback: gửi code lên BE, giải mã JWT lấy vai trò (chỉ nhận parent hoặc tutor), lưu phiên như login() rồi trả returnTo, newUser, role, profileStatus để trang callback điều hướng.
   async function completeGoogleLogin(code, state) {
     const { result, returnTo } = await completeGoogleOAuth(code, state);
     const payload = decodeJwt(result.token);

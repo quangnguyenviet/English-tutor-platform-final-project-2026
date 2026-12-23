@@ -19,6 +19,7 @@ import {
 } from "../../lib/complaintModel";
 import { Field, Notice, inputClass, BankFields } from "./fields";
 
+// Lời giải thích hậu quả của từng hướng xử lý, hiện ngay dưới ô chọn để nhân viên biết trước khi xác nhận.
 const OUTCOME_HINT = {
   [REQUEST_OUTCOME.CANCELLED]: "Lớp bị hủy, gia sư đang dạy được giải phóng.",
   [REQUEST_OUTCOME.REMATCH]: "Lớp hiện tại kết thúc, gia sư cũ bị loại, lớp chuyển sang Đang ghép lại để tìm gia sư mới.",
@@ -63,6 +64,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const toast = useToast();
   const { complaint, target } = detail;
   const cases = target?.allowedCases || [];
+  // Tình huống và số buổi mặc định lấy từ đơn (đã được BE ước tính khi tạo đơn); nhân viên có thể sửa sau khi xác nhận với phụ huynh/gia sư.
   const [caseType, setCaseType] = useState(() => (cases.includes(complaint.caseType) ? complaint.caseType : defaultCase(target)));
   const [sessions, setSessions] = useState(() => String(defaultSessions(complaint)));
   // Hướng xử lý mặc định theo mong muốn ghi trên đơn, nếu lớp còn cho phép.
@@ -75,11 +77,13 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const [bank, setBank] = useState({ recipientName: complaint.complainantName || "", bankName: "", bankAccountNumber: "" });
   // Tài khoản gia sư lấy sẵn từ hồ sơ; chưa có thì Nhân viên hỗ trợ hỏi và nhập tay.
   const tutorAccountSaved = Boolean(target?.tutorAccountNumber);
+  // Tài khoản nhận của gia sư: tự điền từ hồ sơ nếu gia sư đã lưu; chỉ gửi lên khi BE báo needsTutorAccount.
   const [tutorBank, setTutorBank] = useState({
     recipientName: target?.tutorAccountName || target?.tutorName || "",
     bankName: target?.tutorBankName || "",
     bankAccountNumber: target?.tutorAccountNumber || "",
   });
+  // Danh sách tệp minh chứng gửi kèm. Giao diện hiện chưa có ô chọn tệp nên luôn rỗng (BE cho phép tối đa 5 tệp nhưng không bắt buộc - xem R10 trong Plan).
   const files = [];
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState("");
@@ -88,6 +92,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // isTrial: tình huống dạy thử không phát sinh tiền nên số buổi luôn 0; sessionsOk: số buổi phải là số nguyên không âm thì mới gọi tính thử.
   const isTrial = caseType === COMPLAINT_CASE.TRIAL;
   const blocked = cases.length === 0;
   const sessionsValue = isTrial ? 0 : sessions === "" ? null : Number(sessions);
@@ -99,6 +104,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
       setPreviewError("");
       return undefined;
     }
+    // Gọi tính thử (chờ 300 ms sau lần gõ cuối) mỗi khi đổi tình huống hoặc số buổi; cờ alive bỏ qua kết quả của lần gọi đã cũ. Chưa đủ dữ liệu thì xóa kết quả cũ.
     let alive = true;
     setPreviewing(true);
     const t = setTimeout(() => {
@@ -122,6 +128,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
   }, [caseType, sessionsValue, sessionsOk, complaint.id]);
 
 
+  // Bấm 'Xác nhận xử lý': kiểm tra phía FE (validateResolve) và bắt buộc đã có kết quả tính tiền; nếu hợp lệ thì mở popup xác nhận kèm số tiền, còn không thì hiện lỗi ngay trong form.
   function submit() {
     const problem = validateResolve({
       target, caseType, sessionsTaught: sessions, outcome, resolution, files, preview, bank, tutorBank,
@@ -131,6 +138,7 @@ export default function ResolveComplaintModal({ open, detail, onClose, onResolve
     if (!next) setConfirming(true);
   }
 
+  // Sau khi nhân viên xác nhận ở popup: gọi POST /complaints/{id}/resolve (multipart). Chỉ gửi tài khoản phụ huynh/gia sư khi BE yêu cầu (needsParentAccount/needsTutorAccount). Thành công thì báo đơn đã giải quyết, lỗi hiện trong form.
   async function resolve() {
     setConfirming(false);
     setBusy(true);

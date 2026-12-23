@@ -31,6 +31,7 @@ public class AuditLogService {
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void log(Long userId, String action, String entityType, Long entityId, Object details, HttpServletRequest request) {
+        // Bước 1: đổi "details" (Map, chuỗi JSON hoặc null) thành chuỗi JSON để lưu vào cột jsonb.
         String detailsJson = null;
         if (details != null) {
             if (details instanceof String str) {
@@ -45,8 +46,10 @@ public class AuditLogService {
             }
         }
 
+        // Bước 2: lấy IP người gọi (ưu tiên header X-Forwarded-For khi chạy sau nginx/proxy).
         String clientIp = extractClientIp(request);
 
+        // Bước 3: dựng bản ghi nhật ký: ai (userId), làm gì (action), trên đối tượng nào (entityType + entityId), chi tiết, IP, thời điểm.
         AuditLog auditLog = AuditLog.builder()
                 .userId(userId)
                 .action(action)
@@ -57,6 +60,7 @@ public class AuditLogService {
                 .createdAt(OffsetDateTime.now())
                 .build();
 
+        // Bước 4: INSERT vào audit_logs. Cùng transaction với hàm gọi (REQUIRED): nghiệp vụ rollback thì dòng nhật ký cũng mất.
         auditLogRepository.save(auditLog);
         log.info("Audit logged: user={}, action={}, entity={}:{}", userId, action, entityType, entityId);
     }

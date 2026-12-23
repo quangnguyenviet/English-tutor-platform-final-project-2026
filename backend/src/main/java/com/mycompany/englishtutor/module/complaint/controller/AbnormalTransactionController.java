@@ -34,12 +34,14 @@ public class AbnormalTransactionController {
 
     private final AbnormalTransactionService service;
 
+    /** GET /classes?phone=: nhân viên tra các lớp của phụ huynh theo số điện thoại để chọn lớp khi lập đơn giao dịch bất thường. */
     @GetMapping("/classes")
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<List<AbnormalClassResponse>>> classes(@RequestParam String phone) {
         return ok(service.findClasses(phone));
     }
 
+    /** GET (gốc): danh sách đơn giao dịch bất thường theo tab, phân trang. */
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<PageResponse<AbnormalResponse>>> search(
@@ -49,24 +51,28 @@ public class AbnormalTransactionController {
         return ok(service.search(status, page, size));
     }
 
+    /** GET /counts: số đơn theo từng trạng thái. */
     @GetMapping("/counts")
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<Map<String, Long>>> counts() {
         return ok(service.counts());
     }
 
+    /** GET /{id}: chi tiết một đơn. */
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> getDetail(@PathVariable Long id) {
         return ok(service.getDetail(id));
     }
 
+    /** POST (gốc): nhân viên gửi đơn (PENDING) khi phụ huynh chuyển nhầm/chuyển thừa tiền. */
     @PostMapping
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> create(@Valid @RequestBody AbnormalCreateRequest request) {
         return ok(service.create(request));
     }
 
+    /** PUT /{id}/transfer-info: nhân viên sửa tài khoản nhận sau khi Kế toán trả khoản hoàn lại (NEEDS_INFO -> AWAITING_REFUND). */
     @PutMapping("/{id}/transfer-info")
     @PreAuthorize("hasAnyRole('SUPPORT_STAFF', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> transferInfo(
@@ -74,6 +80,7 @@ public class AbnormalTransactionController {
         return ok(service.updateTransferInfo(id, request));
     }
 
+    /** POST /{id}/confirm (multipart): Kế toán xác minh giao dịch có thật và nộp biên lai xác minh; đơn sang AWAITING_REFUND và sinh khoản chuyển ABNORMAL_REFUND (PENDING) để Kế toán hoàn ở trang Hoàn tiền. */
     @PostMapping(value = "/{id}/confirm", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> confirm(
@@ -81,6 +88,7 @@ public class AbnormalTransactionController {
         return ok(service.confirm(id, file));
     }
 
+    /** POST /{id}/reject: Kế toán từ chối đơn (không phải giao dịch bất thường): PENDING -> REJECTED, bắt buộc có lý do, không sinh khoản hoàn. */
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'ADMIN')")
     public ResponseEntity<ApiResponse<AbnormalResponse>> reject(
@@ -88,6 +96,7 @@ public class AbnormalTransactionController {
         return ok(service.reject(id, request.getReason()));
     }
 
+    /** Hàm gói kết quả vào ApiResponse rồi trả HTTP 200. */
     private static <T> ResponseEntity<ApiResponse<T>> ok(T result) {
         return ResponseEntity.ok(ApiResponse.<T>builder().result(result).build());
     }

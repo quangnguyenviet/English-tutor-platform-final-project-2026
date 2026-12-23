@@ -33,6 +33,8 @@ test("getEditMode: INACTIVE → locked", () => {
 });
 
 test("getEditMode: undefined → locked", () => {
+  assert.equal(getEditMode(undefined), "locked");
+});
 
 // ── isFieldLocked ───────────────────────────────────────────────────────────
 
@@ -329,6 +331,4 @@ test("validate: ACTIVE thiếu phone → lỗi", () => {
   const form = { ...emptyForm(), address: "x", bio: "y" };
   const errors = validate(form, PROFILE_STATUS.ACTIVE);
   assert.equal(errors.phone, "Số điện thoại là bắt buộc");
-});
-  assert.equal(getEditMode(undefined), "locked");
 });

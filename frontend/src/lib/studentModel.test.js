@@ -97,15 +97,17 @@ test("Elo và tiến độ quiz", () => {
 });
 
 test("quizWorkState: tách bài chưa làm, đang làm và đã làm", () => {
-  assert.equal(quizWorkState({ status: "ASSIGNED", answeredCount: 0 }), "NOT_STARTED");
-  assert.equal(quizWorkState({ status: "ASSIGNED", answeredCount: 2 }), "IN_PROGRESS");
-  assert.equal(quizWorkState({ status: "COMPLETED", answeredCount: 4 }), "COMPLETED");
+  // Tiến độ suy ra từ lượt làm mới nhất (latestAttemptStatus), không phụ thuộc quiz.status.
+  assert.equal(quizWorkState({ status: "ASSIGNED" }), "NOT_STARTED");
+  assert.equal(quizWorkState({ status: "ASSIGNED", latestAttemptStatus: "ACTIVE" }), "IN_PROGRESS");
+  assert.equal(quizWorkState({ status: "ASSIGNED", latestAttemptStatus: "COMPLETED" }), "COMPLETED");
+  assert.equal(quizWorkState(null), "NOT_STARTED");
   assert.deepEqual(
     countQuizzesByWorkState([
-      { status: "ASSIGNED", answeredCount: 0 },
-      { status: "ASSIGNED", answeredCount: 1 },
-      { status: "COMPLETED" },
-      { status: "COMPLETED" },
+      { status: "ASSIGNED" },
+      { status: "ASSIGNED", latestAttemptStatus: "ACTIVE" },
+      { status: "ASSIGNED", latestAttemptStatus: "COMPLETED" },
+      { status: "ASSIGNED", latestAttemptStatus: "COMPLETED" },
     ]),
     { NOT_STARTED: 1, IN_PROGRESS: 1, COMPLETED: 2 },
   );

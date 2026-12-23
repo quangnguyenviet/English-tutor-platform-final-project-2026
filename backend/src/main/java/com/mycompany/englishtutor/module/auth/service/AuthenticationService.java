@@ -69,6 +69,7 @@ public class AuthenticationService {
     @Value("${jwt.refreshable-duration}")
     protected long REFRESHABLE_DURATION;
 
+    /** Kiểm tra token còn hợp lệ không (đúng chữ ký, chưa hết hạn, chưa bị đăng xuất); không ném lỗi, chỉ trả valid true/false. */
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
         boolean isValid = true;
@@ -82,26 +83,34 @@ public class AuthenticationService {
         return IntrospectResponse.builder().valid(isValid).build();
     }
 
+    /** Đăng nhập (A3): kiểm tra tài khoản + mật khẩu + trạng thái rồi cấp JWT. */
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+        // Bước 1: tìm tài khoản theo tên đăng nhập; không thấy thì thử coi chuỗi nhập là SĐT phụ huynh (đã chuẩn hóa về 0xxxxxxxxx).
+        // Không có cả hai -> USER_NOT_EXISTED.
         var user = userRepository
                 .findByUsername(request.getUsername())
                 .or(() -> userRepository.findParentLoginByPhone(PhoneNumbers.normalize(request.getUsername())))
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
+        // Bước 2: tài khoản chưa có mật khẩu (ví dụ chỉ đăng nhập Google) thì không đăng nhập bằng mật khẩu được.
         if (user.getPasswordHash() == null) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
 
+        // Bước 3: so mật khẩu nhập với mã băm BCrypt trong DB (không bao giờ lưu/so mật khẩu thô); sai -> UNAUTHENTICATED.
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
 
         if (!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
 
+        // Bước 4: chặn tài khoản không còn ACTIVE (bị Admin vô hiệu hóa) -> ACCOUNT_INACTIVE. Kiểm tra SAU mật khẩu nên
+        // người không biết mật khẩu không dò được trạng thái tài khoản.
         // Chặn đăng nhập với tài khoản đã bị vô hiệu hóa (UC-ADM-11 / Luồng 25)
         if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
             throw new AppException(ErrorCode.ACCOUNT_INACTIVE);
         }
 
+        // Bước 5: cấp JWT; trả kèm cờ mustChangePassword để FE ép đổi mật khẩu ở lần đăng nhập đầu (tài khoản do Admin/NV cấp).
         var token = issueToken(user);
 
         return AuthenticationResponse.builder()
@@ -117,6 +126,7 @@ public class AuthenticationService {
      * Thành công thì gỡ cờ {@code must_change_password}.
      */
     public void changePassword(String username, ChangePasswordRequest request) {
+        // Bước 1: lấy tài khoản của người đang đăng nhập (username lấy từ token, không tin dữ liệu FE gửi).
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
         var user = userRepository
                 .findByUsername(username)
@@ -126,6 +136,7 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
 
+        // Bước 2: xác minh mật khẩu cũ; sai -> OLD_PASSWORD_INCORRECT.
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
             throw new AppException(ErrorCode.OLD_PASSWORD_INCORRECT);
         }
@@ -142,11 +153,14 @@ public class AuthenticationService {
             }
         }
 
+        // Bước 3 (xem khối if ở trên): vai trò khác phụ huynh/học sinh phải đặt mật khẩu mới khác cũ, khác mặc định, đủ mạnh.
+        // Bước 4: lưu mã băm BCrypt của mật khẩu mới và gỡ cờ buộc đổi mật khẩu.
         user.setPasswordHash(passwordEncoder.encode(next));
         user.setMustChangePassword(false);
         userRepository.save(user);
     }
 
+    /** Mật khẩu mạnh: ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số. */
     private static boolean isStrongPassword(String password) {
         return password.length() >= 8
                 && password.chars().anyMatch(Character::isUpperCase)
@@ -166,16 +180,19 @@ public class AuthenticationService {
     public TutorRegistrationResponse registerTutor(TutorRegistrationRequest request) {
         log.info("Starting tutor registration for email: {}", request.getEmail());
 
+        // Bước 1: email đã dùng rồi thì dừng ngay (EMAIL_EXISTED).
         if (userRepository.existsByEmail(request.getEmail())) {
             log.warn("Email already exists: {}", request.getEmail());
             throw new AppException(ErrorCode.EMAIL_EXISTED);
         }
 
+        // Bước 2: sinh tên đăng nhập từ phần trước dấu @ của email (tự thêm hậu tố số nếu trùng).
         String username = deriveUsername(request.getEmail());
         log.info("Derived username: {}", username);
 
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
 
+        // Bước 3: tạo tài khoản vai trò TUTOR, ACTIVE, mật khẩu băm BCrypt. Cờ mustChangePassword = true theo code hiện tại.
         User user = User.builder()
                 .username(username)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -190,6 +207,7 @@ public class AuthenticationService {
             user = userRepository.save(user);
             log.info("User saved successfully with id: {}", user.getId());
         } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            // Hai người đăng ký cùng email cùng lúc: kiểm tra existsByEmail ở trên lọt qua, ràng buộc UNIQUE của DB chặn người thứ hai.
             log.error("DataIntegrityViolationException during user save", exception);
             throw new AppException(ErrorCode.EMAIL_EXISTED);
         } catch (Exception exception) {
@@ -205,6 +223,7 @@ public class AuthenticationService {
                 .build();
         tutorRepository.save(tutor);
 
+        // Bước 5: cấp JWT luôn để gia sư đăng nhập ngay sau đăng ký và đi tiếp sang thiết lập hồ sơ (B1).
         String token = issueToken(user);
 
         return TutorRegistrationResponse.builder()
@@ -242,6 +261,10 @@ public class AuthenticationService {
         return candidate;
     }
 
+    /**
+     * Đăng xuất: đưa mã định danh (jti) của token vào bảng token đã vô hiệu hóa, nên token đó bị từ chối dù chưa hết hạn.
+     * Token đã hết hạn thì coi như đã đăng xuất (chỉ ghi log, không báo lỗi).
+     */
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
         try {
             var signedJWT = verifyToken(request.getToken(), true);
@@ -263,6 +286,10 @@ public class AuthenticationService {
         }
     }
 
+    /**
+     * Gia hạn phiên: token cũ còn trong thời hạn "có thể làm mới" (tính từ lúc phát hành) thì đổi lấy token mới;
+     * token cũ bị vô hiệu hóa ngay để không dùng lại được. Tài khoản đã bị khóa thì không được gia hạn.
+     */
     public AuthenticationResponse refreshToken(RefreshRequest request) throws ParseException, JOSEException {
         var signedJWT = verifyToken(request.getToken(), true);
 
@@ -283,6 +310,7 @@ public class AuthenticationService {
         return AuthenticationResponse.builder().token(token).authenticated(true).build();
     }
 
+    /** Ghi jti + thời điểm hết hạn của token vào bảng invalidated_tokens (danh sách đen). */
     private void invalidate(SignedJWT signedJWT) throws ParseException {
         invalidatedTokenRepository.save(InvalidatedToken.builder()
                 .id(signedJWT.getJWTClaimsSet().getJWTID())
@@ -290,6 +318,10 @@ public class AuthenticationService {
                 .build());
     }
 
+    /**
+     * Tạo JWT ký HS512 bằng khóa bí mật của server. Nội dung: subject = username, jti ngẫu nhiên (để thu hồi được),
+     * thời hạn theo cấu hình, scope = "ROLE_<vai trò>" (Spring Security đọc để phân quyền), uid = mã người dùng.
+     */
     public String issueToken(User user) {
         JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
 
@@ -317,6 +349,10 @@ public class AuthenticationService {
         }
     }
 
+    /**
+     * Xác thực token: (1) chữ ký đúng, (2) chưa hết hạn: token thường tính theo exp, token làm mới (isRefresh) tính theo
+     * thời điểm phát hành + thời hạn làm mới, (3) jti chưa nằm trong danh sách đen. Sai một điều kiện -> UNAUTHENTICATED.
+     */
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
         JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
 

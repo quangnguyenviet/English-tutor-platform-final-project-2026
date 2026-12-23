@@ -26,19 +26,23 @@ import ResolveComplaintModal from "./ResolveComplaintModal";
 import { Notice } from "./fields";
 import ProofPreview from "../payment/ProofPreview";
 
+// Kiểu chung cho khối văn bản nhiều dòng (lý do, nội dung đơn); whitespace-pre-line giữ nguyên xuống dòng người nhập.
 const box = "whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300";
 
+// Huy hiệu hướng xử lý (Hủy lớp / Ghép lại) theo bảng OUTCOME_META.
 function outcomeBadge(key) {
   const meta = metaOf(OUTCOME_META, key);
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
+// Đổi 'YYYY-MM-DD' thành 'DD/MM/YYYY' bằng cách tách chuỗi (không qua Date nên không lệch múi giờ); rỗng thì trả null.
 function viDate(value) {
   if (!value) return null;
   const [y, m, d] = String(value).slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 }
 
+// Khung chờ (skeleton) hiện trong lúc tải chi tiết đơn.
 function DetailSkeleton() {
   return (
     <div className="space-y-3" aria-busy="true">
@@ -118,11 +122,13 @@ function proofItems(refunds, payouts) {
 /** Ngăn chi tiết một đơn hủy lớp và các thao tác theo trạng thái. `complaintId` null = đóng. */
 export default function ComplaintDrawer({ complaintId, canManage = true, onClose, onChanged }) {
   const toast = useToast();
+  // detail = { complaint, target, attachments, refunds, payouts } từ API; sub = hộp thoại con đang mở ('resolve' | 'reject' | 'transfer' | 'lock' | 'cancel' hoặc null); busy khóa nút khi đang gọi API.
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
   const [sub, setSub] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // Sao chép đường dẫn biên lai (link ký sẵn của MinIO, chỉ có hiệu lực 15 phút) để nhân viên gửi cho phụ huynh/gia sư.
   async function copyLink(url) {
     try {
       await navigator.clipboard.writeText(url);
@@ -132,6 +138,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
     }
   }
 
+  // Tải chi tiết đơn (GET /complaints/{id}); không có complaintId (drawer đóng) thì bỏ qua.
   const load = useCallback(async () => {
     if (!complaintId) return;
     setError("");
@@ -148,6 +155,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
     load();
   }, [load]);
 
+  // Gọi sau mỗi thao tác thành công: đóng hộp thoại con; nếu API trả sẵn chi tiết mới thì dùng luôn, không thì tải lại; rồi báo danh sách bên ngoài làm mới (onChanged).
   function changed(next) {
     setSub(null);
     if (next?.complaint) setDetail(next);
@@ -155,6 +163,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
     onChanged?.();
   }
 
+  // Rút đơn (PENDING -> CANCELLED) sau khi người dùng xác nhận ở ConfirmModal; lớp và gia sư giữ nguyên.
   async function withdraw() {
     setSub(null);
     setBusy(true);
@@ -177,6 +186,7 @@ export default function ComplaintDrawer({ complaintId, canManage = true, onClose
   const notResponsible = target?.canHandle === false;
   const pending = complaint && isEditable(complaint);
 
+  // Thanh nút dưới ngăn chi tiết theo trạng thái: PENDING có Rút đơn / Từ chối / Xác nhận xử lý; NEEDS_INFO có nút sửa thông tin nhận tiền; chỉ hiện khi canManage (Admin và nhân viên, không phải Kế toán).
   const footer = complaint && canManage ? (
     <>
       {pending && (

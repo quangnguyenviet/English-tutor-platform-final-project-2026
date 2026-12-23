@@ -55,6 +55,11 @@ public class PostingOwnerService {
         return viewerId == null || viewerId.equals(ownerId);
     }
 
+    /**
+     * Chặn thao tác nếu người đang đăng nhập không phải nhân viên phụ trách đơn (và không phải Admin).
+     * Các bước: ownerOf() lấy người phụ trách từ DB -> canOperateRequest() so với người đang đăng nhập
+     * -> không khớp thì ném POSTING_NOT_OWNER. Đơn chưa gán cũng bị chặn: phải "Nhận xử lý" trước.
+     */
     public void requireOwnsRequest(Long classRequestId) {
         if (!canOperateRequest(ownerOf(classRequestId))) {
             throw new AppException(ErrorCode.POSTING_NOT_OWNER);
@@ -67,6 +72,10 @@ public class PostingOwnerService {
         }
     }
 
+    /**
+     * Id nhân viên đang phụ trách đơn (cột class_requests.assigned_staff_id); null nếu chưa ai nhận hoặc không có đơn.
+     * queryForList + filter(nonNull) + findFirst: cách viết an toàn khi kết quả rỗng hoặc cột null.
+     */
     private Long ownerOf(Long classRequestId) {
         return jdbcTemplate
                 .queryForList("SELECT assigned_staff_id FROM class_requests WHERE id = ?", Long.class, classRequestId)

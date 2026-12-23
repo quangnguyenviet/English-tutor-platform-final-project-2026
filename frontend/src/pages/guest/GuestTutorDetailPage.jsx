@@ -21,6 +21,7 @@ import HireTutorModal from "../../components/guest/HireTutorModal";
 import { apiGetPublicTutor } from "../../lib/tutorApi";
 import { mapPublicTutor } from "../../lib/publicTutorMapper";
 
+// Nhãn thứ trong tuần theo số của BE (1 = Thứ 2 ... 7 = Chủ nhật), dùng cho bảng lịch rảnh.
 const DAY_LABELS = {
   1: "Thứ 2",
   2: "Thứ 3",
@@ -31,12 +32,14 @@ const DAY_LABELS = {
   7: "Chủ nhật",
 };
 
+// Nhãn ca học theo mã của BE (MORNING/AFTERNOON/EVENING).
 const SLOT_LABELS = {
   MORNING: "Sáng",
   AFTERNOON: "Chiều",
   EVENING: "Tối",
 };
 
+/** [A1] Trang xem hồ sơ công khai một gia sư (/tutors/:tutorId). Khách xem được; học sinh dùng lại cùng trang với studentView = true (ẩn nút thuê/nhắn tin). Dữ liệu từ GET /public/tutors/{id}, 404 nghĩa là hồ sơ không tồn tại hoặc chưa ACTIVE. */
 export function GuestTutorDetailPage({ studentView = false }) {
   const { tutorId } = useParams();
   const navigate = useNavigate();
@@ -57,6 +60,7 @@ export function GuestTutorDetailPage({ studentView = false }) {
   useEffect(() => {
     let isMounted = true;
 
+    // Tải hồ sơ theo tutorId trên URL, đổi sang dạng hiển thị bằng mapPublicTutor; lỗi 404 hiện thông điệp riêng, lỗi khác hiện message của BE.
     async function loadTutor() {
       setIsLoading(true);
       setErrorMessage("");
@@ -82,6 +86,7 @@ export function GuestTutorDetailPage({ studentView = false }) {
     };
   }, [tutorId]);
 
+  // Mở hộp thoại 'Thuê gia sư' (HireTutorModal).
   const handleOpenHireModal = () => {
     setIsHireModalOpen(true);
   };

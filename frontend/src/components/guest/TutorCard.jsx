@@ -1,14 +1,17 @@
 import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap, Home, LayoutList, MapPin, Wifi } from "lucide-react";
 
+// Biểu tượng theo hình thức dạy: online = wifi, offline = nhà, còn lại = cả hai.
 function ModeIcon({ mode }) {
   if (mode === "online") return <Wifi className="h-3.5 w-3.5 shrink-0" />;
   if (mode === "offline") return <Home className="h-3.5 w-3.5 shrink-0" />;
   return <LayoutList className="h-3.5 w-3.5 shrink-0" />;
 }
 
+// Kiểu chung cho các thẻ nhãn nhỏ (chip) trên thẻ gia sư.
 const chip = "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
 
+/** [A1] Thẻ gia sư trong danh sách khách: ảnh, tên, chuyên môn, khu vực, giá. Nút chính: 'Ghép đôi' (onConnect, do trang cha xử lý) nếu có truyền hàm, không thì liên kết 'Xem hồ sơ' tới trang chi tiết; nút 'Chi tiết' (onViewDetail) là tùy chọn. clickable = cả thẻ bấm được. */
 export function TutorCard({ tutor, index = 0, onConnect, onViewDetail, detailBase = "/tutors", clickable = false }) {
   const navigate = useNavigate();
   const detailPath = `${detailBase}/${tutor.id}`;
@@ -16,6 +19,7 @@ export function TutorCard({ tutor, index = 0, onConnect, onViewDetail, detailBas
   const specialtiesDisplay = (tutor.specialties && tutor.specialties.length > 0)
     ? tutor.specialties.map((s) => s.gradeLevel ? `${s.specialty} (${s.gradeLevel})` : s.specialty)
     : (tutor.subjects || tutor.specialization || []);
+  // Chỉ lấy tối đa 2 điểm nổi bật (chứng chỉ) để thẻ gọn.
   const certificates = (tutor.highlights || []).slice(0, 2);
 
   return (

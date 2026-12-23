@@ -18,6 +18,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * [A1 - Khách] Controller công khai để tìm và xem hồ sơ gia sư; KHÔNG cần đăng nhập (đường dẫn /api/v1/public/**).
+ * Chỉ nhận request, gom tham số lọc rồi giao cho PublicTutorService. Controller không chứa nghiệp vụ.
+ */
 @RestController
 @RequestMapping("/api/v1/public/tutors")
 @RequiredArgsConstructor
@@ -25,6 +29,14 @@ import lombok.RequiredArgsConstructor;
 public class PublicTutorController {
     private final PublicTutorService publicTutorService;
 
+    /**
+     * GET /api/v1/public/tutors: tìm gia sư đang hoạt động, có phân trang.
+     * Mọi tham số đều tùy chọn (null/bỏ trống thì không lọc):
+     * - page (từ 0), size: phân trang; Service sẽ chặn giá trị quá lớn/âm.
+     * - keyword: tên gia sư hoặc tên trường; province, district: khu vực dạy; gender: giới tính.
+     * - teachingMode: ONLINE/OFFLINE; specialty (nhiều giá trị): chuyên môn; gradeGroup: nhóm lớp.
+     * Trả về PageResponse<PublicTutorResponse> bọc trong ApiResponse {code, message, result}.
+     */
     @GetMapping
     @Operation(summary = "Tìm gia sư đang hoạt động (phân trang, page bắt đầu từ 0)")
     public ResponseEntity<ApiResponse<PageResponse<PublicTutorResponse>>> getTutors(
@@ -44,6 +56,10 @@ public class PublicTutorController {
                 .build());
     }
 
+    /**
+     * GET /api/v1/public/tutors/{tutorId}: xem hồ sơ công khai một gia sư.
+     * tutorId lấy từ đường dẫn (@PathVariable). Gia sư không tồn tại hoặc chưa/không còn ACTIVE đều báo cùng một lỗi 404 để không lộ trạng thái hồ sơ.
+     */
     @GetMapping("/{tutorId}")
     @Operation(summary = "Lấy hồ sơ công khai của gia sư đang hoạt động")
     public ResponseEntity<ApiResponse<PublicTutorResponse>> getTutor(@PathVariable Long tutorId) {

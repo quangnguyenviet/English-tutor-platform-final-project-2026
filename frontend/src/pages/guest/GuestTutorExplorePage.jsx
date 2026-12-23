@@ -6,9 +6,11 @@ import { apiGetPublicTutors } from "../../lib/tutorApi";
 import { mapPublicTutor } from "../../lib/publicTutorMapper";
 import Pagination from "../../components/ui/Pagination";
 
+// Số gia sư mỗi trang, và độ trễ (ms) chờ người dùng ngừng gõ ô tìm kiếm trước khi gọi API.
 const TUTORS_PER_PAGE = 6;
 const SEARCH_DEBOUNCE_MS = 400;
 
+// Đổi nhãn nhóm lớp trên bộ lọc sang mã nhóm mà BE hiểu (tham số gradeGroup của GET /public/tutors).
 const GRADE_GROUP_BY_LABEL = {
   "Tiểu học (Lớp 1 - 5)": "tieuhoc",
   "THCS (Lớp 6 - 9)": "thcs",
@@ -41,6 +43,7 @@ function buildTutorQuery(filters, page) {
   };
 }
 
+/** [A1] Trang /tutors: Khách tìm gia sư đang hoạt động. Dữ liệu lấy từ API công khai (không cần đăng nhập), lọc và phân trang phía BE. */
 export function GuestTutorExplorePage() {
   const [tutors, setTutors] = useState([]);
   const [totalTutors, setTotalTutors] = useState(0);
@@ -58,6 +61,7 @@ export function GuestTutorExplorePage() {
   }, [filters.search]);
 
   useEffect(() => {
+    // Gọi lại API mỗi khi bộ lọc, từ khóa (đã debounce) hoặc số trang đổi. Cờ isMounted tránh cập nhật state khi component đã bị gỡ hoặc đã có lần gọi mới hơn.
     let isMounted = true;
 
     async function loadTutors() {
@@ -84,11 +88,13 @@ export function GuestTutorExplorePage() {
     };
   }, [filters, debouncedSearch, currentPage]);
 
+  // Đổi bộ lọc thì quay về trang 1 để không đứng ở trang vượt quá số trang mới.
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);
     setCurrentPage(1);
   };
 
+  // Chuyển trang rồi cuộn lên đầu để người dùng thấy danh sách mới.
   const handlePageChange = (pageNum) => {
     setCurrentPage(pageNum);
     window.scrollTo({ top: 0, behavior: "smooth" });

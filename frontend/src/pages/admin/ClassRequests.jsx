@@ -76,6 +76,7 @@ import {
 import { defaultFee, initialFee } from "../../lib/feeDefaults";
 import TuitionRequestPanel from "../../components/payment/TuitionRequestPanel";
 
+// [C2] Nhãn, màu và biểu tượng của từng trạng thái đơn (class_requests): NEW, WORKING, OPEN, MATCHED, REMATCH, CANCELLED. TRIAL (dạy thử) hiện chung là 'Ghép thành công' trong hộp thư.
 const statusMeta = {
   NEW: { label: "Chờ xử lý", tone: "amber", icon: Clock },
   WORKING: { label: "Đang xử lý", tone: "blue", icon: Pencil },
@@ -87,6 +88,7 @@ const statusMeta = {
   CANCELLED: { label: "Đã hủy", tone: "slate", icon: XCircle },
 };
 
+// Ba cách xem hộp thư: đơn của tôi, đơn chưa gán người, tất cả; giá trị gửi lên BE là tham số view và đồng bộ với ?view= trên URL.
 const VIEW_TABS = [
   { key: "mine", label: "Của tôi" },
   { key: "unassigned", label: "Chưa gán" },
@@ -102,6 +104,7 @@ const STATUS_FILTERS = [
   { key: "MATCHED", label: "Ghép thành công" },
   { key: "CANCELLED", label: "Đã hủy" },
 ];
+// Nhãn tiếng Việt cho các loại sự kiện trong lịch sử phân công của đơn (hiện ở khối 'Lịch sử' của cột phải).
 const EVENT_LABEL = {
   AUTO_ASSIGN: "Hệ thống tự gán",
   CLAIM: "Nhận xử lý",
@@ -133,14 +136,17 @@ function CancelCountdown({ req }) {
 }
 
 
+// Định dạng tiền VND kiểu Việt Nam (300.000₫); rỗng hoặc 0 thì hiện 0₫.
 const fmtVND = (n) => (n ? Number(n).toLocaleString("vi-VN") + "₫" : "0₫");
 
+// Đổi ngày 'YYYY-MM-DD' của BE thành 'DD/MM/YYYY' bằng cách tách chuỗi (tránh lệch múi giờ); rỗng thì trả chuỗi rỗng.
 function formatDate(value) {
   if (!value) return "";
   const [year, month, day] = String(value).split("-");
   return `${day}/${month}/${year}`;
 }
 
+// Định dạng mốc thời gian đầy đủ thành 'dd/MM/yyyy HH:mm'.
 function formatTs(ts) {
   if (!ts) return "";
   const d = new Date(ts);
@@ -151,6 +157,7 @@ function formatTs(ts) {
   );
 }
 
+// Giá trị khởi tạo của form đơn lớp (tạo mới hoặc nạp từ đơn có sẵn). Mặc định: Lớp 10, 2 buổi/tuần, ONLINE, 300.000₫/buổi, phí nhận lớp 35%; sửa theo mức phí cấu hình khi mở form.
 const INITIAL_FORM = {
   parentName: "",
   phone: "",
@@ -173,6 +180,7 @@ const INITIAL_FORM = {
   address: "",
 };
 
+// Ba tình trạng của số điện thoại phụ huynh do BE trả về (accountStatus): đã có tài khoản, có hồ sơ chưa có tài khoản, số mới. Nhân viên dựa vào đó để xác nhận lại khi gọi cho phụ huynh.
 const ACCOUNT_STATUS = {
   HAS_ACCOUNT: { label: "Đã có tài khoản", tone: "emerald" },
   NO_ACCOUNT: { label: "Có hồ sơ, chưa có tài khoản", tone: "amber" },
@@ -211,6 +219,7 @@ const inputClass =
   "w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
 
 const PHONE_PATTERN = /^(0|\+84|84)(3|5|7|8|9)\d{8}$/;
+// Bỏ khoảng trắng, dấu chấm, gạch, ngoặc trong số điện thoại trước khi kiểm tra mẫu hoặc gửi lên BE.
 const cleanPhone = (phone) => phone.replace(/[\s.\-()]/g, "");
 
 // ── Giao diện modal "Tạo mới lớp": dựng theo đúng bố cục form đăng tin của phụ huynh (NewPostingModal) ──
@@ -222,10 +231,12 @@ const postingSelectClass = postingInputClass + " pr-9 text-slate-700 dark:text-w
 const postingLabelClass = "block text-sm font-medium text-slate-700 mb-1.5 dark:text-slate-200";
 const postingSectionTitleClass = "flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600";
 
+// Dấu * đỏ đánh dấu trường bắt buộc.
 function PostingRequired() {
   return <span className="text-rose-500"> *</span>;
 }
 
+// Ô chọn (select) có nhãn, dùng trong form 'Tạo mới lớp' dựng theo bố cục form đăng tin của phụ huynh.
 function PostingSelect({ label, required, value, onChange, options, placeholder }) {
   return (
     <div>
@@ -239,6 +250,7 @@ function PostingSelect({ label, required, value, onChange, options, placeholder 
 }
 
 
+// Khối có tiêu đề (đánh số bước, biểu tượng, lưới 2 hoặc 3 cột) bọc từng nhóm trường của form.
 function FormSection({ title, step, icon: Icon, cols = 2, aside, children }) {
   return (
     <fieldset className="space-y-4 rounded-2xl border border-slate-200/90 bg-card p-5 shadow-sm dark:border-slate-800">
@@ -268,6 +280,7 @@ function QuickSummaryStrip({ fee, feePercentage, sessionsPerWeek, sessionDuratio
   const cardInputClass =
     "mt-1 w-full border-0 border-b border-slate-200 bg-transparent p-0 text-sm font-bold text-slate-900 " +
     "focus:outline-none focus:border-blue-500 dark:border-slate-700 dark:text-white";
+  // Bốn thẻ tóm tắt (học phí/buổi, % phí nhận lớp, tần suất học, hình thức); khi editable thì mỗi thẻ hiện ô nhập thay cho giá trị, nên nhân viên sửa ngay trên thẻ.
   const cards = [
     {
       label: "Học phí / buổi", icon: Banknote, tone: "text-emerald-600 dark:text-emerald-400",
@@ -345,6 +358,7 @@ function CopyButton({ value, message, onCopy }) {
   );
 }
 
+// Khối con có tiêu đề nhỏ trong cột phải (người phụ trách, gia sư ứng tuyển, nguồn đơn, lịch sử).
 function SideSection({ title, aside, children }) {
   return (
     <section className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
@@ -357,9 +371,11 @@ function SideSection({ title, aside, children }) {
   );
 }
 
+/** [C2] Màn 'Lớp cần gia sư' của nhân viên hỗ trợ và Admin, bố cục ba cột: danh sách đơn (lọc theo view/trạng thái/từ khóa, phân trang) | chi tiết và form sửa của đơn đang mở | thông tin phụ trách, gia sư ứng tuyển, lịch sử. Luồng: NEW -> (Nhận xử lý/Bắt đầu) WORKING -> (Duyệt & Đăng) OPEN -> chọn gia sư tạo hợp đồng -> dạy thử -> MATCHED, nhánh REMATCH/CANCELLED. Mọi quy tắc trạng thái do BE kiểm (409 nếu sai), FE chỉ ẩn/hiện nút theo cờ canOperate. */
 export function ClassRequestManagement() {
   const { token, session } = useAuth();
   const currentToken = token || session?.token;
+  // Admin được xem tất cả đơn; nhân viên hỗ trợ chỉ thao tác trên đơn mình phụ trách (BE báo bằng cờ canOperate).
   const isAdminRole = session?.role === "admin";
 
   const [requests, setRequests] = useState([]);
@@ -376,6 +392,7 @@ export function ClassRequestManagement() {
   const [openGroups, setOpenGroups] = useState(() => new Set());
   // Cột phải là drawer trượt (đóng mặc định) trên màn hình < 2xl; từ 2xl trở lên luôn ghim cố định.
   const [showSide, setShowSide] = useState(false);
+  // Mở/đóng cột phải dạng ngăn trượt trên màn hình nhỏ.
   const toggleSide = () => setShowSide((v) => !v);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -384,6 +401,7 @@ export function ClassRequestManagement() {
   const sort = "newest";
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  // Ref giữ id đơn đang mở để các hàm bất đồng bộ biết kết quả trả về có còn đúng đơn đang xem hay đã chuyển sang đơn khác.
   const selectedIdRef = useRef(null);
 
   // Form lớp: mode "create" (modal) | "edit" (đang xử lý) | "rematch" (đang ghép lại); edit/rematch hiện ngay cột giữa (inline).
@@ -422,10 +440,12 @@ export function ClassRequestManagement() {
   const [previewImage, setPreviewImage] = useState(null);
 
   const appToast = useToast();
+  // Hiện thông báo nhỏ 3,5 giây rồi tự tắt.
   const showToast = (msg, isError = false) => {
     setToastMessage({ text: msg, isError });
     setTimeout(() => setToastMessage(null), 3500);
   };
+  // Đóng hộp xác nhận chung và bỏ hàm onConfirm.
   const closeConfirmModal = () => setConfirmModal((prev) => ({ ...prev, open: false, onConfirm: null }));
 
   // Chờ ngừng gõ rồi mới kiểm tra, kết quả cũ bị bỏ khi người dùng đã nhập tiếp.
@@ -461,6 +481,7 @@ export function ClassRequestManagement() {
     setPage(0);
   }, [view, statusFilter, searchQuery]);
 
+  // Tải danh sách đơn theo view/trạng thái/từ khóa/trang (20 đơn mỗi trang) cùng số đếm hộp thư; có số đếm thì bắn sự kiện 'class-requests-updated' để chuông/menu cập nhật số đơn cần làm (Admin: đơn NEW chưa gán; nhân viên: đơn NEW + WORKING của mình).
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -497,6 +518,7 @@ export function ClassRequestManagement() {
     apiGetFeeRates(currentToken).then((rates) => setFeeRates(rates || {})).catch(() => {});
   }, [currentToken]);
 
+  // Mở modal tạo mới: form trống, phí nhận lớp lấy theo mức phí cấu hình.
   const handleOpenCreate = () => {
     setFormData({ ...INITIAL_FORM, feePercentage: initialFee(null, feeRates, "") });
     setFormError("");
@@ -543,6 +565,7 @@ export function ClassRequestManagement() {
     setFormModal({ mode: item.status === "REMATCH" ? "rematch" : "edit", item, next, inline, readOnly });
   };
 
+  // Kiểm tra form phía FE theo chế độ: học phí tối thiểu 10.000₫; chế độ tạo mới bắt buộc SĐT hợp lệ, khối lớp, mục tiêu, số buổi, hình thức (học tại nhà thì cần tỉnh, phường/xã, địa chỉ); chuẩn bị đăng lớp bắt buộc có hình thức học. Trả chuỗi lỗi hoặc rỗng (BE vẫn kiểm lại).
   const validateForm = (mode, next = null) => {
     if (formData.pricePerSession && Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
     if (mode === "rematch") return "";
@@ -587,6 +610,7 @@ export function ClassRequestManagement() {
     return "publish";
   };
 
+  // Bấm lưu form: validate rồi hiện hộp xác nhận. Khi đồng ý: tạo mới -> POST; ghép lại -> PATCH chỉ vài trường (BE khóa phần còn lại); sửa -> PATCH rồi, nếu bước kế tiếp là 'publish', gọi tiếp đăng lớp (tự sinh tài khoản phụ huynh nếu đơn từ tư vấn chưa có, hiện mật khẩu mặc định trong popup). Xong thì đóng form và tải lại.
   const handleFormSubmit = (e, saveOnly = false) => {
     e?.preventDefault();
     const mode = formModal?.mode;
@@ -704,6 +728,7 @@ export function ClassRequestManagement() {
     }
   };
 
+  // Mở modal tạo hợp đồng, gắn sẵn với gia sư đã ứng tuyển vừa chọn (UC chọn gia sư).
   const openCreateClassModal = (req, application) => {
     setCreateClassTarget({
       requestId: req.id,
@@ -714,6 +739,7 @@ export function ClassRequestManagement() {
     });
   };
 
+  // Sau khi tạo hợp đồng thành công: đóng modal, báo hợp đồng đang gửi gia sư và phụ huynh xác nhận, rồi tải lại.
   const handleContractCreated = () => {
     const tutorName = createClassTarget?.tutorName;
     setCreateClassTarget(null);
@@ -723,6 +749,7 @@ export function ClassRequestManagement() {
     refreshAll();
   };
 
+  // Mở modal 'Xác nhận ghép thành công' của lớp đang dạy thử; cố tải chi tiết, không được thì dùng dữ liệu sẵn trên dòng.
   const openActivateModal = async (req) => {
     setActivateReq(req);
     setActivateDetail(null);
@@ -736,6 +763,7 @@ export function ClassRequestManagement() {
     }
   };
 
+  // Gọi POST complete: lớp hoàn tất dạy thử, đơn sang MATCHED (học chính thức). Lỗi hiện trong modal.
   const handleActivateSubmit = async (e) => {
     e.preventDefault();
     if (!activateReq) return;
@@ -755,6 +783,7 @@ export function ClassRequestManagement() {
     }
   };
 
+  // Mở modal kết quả dạy thử không thành công, mặc định chọn 'Ghép lại'.
   const handleOpenRematchModal = (req) => {
     setRematchModalItem(req);
     setRematchChoice("rematch");
@@ -762,6 +791,7 @@ export function ClassRequestManagement() {
     setRematchError("");
   };
 
+  // Bắt buộc có lý do. Chọn 'Không tìm nữa' thì chuyển sang luồng hủy lớp với lý do điền sẵn; chọn 'Ghép lại' thì xác nhận rồi gọi rematch (đơn sang REMATCH, mở lại để gia sư ứng tuyển, gia sư dạy thử cũ bị loại).
   const handleRematchSubmit = (e) => {
     e.preventDefault();
     const item = rematchModalItem;
@@ -813,6 +843,7 @@ export function ClassRequestManagement() {
     setCancelError("");
   };
 
+  // Bắt buộc có lý do, hỏi xác nhận rồi gọi POST cancel (đơn sang CANCELLED, lớp học liên quan nếu có cũng bị hủy). Lớp đã MATCHED không hủy ở đây mà phải qua đơn khiếu nại.
   const handleCancelSubmit = (e) => {
     e.preventDefault();
     if (!cancelReason.trim()) {
@@ -856,6 +887,7 @@ export function ClassRequestManagement() {
   // Đơn của người khác, hoặc chưa ở Đang xử lý: chỉ xem. Xem inline thì còn phải bật "Chỉnh sửa" mới nhập được.
   const formReadOnly = !!formModal?.readOnly || (isInlineDetailEdit && !isEditMode);
 
+  // Dựng ô nhập văn bản gắn với formData; bị khóa khi form ở chế độ chỉ xem.
   const textField = (key, label, { required, ...props } = {}) => (
     <label className="block space-y-1.5 text-xs font-semibold text-foreground">
       <span>{label}{required && requiredMark}</span>
@@ -904,6 +936,7 @@ export function ClassRequestManagement() {
     if (selectedIdRef.current) openSelected(selectedIdRef.current);
   };
 
+  // Đóng đơn đang mở và xóa form.
   const closeSelected = () => {
     selectedIdRef.current = null;
     setSelectedId(null);
@@ -952,6 +985,7 @@ export function ClassRequestManagement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewParam]);
 
+  // Khung chung cho các thao tác một bước (nhận, bắt đầu, trả, gỡ đăng): chạy task, báo kết quả bằng toast, và luôn tải lại ở finally vì đơn có thể vừa bị người khác nhận hoặc đổi trạng thái.
   const runAction = async (task, okMessage) => {
     setIsSubmitting(true);
     try {
@@ -966,8 +1000,11 @@ export function ClassRequestManagement() {
     }
   };
 
+  // Nhận xử lý đơn chưa gán (POST claim; BE đồng thời kiểm số đơn nhân viên đang nhận so với hạn mức summary.limit).
   const handleClaim = (req) => runAction(() => apiClaimClassRequest(req.id, currentToken), "Đã nhận xử lý đơn.");
+  // Bắt đầu xử lý: đơn NEW chuyển sang WORKING (POST start) để được chỉnh sửa.
   const handleStart = (req) => runAction(() => apiStartClassRequest(req.id, currentToken), "Đơn đã chuyển sang Đang xử lý.");
+  // Trả đơn về mục Chưa gán sau khi xác nhận (POST release) để nhân viên khác nhận.
   const handleRelease = (req) => {
     setConfirmModal({
       open: true,
@@ -982,6 +1019,7 @@ export function ClassRequestManagement() {
     });
   };
 
+  // Gỡ đăng tuyển đơn OPEN để sửa lại: về WORKING hoặc về NEW tùy targetStatus; gia sư đang ứng tuyển sẽ nhận thông báo.
   const handleUnpublish = (req, targetStatus) => {
     const toWorking = targetStatus === "WORKING";
     setConfirmModal({
@@ -1002,6 +1040,7 @@ export function ClassRequestManagement() {
     });
   };
 
+  // Lấy nhãn/màu của trạng thái đơn; trạng thái lạ thì hiện nguyên mã với màu xám.
   const requestStatusMeta = (req) => statusMeta[req.status] || { label: req.status, tone: "slate", icon: Info };
 
   /** Các bước chuyển trạng thái hợp lệ trong menu; Đã đăng / Ghép thành công tự nhảy khi Đăng lớp / Chọn gia sư. */
@@ -1027,7 +1066,9 @@ export function ClassRequestManagement() {
     return items;
   };
 
+  // Bốn mốc của thanh tiến trình trên đầu chi tiết đơn.
   const FLOW = ["NEW", "WORKING", "OPEN", "MATCHED"];
+  // Vị trí mốc trong FLOW: REMATCH tính như OPEN (đang tuyển), TRIAL tính như MATCHED.
   const flowIndex = (status) => FLOW.indexOf(status === "REMATCH" ? "OPEN" : status === "TRIAL" ? "MATCHED" : status);
 
   /** Cột phải: người phụ trách, gia sư ứng tuyển, nguồn đơn, lịch sử. Dùng chung cho cột phải (lg) và cuối cột giữa (mobile). */
@@ -1166,6 +1207,7 @@ export function ClassRequestManagement() {
     setOpenGroups((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Vẽ một dòng đơn trong danh sách bên trái; bấm vào thì mở đơn ở cột giữa.
   const renderRow = (req) => {
     const meta = requestStatusMeta(req);
     const active = req.id === selectedId;
@@ -1242,6 +1284,7 @@ export function ClassRequestManagement() {
     </>
   );
 
+  // Vẽ form đơn lớp (các khối: 1. Thông tin liên hệ phụ huynh, 2. Nội dung học tập, 3. Yêu cầu gia sư và lịch học); dùng cho cả modal tạo mới lẫn chế độ inline ở cột giữa.
   const renderRequestForm = () => (
     <form onSubmit={handleFormSubmit} className="space-y-5">
       {formModal.mode !== "rematch" && (
