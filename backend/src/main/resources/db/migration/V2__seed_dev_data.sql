@@ -757,7 +757,7 @@ FROM (VALUES
     (13, 35, 7,  32, 'REGULAR',    35, 210000, date_trunc('week', CURRENT_DATE)::date - 14,       TIME '19:00', TIME '20:30', 'ONLINE',  'Báo cáo dạy thử chưa thành công, chờ xử lý.', NULL, 'STAFF', 2),
     (14, 36, 8,  34, 'REGULAR',    35, 190000, date_trunc('week', CURRENT_DATE)::date - 21 + 5,   TIME '15:00', TIME '16:30', 'AT_HOME', 'Học sinh cần luyện nghe nói.', '56 Lê Văn Lương, Thanh Xuân, Hà Nội', 'STAFF', 18),
     (15, 37, 9,  36, 'REGULAR',    35, 250000, date_trunc('week', CURRENT_DATE)::date - 42,       TIME '19:30', TIME '21:00', 'ONLINE',  'Lớp đã hủy theo khiếu nại trong tháng đầu.', NULL, 'STAFF', 2),
-    (16, 7,  4,  36, 'REGULAR',    35, 300000, date_trunc('week', CURRENT_DATE)::date - 70,       TIME '20:00', TIME '21:30', 'ONLINE',  'Lớp tạm khóa để kiểm tra thanh toán học phí.', NULL, 'TUTOR', NULL),
+    (16, 7,  4,  36, 'REGULAR',    35, 300000, date_trunc('week', CURRENT_DATE)::date - 70,       TIME '20:00', TIME '21:30', 'ONLINE',  'Lớp hủy do phụ huynh chưa thanh toán học phí.', NULL, 'TUTOR', NULL),
     (17, 8,  11, 34, 'REGULAR',    35, 260000, date_trunc('week', CURRENT_DATE)::date - 28,       TIME '18:30', TIME '20:00', 'ONLINE',  NULL, NULL, 'TUTOR', NULL),
     (18, 9,  11, 5,  'SHORT_TERM', 25, 200000, date_trunc('week', CURRENT_DATE)::date - 147 + 1,  TIME '17:30', TIME '19:00', 'AT_HOME', 'Khóa ngắn hạn luyện nền.', '123 Nguyễn Trãi, Thanh Xuân, Hà Nội', 'TUTOR', NULL),
     (19, 10, 7,  5,  'REGULAR',    35, 230000, date_trunc('week', CURRENT_DATE)::date - 14 + 1,   TIME '19:30', TIME '21:00', 'ONLINE',  'Báo cáo dạy thử thành công bị trả lại để học tiếp.', NULL, 'TUTOR', NULL),
@@ -842,7 +842,7 @@ INSERT INTO contract_schedule_slots (contract_id, day_of_week, start_time, end_t
 (28, 1, '17:30', '19:00'), (28, 3, '17:30', '19:00');
 
 -- =====================================================================
--- 8. Lớp học: ACTIVE / TRIAL / TRIAL_FAIL / LOCKED / COMPLETED / CANCELLED
+-- 8. Lớp học: ACTIVE / TRIAL / TRIAL_FAIL / COMPLETED / CANCELLED
 -- =====================================================================
 INSERT INTO classes (
     id, class_request_id, contract_id, tutor_id, student_id, class_name, status, teaching_mode,
@@ -869,7 +869,7 @@ FROM (VALUES
     (13, 10,   'Ngữ pháp vào 10 - Trần Hải Đăng',         'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.'),
     (14, 11,   'Nghe nói THCS - Bùi Khánh Linh',          'TRIAL_FAIL', false, 'Gia sư báo dạy thử chưa thành công.'),
     (15, 12,   'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy theo khiếu nại, chờ kế toán hoàn tiền.'),
-    (16, NULL, 'TOEIC 700 - Nguyễn Thu Trang',            'LOCKED',     true,  'Lớp tạm khóa để kiểm tra thanh toán học phí.'),
+    (16, NULL, 'TOEIC 700 - Nguyễn Thu Trang',            'CANCELLED',  true,  'Lớp hủy do phụ huynh chưa thanh toán học phí.'),
     (17, NULL, 'Tiếng Anh giao tiếp - Bùi Khánh Linh',    'ACTIVE',     true,  'Học sinh tiến bộ nhanh, cần luyện phát âm.'),
     (18, NULL, 'Tiếng Anh THCS - Đỗ Anh Khoa',            'COMPLETED',  true,  'Đã kết thúc khóa ngắn hạn.'),
     (19, NULL, 'IELTS 6.5 - Đỗ Anh Khoa',                 'TRIAL',      false, 'Báo cáo dạy thử thành công bị trả lại để học tiếp.'),
