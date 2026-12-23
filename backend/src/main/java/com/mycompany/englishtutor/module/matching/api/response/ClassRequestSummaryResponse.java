@@ -43,7 +43,7 @@ public class ClassRequestSummaryResponse {
     @Schema(description = "Tab giao diện: new, open, trial, matched, rematch, cancelled")
     String tab;
 
-    @Schema(description = "Nguồn đơn: STAFF, POSTING, CONSULT")
+    @Schema(description = "Nguồn đơn: STAFF, POSTING")
     String source;
 
     @Schema(description = "Họ tên phụ huynh (chưa công khai với gia sư)")

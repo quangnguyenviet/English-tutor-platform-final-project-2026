@@ -1,7 +1,7 @@
 import { Star, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
-export function Hero({ onOpenContactModal }) {
+export function Hero() {
   return (
     <section className="relative overflow-hidden py-16 lg:py-24 bg-background border-b border-border">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-left">
@@ -34,13 +34,12 @@ export function Hero({ onOpenContactModal }) {
               <span>Tìm gia sư</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <button
-              type="button"
-              onClick={onOpenContactModal}
+            <Link
+              to="/contact"
               className="px-6 py-3.5 rounded-xl border border-border bg-background text-foreground font-semibold text-sm hover:bg-muted active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Nhận tư vấn tìm gia sư</span>
-            </button>
+              <span>Liên hệ tư vấn</span>
+            </Link>
           </div>
 
           {/* Social Trust Line */}

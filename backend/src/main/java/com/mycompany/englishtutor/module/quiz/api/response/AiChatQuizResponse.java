@@ -29,7 +29,7 @@ public class AiChatQuizResponse {
     @Schema(description = "Câu hỏi do AI đề xuất (mappable trực tiếp vào form quiz)")
     List<AiDraftQuestionResponse> draftQuestions;
 
-    @Schema(description = "NONE, PROPOSE_NEW hoặc CONFIRM_NEW")
+    @Schema(description = "NONE hoặc PROPOSE_NEW")
     String skillAction;
 
     @Schema(description = "Đề xuất skill tạm thời, chưa ghi database")

@@ -176,14 +176,11 @@ public class ClassRequestDetailResponse {
     @Schema(description = "Thời điểm gia sư gửi báo cáo dạy thử mới nhất")
     OffsetDateTime trialReportAt;
 
-    @Schema(description = "Nguồn đơn: STAFF, POSTING, CONSULT")
+    @Schema(description = "Nguồn đơn: STAFF, POSTING")
     String source;
 
-    @Schema(description = "ID hồ sơ phụ huynh; null khi yêu cầu tư vấn chưa gắn phụ huynh")
+    @Schema(description = "ID hồ sơ phụ huynh")
     Long parentId;
-
-    @Schema(description = "Họ tên khách nhập ở form tư vấn")
-    String contactName;
 
     String province;
 

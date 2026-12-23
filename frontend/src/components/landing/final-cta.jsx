@@ -1,6 +1,7 @@
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { Link } from "react-router-dom";
 
-export function FinalCTA({ onOpenContactModal }) {
+export function FinalCTA() {
   return (
     <section className="py-20 bg-background border-b border-border relative overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
@@ -12,14 +13,13 @@ export function FinalCTA({ onOpenContactModal }) {
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <button
-            type="button"
-            onClick={onOpenContactModal}
+          <Link
+            to="/contact"
             className="px-8 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all flex items-center gap-2 shadow-lg hover:shadow-xl cursor-pointer"
           >
-            <span>Nhận tư vấn tìm gia sư</span>
+            <span>Liên hệ tư vấn</span>
             <ArrowRight className="w-5 h-5" />
-          </button>
+          </Link>
         </div>
 
         <div className="flex flex-wrap justify-center items-center gap-6 pt-4 text-xs text-muted-foreground">

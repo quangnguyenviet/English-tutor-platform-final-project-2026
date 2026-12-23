@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 
 // Chủ đề dành cho phụ huynh. Nội dung là danh sách đoạn văn / mục để hiển thị gọn khi mở.
@@ -62,7 +62,6 @@ const TOPICS = [
 const normalize = (text) => (text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 export function GuestFAQPage() {
-  const { openContactModal } = useOutletContext() || {};
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState(TOPICS[0].id);
 
@@ -149,10 +148,10 @@ export function GuestFAQPage() {
               <h2 className="text-base font-semibold text-foreground">Chưa tìm thấy câu trả lời?</h2>
               <p className="mt-1 text-sm text-muted-foreground">Để lại nhu cầu, chuyên viên sẽ tư vấn trong giờ làm việc (08:00 – 21:00). Hotline: 1900 6868.</p>
             </div>
-            <button type="button" onClick={openContactModal}
+            <Link to="/contact"
               className="shrink-0 cursor-pointer rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]">
-              Nhận tư vấn
-            </button>
+              Liên hệ tư vấn
+            </Link>
           </div>
         </div>
       </div>

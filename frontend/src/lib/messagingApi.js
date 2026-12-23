@@ -55,8 +55,6 @@ export const apiGetChildAccount = (studentId, token) =>
 export const apiSaveParentProfile = (payload, token) =>
   request("/api/v1/parents/me/profile", { method: "PUT", body: payload, token }, "Không thể lưu thông tin");
 
-export const apiSubmitConsultation = (payload, token) =>
-  request("/api/v1/public/consultations", { method: "POST", body: payload, token }, "Không thể gửi yêu cầu tư vấn");
 export const apiGetChildrenProgress = (token) => request("/api/v1/parent/progress", { token }, "Không thể tải tiến độ học tập");
 export const apiGetMyPostings = (token) => request("/api/v1/parent/postings", { token }, "Không thể tải tin đăng");
 export const apiCreatePosting = (payload, token) =>

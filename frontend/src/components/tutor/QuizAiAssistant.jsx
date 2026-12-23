@@ -149,20 +149,13 @@ export default function QuizAiAssistant({
                 questions: hasDrafts ? res.draftQuestions : [],
                 skillProposal: res?.proposedSkill || null,
                 skillAction: res?.skillAction || "NONE",
-                skillDecision: isNewSkillProposal
-                  ? "pending"
-                  : res?.skillAction === "CONFIRM_NEW"
-                    ? "created"
-                    : undefined,
+                skillDecision: isNewSkillProposal ? "pending" : undefined,
               }
             : m
         )
       );
       if (!isNewSkillProposal && (hasDrafts || hasDeletes)) {
         onDrafts?.(res.draftQuestions || [], deleteIndexes);
-      }
-      if (res?.skillAction === "CONFIRM_NEW") {
-        onSkillProposal?.({ ...res.proposedSkill, confirmed: true });
       }
     } catch (err) {
       // Timeout / lỗi mạng / AI không khả dụng → cho phép thử lại (4a).
