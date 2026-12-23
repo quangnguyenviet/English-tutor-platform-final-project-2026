@@ -191,10 +191,6 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
       title: "Liên hệ phụ huynh",
       body: <p className="font-mono font-medium text-emerald-700 dark:text-emerald-400">{contract.parentPhone}</p>,
     },
-    contract.note && {
-      title: "Ghi chú",
-      body: <p>{contract.note}</p>,
-    },
   ].filter(Boolean);
 
   // Điều khoản chính sách của trung tâm, hiển thị ở phần riêng bên dưới thông tin hợp đồng: phần phụ thuộc hợp

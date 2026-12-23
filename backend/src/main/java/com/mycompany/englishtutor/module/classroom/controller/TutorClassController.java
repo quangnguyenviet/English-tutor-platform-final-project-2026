@@ -120,21 +120,6 @@ public class TutorClassController {
 
     // ------------------------------------------------- LỊCH CỐ ĐỊNH (UC-T09)
 
-    @PostMapping("/classes/{id}/finalize-schedule")
-    @Operation(
-            summary = "Chốt lịch dạy cố định lần đầu cho lớp ACTIVE (UC-T09)",
-            security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ApiResponse<FinalizeScheduleResponse>> finalizeSchedule(
-            @PathVariable Long id,
-            @Valid @RequestBody FinalizeScheduleRequest request,
-            HttpServletRequest httpRequest) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.<FinalizeScheduleResponse>builder()
-                        .message("Chốt lịch học cố định thành công")
-                        .result(tutorClassService.finalizeSchedule(id, request, httpRequest))
-                        .build());
-    }
-
     @PutMapping("/classes/{id}/schedules")
     @Operation(
             summary = "Cập nhật (ghi đè) lịch dạy cố định của lớp ACTIVE (UC-T09)",

@@ -19,8 +19,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
- * Body chốt / cập nhật lịch dạy cố định của một lớp ACTIVE (UC-T09).
- * Mỗi ca có khoảng hiệu lực riêng: {@code validFrom} bắt buộc (từ hôm nay),
+ * Body cập nhật lịch dạy cố định của một lớp ACTIVE (UC-T09).
+ * Mỗi ca có khoảng hiệu lực riêng: {@code validFrom} bắt buộc (từ ngày dạy thử của lớp trở đi),
  * {@code validTo} tùy chọn (NULL = ca áp dụng cho tới khi sửa lịch).
  */
 @Data

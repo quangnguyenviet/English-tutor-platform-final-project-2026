@@ -30,7 +30,6 @@ export function getTutorMenu({ unreadChatRooms } = {}) {
         { to: "/tutor/classes?status=TRIAL", label: "Đang dạy thử" },
         { to: "/tutor/classes?status=ACTIVE", label: "Đang hoạt động" },
         { to: "/tutor/classes?status=COMPLETED", label: "Đã kết thúc" },
-        { to: "/tutor/classes?status=CANCELLED", label: "Đã hủy" },
       ],
     },
     { to: "/tutor/schedule", label: "Lịch dạy", icon: CalendarDays },

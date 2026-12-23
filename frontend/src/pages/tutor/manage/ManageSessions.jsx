@@ -423,7 +423,6 @@ export default function ManageSessions({ token, classId, basePath, classDetail }
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">
               Bài giảng &amp; Tài liệu
             </h2>
-            <Badge tone="indigo">V16</Badge>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {classDetail?.className

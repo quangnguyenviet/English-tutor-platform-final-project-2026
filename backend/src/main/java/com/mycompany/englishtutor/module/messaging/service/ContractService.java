@@ -149,9 +149,9 @@ public class ContractService {
                     INSERT INTO contracts (
                         room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
-                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
+                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, expires_at,
                         created_by, tutor_confirmed_at, policy_version, policy_snapshot
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                               NOW() + (? || ' days')::interval, 'TUTOR', NOW(), ?, ?::jsonb) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
@@ -160,7 +160,7 @@ public class ContractService {
                     request.studentId() == null ? trim(request.studentLearningGoal()) : null,
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
-                    request.classMode(), learningAddress, trim(request.note()), String.valueOf(properties.getContractExpireDays()),
+                    request.classMode(), learningAddress, String.valueOf(properties.getContractExpireDays()),
                     policy.version(), policySnapshotJson(policy, request.classMode(), fee));
         } catch (DuplicateKeyException e) {
             throw new AppException(ErrorCode.CONTRACT_DUPLICATE_PENDING);
@@ -244,9 +244,9 @@ public class ContractService {
                     INSERT INTO contracts (
                         room_id, tutor_id, version, student_id, student_name, student_grade,
                         student_learning_goal, class_type, fee_percentage, price_per_session, start_date,
-                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, note, expires_at,
+                        trial_date, trial_time_from, trial_time_to, class_mode, learning_address, expires_at,
                         created_by, staff_id, policy_version, policy_snapshot
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                               NOW() + (? || ' days')::interval, 'STAFF', ?, ?, ?::jsonb) RETURNING id
                     """,
                     Long.class, roomId, tutorId, version, request.studentId(),
@@ -255,7 +255,7 @@ public class ContractService {
                     request.studentId() == null ? trim(request.studentLearningGoal()) : null,
                     request.classType(), fee, request.pricePerSession(), parsed.startDate(),
                     trial.date(), trial.start(), trial.end(),
-                    request.classMode(), learningAddress, trim(request.note()),
+                    request.classMode(), learningAddress,
                     String.valueOf(properties.getContractExpireDays()), staffId, policy.version(),
                     policySnapshotJson(policy, request.classMode(), fee));
         } catch (DuplicateKeyException e) {
@@ -478,7 +478,7 @@ public class ContractService {
 
     /** Các trường văn bản tự do của đề xuất cũng không được chứa thông tin liên hệ. */
     private void scanForContactInfo(ContractRequest r) {
-        for (String field : new String[] {r.note(), r.studentName(), r.studentLearningGoal(), r.learningAddress()}) {
+        for (String field : new String[] {r.studentName(), r.studentLearningGoal(), r.learningAddress()}) {
             PiiDetector.Detection detection = piiDetector.detect(field);
             if (detection.blocked()) {
                 throw new PiiBlockedException(detection.violations().stream()

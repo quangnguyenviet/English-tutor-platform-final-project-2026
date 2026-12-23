@@ -67,9 +67,9 @@ class ContractServiceTest {
                 new ContractPolicyService.PolicyVersion(1L, 2, Map.of("clauses", List.of()), null, null, "2026-01-01T00:00:00Z"));
     }
 
-    private ContractRequest request(String note) {
+    private ContractRequest request() {
         return new ContractRequest(null, "Lê Hoàng Nam", "Lớp 8", null, "SHORT_TERM", new BigDecimal("300000"),
-                NEXT_MONDAY, WEEKLY, "ONLINE", null, note);
+                NEXT_MONDAY, WEEKLY, "ONLINE", null);
     }
 
     @Test
@@ -77,7 +77,7 @@ class ContractServiceTest {
         when(messages.hasTwoWayConversation(access)).thenReturn(false);
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.create(5L, request(null), null));
+                () -> service.create(5L, request(), null));
 
         assertEquals(ErrorCode.CONTRACT_NEEDS_CONVERSATION, ex.getErrorCode());
     }
@@ -87,7 +87,7 @@ class ContractServiceTest {
         when(conflicts.tutorBusy(eq(4L), any())).thenReturn(true);
 
         AppException ex = assertThrows(AppException.class,
-                () -> service.create(5L, request(null), null));
+                () -> service.create(5L, request(), null));
 
         assertEquals(ErrorCode.CONTRACT_TUTOR_BUSY, ex.getErrorCode());
         verify(jdbc, never()).queryForObject(eq("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE"), eq(Long.class), any(Object.class));
@@ -99,7 +99,7 @@ class ContractServiceTest {
                 .thenReturn(1);
         when(conflicts.studentBusy(eq(9L), any())).thenReturn(true);
         ContractRequest r = new ContractRequest(9L, null, null, null, "SHORT_TERM", new BigDecimal("300000"),
-                NEXT_MONDAY, WEEKLY, "ONLINE", null, null);
+                NEXT_MONDAY, WEEKLY, "ONLINE", null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, r, null));
 
@@ -111,22 +111,16 @@ class ContractServiceTest {
         when(jdbc.queryForObject(contains("FROM classes c"), eq(Integer.class), eq(4L), eq(2L), isNull(), eq("Lê Hoàng Nam")))
                 .thenReturn(1);
 
-        AppException ex = assertThrows(AppException.class, () -> service.create(5L, request(null), null));
+        AppException ex = assertThrows(AppException.class, () -> service.create(5L, request(), null));
 
         assertEquals(ErrorCode.CONTRACT_STUDENT_ALREADY_WITH_TUTOR, ex.getErrorCode());
         verify(jdbc, never()).queryForObject(eq("SELECT id FROM chat_rooms WHERE id = ? FOR UPDATE"), eq(Long.class), any(Object.class));
     }
 
     @Test
-    void create_noteWithPhoneNumber_isBlockedAsContactInfo() {
-        assertThrows(PiiBlockedException.class,
-                () -> service.create(5L, request("Liên hệ 0981234567"), null));
-    }
-
-    @Test
     void create_endTimeBeforeStart_isRejected() {
         ContractRequest bad = new ContractRequest(null, "Lê Hoàng Nam", null, null, "SHORT_TERM",
-                new BigDecimal("300000"), NEXT_MONDAY, List.of(new ScheduleSlot(2, "20:30", "19:00")), "ONLINE", null, null);
+                new BigDecimal("300000"), NEXT_MONDAY, List.of(new ScheduleSlot(2, "20:30", "19:00")), "ONLINE", null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, bad, null));
 
@@ -137,7 +131,7 @@ class ContractServiceTest {
     void create_startDateInThePast_isRejected() {
         String yesterday = TrialSessionPlanner.today().minusDays(1).toString();
         ContractRequest bad = new ContractRequest(null, "Lê Hoàng Nam", null, null, "SHORT_TERM",
-                new BigDecimal("300000"), yesterday, WEEKLY, "ONLINE", null, null);
+                new BigDecimal("300000"), yesterday, WEEKLY, "ONLINE", null);
 
         AppException ex = assertThrows(AppException.class, () -> service.create(5L, bad, null));
 

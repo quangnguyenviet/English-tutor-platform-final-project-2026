@@ -3,7 +3,6 @@ import { NavLink, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import {
   ArrowLeft,
-  GraduationCap,
   BookOpen,
   FileText,
   LayoutDashboard,
@@ -22,7 +21,6 @@ const NAV_ITEMS = [
   { to: "messages", label: "Tin nhắn", icon: MessageSquare },
   { to: "schedule", label: "Lịch dạy", icon: CalendarClock },
   { to: "teaching-logs", label: "Nhật ký dạy học", icon: NotebookText },
-  { to: "path", label: "Lộ trình học", icon: GraduationCap },
   { to: "lessons", label: "Bài giảng", icon: CalendarDays },
   { to: "exercises", label: "Bài tập", icon: BookOpen },
   { to: "materials", label: "Tài liệu & video", icon: FileText },

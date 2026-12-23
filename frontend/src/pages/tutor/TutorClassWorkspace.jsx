@@ -10,7 +10,6 @@ import clsx from "clsx";
 import { useAuth } from "../../context/AuthContext";
 import { students } from "../../data/mockData";
 import {
-  apiFinalizeSchedule,
   apiGetClassDetail,
   apiSubmitTrialReport,
   apiUpdateClassSchedules,
@@ -137,13 +136,8 @@ export default function TutorClassWorkspace() {
     setScheduleSubmitting(true);
     setScheduleError("");
     try {
-      if (detail.hasSchedules) {
-        await apiUpdateClassSchedules(token, classId, payload);
-        setToast({ type: "success", message: "Đã cập nhật lịch dạy." });
-      } else {
-        await apiFinalizeSchedule(token, classId, payload);
-        setToast({ type: "success", message: "Đã chốt lịch dạy." });
-      }
+      await apiUpdateClassSchedules(token, classId, payload);
+      setToast({ type: "success", message: "Đã cập nhật lịch dạy." });
       closeScheduleForm();
       loadDetail();
     } catch (err) {
@@ -230,8 +224,6 @@ export default function TutorClassWorkspace() {
   }
 
   const needsTrialSetup = detail.status === "TRIAL" && !detail.trialSession;
-  // Banner "Thiết lập lịch dạy": lớp ACTIVE chưa có class_schedules (kế hoạch Phase 3).
-  const needsScheduleSetup = detail.status === "ACTIVE" && !detail.hasSchedules;
   const basePath = `/tutor/classes/${classId}`;
 
   return (
@@ -315,34 +307,7 @@ export default function TutorClassWorkspace() {
         </div>
       )}
 
-      {/* Banner nhắc thiết lập lịch dạy (lớp ACTIVE chưa có ca) */}
-      {needsScheduleSetup && (
-        <div className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-4 dark:border-blue-900/60 dark:bg-blue-950/30 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300">
-              <CalendarDays size={18} />
-            </span>
-            <div>
-              <p className="text-xs font-bold text-blue-900 dark:text-blue-200">
-                Thiết lập lịch dạy
-              </p>
-              <p className="mt-0.5 text-xs text-blue-700 dark:text-blue-300">
-                Lớp đã được kích hoạt. Chọn các ca dạy trong tuần và khoảng hiệu lực của từng ca.
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => openScheduleForm(null)}
-            className="shrink-0 cursor-pointer bg-blue-600 px-4 text-xs font-bold text-white hover:bg-blue-700"
-          >
-            <CalendarPlus size={14} /> Thiết lập lịch dạy
-          </Button>
-        </div>
-      )}
-
-      {/* Modal form lịch dạy (chốt lần đầu hoặc sửa) */}
+      {/* Modal form cập nhật lịch dạy */}
       {showScheduleForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
@@ -353,7 +318,7 @@ export default function TutorClassWorkspace() {
                 </span>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                    {detail.hasSchedules ? "Cập nhật lịch dạy" : "Thiết lập lịch dạy"}
+                    Cập nhật lịch dạy
                   </h4>
                   <p className="text-[11px] text-slate-400">{detail.className}</p>
                 </div>
@@ -369,7 +334,7 @@ export default function TutorClassWorkspace() {
 
             <FixedScheduleForm
               initialSlots={scheduleInitial}
-              isUpdate={detail.hasSchedules}
+              minValidFrom={detail.trialSession?.sessionDate || ""}
               submitting={scheduleSubmitting}
               serverError={scheduleError}
               onCancel={closeScheduleForm}

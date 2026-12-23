@@ -36,7 +36,6 @@ import TutorDashboard from "./pages/tutor/TutorDashboard";
 import TutorClassMessages from "./pages/tutor/TutorClassMessages";
 import TutorClassWorkspace from "./pages/tutor/TutorClassWorkspace";
 import ClassOverview from "./pages/tutor/ClassOverview";
-import ManageLearningPathRoute from "./pages/tutor/manage/ManageLearningPathRoute";
 import ManageSessionsRoute from "./pages/tutor/manage/ManageSessionsRoute";
 import QuizAuthoringRoute from "./pages/tutor/manage/QuizAuthoringRoute";
 import ClassScheduleRoute from "./pages/tutor/manage/ClassScheduleRoute";
@@ -262,9 +261,6 @@ export default function App() {
             <Route path="classes/:classId/exercises/:exerciseId" element={<TutorExerciseDetail />} />
             <Route path="classes/:classId/overview" element={<TutorClassWorkspace />}>
               <Route index element={<ClassOverview />} />
-            </Route>
-            <Route path="classes/:classId/path" element={<TutorClassWorkspace />}>
-              <Route index element={<ManageLearningPathRoute />} />
             </Route>
             <Route path="classes/:classId/lessons" element={<TutorClassWorkspace />}>
               <Route index element={<ManageSessionsRoute />} />

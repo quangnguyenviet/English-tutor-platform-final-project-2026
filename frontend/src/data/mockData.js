@@ -15,8 +15,3 @@ import { students } from "./mock/studentsData.js";
 export function getStudentById(id) {
   return students.find((s) => s.id === id);
 }
-
-/** Đếm usageCount thực tế dựa trên students có templateSource === templateId */
-export function computeActualUsage(templateId) {
-  return students.filter((s) => s.templateSource === templateId).length;
-}

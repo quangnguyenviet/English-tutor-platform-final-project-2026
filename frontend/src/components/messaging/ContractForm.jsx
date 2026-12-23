@@ -71,7 +71,6 @@ export default function ContractForm({ roomId, childrenOfParent = [], parentProv
         form.classMode === "AT_HOME"
           ? [form.learningWard.trim(), form.learningProvince.trim()].filter(Boolean).join(", ") || null
           : null,
-      note: null,
       status: "PENDING",
       feePercentage: null,
       trialDate: trial?.date ?? form.startDate,

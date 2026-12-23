@@ -53,7 +53,7 @@ Sơ đồ: `CD-PT-3`, `CD-TK-3`, `ERD-3`. Hộp ngoài module (chỉ tên): `Par
 |---|---|
 | ClassRequest | `create()`, `update()`, `publish()`, `selectTutor()`, `complete()`, `rematch()`, `cancel()`, `claim()`, `release()`, `autoAssign()` |
 | ClassApplication | `apply()`, `withdrawApplication()`, `getMyApplications()` |
-| TutoringClass | `getMyClasses()`, `getClassDetail()`, `upsertTrialSlot()`, `finalizeSchedule()` |
+| TutoringClass | `getMyClasses()`, `getClassDetail()`, `upsertTrialSlot()`, `updateSchedule()` |
 | ClassSchedule | `updateSchedule()`, `listOccurrences()` |
 | ScheduleException | `createException()`, `deleteException()` |
 | TrialReport | `submit()`, `reject()` |

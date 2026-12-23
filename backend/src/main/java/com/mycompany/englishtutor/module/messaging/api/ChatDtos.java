@@ -98,7 +98,6 @@ public final class ChatDtos {
             String trialTimeFrom,
             String trialTimeTo,
             String classMode,
-            String note,
             String rejectionReason,
             String decidedAt,
             String createdAt,
@@ -157,8 +156,7 @@ public final class ChatDtos {
             @NotBlank(message = "Vui lòng chọn ngày bắt đầu học") String startDate,
             @NotEmpty(message = "Vui lòng chọn thứ trong tuần") List<@NotNull @Valid ScheduleSlot> scheduleSlots,
             @NotBlank(message = "Vui lòng chọn hình thức dạy") String classMode,
-            @Size(max = 200) String learningAddress,
-            @Size(max = 1000) String note) {}
+            @Size(max = 200) String learningAddress) {}
 
     public record RejectRequest(@Size(max = 500, message = "Lý do tối đa 500 ký tự") String reason) {}
 
