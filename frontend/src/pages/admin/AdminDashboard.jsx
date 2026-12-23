@@ -11,7 +11,7 @@ import { apiGetStaffStudents } from "../../lib/staffStudentApi";
 import { apiGetTutorCounts, apiGetTutors } from "../../lib/tutorApi";
 import { apiGetComplaintCounts, apiGetRefundCounts } from "../../lib/complaintApi";
 import { apiGetPayouts, apiSearchPayments } from "../../lib/paymentApi";
-import { formatVnd, PAYMENT_STATUS } from "../../lib/paymentModel";
+import { formatVnd } from "../../lib/paymentModel";
 
 const RECENT = 5;
 
@@ -26,7 +26,7 @@ async function loadDashboard(token) {
     classes: apiGetStaffClassCounts(token),
     complaints: apiGetComplaintCounts(),
     refunds: apiGetRefundCounts(),
-    submitted: apiSearchPayments({ status: PAYMENT_STATUS.SUBMITTED, size: 1 }),
+    submitted: apiSearchPayments({ status: "UNPAID", size: 1 }),
     overdue: apiSearchPayments({ overdue: true, size: 1 }),
     payouts: apiGetPayouts("PENDING"),
   };
@@ -35,7 +35,7 @@ async function loadDashboard(token) {
   Object.keys(sources).forEach((key, i) => {
     data[key] = results[i].status === "fulfilled" ? results[i].value : undefined;
   });
-  return { data, failed: results.some((r) => r.status === "rejected") };
+  return { data };
 }
 
 const num = (v) => (v === undefined || v === null ? "—" : Number(v).toLocaleString("vi-VN"));
@@ -80,7 +80,7 @@ function Row({ to, title, subtitle }) {
 
 export default function AdminDashboard() {
   const { token } = useAuth();
-  const [state, setState] = useState({ data: null, failed: false });
+  const [state, setState] = useState({ data: null });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => loadDashboard(token).then((next) => {
@@ -97,7 +97,7 @@ export default function AdminDashboard() {
     load();
   };
 
-  const { data, failed } = state;
+  const { data } = state;
 
   if (!data) {
     return (
@@ -127,7 +127,7 @@ export default function AdminDashboard() {
     { label: "Gia sư chờ duyệt hồ sơ", value: data.tutorCounts?.PENDING, to: "/admin/people" },
     { label: "Lớp dạy thử chờ xác nhận hoặc báo cáo muộn", value: trialTasks, to: "/admin/class-management/trial" },
     { label: "Khiếu nại chờ xử lý", value: data.complaints && (data.complaints.PENDING || 0), to: "/admin/complaints" },
-    { label: "Khoản phí chờ xác nhận", value: data.submitted?.totalItems, to: "/admin/payments" },
+    { label: "Khoản phí chưa thanh toán", value: data.submitted?.totalItems, to: "/admin/payments" },
     { label: "Khoản phí quá hạn", value: data.overdue?.totalItems, to: "/admin/fees" },
     {
       label: "Khoản chờ chi cho gia sư",
@@ -149,12 +149,6 @@ export default function AdminDashboard() {
           </Button>
         }
       />
-
-      {failed && (
-        <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
-          Một số số liệu không tải được, được đánh dấu "—".
-        </p>
-      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {overview.map((item) => (
