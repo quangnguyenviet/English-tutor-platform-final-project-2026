@@ -362,11 +362,8 @@ export function ClassRequestManagement() {
   const [formModal, setFormModal] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [formError, setFormError] = useState("");
-  // Tên phụ huynh đang giữ SĐT vừa nhập, khi khác họ tên trong form
-  const [phoneOwner, setPhoneOwner] = useState(null);
-
-  // Mục "Thông tin liên hệ Phụ huynh" lúc sửa đơn: tìm/chọn phụ huynh khác hoặc tạo hồ sơ mới
-  // để gắn vào đơn — không sửa trực tiếp hồ sơ đang gắn (hồ sơ dùng chung nhiều đơn/con).
+  // Mục "Thông tin liên hệ Phụ huynh" lúc tạo/sửa đơn: tìm/chọn phụ huynh có sẵn hoặc tạo hồ sơ mới
+  // (lúc sửa đơn thì gắn vào đơn đang có — không sửa trực tiếp hồ sơ đang gắn vì dùng chung nhiều đơn/con).
   const [parentSearchQuery, setParentSearchQuery] = useState("");
   const [parentSearchResults, setParentSearchResults] = useState([]);
   const [showParentCreate, setShowParentCreate] = useState(false);
@@ -421,38 +418,10 @@ export function ClassRequestManagement() {
   };
   const closeConfirmModal = () => setConfirmModal((prev) => ({ ...prev, open: false, onConfirm: null }));
 
-  // Chờ ngừng gõ rồi mới kiểm tra, kết quả cũ bị bỏ khi người dùng đã nhập tiếp.
-  useEffect(() => {
-    const phone = cleanPhone(formData.phone);
-    const parentName = formData.parentName.trim();
-    if (formModal?.mode !== "create" || !PHONE_PATTERN.test(phone)) {
-      setPhoneOwner(null);
-      return undefined;
-    }
-    let active = true;
-    const timer = setTimeout(async () => {
-      try {
-        const result = await apiCheckParent(phone, parentName, currentToken);
-        if (active) {
-          setPhoneOwner(result.exists && !result.nameMatches ? result.parentName : null);
-        }
-      } catch {
-        // Không kiểm tra được thì không chặn, backend vẫn kiểm tra khi lưu.
-        if (active) {
-          setPhoneOwner(null);
-        }
-      }
-    }, 400);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [formModal?.mode, formData.phone, formData.parentName, currentToken]);
-
-  // Mục "Thông tin liên hệ Phụ huynh" lúc sửa đơn: gõ SĐT ở ô tìm kiếm thì tìm phụ huynh có sẵn.
+  // Mục "Thông tin liên hệ Phụ huynh" lúc tạo/sửa đơn: gõ SĐT ở ô tìm kiếm thì tìm phụ huynh có sẵn.
   useEffect(() => {
     const raw = cleanPhone(parentSearchQuery);
-    if (formModal?.mode !== "edit" || raw.length < 3) {
+    if (!["create", "edit"].includes(formModal?.mode) || raw.length < 3) {
       setParentSearchResults([]);
       return undefined;
     }
@@ -538,6 +507,7 @@ export function ClassRequestManagement() {
     setFormData({ ...INITIAL_FORM, feePercentage: initialFee(null, feeRates, "") });
     setFormError("");
     setFormModal({ mode: "create" });
+    resetParentSwitcher();
   };
 
   /**
@@ -581,8 +551,16 @@ export function ClassRequestManagement() {
     resetParentSwitcher();
   };
 
-  /** Gắn đơn vào hồ sơ phụ huynh khác (đã có hoặc vừa tạo mới), thay cho sửa trực tiếp hồ sơ đang gắn. */
+  /**
+   * Chọn/tạo phụ huynh cho đơn: lúc tạo đơn mới (chưa có `class_requests`) chỉ cần gán vào form, lúc
+   * sửa đơn thì gắn đơn đang có vào hồ sơ đó, thay cho sửa trực tiếp hồ sơ đang gắn.
+   */
   const handleLinkParent = async ({ parentName, phone, email }) => {
+    if (formModal.mode === "create") {
+      setFormData((prev) => ({ ...prev, parentName: parentName.trim(), phone: cleanPhone(phone) }));
+      resetParentSwitcher();
+      return;
+    }
     setIsLinkingParent(true);
     try {
       const updated = await apiLinkClassRequestParent(
@@ -612,11 +590,8 @@ export function ClassRequestManagement() {
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học trước khi đăng lớp.";
     }
     if (mode === "create") {
-      if (!formData.parentName.trim()) return "Vui lòng nhập họ tên phụ huynh.";
-      if (!PHONE_PATTERN.test(cleanPhone(formData.phone)))
-        return "Vui lòng nhập đúng số điện thoại (10 chữ số nhà mạng Việt Nam).";
-      if (formData.parentEmail.trim() && !/^\S+@\S+\.\S+$/.test(formData.parentEmail.trim()))
-        return "Email phụ huynh không hợp lệ.";
+      if (!formData.parentName.trim() || !PHONE_PATTERN.test(cleanPhone(formData.phone)))
+        return "Vui lòng chọn phụ huynh (tìm theo SĐT hoặc tạo mới) cho đơn này.";
       if (!formData.grade) return "Vui lòng chọn khối lớp / đối tượng học.";
       if (!formData.learningGoal.trim()) return "Vui lòng nhập mục tiêu học tập.";
       if (!formData.sessionsPerWeek) return "Vui lòng chọn số buổi mỗi tuần.";
@@ -1426,31 +1401,6 @@ export function ClassRequestManagement() {
         </FormSection>
       )}
 
-      {phoneOwner && (
-        <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
-          <div className="flex items-start gap-2">
-            <AlertCircle size={14} className="mt-0.5 shrink-0" />
-            <span>
-              Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
-              huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
-            </span>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setFormData({ ...formData, parentName: phoneOwner });
-              setPhoneOwner(null);
-            }}
-            className="cursor-pointer active:scale-[0.98]"
-          >
-            <UserCheck size={15} />
-            <span>Dùng phụ huynh {phoneOwner}</span>
-          </Button>
-        </div>
-      )}
-
       <FormSection title="Nội dung học tập" step={2} icon={BookOpen} cols={3}>
         {formModal.mode !== "rematch" &&
           selectField("grade", "Khối lớp / Đối tượng học", GRADE_OPTIONS)}
@@ -1558,7 +1508,7 @@ export function ClassRequestManagement() {
               <span>Lưu</span>
             </Button>
           )}
-          <Button type="submit" disabled={isSubmitting || !!phoneOwner} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+          <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
             {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
             {nextActionOf(formModal.mode, false) === "publish" && <Megaphone size={15} />}
             <span>
@@ -1579,46 +1529,104 @@ export function ClassRequestManagement() {
     <form onSubmit={handleFormSubmit} className="space-y-6">
       <div className="space-y-4">
         <div className={postingSectionTitleClass}><UserCheck size={16} /><span>Thông tin phụ huynh</span></div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className={postingLabelClass}>Họ tên phụ huynh<PostingRequired /></label>
-            <input className={postingInputClass} maxLength={100} value={formData.parentName}
-              onChange={(e) => setField("parentName", e.target.value)} />
+
+        <div className="space-y-2">
+          <label className={postingLabelClass}>Tìm phụ huynh theo số điện thoại</label>
+          <div className="flex items-start gap-2">
+            <div className="relative min-w-0 flex-1">
+              <div className="relative flex items-center">
+                <Search size={15} className="pointer-events-none absolute left-3.5 text-slate-400" />
+                <input type="tel" value={parentSearchQuery} onChange={(e) => setParentSearchQuery(e.target.value)}
+                  placeholder="Nhập SĐT để tìm hồ sơ đã có..." className={postingInputClass + " pl-9"} />
+              </div>
+              {parentSearchQuery.trim() && (
+                <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  {parentSearchResults.length > 0 ? parentSearchResults.map((p) => (
+                    <button key={p.id} type="button"
+                      onClick={() => handleLinkParent({ parentName: p.fullName, phone: p.phone })}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-blue-50 dark:hover:bg-blue-950/30">
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-semibold text-slate-700 dark:text-white">{p.fullName}</span>
+                        <span className="block truncate text-[11px] text-slate-400">
+                          {p.childNames?.length ? `${p.childNames.length} con: ${p.childNames.join(", ")}` : "Chưa có con nào"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-400">{p.phone}</span>
+                    </button>
+                  )) : (
+                    <div className="px-3.5 py-3 text-xs text-slate-400">Không tìm thấy phụ huynh nào khớp SĐT này.</div>
+                  )}
+                </div>
+              )}
+            </div>
+            <Button type="button" variant="outline" onClick={() => setShowParentCreate((v) => !v)}
+              className="shrink-0 cursor-pointer active:scale-[0.98]">
+              <UserPlus size={15} />
+              <span>Tạo mới</span>
+            </Button>
           </div>
-          <div>
-            <label className={postingLabelClass}>Số điện thoại<PostingRequired /></label>
-            <div className="relative flex items-center">
-              <input type="tel" className={postingInputClass + " pr-16"} value={formData.phone}
-                onChange={(e) => setField("phone", e.target.value)} />
-              <div className="absolute right-1.5 flex items-center gap-0.5">
+        </div>
+
+        {showParentCreate && (
+          <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/40 dark:bg-blue-950/20">
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                <UserPlus size={14} /> <span>Tạo hồ sơ phụ huynh mới</span>
+              </p>
+              <button type="button" onClick={() => setShowParentCreate(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-white dark:hover:bg-slate-900">
+                <X size={14} />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className={postingLabelClass}>Họ tên phụ huynh<PostingRequired /></label>
+                <input value={newParentName} onChange={(e) => setNewParentName(e.target.value)} maxLength={100} className={postingInputClass} />
+              </div>
+              <div>
+                <label className={postingLabelClass}>Số điện thoại<PostingRequired /></label>
+                <input type="tel" value={newParentPhone} onChange={(e) => setNewParentPhone(e.target.value)} className={postingInputClass} />
+              </div>
+            </div>
+            {newParentPhoneOwner && (
+              <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                <span>
+                  Số này đã là phụ huynh <strong>{newParentPhoneOwner}</strong>. Hãy tìm và chọn phụ huynh đó ở ô
+                  phía trên thay vì tạo mới, hoặc sửa lại SĐT.
+                </span>
+              </p>
+            )}
+            <Button type="button"
+              disabled={!newParentName.trim() || !PHONE_PATTERN.test(cleanPhone(newParentPhone || "")) || !!newParentPhoneOwner}
+              onClick={() => handleLinkParent({ parentName: newParentName.trim(), phone: newParentPhone })}
+              className="cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+              <Check size={15} />
+              <span>Dùng hồ sơ này</span>
+            </Button>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/40">
+          <span className="block text-[11px] text-slate-400">Phụ huynh đã chọn cho đơn này</span>
+          {formData.parentName ? (
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="text-sm font-semibold text-slate-700 dark:text-white">{formData.parentName}</span>
+              <div className="flex items-center gap-0.5">
+                <span className="font-mono text-sm font-semibold text-slate-700 dark:text-white">{formData.phone}</span>
                 <CopyButton value={formData.phone} message="Đã sao chép số điện thoại!" onCopy={showToast} />
                 {formData.phone && (
                   <a href={`tel:${cleanPhone(formData.phone)}`} title="Gọi điện ngay"
-                    className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
-                    <PhoneCall size={14} />
+                    className="rounded-lg p-1 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
+                    <PhoneCall size={13} />
                   </a>
                 )}
               </div>
             </div>
-          </div>
+          ) : (
+            <p className="mt-1 text-sm text-slate-400">Chưa chọn phụ huynh — tìm theo SĐT hoặc bấm Tạo mới ở trên.</p>
+          )}
         </div>
-        {phoneOwner && (
-          <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-400 space-y-2">
-            <div className="flex items-start gap-2">
-              <AlertCircle size={14} className="mt-0.5 shrink-0" />
-              <span>
-                Số điện thoại này thuộc về phụ huynh <strong>{phoneOwner}</strong>. Hãy xác nhận lại với phụ
-                huynh: nhầm số thì đổi số điện thoại, cùng gia đình thì dùng phụ huynh này.
-              </span>
-            </div>
-            <Button type="button" size="sm" variant="outline"
-              onClick={() => { setFormData({ ...formData, parentName: phoneOwner }); setPhoneOwner(null); }}
-              className="cursor-pointer active:scale-[0.98]">
-              <UserCheck size={15} />
-              <span>Dùng phụ huynh {phoneOwner}</span>
-            </Button>
-          </div>
-        )}
       </div>
 
       <hr className="border-slate-100 dark:border-slate-800" />
@@ -1768,7 +1776,7 @@ export function ClassRequestManagement() {
         <Button type="button" variant="outline" onClick={closeCreateModal} disabled={isSubmitting} className="cursor-pointer">
           Hủy bỏ
         </Button>
-        <Button type="submit" disabled={isSubmitting || !!phoneOwner} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+        <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
           {isSubmitting ? <Loader2 size={15} className="animate-spin mr-1.5" /> : null}
           <span>Tạo lớp</span>
         </Button>
@@ -2192,7 +2200,7 @@ export function ClassRequestManagement() {
                     )}
                     <Button
                       type="button"
-                      disabled={isSubmitting || !!phoneOwner}
+                      disabled={isSubmitting}
                       onClick={(e) => handleFormSubmit(e, false)}
                       className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
