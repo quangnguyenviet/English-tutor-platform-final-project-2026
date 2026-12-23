@@ -62,7 +62,9 @@ export default function TutorClasses() {
   }, [loadClasses]);
 
   const filtered =
-    activeTab === "all" ? classes : classes.filter((cls) => cls.status === activeTab);
+    activeTab === "all"
+      ? classes.filter((cls) => cls.status !== "CANCELLED")
+      : classes.filter((cls) => cls.status === activeTab);
 
   return (
     <div className="space-y-6">
