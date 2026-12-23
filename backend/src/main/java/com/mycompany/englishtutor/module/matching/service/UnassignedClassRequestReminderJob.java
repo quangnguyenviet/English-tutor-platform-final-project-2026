@@ -48,7 +48,7 @@ public class UnassignedClassRequestReminderJob {
                 UPDATE class_requests cr SET unassigned_reminded_at = NOW()
                 WHERE cr.assigned_staff_id IS NULL AND cr.status = 'NEW' AND cr.unassigned_reminded_at IS NULL
                   AND cr.created_at < NOW() - make_interval(mins => ?)
-                RETURNING cr.id, COALESCE((SELECT p.full_name FROM parents p WHERE p.id = cr.parent_id), cr.contact_name) AS name
+                RETURNING cr.id, (SELECT p.full_name FROM parents p WHERE p.id = cr.parent_id) AS name
                 """,
                 remindMinutes);
         for (Map<String, Object> row : rows) {

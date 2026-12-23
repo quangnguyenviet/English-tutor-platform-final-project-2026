@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype · Tìm &amp; chọn phụ huynh cho đơn lớp cần gia sư</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .field-readonly { background-color: #f8fafc; color: #1e293b; border-color: #e2e8f0; }
+</style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 p-6 sm:p-10">
+
+  <div class="mx-auto max-w-3xl space-y-4">
+
+    <!-- Ghi chú cho người xem prototype, không thuộc giao diện thật -->
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+      Prototype minh hoạ mục "1. Thông tin liên hệ Phụ huynh" của form sửa đơn ở
+      <code class="font-mono">/support-staff/class-requests</code>. Gõ vào ô tìm kiếm SĐT bên dưới
+      (thử <strong>098</strong> hoặc <strong>091</strong> để ra danh sách) rồi click 1 kết quả để chọn
+      — thông tin phụ huynh hiển thị ngay bên dưới. Muốn đổi thì gõ lại ô tìm kiếm và click phụ huynh
+      khác. Bấm nút <strong>"Tạo mới"</strong> bên cạnh ô tìm kiếm để tạo hẳn một hồ sơ phụ huynh mới
+      (nếu SĐT nhập vào form tạo mới trùng người đã có, sẽ cảnh báo ngay).
+    </div>
+
+    <!-- Header giả lập, cho có ngữ cảnh đang ở form sửa đơn -->
+    <header class="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+      <span class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-700">YC00002</span>
+      <h2 class="text-base font-bold text-slate-900">Nguyễn Thị Thu</h2>
+      <span class="inline-flex items-center gap-1 rounded-full border border-blue-200/60 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+        Đang xử lý
+      </span>
+      <span class="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+        Đang ở chế độ chỉnh sửa
+      </span>
+    </header>
+
+    <!-- ═══════════════════ Mục 1. Thông tin liên hệ Phụ huynh ═══════════════════ -->
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+          </span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">1. Thông tin liên hệ Phụ huynh</h3>
+        </div>
+      </div>
+
+      <!-- Ô tìm kiếm SĐT -> chọn phụ huynh, cộng nút tạo mới bên cạnh -->
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-slate-600">Tìm phụ huynh theo số điện thoại</label>
+        <div class="flex items-start gap-2">
+          <div class="relative min-w-0 flex-1">
+            <div class="relative flex items-center">
+              <i data-lucide="search" class="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400"></i>
+              <input id="searchPhone" type="tel" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchInput()"
+                placeholder="Nhập SĐT để tìm hồ sơ đã có..."
+                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3.5 text-sm font-mono outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15">
+            </div>
+
+            <!-- Dropdown kết quả -->
+            <div id="resultsDropdown" class="hidden absolute left-0 right-0 top-full z-20 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
+              <!-- render bằng JS -->
+            </div>
+          </div>
+          <button type="button" onclick="openCreateBox()"
+            class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-blue-700 transition-all hover:bg-blue-100 active:scale-[0.98]">
+            <i data-lucide="user-plus" class="h-3.5 w-3.5"></i>
+            <span>Tạo mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Form tạo phụ huynh mới (hiện khi bấm nút "Tạo mới" bên cạnh ô tìm kiếm) -->
+      <div id="createBox" class="hidden space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4">
+        <div class="flex items-center justify-between">
+          <p class="flex items-center gap-1.5 text-xs font-semibold text-blue-800">
+            <i data-lucide="user-plus" class="h-3.5 w-3.5"></i>
+            <span>Tạo hồ sơ phụ huynh mới</span>
+          </p>
+          <button type="button" onclick="closeCreateBox()" class="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-600">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-600">Họ tên phụ huynh<span class="text-rose-500"> *</span></label>
+            <input id="newName" type="text" placeholder="VD: Trần Thị Lan"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15">
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-600">Số điện thoại<span class="text-rose-500"> *</span></label>
+            <input id="newPhone" type="tel" oninput="onNewPhoneInput()" placeholder="VD: 0987654321"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-mono outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-600">Email (tuỳ chọn)</label>
+            <input id="newEmail" type="email" placeholder="lan.tran@gmail.com"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15">
+          </div>
+        </div>
+        <p id="newPhoneWarning" class="hidden items-start gap-1.5 text-[11px] text-amber-700">
+          <i data-lucide="alert-circle" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i>
+          <span>Số này đã là phụ huynh <strong id="newPhoneOwner"></strong>. Hãy chọn phụ huynh đó ở ô tìm kiếm thay vì tạo mới, hoặc sửa lại SĐT.</span>
+        </p>
+        <button type="button" onclick="confirmCreate()"
+          class="flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+          <i data-lucide="check" class="h-3.5 w-3.5"></i>
+          <span>Tạo &amp; gắn vào đơn</span>
+        </button>
+      </div>
+
+      <!-- Thẻ hiển thị phụ huynh ĐANG GẮN — chỉ đọc, không sửa trực tiếp -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-600">Phụ huynh đang gắn với đơn này</label>
+        <div class="grid grid-cols-1 gap-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 sm:grid-cols-3">
+          <div>
+            <span class="block text-[11px] text-slate-500">Họ tên</span>
+            <span id="curName" class="text-sm font-semibold text-slate-900">Nguyễn Thị Thu</span>
+          </div>
+          <div>
+            <span class="block text-[11px] text-slate-500">Số điện thoại</span>
+            <span id="curPhone" class="font-mono text-sm font-semibold text-slate-900">0912345678</span>
+          </div>
+          <div>
+            <span class="block text-[11px] text-slate-500">Email</span>
+            <span id="curEmail" class="text-sm text-slate-900">thu.nguyen@gmail.com</span>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Đây là hồ sơ thật, dùng chung với các đơn/con khác (nếu có) — không sửa trực tiếp ở đây để tránh ảnh
+          hưởng dữ liệu của họ. Muốn đổi thì tìm và chọn phụ huynh khác ở ô phía trên.
+        </p>
+      </div>
+    </div>
+
+    <!-- Phần còn lại của form, mờ đi để biết nó vẫn là 1 phần của form sửa đơn lớn hơn -->
+    <div class="pointer-events-none select-none space-y-4 opacity-40">
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+        <h3 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-800">2. Nội dung học tập</h3>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="h-9 rounded-xl border border-slate-200 bg-slate-50"></div>
+          <div class="col-span-2 h-9 rounded-xl border border-slate-200 bg-slate-50"></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3">
+        <div class="h-9 w-24 rounded-xl border border-slate-200 bg-slate-50"></div>
+        <div class="h-9 w-32 rounded-xl bg-blue-200"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+    <i data-lucide="check-circle-2" class="h-3.5 w-3.5 text-emerald-400"></i>
+    <span id="toastText"></span>
+  </div>
+
+<script>
+  lucide.createIcons();
+
+  // Giả lập danh bạ phụ huynh để demo tìm theo SĐT (thực tế sẽ là API tìm theo SĐT, phân trang ngắn).
+  const DIRECTORY = [
+    { phone: '0987654321', name: 'Lê Thị Mai', email: 'mai.le@gmail.com', children: '1 con: Lê Gia Bảo' },
+    { phone: '0981112233', name: 'Phạm Công Minh', email: 'minh.pham@gmail.com', children: '2 con: Phạm An, Phạm Bình' },
+    { phone: '0912345678', name: 'Nguyễn Thị Thu', email: 'thu.nguyen@gmail.com', children: 'Chưa có con nào' },
+    { phone: '0913998877', name: 'Vũ Thanh Tùng', email: '', children: '1 con: Vũ Gia Hân' },
+  ];
+
+  function cleanPhone(v) { return (v || '').replace(/\D/g, ''); }
+  function escapeHtml(s) { return (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  let debounce;
+  function onSearchInput() {
+    clearTimeout(debounce);
+    debounce = setTimeout(renderDropdown, 250);
+  }
+
+  function renderDropdown() {
+    const raw = cleanPhone(document.getElementById('searchPhone').value);
+    const dropdown = document.getElementById('resultsDropdown');
+    if (!raw) { dropdown.classList.add('hidden'); dropdown.innerHTML = ''; return; }
+
+    const matches = DIRECTORY.filter((p) => p.phone.includes(raw));
+    let html = '';
+    matches.forEach((p) => {
+      html += `
+        <button type="button" onclick="selectExisting('${p.phone}')"
+          class="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-blue-50">
+          <span class="min-w-0">
+            <span class="block truncate text-xs font-semibold text-slate-900">${escapeHtml(p.name)}</span>
+            <span class="block text-[11px] text-slate-500">${escapeHtml(p.children)}</span>
+          </span>
+          <span class="shrink-0 font-mono text-[11px] font-semibold text-slate-500">${p.phone}</span>
+        </button>`;
+    });
+
+    if (!html) {
+      html = raw.length < 9
+        ? `<div class="px-3.5 py-3 text-xs text-slate-400">Nhập đủ số điện thoại để tìm.</div>`
+        : `<div class="px-3.5 py-3 text-xs text-slate-400">Không có hồ sơ nào khớp SĐT này. Dùng nút "Tạo mới" bên cạnh để tạo hồ sơ mới.</div>`;
+    }
+    dropdown.innerHTML = html;
+    dropdown.classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  function selectExisting(phone) {
+    const p = DIRECTORY.find((x) => x.phone === phone);
+    document.getElementById('curName').innerText = p.name;
+    document.getElementById('curPhone').innerText = p.phone;
+    document.getElementById('curEmail').innerText = p.email || '(chưa có)';
+    closeDropdown();
+    closeCreateBox();
+    showToast(`Đã đổi phụ huynh liên hệ sang "${p.name}".`);
+  }
+
+  function openCreateBox() {
+    closeDropdown();
+    document.getElementById('newName').value = '';
+    // Tiện tay: nếu đang gõ dở SĐT ở ô tìm kiếm thì đưa luôn sang form tạo mới.
+    document.getElementById('newPhone').value = cleanPhone(document.getElementById('searchPhone').value);
+    document.getElementById('newEmail').value = '';
+    document.getElementById('newPhoneWarning').classList.add('hidden');
+    document.getElementById('newPhoneWarning').classList.remove('flex');
+    document.getElementById('createBox').classList.remove('hidden');
+    document.getElementById('newName').focus();
+  }
+  function closeCreateBox() {
+    document.getElementById('createBox').classList.add('hidden');
+  }
+  function closeDropdown() {
+    const dropdown = document.getElementById('resultsDropdown');
+    dropdown.classList.add('hidden');
+    document.getElementById('searchPhone').value = '';
+  }
+
+  // Cảnh báo ngay trong form tạo mới nếu SĐT vừa gõ hoá ra đã thuộc phụ huynh khác.
+  function onNewPhoneInput() {
+    const phone = cleanPhone(document.getElementById('newPhone').value);
+    const existing = DIRECTORY.find((p) => p.phone === phone);
+    const warning = document.getElementById('newPhoneWarning');
+    if (existing) {
+      document.getElementById('newPhoneOwner').innerText = existing.name;
+      warning.classList.remove('hidden');
+      warning.classList.add('flex');
+    } else {
+      warning.classList.add('hidden');
+      warning.classList.remove('flex');
+    }
+  }
+
+  function confirmCreate() {
+    const name = document.getElementById('newName').value.trim();
+    const phone = cleanPhone(document.getElementById('newPhone').value);
+    if (!name) { document.getElementById('newName').focus(); return; }
+    if (phone.length < 9) { document.getElementById('newPhone').focus(); return; }
+    if (DIRECTORY.some((p) => p.phone === phone)) { document.getElementById('newPhone').focus(); return; }
+    document.getElementById('curName').innerText = name;
+    document.getElementById('curPhone').innerText = phone;
+    document.getElementById('curEmail').innerText = document.getElementById('newEmail').value.trim() || '(chưa có)';
+    closeCreateBox();
+    showToast('Đã tạo phụ huynh mới và gắn vào đơn.');
+  }
+
+  function showToast(text) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastText').innerText = text;
+    t.classList.remove('hidden');
+    t.classList.add('flex');
+    setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+  }
+
+  // Click ra ngoài thì đóng dropdown
+  document.addEventListener('click', (e) => {
+    const box = document.getElementById('searchPhone').closest('.relative');
+    if (!box.contains(e.target)) document.getElementById('resultsDropdown').classList.add('hidden');
+  });
+</script>
+</body>
+</html>

@@ -78,11 +78,10 @@ public class StaffClassRequestQueryRepository {
                    cr.cancel_reason,
                    cr.created_at,
                    cr.updated_at,
-                   COALESCE(p.full_name, cr.contact_name) AS parent_name,
-                   COALESCE(p.phone, cr.contact_phone)    AS parent_phone,
+                   p.full_name AS parent_name,
+                   p.phone     AS parent_phone,
                    cr.parent_id,
                    cr.source,
-                   cr.contact_name,
                    cr.province,
                    cr.ward,
                    cr.address,
@@ -336,8 +335,8 @@ public class StaffClassRequestQueryRepository {
         }
         String pattern = "%" + keyword.trim().toLowerCase() + "%";
         where.append("""
-                 AND (LOWER(COALESCE(p.full_name, cr.contact_name, '')) LIKE ?
-                      OR COALESCE(p.phone, cr.contact_phone, '') LIKE ?
+                 AND (LOWER(COALESCE(p.full_name, '')) LIKE ?
+                      OR COALESCE(p.phone, '') LIKE ?
                       OR LOWER(COALESCE(su.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(tu.full_name, '')) LIKE ?
                       OR LOWER(COALESCE(cr.class_requirement, '')) LIKE ?
@@ -467,7 +466,6 @@ public class StaffClassRequestQueryRepository {
                     .assignedStaffId(nullableLong(rs, "assigned_staff_id"))
                     .assignedStaffName(rs.getString("assigned_staff_name"))
                     .parentId(nullableLong(rs, "parent_id"))
-                    .contactName(rs.getString("contact_name"))
                     .province(rs.getString("province"))
                     .ward(rs.getString("ward"))
                     .address(rs.getString("address"))

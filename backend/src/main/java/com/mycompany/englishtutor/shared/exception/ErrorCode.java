@@ -34,10 +34,6 @@ public enum ErrorCode {
     MISSING_REJECTION_REASON(1033, "Lý do từ chối không được để trống", HttpStatus.BAD_REQUEST),
     CLASS_REQUEST_NOT_FOUND(1100, "Lớp cần gia sư không tồn tại hoặc không còn mở", HttpStatus.NOT_FOUND),
     TUTOR_PROFILE_UNAVAILABLE(1101, "Hồ sơ gia sư không khả dụng", HttpStatus.NOT_FOUND),
-    TOO_MANY_REQUESTS(
-            1102,
-            "Số điện thoại này đã gửi quá 5 yêu cầu trong 1 giờ. Vui lòng thử lại sau",
-            HttpStatus.TOO_MANY_REQUESTS),
     TUTOR_NOT_ACTIVE(
             1103,
             "Hồ sơ gia sư của bạn chưa được duyệt hoạt động. Vui lòng hoàn tất hồ sơ và chờ trung tâm duyệt trước khi ứng tuyển.",

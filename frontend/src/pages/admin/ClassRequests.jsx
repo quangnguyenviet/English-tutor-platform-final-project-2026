@@ -22,6 +22,7 @@ import {
   Hand,
   Lock,
   ChevronDown,
+  UserPlus,
   ArrowLeft,
   PanelRightOpen,
   Save,
@@ -71,6 +72,8 @@ import {
   apiRematchClassRequest,
   apiCancelClassRequest,
   apiCheckParent,
+  apiSearchParents,
+  apiLinkClassRequestParent,
   apiGetFeeRates,
 } from "../../lib/staffClassRequestApi";
 import { defaultFee, initialFee } from "../../lib/feeDefaults";
@@ -172,37 +175,6 @@ const INITIAL_FORM = {
   ward: "",
   address: "",
 };
-
-const ACCOUNT_STATUS = {
-  HAS_ACCOUNT: { label: "Đã có tài khoản", tone: "emerald" },
-  NO_ACCOUNT: { label: "Có hồ sơ, chưa có tài khoản", tone: "amber" },
-  NEW: { label: "Số điện thoại mới", tone: "blue" },
-};
-
-/** Cho nhân viên hỗ trợ biết phụ huynh đã từng dùng dịch vụ chưa để xác nhận khi gọi lại. */
-function ParentAccountNotice({ detail }) {
-  const meta = ACCOUNT_STATUS[detail.accountStatus];
-  if (!meta) return null;
-  const name = detail.accountParentName;
-  return (
-    <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      <Badge tone={meta.tone}>{meta.label}</Badge>
-      {detail.accountStatus !== "NEW" && (
-        <p>
-          Số này thuộc phụ huynh <strong>{name}</strong>
-          {detail.accountChildCount > 0 ? `, đã có ${detail.accountChildCount} học sinh` : ""}. Hãy xác nhận lại phụ huynh
-          đã từng sử dụng dịch vụ của trung tâm.
-        </p>
-      )}
-      {detail.parentInitialPassword && (
-        <p>
-          Đăng nhập bằng SĐT <strong className="font-mono">{detail.parentPhone}</strong>, mật khẩu mặc định{" "}
-          <strong className="font-mono">{detail.parentInitialPassword}</strong>.
-        </p>
-      )}
-    </div>
-  );
-}
 
 const WAITING_TOAST =
   "Đơn đang ở trạng thái Chờ xử lý. Hãy bấm Chuyển trạng thái, chọn Bắt đầu xử lý rồi mới chỉnh sửa.";
@@ -393,6 +365,27 @@ export function ClassRequestManagement() {
   // Tên phụ huynh đang giữ SĐT vừa nhập, khi khác họ tên trong form
   const [phoneOwner, setPhoneOwner] = useState(null);
 
+  // Mục "Thông tin liên hệ Phụ huynh" lúc sửa đơn: tìm/chọn phụ huynh khác hoặc tạo hồ sơ mới
+  // để gắn vào đơn — không sửa trực tiếp hồ sơ đang gắn (hồ sơ dùng chung nhiều đơn/con).
+  const [parentSearchQuery, setParentSearchQuery] = useState("");
+  const [parentSearchResults, setParentSearchResults] = useState([]);
+  const [showParentCreate, setShowParentCreate] = useState(false);
+  const [newParentName, setNewParentName] = useState("");
+  const [newParentPhone, setNewParentPhone] = useState("");
+  const [newParentEmail, setNewParentEmail] = useState("");
+  const [newParentPhoneOwner, setNewParentPhoneOwner] = useState(null);
+  const [isLinkingParent, setIsLinkingParent] = useState(false);
+
+  const resetParentSwitcher = () => {
+    setParentSearchQuery("");
+    setParentSearchResults([]);
+    setShowParentCreate(false);
+    setNewParentName("");
+    setNewParentPhone("");
+    setNewParentEmail("");
+    setNewParentPhoneOwner(null);
+  };
+
   // Modal hủy lớp
   const [cancelModalItem, setCancelModalItem] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -455,6 +448,50 @@ export function ClassRequestManagement() {
       clearTimeout(timer);
     };
   }, [formModal?.mode, formData.phone, formData.parentName, currentToken]);
+
+  // Mục "Thông tin liên hệ Phụ huynh" lúc sửa đơn: gõ SĐT ở ô tìm kiếm thì tìm phụ huynh có sẵn.
+  useEffect(() => {
+    const raw = cleanPhone(parentSearchQuery);
+    if (formModal?.mode !== "edit" || raw.length < 3) {
+      setParentSearchResults([]);
+      return undefined;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const results = await apiSearchParents(raw, currentToken);
+        if (active) setParentSearchResults(results || []);
+      } catch {
+        if (active) setParentSearchResults([]);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [formModal?.mode, parentSearchQuery, currentToken]);
+
+  // Form "Tạo phụ huynh mới": cảnh báo ngay nếu SĐT vừa gõ hoá ra đã thuộc phụ huynh khác.
+  useEffect(() => {
+    const phone = cleanPhone(newParentPhone);
+    if (!showParentCreate || !PHONE_PATTERN.test(phone)) {
+      setNewParentPhoneOwner(null);
+      return undefined;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await apiCheckParent(phone, newParentName.trim(), currentToken);
+        if (active) setNewParentPhoneOwner(result.exists ? result.parentName : null);
+      } catch {
+        if (active) setNewParentPhoneOwner(null);
+      }
+    }, 400);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showParentCreate, newParentPhone, newParentName, currentToken]);
 
   // Đổi tab hoặc bộ lọc thì quay về trang đầu.
   useEffect(() => {
@@ -541,22 +578,45 @@ export function ClassRequestManagement() {
       address: item.address || "",
     });
     setFormModal({ mode: item.status === "REMATCH" ? "rematch" : "edit", item, next, inline, readOnly });
+    resetParentSwitcher();
+  };
+
+  /** Gắn đơn vào hồ sơ phụ huynh khác (đã có hoặc vừa tạo mới), thay cho sửa trực tiếp hồ sơ đang gắn. */
+  const handleLinkParent = async ({ parentName, phone, email }) => {
+    setIsLinkingParent(true);
+    try {
+      const updated = await apiLinkClassRequestParent(
+        formModal.item.id, { parentName, phone: cleanPhone(phone), email: email || undefined }, currentToken
+      );
+      setFormModal((prev) => ({ ...prev, item: updated }));
+      setFormData((prev) => ({
+        ...prev,
+        parentName: updated.parentName || "",
+        phone: updated.parentPhone || "",
+        parentEmail: updated.parentEmail || "",
+        parentAddress: updated.parentAddress || "",
+      }));
+      resetParentSwitcher();
+      showToast("Đã đổi phụ huynh liên hệ cho đơn.");
+    } catch (err) {
+      showToast(err.message || "Không thể đổi phụ huynh liên hệ.", true);
+    } finally {
+      setIsLinkingParent(false);
+    }
   };
 
   const validateForm = (mode, next = null) => {
     if (formData.pricePerSession && Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
     if (mode === "rematch") return "";
-    if (!formData.parentName.trim()) return "Vui lòng nhập họ tên phụ huynh.";
-    if (mode === "edit" && formData.phone !== formModal.item.parentPhone && !PHONE_PATTERN.test(cleanPhone(formData.phone)))
-      return "Số điện thoại chưa đúng định dạng.";
-    if (formData.parentEmail.trim() && !/^\S+@\S+\.\S+$/.test(formData.parentEmail.trim()))
-      return "Email phụ huynh không hợp lệ.";
     if (next === "publish") {
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học trước khi đăng lớp.";
     }
     if (mode === "create") {
+      if (!formData.parentName.trim()) return "Vui lòng nhập họ tên phụ huynh.";
       if (!PHONE_PATTERN.test(cleanPhone(formData.phone)))
         return "Vui lòng nhập đúng số điện thoại (10 chữ số nhà mạng Việt Nam).";
+      if (formData.parentEmail.trim() && !/^\S+@\S+\.\S+$/.test(formData.parentEmail.trim()))
+        return "Email phụ huynh không hợp lệ.";
       if (!formData.grade) return "Vui lòng chọn khối lớp / đối tượng học.";
       if (!formData.learningGoal.trim()) return "Vui lòng nhập mục tiêu học tập.";
       if (!formData.sessionsPerWeek) return "Vui lòng chọn số buổi mỗi tuần.";
@@ -649,14 +709,10 @@ export function ClassRequestManagement() {
             showToast("Đã cập nhật thông tin lớp, gia sư đang ứng tuyển sẽ nhận được thông báo.");
           } else {
             const payload = buildPayload([
-              "parentName", "parentEmail", "parentAddress", "grade", "learningGoal",
+              "grade", "learningGoal",
               "classRequirement", "teachingMode", "preferredSchedule", "tutorRequirement",
               "genderRequirement", "durationType", "province", "ward", "address",
             ]);
-            const { item } = formModal;
-            if (formData.phone && cleanPhone(formData.phone) !== item.parentPhone) {
-              payload.contactPhone = cleanPhone(formData.phone);
-            }
             if (next === "publish" && !payload.classRequirement) {
               payload.classRequirement = `Tìm gia sư tiếng Anh 1 kèm 1 - ${payload.learningGoal || formData.parentName}`;
             }
@@ -668,14 +724,8 @@ export function ClassRequestManagement() {
             if (formData.feePercentage !== "") payload.feePercentage = Number(formData.feePercentage);
             await apiUpdateClassRequest(formModal.item.id, payload, currentToken);
             if (next === "publish") {
-              const published = await apiPublishClassRequest(formModal.item.id, currentToken);
-              if (formModal.item.source === "CONSULT" && !formModal.item.parentId && published?.parentInitialPassword) {
-                setSuccessPopup(
-                  `Đã đăng lớp. Tài khoản phụ huynh: đăng nhập bằng số điện thoại "${published.parentPhone}", mật khẩu mặc định "${published.parentInitialPassword}". Vui lòng báo cho phụ huynh, lần đăng nhập đầu tiên sẽ phải đổi mật khẩu.`
-                );
-              } else {
-                showToast("Đã lưu thông tin và đăng lớp lên trang gia sư.");
-              }
+              await apiPublishClassRequest(formModal.item.id, currentToken);
+              showToast("Đã lưu thông tin và đăng lớp lên trang gia sư.");
             } else {
               showToast("Đã lưu thông tin lớp.");
             }
@@ -1116,8 +1166,8 @@ export function ClassRequestManagement() {
         )}
 
         <SideSection title="Nguồn đơn">
-          <Badge tone={req.source === "CONSULT" ? "violet" : "blue"}>
-            {req.source === "CONSULT" ? "Phụ huynh gửi đơn nhận tư vấn" : req.source === "POSTING" ? "Phụ huynh đăng tin tìm gia sư" : "Nhân viên hỗ trợ tạo hộ phụ huynh"}
+          <Badge tone="blue">
+            {req.source === "POSTING" ? "Phụ huynh đăng tin tìm gia sư" : "Nhân viên hỗ trợ tạo hộ phụ huynh"}
           </Badge>
         </SideSection>
 
@@ -1258,43 +1308,121 @@ export function ClassRequestManagement() {
             ) : null
           }
         >
-          {textField("parentName", "Họ tên phụ huynh", { required: true, maxLength: 100 })}
-          <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-            <span>Số điện thoại<span className="text-rose-500"> *</span></span>
-            <div className="relative flex items-center">
-              <input type="tel" disabled={formReadOnly} value={formData.phone} onChange={(e) => setField("phone", e.target.value)}
-                className={inputClass + " pr-16"} />
-              <div className="absolute right-1.5 flex items-center gap-0.5">
-                <CopyButton value={formData.phone} message="Đã sao chép số điện thoại!" onCopy={showToast} />
-                {formData.phone && (
-                  <a href={`tel:${cleanPhone(formData.phone)}`} title="Gọi điện ngay"
-                    className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
-                    <PhoneCall size={14} />
-                  </a>
-                )}
+          {!formReadOnly && (
+            <div className="space-y-2 sm:col-span-3">
+              <label className="block text-xs font-semibold text-foreground">Tìm phụ huynh theo số điện thoại</label>
+              <div className="flex items-start gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <div className="relative flex items-center">
+                    <Search size={15} className="pointer-events-none absolute left-3.5 text-muted-foreground" />
+                    <input type="tel" value={parentSearchQuery} onChange={(e) => setParentSearchQuery(e.target.value)}
+                      placeholder="Nhập SĐT để tìm hồ sơ đã có..." className={inputClass + " pl-9"} />
+                  </div>
+                  {parentSearchQuery.trim() && (
+                    <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-border bg-card py-1.5 shadow-xl">
+                      {parentSearchResults.length > 0 ? parentSearchResults.map((p) => (
+                        <button key={p.id} type="button" disabled={isLinkingParent}
+                          onClick={() => handleLinkParent({ parentName: p.fullName, phone: p.phone })}
+                          className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50">
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-semibold text-foreground">{p.fullName}</span>
+                            <span className="block truncate text-[11px] text-muted-foreground">
+                              {p.childNames?.length ? `${p.childNames.length} con: ${p.childNames.join(", ")}` : "Chưa có con nào"}
+                            </span>
+                          </span>
+                          <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">{p.phone}</span>
+                        </button>
+                      )) : (
+                        <div className="px-3.5 py-3 text-xs text-muted-foreground">Không tìm thấy phụ huynh nào khớp SĐT này.</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <Button type="button" variant="outline" onClick={() => setShowParentCreate((v) => !v)}
+                  className="shrink-0 cursor-pointer active:scale-[0.98]">
+                  <UserPlus size={15} />
+                  <span>Tạo mới</span>
+                </Button>
               </div>
             </div>
-          </label>
-          {formModal.mode === "edit" && formModal.item.parentId && formData.phone !== formModal.item.parentPhone && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400 sm:col-span-2">
-              Số này cũng là số đăng nhập của phụ huynh. Lưu xong, phụ huynh đăng nhập bằng số mới.
-            </p>
           )}
-          {formModal.mode === "edit" && !(formModal.item.source === "CONSULT" && !formModal.item.parentId) && (
-            <label className="block space-y-1.5 text-xs font-semibold text-foreground">
-              <span>Email phụ huynh</span>
-              <div className="relative flex items-center">
-                <input type="email" disabled={formReadOnly} value={formData.parentEmail} onChange={(e) => setField("parentEmail", e.target.value)}
-                  className={inputClass + " pr-9"} />
-                <div className="absolute right-1.5">
-                  <CopyButton value={formData.parentEmail} message="Đã sao chép Email!" onCopy={showToast} />
+
+          {showParentCreate && !formReadOnly && (
+            <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:col-span-3">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                  <UserPlus size={14} /> <span>Tạo hồ sơ phụ huynh mới</span>
+                </p>
+                <button type="button" onClick={() => setShowParentCreate(false)}
+                  className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-card">
+                  <X size={14} />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>Họ tên phụ huynh<span className="text-rose-500"> *</span></span>
+                  <input value={newParentName} onChange={(e) => setNewParentName(e.target.value)} maxLength={100} className={inputClass} />
+                </label>
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground">
+                  <span>Số điện thoại<span className="text-rose-500"> *</span></span>
+                  <input type="tel" value={newParentPhone} onChange={(e) => setNewParentPhone(e.target.value)} className={inputClass} />
+                </label>
+                <label className="block space-y-1.5 text-xs font-semibold text-foreground sm:col-span-2">
+                  <span>Email (tuỳ chọn)</span>
+                  <input type="email" value={newParentEmail} onChange={(e) => setNewParentEmail(e.target.value)} className={inputClass} />
+                </label>
+              </div>
+              {newParentPhoneOwner && (
+                <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+                  <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                  <span>
+                    Số này đã là phụ huynh <strong>{newParentPhoneOwner}</strong>. Hãy tìm và chọn phụ huynh đó ở ô
+                    phía trên thay vì tạo mới, hoặc sửa lại SĐT.
+                  </span>
+                </p>
+              )}
+              <Button type="button"
+                disabled={isLinkingParent || !newParentName.trim() || !PHONE_PATTERN.test(cleanPhone(newParentPhone || "")) || !!newParentPhoneOwner}
+                onClick={() => handleLinkParent({ parentName: newParentName.trim(), phone: newParentPhone, email: newParentEmail.trim() })}
+                className="cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                <Check size={15} />
+                <span>Tạo &amp; gắn vào đơn</span>
+              </Button>
+            </div>
+          )}
+
+          <div className="space-y-2 sm:col-span-3">
+            <label className="block text-xs font-semibold text-foreground">Phụ huynh đang gắn với đơn này</label>
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 dark:border-emerald-900/40 dark:bg-emerald-950/20 sm:grid-cols-3">
+              <div>
+                <span className="block text-[11px] text-muted-foreground">Họ tên</span>
+                <span className="text-sm font-semibold text-foreground">{formData.parentName}</span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-muted-foreground">Số điện thoại</span>
+                <div className="flex items-center gap-0.5">
+                  <span className="font-mono text-sm font-semibold text-foreground">{formData.phone}</span>
+                  <CopyButton value={formData.phone} message="Đã sao chép số điện thoại!" onCopy={showToast} />
+                  {formData.phone && (
+                    <a href={`tel:${cleanPhone(formData.phone)}`} title="Gọi điện ngay"
+                      className="rounded-lg p-1 text-emerald-600 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
+                      <PhoneCall size={13} />
+                    </a>
+                  )}
                 </div>
               </div>
-            </label>
-          )}
-          {formModal.mode === "edit" && formModal.item.source === "CONSULT" && (
-            <div className="sm:col-span-2"><ParentAccountNotice detail={formModal.item} /></div>
-          )}
+              <div>
+                <span className="block text-[11px] text-muted-foreground">Email</span>
+                <span className="text-sm text-foreground">{formData.parentEmail || "Chưa có"}</span>
+              </div>
+            </div>
+            {!formReadOnly && (
+              <p className="text-[11px] text-muted-foreground">
+                Đây là hồ sơ thật, dùng chung với các đơn/con khác (nếu có) của phụ huynh — không sửa trực tiếp
+                ở đây. Muốn đổi thì tìm và chọn phụ huynh khác ở ô phía trên.
+              </p>
+            )}
+          </div>
         </FormSection>
       )}
 
@@ -1840,7 +1968,7 @@ export function ClassRequestManagement() {
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-mono">{selected.requestCode}</span>
                     {" · "}
-                    {selected.source === "CONSULT" ? "Yêu cầu tư vấn" : "Tin đăng tìm gia sư"}
+                    Tin đăng tìm gia sư
                     {" · "}
                     {formatTs(selected.createdAt)}
                   </p>
@@ -2131,7 +2259,7 @@ export function ClassRequestManagement() {
                   ? "Giống hệt form đăng tin của phụ huynh, có thêm thông tin liên hệ phụ huynh. Thông tin này không công khai với gia sư."
                   : formModal.mode === "rematch"
                     ? "Khi đang ghép lại chỉ sửa được học phí, mục tiêu và yêu cầu gia sư. Gia sư đang ứng tuyển sẽ nhận được thông báo."
-                    : `Đơn ${formModal.item.requestCode}${formModal.item.source === "CONSULT" ? " · Yêu cầu tư vấn" : ""}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`}
+                    : `Đơn ${formModal.item.requestCode}. Xác nhận với phụ huynh, sửa trực tiếp rồi lưu hoặc đăng lớp.`}
               </p>
             </div>
 

@@ -37,6 +37,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
+import com.mycompany.englishtutor.module.matching.api.request.LinkParentRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
@@ -261,23 +262,6 @@ class StaffClassRequestServiceTest {
     }
 
     @Test
-    void publish_consultWithoutParent_createsParentFromContact() {
-        Map<String, Object> row = givenRequest("WORKING", null, null, "Lê Hoàng Nam");
-        row.put("parent_id", null);
-        row.put("contact_name", "Trần Thị Lan");
-        row.put("contact_phone", "0987654321");
-        row.put("class_requirement", "IELTS 6.5");
-        row.put("teaching_mode", "ONLINE");
-        givenDetail();
-        when(parentAccountService.ensureParent("Trần Thị Lan", "0987654321")).thenReturn(PARENT_ID);
-
-        service.publish(REQUEST_ID, null);
-
-        verify(jdbcTemplate).update(contains("status = 'OPEN'"), eq(PARENT_ID), any(), eq(REQUEST_ID));
-    }
-
-
-    @Test
     void publish_fromNew_requiresStartingProcessingFirst() {
         givenRequest("NEW", null, null, "Lê Hoàng Nam");
 
@@ -411,6 +395,71 @@ class StaffClassRequestServiceTest {
 
         assertFalse(result.isExists());
         assertTrue(result.isNameMatches());
+    }
+
+    // ------------------------------------------------------------ linkParent
+
+    @Test
+    void linkParent_newPhone_createsParentAndLinksRequest() {
+        givenRequest("WORKING", null, STUDENT_ID, null);
+        when(parentResolver.findByPhone("0987654321")).thenReturn(Optional.empty());
+        when(parentResolver.resolve("Lê Thị Mai", "0987654321"))
+                .thenReturn(new ParentResolver.Parent(99L, "Lê Thị Mai"));
+        givenDetail();
+
+        service.linkParent(REQUEST_ID,
+                LinkParentRequest.builder().parentName("Lê Thị Mai").phone("0987654321").email("mai@gmail.com").build(),
+                null);
+
+        verify(parentAccountService).ensureParent("Lê Thị Mai", "0987654321");
+        verify(jdbcTemplate).update(contains("UPDATE parents SET email"), eq("mai@gmail.com"), eq(99L));
+        verify(jdbcTemplate).update(contains("UPDATE class_requests SET parent_id"), eq(99L), eq(REQUEST_ID));
+        verify(auditLogService).log(any(), eq("LINK_CLASS_REQUEST_PARENT"), eq("CLASS_REQUEST"), eq(REQUEST_ID), any(), any());
+    }
+
+    @Test
+    void linkParent_existingPhoneSameName_linksWithoutTouchingParentFields() {
+        givenRequest("WORKING", null, STUDENT_ID, null);
+        when(parentResolver.findByPhone("0987654321"))
+                .thenReturn(Optional.of(new ParentResolver.Parent(99L, "Lê Thị Mai")));
+        givenDetail();
+
+        service.linkParent(REQUEST_ID,
+                LinkParentRequest.builder().parentName("Lê Thị Mai").phone("0987654321").build(), null);
+
+        verify(jdbcTemplate, never()).update(contains("UPDATE parents SET email"), any(), any());
+        verify(jdbcTemplate).update(contains("UPDATE class_requests SET parent_id"), eq(99L), eq(REQUEST_ID));
+    }
+
+    @Test
+    void linkParent_existingPhoneDifferentName_throwsBelongsToOther() {
+        givenRequest("WORKING", null, STUDENT_ID, null);
+        when(parentResolver.findByPhone("0987654321"))
+                .thenReturn(Optional.of(new ParentResolver.Parent(99L, "Lê Thị Mai")));
+
+        AppException ex = assertThrows(AppException.class, () -> service.linkParent(REQUEST_ID,
+                LinkParentRequest.builder().parentName("Nguyễn Văn Khác").phone("0987654321").build(), null));
+
+        assertEquals(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER, ex.getErrorCode());
+        verify(jdbcTemplate, never()).update(contains("UPDATE class_requests SET parent_id"), any(), any());
+    }
+
+    @Test
+    void linkParent_rematch_throwsFieldLocked() {
+        givenRequest("REMATCH", null, STUDENT_ID, null);
+
+        AppException ex = assertThrows(AppException.class, () -> service.linkParent(REQUEST_ID,
+                LinkParentRequest.builder().parentName("Lê Thị Mai").phone("0987654321").build(), null));
+
+        assertEquals(ErrorCode.CLASS_REQUEST_FIELD_LOCKED, ex.getErrorCode());
+    }
+
+    @Test
+    void searchParents_shortPrefix_returnsEmptyWithoutQuerying() {
+        List<com.mycompany.englishtutor.module.matching.api.response.ParentSearchItem> result = service.searchParents("09");
+
+        assertTrue(result.isEmpty());
+        verify(jdbcTemplate, never()).queryForList(contains("FROM parents"), anyString());
     }
 
     // ----------------------------------------------------------------- helper
