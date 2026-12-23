@@ -77,10 +77,9 @@ public enum ErrorCode {
             1128, "Thời gian dạy thử đã qua. Vui lòng chọn khung giờ chưa diễn ra", HttpStatus.BAD_REQUEST),
     INVALID_CLASS_STATUS(1132, "Trạng thái lớp không hợp lệ", HttpStatus.BAD_REQUEST),
     CLASS_NOT_ACTIVE(1133, "Lớp học chưa được kích hoạt", HttpStatus.CONFLICT),
-    SCHEDULE_ALREADY_EXISTS(1134, "Lớp học đã có lịch dạy cố định", HttpStatus.CONFLICT),
     SCHEDULE_NOT_FOUND(1135, "Lớp học chưa có lịch dạy cố định", HttpStatus.NOT_FOUND),
     SCHEDULE_INVALID_TIME(1136, "Giờ kết thúc phải sau giờ bắt đầu", HttpStatus.BAD_REQUEST),
-    SCHEDULE_DATE_IN_PAST(1137, "Ngày bắt đầu hiệu lực không được trong quá khứ", HttpStatus.BAD_REQUEST),
+    SCHEDULE_DATE_IN_PAST(1137, "Ngày bắt đầu hiệu lực không được trước ngày dạy thử của lớp", HttpStatus.BAD_REQUEST),
     SCHEDULE_INVALID_RANGE(
             1138, "Ngày kết thúc hiệu lực phải sau hoặc bằng ngày bắt đầu", HttpStatus.BAD_REQUEST),
     SCHEDULE_DUPLICATE(1139, "Các ca dạy trong tuần bị trùng nhau", HttpStatus.BAD_REQUEST),

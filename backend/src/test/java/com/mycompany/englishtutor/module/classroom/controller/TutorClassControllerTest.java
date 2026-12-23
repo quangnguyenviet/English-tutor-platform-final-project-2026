@@ -179,8 +179,8 @@ class TutorClassControllerTest {
     }
 
     @Test
-    void finalizeSchedule_asTutor_shouldReturn201() throws Exception {
-        when(tutorClassService.finalizeSchedule(eq(1L), any(), any()))
+    void updateSchedules_asTutor_shouldReturn200() throws Exception {
+        when(tutorClassService.updateSchedule(eq(1L), any(), any()))
                 .thenReturn(FinalizeScheduleResponse.builder()
                         .classId(1L)
                         .schedules(List.of(ScheduleInfo.builder()
@@ -191,33 +191,17 @@ class TutorClassControllerTest {
                                 .build()))
                         .build());
 
-        mockMvc.perform(post("/api/v1/classes/1/finalize-schedule")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(scheduleBody()))
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TUTOR"))))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.result.classId").value(1))
-                .andExpect(jsonPath("$.result.schedules[0].dayOfWeek").value(3));
-    }
-
-    @Test
-    void updateSchedules_asTutor_shouldReturn200() throws Exception {
-        when(tutorClassService.updateSchedule(eq(1L), any(), any()))
-                .thenReturn(FinalizeScheduleResponse.builder()
-                        .classId(1L)
-                        .schedules(List.of())
-                        .build());
-
         mockMvc.perform(put("/api/v1/classes/1/schedules")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(scheduleBody()))
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TUTOR"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.classId").value(1));
+                .andExpect(jsonPath("$.result.classId").value(1))
+                .andExpect(jsonPath("$.result.schedules[0].dayOfWeek").value(3));
     }
 
     @Test
-    void finalizeSchedule_missingValidFrom_shouldReturn400() throws Exception {
+    void updateSchedules_missingValidFrom_shouldReturn400() throws Exception {
         String body = """
                 {
                   "schedules": [
@@ -226,7 +210,7 @@ class TutorClassControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/v1/classes/1/finalize-schedule")
+        mockMvc.perform(put("/api/v1/classes/1/schedules")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TUTOR"))))
