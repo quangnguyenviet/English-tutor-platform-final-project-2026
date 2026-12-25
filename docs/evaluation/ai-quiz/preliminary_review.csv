@@ -1,0 +1,22 @@
+run,question,verdict,level_fit,note
+R09,1,Nên sửa,Đúng cấp,"Phương án ""finished"" + already chấp nhận được trong tiếng Anh Mỹ"
+R09,3,Nên sửa,Đúng cấp,"""saw ... three times"" vẫn đúng ngữ pháp"
+R09,4,Nên sửa,Đúng cấp,"""Did you ever eat"" phổ biến trong tiếng Anh Mỹ"
+R09,5,Phải sửa,Đúng cấp,"""They lost their keys"" cũng đúng: hai đáp án"
+R10,1,Phải sửa,Đúng cấp,"""a two-week trip"" cũng tự nhiên: hai đáp án"
+R11,1,Đạt,Thấp hơn,"Chỉ cần tìm ý hiển hiện, mức A2"
+R11,4,Đạt,Thấp hơn,"Chỉ cần tìm ý hiển hiện, mức A2"
+R13,3,Phải sửa,Đúng cấp,"""If you need ..."" đúng ngữ pháp; lời giải thích khẳng định sai là không dùng được"
+R16,1,Đạt,Thấp hơn,Phương án nhiễu thô lỗ quá lộ (mức B1)
+R16,2,Đạt,Thấp hơn,Phương án nhiễu thô lỗ quá lộ (mức B1)
+R16,3,Đạt,Thấp hơn,Phương án nhiễu thô lỗ quá lộ (mức B1)
+R16,4,Đạt,Thấp hơn,Phương án nhiễu thô lỗ quá lộ (mức B1)
+R16,5,Đạt,Thấp hơn,Phương án nhiễu thô lỗ quá lộ (mức B1)
+R17,1,Phải sửa,Đúng cấp,"""Seldom did I hear"" cũng đúng: hai đáp án; lời giải thích sai"
+R18,1,Phải sửa,Đúng cấp,"""throw doubt on"" cũng là collocation đúng: hai đáp án"
+R18,3,Đạt,Thấp hơn,"""make an impression"" là mức B2"
+R18,5,Đạt,Thấp hơn,"""draw attention to"" là mức B2"
+R20,1,Đạt,Thấp hơn,Phương án nhiễu khẩu ngữ quá lộ (mức B2)
+R20,3,Đạt,Thấp hơn,Phương án nhiễu khẩu ngữ quá lộ (mức B2)
+R20,4,Đạt,Thấp hơn,Phương án nhiễu khẩu ngữ quá lộ (mức B2)
+R20,5,Đạt,Thấp hơn,Phương án nhiễu khẩu ngữ quá lộ (mức B2)

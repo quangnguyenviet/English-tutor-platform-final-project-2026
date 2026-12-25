@@ -1,0 +1,3199 @@
+{
+ "meta": {
+  "model": "deepseek-flash",
+  "provider": "openai",
+  "base_url": "https://api.deepseek.com/"
+ },
+ "runs": [
+  {
+   "run": "R01",
+   "n": 5,
+   "level": "A1",
+   "group": "Ngữ pháp",
+   "topic": "Present Simple",
+   "started_utc": "2026-12-25T13:00:56.119087+00:00",
+   "questions": [
+    {
+     "content": "She ___ to school every day.",
+     "options": {
+      "A": "go",
+      "B": "goes",
+      "C": "going",
+      "D": "gone"
+     },
+     "correct": "B",
+     "explanation": "Chủ ngữ 'She' là ngôi thứ ba số ít nên động từ ở thì hiện tại đơn phải thêm -es: 'goes'. 'go' sai vì thiếu -es, 'going' và 'gone' không phải dạng chia của hiện tại đơn.",
+     "cefr": "A1",
+     "skill": "Present Simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "They ___ like coffee.",
+     "options": {
+      "A": "doesn't",
+      "B": "don't",
+      "C": "isn't",
+      "D": "aren't"
+     },
+     "correct": "B",
+     "explanation": "Chủ ngữ 'They' đi với trợ động từ 'don't' để tạo câu phủ định ở hiện tại đơn. 'doesn't' chỉ dùng với he/she/it; 'isn't' và 'aren't' là của động từ to be, không dùng với động từ thường 'like'.",
+     "cefr": "A1",
+     "skill": "Present Simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "___ he play football at the weekend?",
+     "options": {
+      "A": "Do",
+      "B": "Does",
+      "C": "Is",
+      "D": "Are"
+     },
+     "correct": "B",
+     "explanation": "Câu hỏi hiện tại đơn với chủ ngữ 'he' dùng trợ động từ 'Does' đứng đầu câu. 'Do' sai vì không hợp với he/she/it; 'Is/Are' dùng cho động từ to be, không dùng với động từ thường 'play'.",
+     "cefr": "A1",
+     "skill": "Present Simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My brother ___ TV in the evening.",
+     "options": {
+      "A": "watch",
+      "B": "watches",
+      "C": "watching",
+      "D": "watched"
+     },
+     "correct": "B",
+     "explanation": "'My brother' là ngôi thứ ba số ít, động từ tận cùng bằng -ch nên thêm -es: 'watches'. 'watch' thiếu -es, 'watching' không dùng ở hiện tại đơn, 'watched' là quá khứ đơn.",
+     "cefr": "A1",
+     "skill": "Present Simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We ___ in a small house near our school.",
+     "options": {
+      "A": "live",
+      "B": "lives",
+      "C": "living",
+      "D": "lived"
+     },
+     "correct": "A",
+     "explanation": "Chủ ngữ 'We' là số nhiều nên động từ giữ nguyên: 'live'. 'lives' chỉ dùng với he/she/it; 'living' và 'lived' không phải dạng chia của hiện tại đơn ở câu này.",
+     "cefr": "A1",
+     "skill": "Present Simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 4.04,
+   "rounds": [
+    {
+     "completion_tokens": 1202,
+     "prompt_tokens": 3930,
+     "total_tokens": 5132,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 193,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3712,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3712,
+     "prompt_cache_miss_tokens": 218
+    }
+   ]
+  },
+  {
+   "run": "R02",
+   "n": 5,
+   "level": "A1",
+   "group": "Từ vựng",
+   "topic": "Family and daily objects",
+   "started_utc": "2026-12-25T13:00:56.120080+00:00",
+   "questions": [
+    {
+     "content": "This is my ______. She is my mother's mother.",
+     "options": {
+      "A": "grandmother",
+      "B": "uncle",
+      "C": "brother",
+      "D": "son"
+     },
+     "correct": "A",
+     "explanation": "A đúng vì \"grandmother\" là bà (mẹ của mẹ). B \"uncle\" là chú/bác, C \"brother\" là anh/em trai, D \"son\" là con trai — đều không phải mẹ của mẹ.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "I brush my ______ every morning before school.",
+     "options": {
+      "A": "window",
+      "B": "teeth",
+      "C": "chair",
+      "D": "spoon"
+     },
+     "correct": "B",
+     "explanation": "B đúng: \"brush my teeth\" là đánh răng, hoạt động hằng ngày. A \"window\" (cửa sổ), C \"chair\" (cái ghế), D \"spoon\" (cái thìa) không đi với \"brush\" trong ngữ cảnh này.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My father's brother is my ______.",
+     "options": {
+      "A": "aunt",
+      "B": "cousin",
+      "C": "uncle",
+      "D": "sister"
+     },
+     "correct": "C",
+     "explanation": "C đúng vì \"uncle\" là chú/bác (anh em của bố). A \"aunt\" là cô/dì (nữ), B \"cousin\" là anh chị em họ, D \"sister\" là chị/em gái.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We have dinner at the ______ every evening.",
+     "options": {
+      "A": "bed",
+      "B": "lamp",
+      "C": "door",
+      "D": "table"
+     },
+     "correct": "D",
+     "explanation": "D đúng: ta ăn tối ở \"table\" (cái bàn). A \"bed\" là cái giường, B \"lamp\" là cái đèn, C \"door\" là cái cửa — không phải chỗ ăn cơm.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My mother cooks lunch in the ______.",
+     "options": {
+      "A": "bathroom",
+      "B": "kitchen",
+      "C": "bedroom",
+      "D": "garden"
+     },
+     "correct": "B",
+     "explanation": "B đúng vì \"kitchen\" là nhà bếp, nơi nấu ăn. A \"bathroom\" là phòng tắm, C \"bedroom\" là phòng ngủ, D \"garden\" là khu vườn.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 4.39,
+   "rounds": [
+    {
+     "completion_tokens": 1303,
+     "prompt_tokens": 3935,
+     "total_tokens": 5238,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 334,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 735
+    }
+   ]
+  },
+  {
+   "run": "R03",
+   "n": 5,
+   "level": "A1",
+   "group": "Đọc hiểu",
+   "topic": "Short notices and messages",
+   "started_utc": "2026-12-25T13:00:56.120601+00:00",
+   "questions": [
+    {
+     "content": "Read the notice and answer the question.\n\nSCHOOL LIBRARY\nCLOSED ON MONDAY\n\nWhat is closed on Monday?",
+     "options": {
+      "A": "The school library",
+      "B": "The school canteen",
+      "C": "The sports hall",
+      "D": "The computer room"
+     },
+     "correct": "A",
+     "explanation": "Biển thông báo ghi 'SCHOOL LIBRARY - CLOSED ON MONDAY' (Thư viện trường đóng cửa vào thứ Hai) nên đáp án A đúng. Các phương án B, C, D nhắc đến những địa điểm không có trong thông báo.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the notice and answer the question.\n\nEXAM TODAY\nPlease be quiet. The exam starts at 9:00.\n\nWhat time does the exam start?",
+     "options": {
+      "A": "At 8:00",
+      "B": "At 9:00",
+      "C": "At 9:30",
+      "D": "At 10:00"
+     },
+     "correct": "B",
+     "explanation": "Thông báo ghi rõ 'The exam starts at 9:00' (bài thi bắt đầu lúc 9 giờ) nên B đúng. Các mốc giờ 8:00, 9:30, 10:00 không hề xuất hiện trong thông báo.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the message and answer the question.\n\n'Hi Lan,\nI am at the park now. Come and play football with me at 4 p.m.\nNam'\n\nWhere is Nam?",
+     "options": {
+      "A": "At school",
+      "B": "At home",
+      "C": "At the park",
+      "D": "At the cinema"
+     },
+     "correct": "C",
+     "explanation": "Nam viết 'I am at the park now' (bây giờ tôi đang ở công viên) nên C đúng. Trường học, nhà và rạp chiếu phim đều không được nhắc tới trong tin nhắn.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the sign in the classroom and answer the question.\n\nNO FOOD OR DRINK IN THE CLASSROOM\n\nWhat does the sign mean?",
+     "options": {
+      "A": "You can't eat or drink in the classroom.",
+      "B": "You can't talk in the classroom.",
+      "C": "You can't use a phone in the classroom.",
+      "D": "You can't run in the classroom."
+     },
+     "correct": "A",
+     "explanation": "'No food or drink' nghĩa là không được ăn uống, nên A đúng. Các phương án B, C, D nói về việc nói chuyện, dùng điện thoại và chạy — không có trong biển báo.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the notice on the shop door and answer the question.\n\nBIG SALE!\nALL SHOES 20% OFF\nTHIS WEEK ONLY\n\nWhen is the sale?",
+     "options": {
+      "A": "Every day",
+      "B": "Only this week",
+      "C": "Only on Sunday",
+      "D": "Next month"
+     },
+     "correct": "B",
+     "explanation": "Thông báo ghi 'THIS WEEK ONLY' (chỉ trong tuần này) nên B đúng. 'Every day', 'only on Sunday' và 'next month' đều không đúng với nội dung thông báo.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 6.55,
+   "rounds": [
+    {
+     "completion_tokens": 1862,
+     "prompt_tokens": 3934,
+     "total_tokens": 5796,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 644,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 734
+    }
+   ]
+  },
+  {
+   "run": "R04",
+   "n": 5,
+   "level": "A1",
+   "group": "Giao tiếp",
+   "topic": "Greetings and introductions",
+   "started_utc": "2026-12-25T13:01:00.156258+00:00",
+   "questions": [
+    {
+     "content": "Hello, my name ___ Lan.",
+     "options": {
+      "A": "am",
+      "B": "is",
+      "C": "are",
+      "D": "be"
+     },
+     "correct": "B",
+     "explanation": "Chủ ngữ \"my name\" là ngôi thứ ba số ít nên dùng \"is\". \"am\" chỉ đi với \"I\", \"are\" đi với you/we/they, còn \"be\" là dạng nguyên mẫu.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "A: How are you today?  B: ___",
+     "options": {
+      "A": "I'm fine, thank you.",
+      "B": "My name is Peter.",
+      "C": "I am ten years old.",
+      "D": "Goodbye, see you."
+     },
+     "correct": "A",
+     "explanation": "Câu hỏi \"How are you?\" hỏi về sức khỏe/tình trạng, nên đáp \"I'm fine, thank you.\" Các phương án còn lại trả lời về tên, tuổi hoặc dùng để chào tạm biệt.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "A: Nice to meet you.  B: ___",
+     "options": {
+      "A": "Yes, I am.",
+      "B": "Nice to meet you, too.",
+      "C": "I'm ten.",
+      "D": "It's a book."
+     },
+     "correct": "B",
+     "explanation": "Khi chào lần đầu, đáp lại lịch sự là \"Nice to meet you, too.\" Các phương án khác lệch chủ đề (trả lời câu hỏi yes/no, tuổi, đồ vật).",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "This is my mother, Lan. ___ is a teacher.",
+     "options": {
+      "A": "He",
+      "B": "It",
+      "C": "She",
+      "D": "You"
+     },
+     "correct": "C",
+     "explanation": "\"My mother\" là nữ nên thay bằng đại từ \"She\". \"He\" dùng cho nam, \"It\" cho đồ vật/con vật, \"You\" chỉ người đang nói chuyện.",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "A: Goodbye! ___ you tomorrow.  B: Bye!",
+     "options": {
+      "A": "Watch",
+      "B": "Look",
+      "C": "See",
+      "D": "Listen"
+     },
+     "correct": "C",
+     "explanation": "Cụm cố định khi tạm biệt là \"See you tomorrow.\" Ba động từ còn lại đi với tân ngữ theo nghĩa khác (watch TV, look at, listen to).",
+     "cefr": "A1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 5.82,
+   "rounds": [
+    {
+     "completion_tokens": 1536,
+     "prompt_tokens": 3932,
+     "total_tokens": 5468,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 551,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 732
+    }
+   ]
+  },
+  {
+   "run": "R05",
+   "n": 5,
+   "level": "A2",
+   "group": "Ngữ pháp",
+   "topic": "Past Simple",
+   "started_utc": "2026-12-25T13:01:00.514436+00:00",
+   "questions": [
+    {
+     "content": "Yesterday I ____ to the market with my mother.",
+     "options": {
+      "A": "go",
+      "B": "went",
+      "C": "goes",
+      "D": "going"
+     },
+     "correct": "B",
+     "explanation": "Trạng từ \"yesterday\" chỉ quá khứ nên dùng Past Simple: go → went. Các phương án A, C, D là hiện tại đơn hoặc dạng V-ing, không hợp với thời gian quá khứ.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "She ____ her homework last night, so her teacher was angry.",
+     "options": {
+      "A": "doesn't do",
+      "B": "didn't do",
+      "C": "didn't did",
+      "D": "not did"
+     },
+     "correct": "B",
+     "explanation": "Câu phủ định Past Simple dùng \"did not (didn't) + V nguyên mẫu\": didn't do. A sai vì là hiện tại đơn; C sai vì \"did\" ở dạng quá khứ đi sau \"didn't\"; D sai vì thiếu trợ động từ \"did\" trước \"not\".",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "____ you watch the new film on TV last Sunday? – Yes, I did.",
+     "options": {
+      "A": "Did",
+      "B": "Do",
+      "C": "Were",
+      "D": "Was"
+     },
+     "correct": "A",
+     "explanation": "Câu hỏi Yes/No ở Past Simple với động từ thường dùng \"Did + S + V nguyên mẫu\": Did you watch...? B sai vì là hiện tại đơn; C, D dùng cho câu hỏi với \"to be\", không đi với động từ \"watch\".",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We ____ in Da Nang three days ago.",
+     "options": {
+      "A": "was",
+      "B": "were",
+      "C": "are",
+      "D": "is"
+     },
+     "correct": "B",
+     "explanation": "\"Three days ago\" là thời gian quá khứ, và chủ ngữ \"We\" đi với \"were\". A sai vì \"was\" dùng cho I/he/she/it; C, D là thì hiện tại.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My brother ____ football with his friends yesterday afternoon.",
+     "options": {
+      "A": "played",
+      "B": "plays",
+      "C": "play",
+      "D": "playing"
+     },
+     "correct": "A",
+     "explanation": "Động từ có quy tắc ở Past Simple thêm -ed: play → played, phù hợp với \"yesterday afternoon\". B, C là hiện tại đơn; D là dạng V-ing, thiếu trợ động từ.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 4.28,
+   "rounds": [
+    {
+     "completion_tokens": 1204,
+     "prompt_tokens": 3930,
+     "total_tokens": 5134,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 230,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 730
+    }
+   ]
+  },
+  {
+   "run": "R06",
+   "n": 5,
+   "level": "A2",
+   "group": "Từ vựng",
+   "topic": "Food and shopping",
+   "started_utc": "2026-12-25T13:01:02.668584+00:00",
+   "questions": [
+    {
+     "content": "I'm hungry. Let's go to the ______ and buy some bread.",
+     "options": {
+      "A": "bakery",
+      "B": "pharmacy",
+      "C": "library",
+      "D": "bank"
+     },
+     "correct": "A",
+     "explanation": "\"Bakery\" là tiệm bánh, phù hợp với việc mua bánh mì. \"Pharmacy\" là hiệu thuốc, \"library\" là thư viện, \"bank\" là ngân hàng — đều không bán bánh mì.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "How much does this T-shirt ______?",
+     "options": {
+      "A": "cost",
+      "B": "pay",
+      "C": "spend",
+      "D": "take"
+     },
+     "correct": "A",
+     "explanation": "Cấu trúc hỏi giá là \"How much does + vật + cost?\". \"Pay\" và \"spend\" dùng cho người (chủ ngữ là người), còn \"take\" thường dùng để nói về thời gian.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We finished our meal. Could we have the ______, please?",
+     "options": {
+      "A": "bill",
+      "B": "receipt",
+      "C": "change",
+      "D": "menu"
+     },
+     "correct": "A",
+     "explanation": "\"The bill\" là hóa đơn cần thanh toán sau bữa ăn ở nhà hàng. \"Receipt\" là biên lai nhận được sau khi đã trả tiền, \"change\" là tiền thừa, \"menu\" là thực đơn.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Don't drink this milk — it's ______. Look at the date on the carton.",
+     "options": {
+      "A": "out of date",
+      "B": "on sale",
+      "C": "in stock",
+      "D": "half price"
+     },
+     "correct": "A",
+     "explanation": "\"Out of date\" nghĩa là hết hạn sử dụng, khớp với việc xem ngày trên hộp sữa. \"On sale\" (đang giảm giá), \"in stock\" (còn hàng), \"half price\" (nửa giá) đều nói về giá bán, không nói về hạn sử dụng.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The shop is having a sale — everything is 20% ______ this week.",
+     "options": {
+      "A": "off",
+      "B": "down",
+      "C": "out",
+      "D": "away"
+     },
+     "correct": "A",
+     "explanation": "\"20% off\" là cách nói giảm giá 20%. Ba phương án còn lại không tạo thành cụm từ chỉ mức giảm giá trong tiếng Anh.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 5.68,
+   "rounds": [
+    {
+     "completion_tokens": 1555,
+     "prompt_tokens": 3933,
+     "total_tokens": 5488,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 514,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 733
+    }
+   ]
+  },
+  {
+   "run": "R07",
+   "n": 5,
+   "level": "A2",
+   "group": "Đọc hiểu",
+   "topic": "Short emails",
+   "started_utc": "2026-12-25T13:01:04.792163+00:00",
+   "questions": [
+    {
+     "content": "Read the email and choose the correct answer.\n\nHi Tom,\nI can't meet you at the library today because I'm sick. Can we meet on Thursday at 4 p.m. instead? Please bring the science book.\nSee you,\nAnna\n\nWhat does Anna want Tom to do?",
+     "options": {
+      "A": "Meet her at the library today",
+      "B": "Meet her on Thursday and bring the science book",
+      "C": "Buy a new science book for her",
+      "D": "Call her because she is sick"
+     },
+     "correct": "B",
+     "explanation": "Anna nói cô ấy ốm nên hẹn gặp vào Thứ Năm lúc 4 giờ và nhờ Tom mang theo sách khoa học, nên B đúng. A sai vì cô ấy không thể gặp hôm nay; C sai vì chỉ nhờ mang sách chứ không nhờ mua; D sai vì thư không yêu cầu gọi điện.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the email and choose the correct answer.\n\nHi Nam,\nMy birthday party is on Saturday evening at my house. We start at 7 p.m. Can you come? Please tell me before Friday so my mum can buy enough food.\nBest,\nLinh\n\nWhy does Linh want Nam to answer before Friday?",
+     "options": {
+      "A": "To buy a present for him",
+      "B": "To know how much food to buy",
+      "C": "To book a table at a restaurant",
+      "D": "To change the time of the party"
+     },
+     "correct": "B",
+     "explanation": "Linh nói rõ là trả lời trước Thứ Sáu để mẹ cô ấy mua đủ đồ ăn, nên B đúng. A sai vì thư không nói về quà; C sai vì bữa tiệc tổ chức ở nhà chứ không ở nhà hàng; D sai vì giờ tiệc được ấn định lúc 7 giờ tối.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the email and choose the correct answer.\n\nDear students,\nOn Monday we will go to the museum by bus. Please be at school at 8:30. Don't forget your lunch. The trip finishes at 2 p.m.\nMr David\n\nWhat time does the trip finish?",
+     "options": {
+      "A": "At 8:30",
+      "B": "At 12:30",
+      "C": "At 2:00",
+      "D": "At 2:30"
+     },
+     "correct": "C",
+     "explanation": "Thư ghi rõ \"The trip finishes at 2 p.m.\" nên C đúng. A là giờ tập trung ở trường; B và D là các giờ không được nhắc trong thư.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the email and choose the correct answer.\n\nHi Mai,\nI'm going to be late this evening. Can you cook dinner for the children? There is rice and fish in the fridge. I will be home at 8 p.m.\nLove,\nMum\n\nWhat is Mum asking Mai to do?",
+     "options": {
+      "A": "To go and buy rice and fish",
+      "B": "To cook dinner for the children",
+      "C": "To take the children to school",
+      "D": "To come home at 8 p.m."
+     },
+     "correct": "B",
+     "explanation": "Mum nhờ Mai nấu bữa tối cho bọn trẻ, nên B đúng. A sai vì cơm và cá đã có trong tủ lạnh; C sai vì thư không nói đến việc đưa trẻ đến trường; D sai vì 8 giờ tối là giờ Mum về nhà.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the email and choose the correct answer.\n\nHello Ben,\nThank you for the book you sent me. I really liked the pictures. I will give it back to you on Monday.\nPaul\n\nWhich sentence is true about Paul?",
+     "options": {
+      "A": "He did not like the book.",
+      "B": "He bought the book for Ben.",
+      "C": "He will return the book to Ben on Monday.",
+      "D": "He lost the book."
+     },
+     "correct": "C",
+     "explanation": "Paul viết \"I will give it back to you on Monday\", nghĩa là anh ấy sẽ trả sách cho Ben vào Thứ Hai, nên C đúng. A sai vì anh ấy rất thích tranh trong sách; B sai vì Ben là người gửi sách; D sai vì thư không nói bị mất sách.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 8.46,
+   "rounds": [
+    {
+     "completion_tokens": 2340,
+     "prompt_tokens": 3930,
+     "total_tokens": 6270,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 846,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 730
+    }
+   ]
+  },
+  {
+   "run": "R08",
+   "n": 5,
+   "level": "A2",
+   "group": "Giao tiếp",
+   "topic": "Asking for directions",
+   "started_utc": "2026-12-25T13:01:05.978955+00:00",
+   "questions": [
+    {
+     "content": "Excuse me. Could you tell me how to get to the school library?",
+     "options": {
+      "A": "It's on the second floor, next to the computer room.",
+      "B": "I'm fine, thank you.",
+      "C": "Yes, I'd love to.",
+      "D": "At seven o'clock every morning."
+     },
+     "correct": "A",
+     "explanation": "Đây là câu hỏi đường nên câu trả lời phải chỉ vị trí (tầng hai, cạnh phòng máy) → A đúng. B đáp lại lời hỏi thăm sức khỏe, C đồng ý một lời mời, D trả lời câu hỏi về giờ.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Excuse me, is there a post office near here?",
+     "options": {
+      "A": "Yes, there's one just around the corner.",
+      "B": "No, I don't post it.",
+      "C": "Yes, I go there yesterday.",
+      "D": "It's very expensive."
+     },
+     "correct": "A",
+     "explanation": "Câu hỏi dạng \"Is there...?\" hỏi sự tồn tại nên phải đáp bằng \"there's one...\" → A đúng. B hiểu sai từ \"post\", C sai thì (yesterday phải dùng quá khứ), D không liên quan.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "You are walking to the train station. A woman says: \"Go straight ahead for about 200 metres, then turn right at the traffic lights.\" What should you do first?",
+     "options": {
+      "A": "Turn right at the traffic lights.",
+      "B": "Go straight ahead for about 200 metres.",
+      "C": "Take the first turning on the left.",
+      "D": "Cross the road and stop there."
+     },
+     "correct": "B",
+     "explanation": "Từ \"then\" cho thấy việc quay phải ở đèn giao thông đến sau; việc làm trước tiên là đi thẳng khoảng 200 mét → B đúng. A làm sau, C và D không có trong lời chỉ đường.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "How far is it from here to the city museum?",
+     "options": {
+      "A": "It's about ten minutes on foot.",
+      "B": "It's very beautiful.",
+      "C": "Yes, I know it.",
+      "D": "Turn left at the corner."
+     },
+     "correct": "A",
+     "explanation": "\"How far\" hỏi khoảng cách nên đáp bằng khoảng cách/thời gian đi bộ → A đúng. B nhận xét về nơi ấy, C trả lời như câu hỏi Yes/No, D chỉ đường chứ không nói xa gần.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "You are lost and want to ask a stranger for directions. Which question is the most polite?",
+     "options": {
+      "A": "Excuse me, could you tell me the way to the station, please?",
+      "B": "Station! You show me now.",
+      "C": "Hey, station where?",
+      "D": "Station. Now."
+     },
+     "correct": "A",
+     "explanation": "Cách hỏi đường lịch sự dùng \"Excuse me\" mở đầu và \"Could you... please?\" → A đúng. B, C, D nói cộc lốc, sai ngữ pháp và không lịch sự với người lạ.",
+     "cefr": "A2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 9.94,
+   "rounds": [
+    {
+     "completion_tokens": 110,
+     "prompt_tokens": 3931,
+     "total_tokens": 4041,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 32,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 731
+    },
+    {
+     "completion_tokens": 2337,
+     "prompt_tokens": 4131,
+     "total_tokens": 6468,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1136,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3968,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3968,
+     "prompt_cache_miss_tokens": 163
+    }
+   ]
+  },
+  {
+   "run": "R09",
+   "n": 5,
+   "level": "B1",
+   "group": "Ngữ pháp",
+   "topic": "Present Perfect",
+   "started_utc": "2026-12-25T13:01:08.352971+00:00",
+   "questions": [
+    {
+     "content": "My sister ____ her homework already, so now she's watching TV with her friends.",
+     "options": {
+      "A": "finished",
+      "B": "has finished",
+      "C": "have finished",
+      "D": "finish"
+     },
+     "correct": "B",
+     "explanation": "Dùng hiện tại hoàn thành (has + V3) vì có trạng từ \"already\" diễn tả việc đã hoàn tất và còn liên quan đến hiện tại; chủ ngữ số ít \"my sister\" nên đi với \"has\". A dùng quá khứ đơn (không hợp với \"already\" trong ngữ cảnh này), C sai hòa hợp chủ ngữ, D là hiện tại đơn.",
+     "cefr": "B1",
+     "skill": "Present Perfect",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Lan ____ in Hanoi since 2019, and she really loves the city.",
+     "options": {
+      "A": "lives",
+      "B": "lived",
+      "C": "has lived",
+      "D": "is living"
+     },
+     "correct": "C",
+     "explanation": "Cấu trúc hiện tại hoàn thành với \"since + mốc thời gian\" diễn tả hành động bắt đầu trong quá khứ và kéo dài đến hiện tại. A và D chỉ hành động hiện tại, không diễn tả được khoảng thời gian từ 2019; B (quá khứ đơn) không kết hợp được với \"since\" ở nghĩa này.",
+     "cefr": "B1",
+     "skill": "Present Perfect",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We ____ this film three times because it's really funny.",
+     "options": {
+      "A": "have seen",
+      "B": "saw",
+      "C": "has seen",
+      "D": "see"
+     },
+     "correct": "A",
+     "explanation": "Hiện tại hoàn thành (have/has + V3) dùng với \"three times\" để nói về trải nghiệm tính đến hiện tại. B không nêu được số lần tính đến bây giờ, C sai hòa hợp chủ ngữ (\"we\" phải đi với \"have\"), D là hiện tại đơn.",
+     "cefr": "B1",
+     "skill": "Present Perfect",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "____ you ever ____ Mexican food? I know a great restaurant near our school.",
+     "options": {
+      "A": "Did / eat",
+      "B": "Have / ate",
+      "C": "Has / eaten",
+      "D": "Have / eaten"
+     },
+     "correct": "D",
+     "explanation": "Câu hỏi về trải nghiệm dùng \"Have you ever + V3 (eaten)?\". A dùng quá khứ đơn nên không hợp với \"ever\" theo nghĩa trải nghiệm, B sai vì sau \"have\" phải là V3 chứ không phải V2 (ate), C sai hòa hợp chủ ngữ (\"you\" đi với \"have\").",
+     "cefr": "B1",
+     "skill": "Present Perfect",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "They ____ their keys, so they can't get into the house now.",
+     "options": {
+      "A": "lost",
+      "B": "have lost",
+      "C": "has lost",
+      "D": "lose"
+     },
+     "correct": "B",
+     "explanation": "Hiện tại hoàn thành diễn tả kết quả của hành động ở quá khứ còn ảnh hưởng đến hiện tại (bây giờ họ không vào được nhà). A (quá khứ đơn) chỉ kể việc đã xảy ra mà không nhấn mạnh hậu quả hiện tại, C sai hòa hợp chủ ngữ (\"they\" đi với \"have\"), D là hiện tại đơn.",
+     "cefr": "B1",
+     "skill": "Present Perfect",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 8.66,
+   "rounds": [
+    {
+     "completion_tokens": 2404,
+     "prompt_tokens": 3930,
+     "total_tokens": 6334,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1168,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 730
+    }
+   ]
+  },
+  {
+   "run": "R10",
+   "n": 5,
+   "level": "B1",
+   "group": "Từ vựng",
+   "topic": "Travel and holidays",
+   "started_utc": "2026-12-25T13:01:13.248080+00:00",
+   "questions": [
+    {
+     "content": "We booked a two-week ________ in a small town near the coast, so we had plenty of time to explore the area.",
+     "options": {
+      "A": "journey",
+      "B": "stay",
+      "C": "route",
+      "D": "trip"
+     },
+     "correct": "B",
+     "explanation": "Ta dùng \"stay\" như danh từ chỉ khoảng thời gian lưu trú trong một kỳ nghỉ (a two-week stay). \"Journey\" và \"route\" nói về việc di chuyển/đường đi, còn \"trip\" thường đi với mạo từ \"a\" chứ không cụm \"two-week trip in a small town\" tự nhiên như cách diễn đạt lưu trú.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Before leaving, make sure you have a valid ________, otherwise you won't be allowed to enter the country.",
+     "options": {
+      "A": "passport",
+      "B": "boarding pass",
+      "C": "reservation",
+      "D": "itinerary"
+     },
+     "correct": "A",
+     "explanation": "\"Passport\" (hộ chiếu) là giấy tờ bắt buộc để nhập cảnh nước khác. \"Boarding pass\" chỉ là thẻ lên máy bay, \"reservation\" là đặt chỗ, \"itinerary\" là lịch trình — không đủ điều kiện vào nước khác.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Our flight was delayed for three hours because of the bad weather, so we had to wait at the ________.",
+     "options": {
+      "A": "check-in desk",
+      "B": "baggage claim",
+      "C": "departure lounge",
+      "D": "customs control"
+     },
+     "correct": "C",
+     "explanation": "\"Departure lounge\" (phòng chờ khởi hành) là nơi hành khách chờ trước khi lên máy bay. \"Check-in desk\" là quầy làm thủ tục, \"baggage claim\" là nơi lấy hành lý đến nơi, \"customs control\" là hải quan sau khi hạ cánh.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The hotel was quite expensive, but it was fully ________ because of the festival, so we had to find somewhere else.",
+     "options": {
+      "A": "booked",
+      "B": "ordered",
+      "C": "reserved",
+      "D": "occupied"
+     },
+     "correct": "A",
+     "explanation": "\"Fully booked\" là cụm cố định chỉ khách sạn đã hết phòng. \"Ordered\" dùng cho hàng hóa, \"reserved\" cần tân ngữ rõ ràng (reserved by someone), còn \"occupied\" nói về phòng đang có người dùng chứ không diễn tả tình trạng hết phòng.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Sarah decided to travel ________, without joining any group, because she wanted to choose every part of her holiday herself.",
+     "options": {
+      "A": "on her own",
+      "B": "on purpose",
+      "C": "by hand",
+      "D": "in advance"
+     },
+     "correct": "A",
+     "explanation": "\"Travel on her own\" nghĩa là tự đi một mình, không theo tour nhóm — phù hợp với mong muốn tự chọn mọi chi tiết. \"On purpose\" là cố ý, \"by hand\" là làm bằng tay, \"in advance\" là trước thời hạn.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 5.76,
+   "rounds": [
+    {
+     "completion_tokens": 126,
+     "prompt_tokens": 3933,
+     "total_tokens": 4059,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 52,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 733
+    },
+    {
+     "completion_tokens": 1313,
+     "prompt_tokens": 4149,
+     "total_tokens": 5462,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 122,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3968,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3968,
+     "prompt_cache_miss_tokens": 181
+    }
+   ]
+  },
+  {
+   "run": "R11",
+   "n": 5,
+   "level": "B1",
+   "group": "Đọc hiểu",
+   "topic": "Short articles about daily life",
+   "started_utc": "2026-12-25T13:01:15.917711+00:00",
+   "questions": [
+    {
+     "content": "Read the text and choose the best answer.\n\nEvery Saturday morning, Lan goes to the small garden behind her building. She grows tomatoes and herbs, and she gives most of the vegetables to her neighbours. \"I don't have a big garden, but I don't need one,\" she says. \"Ten minutes of work a day is enough.\"\n\nWhat does Lan do with most of the vegetables she grows?",
+     "options": {
+      "A": "She sells them at the market.",
+      "B": "She keeps them all for her family.",
+      "C": "She gives them to her neighbours.",
+      "D": "She cooks them for her lunch."
+     },
+     "correct": "C",
+     "explanation": "Đúng: bài nói 'she gives most of the vegetables to her neighbours'. A sai vì cô không bán rau; B sai vì cô không giữ hết cho gia đình; D không có trong bài.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the text and choose the best answer.\n\nNam works at a bookshop on Hoan Kiem Street. He started the job two years ago, when he was still at university. He says the best part of the job is talking to customers about what they read. On busy days he serves more than one hundred people, and he sometimes stays until 9 p.m. to put new books on the shelves.\n\nWhy does Nam enjoy his job?",
+     "options": {
+      "A": "He can read books all day at work.",
+      "B": "He likes talking to customers about books.",
+      "C": "He earns a lot of money.",
+      "D": "He always finishes work early."
+     },
+     "correct": "B",
+     "explanation": "Đúng: 'the best part of the job is talking to customers about what they read'. A và C không được nhắc tới; D sai vì có hôm anh ở lại đến 9 giờ tối.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the text and choose the best answer.\n\nMai's village is about eight kilometres from the nearest town. Until last month, the only way to get there was by motorbike. Now a small bus comes twice a day — at 7 a.m. and 4 p.m. — and a ticket costs ten thousand dong. Mai's grandmother, who is 76, says she can finally visit the market on her own again.\n\nWhat changed in Mai's village last month?",
+     "options": {
+      "A": "A new market opened in the village.",
+      "B": "Mai bought a motorbike.",
+      "C": "A small bus service started.",
+      "D": "The road to the town was repaired."
+     },
+     "correct": "C",
+     "explanation": "Đúng: 'Now a small bus comes twice a day' — dịch vụ xe buýt mới bắt đầu từ tháng trước. A, B, D không được đề cập trong bài.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the text and choose the best answer.\n\nHuy is a student who spends two evenings a week at a small cafe near his school. The cafe is run by volunteers, and all the money from its drinks is used to buy books for children in the area. Huy usually works at the desk. \"I can't cook, so I don't work in the kitchen,\" he says with a smile.\n\nWhat is the money from the cafe used for?",
+     "options": {
+      "A": "Paying the people who work there.",
+      "B": "Buying new equipment for the kitchen.",
+      "C": "Buying books for children in the area.",
+      "D": "Renting the cafe building."
+     },
+     "correct": "C",
+     "explanation": "Đúng: 'all the money from its drinks is used to buy books for children in the area'. A sai vì quán do tình nguyện viên làm; B và D không có trong bài.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the text and choose the best answer.\n\nSince her company allowed people to work from home, Linh has had breakfast with her son every morning. She says she saves about an hour a day because she no longer travels to the office. However, she finds it hard to stop working in the evening, so she now puts her laptop in a drawer at 6 p.m.\n\nWhat problem does Linh have?",
+     "options": {
+      "A": "She cannot get up early in the morning.",
+      "B": "She no longer has breakfast with her son.",
+      "C": "She finds it difficult to stop working in the evening.",
+      "D": "Her trip to the office takes too much time."
+     },
+     "correct": "C",
+     "explanation": "Đúng: 'she finds it hard to stop working in the evening'. B sai vì cô ăn sáng với con mỗi ngày; D sai vì cô không còn phải đến văn phòng; A không được nhắc tới.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 8.94,
+   "rounds": [
+    {
+     "completion_tokens": 2424,
+     "prompt_tokens": 3936,
+     "total_tokens": 6360,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 918,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 736
+    }
+   ]
+  },
+  {
+   "run": "R12",
+   "n": 5,
+   "level": "B1",
+   "group": "Giao tiếp",
+   "topic": "Giving opinions and suggestions",
+   "started_utc": "2026-12-25T13:01:17.008933+00:00",
+   "questions": [
+    {
+     "content": "Lan: \"I think our class should do a project about saving energy.\" — Minh: \"______ It's a great idea and we can also save money for the school.\"",
+     "options": {
+      "A": "I don't think so at all.",
+      "B": "I completely agree with you.",
+      "C": "What a silly idea.",
+      "D": "I'm afraid I can't help you."
+     },
+     "correct": "B",
+     "explanation": "Đáp án B đúng vì câu sau thể hiện sự đồng tình và bổ sung lợi ích, phù hợp với \"great idea\". Các phương án A, C phản đối trái ngược với ý khen ngay sau đó, còn D là lời từ chối giúp đỡ, không liên quan.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "\"______ we ask our teacher for more time to finish the presentation?\" — \"Good idea. I think she will say yes.\"",
+     "options": {
+      "A": "Why don't",
+      "B": "How about to",
+      "C": "Would you like",
+      "D": "Let's to"
+     },
+     "correct": "A",
+     "explanation": "Đáp án A đúng vì \"Why don't we + V(nguyên mẫu)?\" là cấu trúc đưa ra lời đề nghị. B và D sai ngữ pháp (\"How about + V-ing\", \"Let's + V\" không có \"to\"), còn C cần \"Would you like to + V\" hoặc theo sau là danh từ/V-ing.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Nam: \"I think learning online is better than going to class.\" — Hoa: \"______ We can't talk to our friends or get help easily when we study online.\"",
+     "options": {
+      "A": "You're totally right.",
+      "B": "I agree with you completely.",
+      "C": "I see your point, but I'm not sure about that.",
+      "D": "That's exactly what I think."
+     },
+     "correct": "C",
+     "explanation": "Đáp án C đúng vì câu trả lời vừa ghi nhận ý kiến vừa thể hiện sự không đồng tình, khớp với lý do trái ngược ở câu sau. Ba phương án còn lại đều mang nghĩa đồng tình hoàn toàn.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "\"______ going to the science museum this Saturday instead of the cinema?\" — \"That sounds interesting. I've never been there.\"",
+     "options": {
+      "A": "Shall we",
+      "B": "What about",
+      "C": "Do you mind",
+      "D": "Let's"
+     },
+     "correct": "B",
+     "explanation": "Đáp án B đúng vì \"What about + V-ing?\" dùng để đề xuất một ý kiến, và \"going\" theo sau phù hợp. A và D cần động từ nguyên mẫu không \"to/V-ing\" (\"Shall we go...\", \"Let's go...\"), còn C là hỏi xem có phiền không, không hợp ngữ cảnh.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Teacher: \"Our group has to choose one activity for the school festival.\" — Tuan: \"______ I'd suggest a small English singing contest because it's cheap and fun.\"",
+     "options": {
+      "A": "If you ask me,",
+      "B": "You must do it,",
+      "C": "I'm afraid that",
+      "D": "In my opinion to have"
+     },
+     "correct": "A",
+     "explanation": "Đáp án A đúng vì \"If you ask me,\" là cách mở đầu tự nhiên để nêu ý kiến, hợp với lời đề xuất phía sau. B quá mệnh lệnh và không phải cách nêu quan điểm, C mở đầu lời từ chối/xin lỗi, còn D sai ngữ pháp (\"In my opinion\" không đi với \"to have\").",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 6.63,
+   "rounds": [
+    {
+     "completion_tokens": 87,
+     "prompt_tokens": 3933,
+     "total_tokens": 4020,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 24,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 733
+    },
+    {
+     "completion_tokens": 1535,
+     "prompt_tokens": 4110,
+     "total_tokens": 5645,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 213,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3968,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3968,
+     "prompt_cache_miss_tokens": 142
+    }
+   ]
+  },
+  {
+   "run": "R13",
+   "n": 5,
+   "level": "B2",
+   "group": "Ngữ pháp",
+   "topic": "Conditional sentences",
+   "started_utc": "2026-12-25T13:01:19.004988+00:00",
+   "questions": [
+    {
+     "content": "If I ______ the truth at that time, I would have told you immediately.",
+     "options": {
+      "A": "knew",
+      "B": "had known",
+      "C": "would know",
+      "D": "have known"
+     },
+     "correct": "B",
+     "explanation": "Đây là câu điều kiện loại 3 (giả định không có thật trong quá khứ), mệnh đề If dùng thì quá khứ hoàn thành nên đáp án đúng là \"had known\". \"knew\" là quá khứ đơn (loại 2), còn \"would know\" và \"have known\" sai dạng thức ngữ pháp trong mệnh đề If.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "If Mai ______ more carefully in the first semester, she would be top of the class now.",
+     "options": {
+      "A": "worked",
+      "B": "had worked",
+      "C": "works",
+      "D": "would work"
+     },
+     "correct": "B",
+     "explanation": "Câu điều kiện hỗn hợp: vế If nói về hành động trong quá khứ nên dùng quá khứ hoàn thành (\"had worked\"), còn vế chính dùng \"would be ... now\" chỉ kết quả ở hiện tại. \"worked\" (loại 2) không diễn tả được hành động đã xảy ra trong quá khứ, còn \"works\" và \"would work\" sai dạng thức.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "______ you need any further information about the exam schedule, please contact your form teacher.",
+     "options": {
+      "A": "Should",
+      "B": "If",
+      "C": "Had",
+      "D": "Were"
+     },
+     "correct": "A",
+     "explanation": "Cấu trúc đảo ngữ trang trọng của câu điều kiện loại 1 là \"Should + S + V\", tương đương \"If you need ...\". \"If\" không dùng được vì câu đã đảo trợ động từ lên đầu (thiếu chủ ngữ sau If), \"Had\" và \"Were\" dùng cho điều kiện loại 3/loại 2 nên không hợp ngữ cảnh hiện tại.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "______ you revise the grammar notes every day, you will not pass the mid-term test.",
+     "options": {
+      "A": "Unless",
+      "B": "If",
+      "C": "In case",
+      "D": "Provided that"
+     },
+     "correct": "A",
+     "explanation": "\"Unless\" = \"if ... not\", mang nghĩa phủ định nên phù hợp với mệnh đề \"you will not pass\". \"If\", \"Provided that\" đều mang nghĩa khẳng định (nếu ... thì) và \"in case\" (phòng khi) không tạo được quan hệ điều kiện – kết quả hợp lý ở đây.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Had I known about the roadworks on Nguyen Trai Street, I ______ a different route to school.",
+     "options": {
+      "A": "would take",
+      "B": "would have taken",
+      "C": "took",
+      "D": "will take"
+     },
+     "correct": "B",
+     "explanation": "Đảo ngữ \"Had I known ...\" là câu điều kiện loại 3, nên vế chính phải dùng \"would have + V3/ed\" → \"would have taken\". \"would take\" (loại 2) và \"will take\" sai loại câu điều kiện, còn \"took\" không thể đứng làm vế chính của câu điều kiện.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 7.13,
+   "rounds": [
+    {
+     "completion_tokens": 1907,
+     "prompt_tokens": 3931,
+     "total_tokens": 5838,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 695,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 731
+    }
+   ]
+  },
+  {
+   "run": "R14",
+   "n": 5,
+   "level": "B2",
+   "group": "Từ vựng",
+   "topic": "Phrasal verbs about work",
+   "started_utc": "2026-12-25T13:01:23.635319+00:00",
+   "questions": [
+    {
+     "content": "The manager asked me to ______ the report carefully before the client meeting tomorrow.",
+     "options": {
+      "A": "go over",
+      "B": "go off",
+      "C": "go with",
+      "D": "go by"
+     },
+     "correct": "A",
+     "explanation": "\"Go over\" nghĩa là đọc lại, rà soát kỹ (báo cáo) trước khi họp. \"Go off\" là nổ/đi khỏi, \"go with\" là đi cùng hoặc phù hợp với, \"go by\" là trôi qua hoặc dựa theo — đều không hợp ngữ cảnh kiểm tra tài liệu.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "She ______ the job offer because the salary was much lower than she had expected.",
+     "options": {
+      "A": "turned up",
+      "B": "turned down",
+      "C": "turned in",
+      "D": "turned out"
+     },
+     "correct": "B",
+     "explanation": "\"Turn down\" = từ chối (lời đề nghị). \"Turn up\" là xuất hiện/đến, \"turn in\" là nộp (bài, báo cáo), \"turn out\" là hóa ra — các phương án này sai nghĩa trong ngữ cảnh từ chối việc làm.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Our team needs to ______ a new strategy to meet the deadline without working overtime.",
+     "options": {
+      "A": "come across",
+      "B": "come down with",
+      "C": "come up with",
+      "D": "come up against"
+     },
+     "correct": "C",
+     "explanation": "\"Come up with\" = nảy ra, nghĩ ra (ý tưởng, chiến lược). \"Come across\" là tình cờ gặp, \"come down with\" là mắc bệnh, \"come up against\" là đối mặt với khó khăn — không phù hợp để nói về việc tạo ra chiến lược.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The new intern is ______ really well with the rest of the team, which is great for our projects.",
+     "options": {
+      "A": "getting over",
+      "B": "getting by",
+      "C": "getting through",
+      "D": "getting on"
+     },
+     "correct": "D",
+     "explanation": "\"Get on (well) with somebody\" = hòa hợp, hòa đồng với ai. \"Get over\" là vượt qua (bệnh, cú sốc), \"get by\" là xoay sở đủ sống, \"get through\" là hoàn thành hoặc liên lạc được — đều không diễn tả quan hệ hòa hợp.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We had to ______ the meeting until next Monday because the client was ill.",
+     "options": {
+      "A": "put off",
+      "B": "put out",
+      "C": "put up with",
+      "D": "put down"
+     },
+     "correct": "A",
+     "explanation": "\"Put off\" = hoãn lại (cuộc họp). \"Put out\" là dập tắt/đưa ra ngoài, \"put up with\" là chịu đựng, \"put down\" là đặt xuống hoặc ghi chép — không mang nghĩa hoãn lịch.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 6.91,
+   "rounds": [
+    {
+     "completion_tokens": 1915,
+     "prompt_tokens": 3939,
+     "total_tokens": 5854,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 718,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 739
+    }
+   ]
+  },
+  {
+   "run": "R15",
+   "n": 5,
+   "level": "B2",
+   "group": "Đọc hiểu",
+   "topic": "Opinion texts about technology",
+   "started_utc": "2026-12-25T13:01:24.856332+00:00",
+   "questions": [
+    {
+     "content": "Read the passage and answer the question.\n\n\"Some parents argue that schools should ban smartphones entirely, claiming that the devices do nothing but distract students. I disagree. A phone is a tool, and like any tool, its value depends on how it is used. When teachers set clear rules and give students meaningful tasks, the same device that causes trouble in one lesson can become a research assistant in the next.\"\n\nWhat is the writer's main point?",
+     "options": {
+      "A": "Smartphones should be banned at school because they distract students.",
+      "B": "The value of smartphones in class depends on how they are used.",
+      "C": "Teachers should give students fewer tasks that involve technology.",
+      "D": "Parents understand technology better than teachers do."
+     },
+     "correct": "B",
+     "explanation": "Tác giả khẳng định \"a phone is a tool... its value depends on how it is used\" nên B đúng. A nêu quan điểm của một số phụ huynh mà tác giả phản đối; C và D trái với nội dung bài (tác giả nhấn mạnh nhiệm vụ có ý nghĩa và không so sánh phụ huynh với giáo viên).",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\n\"Many people fear that artificial intelligence will replace human workers. A recent opinion piece, however, takes a more measured view: its authors point out that automation usually changes the tasks people perform rather than removing their jobs altogether.\"\n\nThe word \"measured\" in the passage is closest in meaning to:",
+     "options": {
+      "A": "balanced and careful",
+      "B": "excited and enthusiastic",
+      "C": "angry and critical",
+      "D": "confused and uncertain"
+     },
+     "correct": "A",
+     "explanation": "\"Measured\" ở đây mang nghĩa thận trọng, có cân nhắc — đối lập với sự lo sợ của số đông, nên A đúng. B (háo hức), C (giận dữ, chỉ trích) và D (bối rối) đều không phù hợp với văn cảnh học thuật này.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\n\"It is often said that social media brings people together. In my view, it does the opposite: it creates the impression of connection while leaving many users lonelier than before. The number of 'friends' a person has online tells us very little about the support they can actually count on.\"\n\nWhat is the writer's main purpose in this passage?",
+     "options": {
+      "A": "To present statistics about how often people use social media.",
+      "B": "To persuade readers that online connection can hide real loneliness.",
+      "C": "To explain how to make new friends on social networking sites.",
+      "D": "To describe the history of early social media platforms."
+     },
+     "correct": "B",
+     "explanation": "Cụm \"In my view... it does the opposite\" cho thấy tác giả dùng bài viết để thuyết phục rằng kết nối trực tuyến có thể che giấu sự cô đơn, nên B đúng. Bài không đưa số liệu thống kê (A), không hướng dẫn kết bạn (C) và không kể lịch sử (D).",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\n\"Supporters of driverless cars promise fewer accidents and shorter journeys. These benefits are possible, but they will not arrive by themselves. Cities will first need to invest in better roads, clear regulations and reliable data networks. Until then, the technology may remain an expensive experiment for the wealthy rather than a service for everyone.\"\n\nWhat does the writer suggest about driverless cars?",
+     "options": {
+      "A": "They will automatically make roads safer for every road user.",
+      "B": "Their benefits depend on public investment and planning.",
+      "C": "They are already cheaper to run than ordinary cars.",
+      "D": "They should be forbidden until every problem is solved."
+     },
+     "correct": "B",
+     "explanation": "Tác giả nêu rõ lợi ích \"will not arrive by themselves\" và các thành phố phải đầu tư hạ tầng, quy định, mạng dữ liệu — tức lợi ích phụ thuộc vào đầu tư công, nên B đúng. A phủ nhận ý \"automatically\"; C trái với \"expensive experiment\"; D là cấm đoán, không hề được nêu.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\n\"Adults often complain that texting ruins young people's writing. Yet the same students who write 'c u l8r' in a message can produce a carefully structured essay in class. Young people are not losing the ability to write; they are simply learning to move between different registers — and that is a skill worth having.\"\n\nWhat does the writer imply about young people's texting?",
+     "options": {
+      "A": "It permanently damages their academic writing.",
+      "B": "It proves that they cannot write in a formal style.",
+      "C": "Switching between informal and formal styles is a useful ability.",
+      "D": "Adults complain mainly because they cannot read abbreviations."
+     },
+     "correct": "C",
+     "explanation": "Tác giả bác bỏ ý \"losing the ability to write\" và khẳng định việc chuyển đổi giữa các phong cách là kỹ năng đáng có, nên C đúng. A và B chính là những quan điểm mà tác giả phản đối; D không có trong bài.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 10.47,
+   "rounds": [
+    {
+     "completion_tokens": 2720,
+     "prompt_tokens": 3935,
+     "total_tokens": 6655,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 991,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 735
+    }
+   ]
+  },
+  {
+   "run": "R16",
+   "n": 5,
+   "level": "B2",
+   "group": "Giao tiếp",
+   "topic": "Polite disagreement in discussions",
+   "started_utc": "2026-12-25T13:01:26.134747+00:00",
+   "questions": [
+    {
+     "content": "In a team meeting, your colleague suggests launching the new product next month. You think it is too early. Which response is the most polite way to disagree?",
+     "options": {
+      "A": "That's a terrible idea. We can't launch it then.",
+      "B": "I see what you mean, but I'm not sure we're ready to launch that soon.",
+      "C": "You're wrong — the product isn't ready at all.",
+      "D": "No way, that won't work."
+     },
+     "correct": "B",
+     "explanation": "B dùng cấu trúc \"I see what you mean, but...\" để thừa nhận ý kiến đối phương trước khi nêu quan điểm khác, nên nghe mềm mỏng và lịch sự. A, C, D quá gay gắt và trực diện (terrible, wrong, No way).",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Which phrase best softens a disagreement in a formal discussion?",
+     "options": {
+      "A": "I'm afraid I don't quite see it that way.",
+      "B": "You are absolutely wrong about that.",
+      "C": "That makes no sense to me.",
+      "D": "I refuse to accept that."
+     },
+     "correct": "A",
+     "explanation": "A dùng \"I'm afraid\" và \"don't quite\" (hedging) để giảm nhẹ mức độ phản đối. B, C, D đều quá dứt khoát và mang tính công kích, dễ gây căng thẳng trong thảo luận trang trọng.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "During a class discussion, a classmate says your group's plan is unrealistic. Which reply shows polite disagreement?",
+     "options": {
+      "A": "You clearly haven't even read our plan.",
+      "B": "I understand your concern, but let me explain how we plan to meet the deadline.",
+      "C": "That's nonsense.",
+      "D": "Everyone knows you're always so negative."
+     },
+     "correct": "B",
+     "explanation": "B thừa nhận mối quan tâm của bạn học (\"I understand your concern\") rồi mới giải thích quan điểm của mình, thể hiện bất đồng lịch sự. A và D công kích cá nhân, C bác bỏ ý kiến một cách thô lỗ.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "You are in a formal seminar. Which of the following is LEAST appropriate for expressing disagreement?",
+     "options": {
+      "A": "I take your point, but I'd like to offer another perspective.",
+      "B": "With respect, I think there may be another way to look at this.",
+      "C": "That's just wrong — anyone can see it.",
+      "D": "I'm not entirely convinced by that argument."
+     },
+     "correct": "C",
+     "explanation": "C bác bỏ thẳng thừng và mang tính hạ thấp người nói (\"anyone can see it\"), không phù hợp trong hội thảo trang trọng. A, B, D đều có yếu tố giảm nhẹ như \"I take your point\", \"With respect\", \"not entirely convinced\".",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Your teacher says homework should be submitted online, but you prefer paper. Which is the most polite way to disagree?",
+     "options": {
+      "A": "I'm sorry, but I can't agree with that at all.",
+      "B": "I see the benefits of online submission, though I wonder if paper might work better for some students.",
+      "C": "Online homework is just a bad idea.",
+      "D": "I completely disagree with you."
+     },
+     "correct": "B",
+     "explanation": "B ghi nhận ưu điểm của ý kiến kia rồi mới đề xuất phương án khác bằng cách nói giảm nhẹ (\"I wonder if...\"), rất lịch sự khi bất đồng với người lớn tuổi hơn. A, D quá dứt khoát và gay gắt, C nhận xét tiêu cực về ý tưởng của giáo viên.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 9.32,
+   "rounds": [
+    {
+     "completion_tokens": 2260,
+     "prompt_tokens": 3933,
+     "total_tokens": 6193,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 917,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 733
+    }
+   ]
+  },
+  {
+   "run": "R17",
+   "n": 5,
+   "level": "C1",
+   "group": "Ngữ pháp",
+   "topic": "Inversion",
+   "started_utc": "2026-12-25T13:01:30.541867+00:00",
+   "questions": [
+    {
+     "content": "Seldom ______ such a convincing argument in a school debate.",
+     "options": {
+      "A": "I have heard",
+      "B": "have I heard",
+      "C": "I heard",
+      "D": "did I hear"
+     },
+     "correct": "B",
+     "explanation": "Trạng từ phủ định đứng đầu câu (Seldom) bắt buộc đảo ngữ: trợ động từ have đứng trước chủ ngữ I, và dùng hiện tại hoàn thành để diễn tả trải nghiệm. A, C, D giữ nguyên trật tự chủ ngữ – động từ nên sai.",
+     "cefr": "C1",
+     "skill": "Inversion",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "No sooner ______ the door than the phone rang.",
+     "options": {
+      "A": "he had opened",
+      "B": "had he opened",
+      "C": "he opened",
+      "D": "did he open"
+     },
+     "correct": "B",
+     "explanation": "Cấu trúc No sooner + had + S + V3 ... than ... dùng đảo ngữ với quá khứ hoàn thành. A giữ trật tự bình thường, C và D dùng thì quá khứ đơn nên không hợp với mẫu No sooner... than.",
+     "cefr": "C1",
+     "skill": "Inversion",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Not only ______ the entrance exam, but she also received a scholarship.",
+     "options": {
+      "A": "she passed",
+      "B": "did she pass",
+      "C": "she did pass",
+      "D": "passed she"
+     },
+     "correct": "B",
+     "explanation": "Not only đầu câu yêu cầu đảo ngữ với trợ động từ did + S + V. A, C không đảo ngữ; D đảo động từ chính mà thiếu trợ động từ nên sai.",
+     "cefr": "C1",
+     "skill": "Inversion",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Only after the meeting ______ the real reason for the delay.",
+     "options": {
+      "A": "did we learn",
+      "B": "we learned",
+      "C": "we did learn",
+      "D": "learned we"
+     },
+     "correct": "A",
+     "explanation": "Cụm Only after + mệnh đề đứng đầu câu kéo theo đảo ngữ ở mệnh đề chính: did + S + V. B, C giữ trật tự bình thường; D đảo động từ chính mà không có trợ động từ.",
+     "cefr": "C1",
+     "skill": "Inversion",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Under no circumstances ______ leave the classroom without permission.",
+     "options": {
+      "A": "students should",
+      "B": "should students",
+      "C": "students must",
+      "D": "do students should"
+     },
+     "correct": "B",
+     "explanation": "Cụm phủ định Under no circumstances đầu câu buộc đảo ngữ: should + S + V. A, C không đảo ngữ; D vừa dùng trợ động từ do vừa dùng should nên sai ngữ pháp.",
+     "cefr": "C1",
+     "skill": "Inversion",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 5.33,
+   "rounds": [
+    {
+     "completion_tokens": 96,
+     "prompt_tokens": 3930,
+     "total_tokens": 4026,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 28,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 730
+    },
+    {
+     "completion_tokens": 1318,
+     "prompt_tokens": 4116,
+     "total_tokens": 5434,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 283,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3968,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3968,
+     "prompt_cache_miss_tokens": 148
+    }
+   ]
+  },
+  {
+   "run": "R18",
+   "n": 5,
+   "level": "C1",
+   "group": "Từ vựng",
+   "topic": "Academic collocations",
+   "started_utc": "2026-12-25T13:01:35.330169+00:00",
+   "questions": [
+    {
+     "content": "The replication study failed to confirm the original results and therefore _____ serious doubts on the validity of the theory.",
+     "options": {
+      "A": "threw",
+      "B": "cast",
+      "C": "put",
+      "D": "placed"
+     },
+     "correct": "B",
+     "explanation": "Cụm cố định học thuật là \"cast doubt on something\" (gieo nghi ngờ về điều gì), khẳng định lại bằng \"cast doubt on the validity of the theory\". Các phương án A, C, D không tạo thành collocation chuẩn với \"doubt\" trong văn phong học thuật.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Before submitting the manuscript, the author decided to _____ a comprehensive review of the existing literature.",
+     "options": {
+      "A": "manufacture",
+      "B": "fabricate",
+      "C": "conduct",
+      "D": "construct"
+     },
+     "correct": "C",
+     "explanation": "\"Conduct a review\" là collocation chuẩn trong học thuật (tiến hành một bài tổng quan). A và B mang nghĩa \"chế tạo, bịa đặt\"; D (\"construct\") thường đi với công trình, lập luận chứ không đi với \"review\" theo nghĩa này.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The keynote speech at the graduation ceremony _____ a lasting impression on everyone present.",
+     "options": {
+      "A": "gave",
+      "B": "put",
+      "C": "did",
+      "D": "made"
+     },
+     "correct": "D",
+     "explanation": "Cụm cố định là \"make an impression on someone\" (để lại ấn tượng với ai), ở đây chia quá khứ \"made\". A, B, C không kết hợp chuẩn với \"impression\" trong cụm này.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The recently declassified documents may _____ some light on how the decision was actually reached.",
+     "options": {
+      "A": "give",
+      "B": "shed",
+      "C": "put",
+      "D": "take"
+     },
+     "correct": "B",
+     "explanation": "\"Shed light on something\" (làm sáng tỏ điều gì) là collocation học thuật điển hình. A, C, D không tạo thành cụm cố định mang nghĩa này.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "In the concluding section, the researchers _____ attention to the urgent need for a national data strategy.",
+     "options": {
+      "A": "draw",
+      "B": "pull",
+      "C": "take",
+      "D": "grab"
+     },
+     "correct": "A",
+     "explanation": "\"Draw attention to something\" (thu hút/lưu ý tới điều gì) là collocation chuẩn, chia hiện tại đơn \"draw\". B, C, D không kết hợp với \"attention to\" theo cách này.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 10.6,
+   "rounds": [
+    {
+     "completion_tokens": 1325,
+     "prompt_tokens": 3933,
+     "total_tokens": 5258,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1211,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 733
+    },
+    {
+     "completion_tokens": 1266,
+     "prompt_tokens": 5348,
+     "total_tokens": 6614,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 239,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 5120,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 5120,
+     "prompt_cache_miss_tokens": 228
+    }
+   ]
+  },
+  {
+   "run": "R19",
+   "n": 5,
+   "level": "C1",
+   "group": "Đọc hiểu",
+   "topic": "Academic passages",
+   "started_utc": "2026-12-25T13:01:35.450034+00:00",
+   "questions": [
+    {
+     "content": "Read the passage and answer the question.\n\nIn the 1990s, ecologists generally assumed that old-growth forests absorbed carbon faster than younger stands, since they contained far more biomass. Subsequent measurements, however, revealed that rapidly growing secondary forests often sequester carbon more quickly per hectare, even though their total stored carbon remains lower. The finding complicated climate models that had treated forest age as a simple proxy for carbon uptake.\n\nWhich of the following can be inferred from the passage about the climate models mentioned in the last sentence?",
+     "options": {
+      "A": "They had overestimated the total amount of carbon stored in old-growth forests.",
+      "B": "They relied on an assumption that later measurements showed to be inadequate.",
+      "C": "They ignored the role of biomass in determining carbon storage.",
+      "D": "They predicted that secondary forests would eventually store more carbon than old-growth stands."
+     },
+     "correct": "B",
+     "explanation": "Đoạn văn nói các mô hình coi tuổi rừng là đại diện đơn giản cho khả năng hấp thụ carbon, và kết quả đo sau đó đã khiến điều này trở nên phức tạp — tức giả định ban đầu không còn thỏa đáng (B). A sai vì không có dữ liệu về việc mô hình ước quá cao tổng carbon; C sai vì đoạn văn không nói mô hình bỏ qua sinh khối; D sai vì không hề có dự đoán nào như vậy.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nWhen the first results of the longitudinal survey appeared, the decline in pollinator diversity was staggering: in some regions, recorded species richness had fallen by nearly half within two decades. The authors, nevertheless, caution that such figures must be read alongside the limitations of their sampling method, which tended to overlook nocturnal pollinators.\n\nThe word \"staggering\" in the passage is closest in meaning to",
+     "options": {
+      "A": "gradual and predictable",
+      "B": "shockingly large",
+      "C": "statistically insignificant",
+      "D": "difficult to verify"
+     },
+     "correct": "B",
+     "explanation": "\"Staggering\" ở đây nhấn mạnh con số giảm gần một nửa chỉ trong hai thập kỷ là gây choáng váng, tức rất lớn (B). A trái ngược với sắc thái bất ngờ của từ; C và D không phù hợp vì câu văn đang nhấn mạnh mức độ nghiêm trọng của số liệu, không bàn tới ý nghĩa thống kê hay khả năng kiểm chứng.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nHistorians of science have long treated seventeenth-century correspondence networks as little more than channels for transmitting finished ideas. More recent scholarship, however, argues that letters were themselves instruments of inquiry: scholars used them to test provisional claims, to contest results informally long before publication, and to build trust among distant collaborators. On this view, the republic of letters was less a postal system than a piece of research infrastructure.\n\nThe primary purpose of the passage is to",
+     "options": {
+      "A": "argue that seventeenth-century scholars published far less than was previously assumed",
+      "B": "propose a revised understanding of what scholarly correspondence actually did",
+      "C": "explain the technical shortcomings of early modern postal networks",
+      "D": "identify the moment when the term \"republic of letters\" first entered use"
+     },
+     "correct": "B",
+     "explanation": "Bài đọc đối chiếu cách hiểu cũ (thư từ chỉ để truyền đạt ý tưởng) với cách hiểu mới (thư từ chính là công cụ nghiên cứu), nên mục đích là đề xuất một cách nhìn sửa đổi (B). A sai vì không bàn số lượng xuất bản; C sai vì không nói tới nhược điểm kỹ thuật của hệ thống bưu chính; D chỉ là một chi tiết không được nêu trong bài.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nStandard accounts of innovation emphasise competitive markets: firms innovate under pressure or lose ground. Yet a number of technology historians point to the opposite pattern. The transistor, the internet's early protocols and satellite navigation all originated in publicly funded laboratories or military programmes, where no such competitive pressure existed. Their claim is not that markets are irrelevant, but that needs-driven state investment absorbed risks that private firms rarely accept.\n\nAccording to the passage, the technology historians cited would most likely agree that",
+     "options": {
+      "A": "competitive markets play no role at all in technological innovation",
+      "B": "publicly funded research took on risks that private companies generally avoid",
+      "C": "the internet and satellite navigation were developed entirely by private firms",
+      "D": "public laboratories are inherently more efficient than military programmes"
+     },
+     "correct": "B",
+     "explanation": "Bài đọc nêu rõ các nhà sử học công nghệ cho rằng đầu tư nhà nước \"absorbed risks that private firms rarely accept\", tương ứng với B. A sai vì họ khẳng định thị trường không phải là không liên quan; C sai vì các ví dụ đều xuất phát từ phòng thí nghiệm công hoặc chương trình quân sự; D là so sánh không có trong bài.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nThe assumption that an eyewitness's confidence reliably indicates accuracy underpinned courtroom practice for much of the twentieth century. Experimental work shows only a modest correlation between the two, and that correlation weakens further when confidence is assessed after witnesses have discussed the event with one another. The research has led some jurisdictions to treat an initial, uncontaminated identification as the only identification worth admitting as evidence.\n\nWhat does the passage suggest about an identification made after witnesses have spoken with each other?",
+     "options": {
+      "A": "It is more reliable than an identification made immediately.",
+      "B": "It depends mainly on the courtroom practice of the jurisdiction.",
+      "C": "It is a weaker indication of accuracy than an uncontaminated identification.",
+      "D": "It cannot be studied experimentally for ethical reasons."
+     },
+     "correct": "C",
+     "explanation": "Bài đọc cho biết mối liên hệ giữa tự tin và độ chính xác yếu đi khi nhân chứng đã trao đổi với nhau, nên nhận dạng sau đó kém tin cậy hơn nhận dạng ban đầu chưa bị tác động (C). A ngược với nội dung bài; B sai vì bài chỉ nói về thực tiễn xét xử như hệ quả, không phải yếu tố quyết định; D không được đề cập.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 13.59,
+   "rounds": [
+    {
+     "completion_tokens": 3102,
+     "prompt_tokens": 3930,
+     "total_tokens": 7032,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1150,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 730
+    }
+   ]
+  },
+  {
+   "run": "R20",
+   "n": 5,
+   "level": "C1",
+   "group": "Giao tiếp",
+   "topic": "Hedging and register in formal speech",
+   "started_utc": "2026-12-25T13:01:35.871360+00:00",
+   "questions": [
+    {
+     "content": "Which sentence is most appropriate for the conclusion of a formal academic report?",
+     "options": {
+      "A": "This proves beyond doubt that the policy has failed completely.",
+      "B": "Honestly, the policy is a total disaster.",
+      "C": "The findings would appear to suggest that the policy has not fully met its objectives.",
+      "D": "Everybody can see the policy simply doesn't work."
+     },
+     "correct": "C",
+     "explanation": "C dùng cấu trúc rào đón (hedging) 'would appear to suggest' để làm mềm nhận định, đúng văn phong học thuật trang trọng. A dùng ngôn ngữ tuyệt đối 'proves beyond doubt/completely'; B, D mang tính khẩu ngữ, phi trang trọng.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Choose the best word to fill the gap: \"The preliminary results ______ suggest a link between the two variables, though further research is required.\"",
+     "options": {
+      "A": "undoubtedly",
+      "B": "tentatively",
+      "C": "categorically",
+      "D": "without question"
+     },
+     "correct": "B",
+     "explanation": "'Tentatively' (một cách thăm dò, chưa dứt khoát) phù hợp với mệnh đề nhượng bộ 'though further research is required'. A, C, D đều mang nghĩa khẳng định tuyệt đối, trái với tinh thần rào đón của câu.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "At a formal meeting, which response most appropriately expresses disagreement with a colleague's proposal?",
+     "options": {
+      "A": "No way — that'll never work.",
+      "B": "That's a pretty poor idea, if you ask me.",
+      "C": "I can't agree with any of that, sorry.",
+      "D": "I'm afraid we may have some reservations about that proposal."
+     },
+     "correct": "D",
+     "explanation": "D kết hợp rào đón 'I'm afraid' và 'may have some reservations', vừa lịch sự vừa giữ được tính trang trọng khi phản đối. A, B quá suồng sã; C phản đối thẳng thừng, thiếu tinh tế trong ngữ cảnh họp trang trọng.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Which question is most appropriate in the Q&A session after a formal conference presentation?",
+     "options": {
+      "A": "Could you perhaps clarify how the sample was selected?",
+      "B": "Why did you mess up the sampling?",
+      "C": "Explain the sample selection again, please.",
+      "D": "I don't get your sampling — what's going on?"
+     },
+     "correct": "A",
+     "explanation": "A dùng 'Could you perhaps clarify...' vừa là câu hỏi gián tiếp lịch sự vừa là cách rào đón, hợp văn phong hội thảo. B mang tính quy kết, thô; C là mệnh lệnh trực tiếp; D mang tính khẩu ngữ và gay gắt.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Which sentence uses the most appropriate formal register in a letter to a client?",
+     "options": {
+      "A": "We need to have a quick chat about the delay ASAP.",
+      "B": "We must sort out the delay soon.",
+      "C": "We should be grateful if you could contact us at your earliest convenience to discuss the delay.",
+      "D": "Let's talk about the delay soon-ish, if that's OK."
+     },
+     "correct": "C",
+     "explanation": "C dùng cấu trúc trang trọng 'We should be grateful if you could...' và 'at your earliest convenience', chuẩn văn phong thư từ chính thức. A, D dùng từ khẩu ngữ (chat, ASAP, soon-ish); B quá xuồng sã và kém lịch sự.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 11.08,
+   "rounds": [
+    {
+     "completion_tokens": 2864,
+     "prompt_tokens": 3939,
+     "total_tokens": 6803,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1508,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3200,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3200,
+     "prompt_cache_miss_tokens": 739
+    }
+   ]
+  },
+  {
+   "run": "T01",
+   "n": 10,
+   "level": "A2",
+   "group": "Ngữ pháp",
+   "topic": "Past Simple",
+   "started_utc": "2026-12-25T13:01:45.927448+00:00",
+   "questions": [
+    {
+     "content": "Yesterday, my class ______ a short test in English.",
+     "options": {
+      "A": "have",
+      "B": "had",
+      "C": "having",
+      "D": "has"
+     },
+     "correct": "B",
+     "explanation": "\"Yesterday\" là dấu hiệu của thì quá khứ đơn nên dùng V2 của \"have\" là \"had\". A, D sai vì là hiện tại đơn; C sai vì \"having\" không thể đứng làm động từ chính.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My sister ______ to school by bike last week.",
+     "options": {
+      "A": "go",
+      "B": "goes",
+      "C": "went",
+      "D": "going"
+     },
+     "correct": "C",
+     "explanation": "Với \"last week\" phải dùng quá khứ đơn; quá khứ của \"go\" là \"went\". A, B là hiện tại đơn, C là dạng V-ing nên đều sai.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We ______ football in the school yard two hours ago.",
+     "options": {
+      "A": "play",
+      "B": "played",
+      "C": "playing",
+      "D": "plays"
+     },
+     "correct": "B",
+     "explanation": "\"Two hours ago\" chỉ thời gian đã qua nên dùng quá khứ đơn: play → played. A, D là hiện tại đơn; C thiếu trợ động từ nên sai.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "______ you finish your homework last night?",
+     "options": {
+      "A": "Do",
+      "B": "Are",
+      "C": "Did",
+      "D": "Was"
+     },
+     "correct": "C",
+     "explanation": "Câu hỏi quá khứ đơn với động từ thường dùng trợ động từ \"Did\" + V nguyên mẫu. A, B dùng cho hiện tại; D không đi với động từ thường \"finish\".",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Nam and Minh ______ at home yesterday evening. They were at the library.",
+     "options": {
+      "A": "wasn't",
+      "B": "weren't",
+      "C": "don't",
+      "D": "didn't"
+     },
+     "correct": "B",
+     "explanation": "Chủ ngữ số nhiều \"Nam and Minh\" đi với \"were\", phủ định là \"weren't\". A sai vì \"was\" dùng cho số ít; C, D không dùng cho động từ to be.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "She didn't ______ the answer to the last question.",
+     "options": {
+      "A": "knew",
+      "B": "knows",
+      "C": "know",
+      "D": "knowing"
+     },
+     "correct": "C",
+     "explanation": "Sau \"didn't\" phải dùng động từ nguyên mẫu \"know\". A sai vì đã có \"didn't\" thì không chia quá khứ lần nữa; B, D sai dạng động từ.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Where ______ your family ______ last summer?",
+     "options": {
+      "A": "did / go",
+      "B": "did / went",
+      "C": "do / go",
+      "D": "was / go"
+     },
+     "correct": "A",
+     "explanation": "Câu hỏi quá khứ đơn: \"did\" + S + V nguyên mẫu. B sai vì \"went\" không dùng sau \"did\"; C sai thì; D sai vì \"was\" không đi với động từ \"go\".",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "My grandfather ______ this house in 1985. It is still very nice.",
+     "options": {
+      "A": "build",
+      "B": "builds",
+      "C": "built",
+      "D": "building"
+     },
+     "correct": "C",
+     "explanation": "Mốc thời gian \"in 1985\" là trong quá khứ nên dùng quá khứ đơn của \"build\" là \"built\". A, B là hiện tại đơn; D thiếu trợ động từ.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "I ______ very tired after the long walk to school this morning.",
+     "options": {
+      "A": "feel",
+      "B": "felt",
+      "C": "feels",
+      "D": "feeling"
+     },
+     "correct": "B",
+     "explanation": "\"This morning\" đã qua nên dùng quá khứ đơn; quá khứ của \"feel\" là \"felt\". A, C là hiện tại đơn; D sai vì thiếu trợ động từ.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Tom ______ his new pencil case on the way home and he was very sad.",
+     "options": {
+      "A": "loses",
+      "B": "lose",
+      "C": "lost",
+      "D": "losing"
+     },
+     "correct": "C",
+     "explanation": "Sự việc đã xảy ra trên đường về nhà nên dùng quá khứ đơn: lose → lost. A, B là hiện tại đơn; D sai dạng động từ.",
+     "cefr": "A2",
+     "skill": "past_simple",
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 7.25,
+   "rounds": [
+    {
+     "completion_tokens": 2026,
+     "prompt_tokens": 3930,
+     "total_tokens": 5956,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 186,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3712,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3712,
+     "prompt_cache_miss_tokens": 218
+    }
+   ]
+  },
+  {
+   "run": "T02",
+   "n": 10,
+   "level": "B1",
+   "group": "Từ vựng",
+   "topic": "Travel and holidays",
+   "started_utc": "2026-12-25T13:01:46.949436+00:00",
+   "questions": [
+    {
+     "content": "Our flight was ______ by three hours because of the storm, so we missed our connecting flight.",
+     "options": {
+      "A": "delayed",
+      "B": "cancelled",
+      "C": "landed",
+      "D": "boarded"
+     },
+     "correct": "A",
+     "explanation": "A đúng vì \"to be delayed by + thời gian\" = bị hoãn bao lâu (chuyến bay vẫn bay nhưng muộn). B, C, D sai vì \"cancelled\" là huỷ hẳn nên không đi với \"by three hours\", còn \"landed\"/\"boarded\" không diễn tả việc chậm chuyến.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Before you travel abroad, you should check how much foreign ______ you are allowed to bring into the country.",
+     "options": {
+      "A": "currency",
+      "B": "luggage",
+      "C": "insurance",
+      "D": "visa"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"foreign currency\" = ngoại tệ, thứ mà nhiều nước giới hạn số lượng mang vào. B, C, D sai vì hành lý, bảo hiểm hay thị thực không phải thứ được đo bằng \"how much\" theo nghĩa tiền tệ.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We went ______ in the old town before lunch, and the guide showed us the main monuments.",
+     "options": {
+      "A": "sightseeing",
+      "B": "sighting",
+      "C": "noticing",
+      "D": "observing"
+     },
+     "correct": "A",
+     "explanation": "A đúng vì \"go sightseeing\" là cụm cố định nghĩa là đi tham quan, ngắm cảnh. B, C, D sai: \"sighting\" dùng cho việc nhìn thấy vật hiếm, còn \"notice\"/\"observe\" là động từ chỉ sự quan sát, không tạo thành cụm \"go + V-ing\" mang nghĩa du lịch.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Guests who arrive after midnight can use the hotel's free airport ______, which takes them straight to the door.",
+     "options": {
+      "A": "transfer",
+      "B": "ticket",
+      "C": "passport",
+      "D": "platform"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"airport transfer\" = dịch vụ đưa đón sân bay, phù hợp với \"takes them straight to the door\". B, C, D sai vì vé, hộ chiếu hay sân ga không phải dịch vụ chở khách từ sân bay về khách sạn.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The sea was too rough for the ______ to cross, so we had to spend another night on the island.",
+     "options": {
+      "A": "ferry",
+      "B": "runway",
+      "C": "motorway",
+      "D": "customs"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"ferry\" là phà, phương tiện vượt biển giữa đất liền và đảo. B, C sai vì \"runway\"/\"motorway\" là đường băng, đường cao tốc (trên đất liền); D sai vì \"customs\" là hải quan.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The museum was much more interesting because we had a ______ who explained the history of every painting.",
+     "options": {
+      "A": "tour guide",
+      "B": "travel agent",
+      "C": "passenger",
+      "D": "receptionist"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"tour guide\" là hướng dẫn viên, người thuyết minh trong chuyến tham quan. B, C, D sai vì đại lý du lịch (bán vé), hành khách và lễ tân không phải người dẫn khách đi tham quan bảo tàng.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "I bought a small painting of the old bridge as a ______ of our holiday in Hoi An.",
+     "options": {
+      "A": "souvenir",
+      "B": "memory",
+      "C": "journey",
+      "D": "luggage"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"a souvenir of + chuyến đi\" = một món quà lưu niệm. B sai vì \"memory\" là ký ức (không phải đồ vật), còn \"journey\" (hành trình) và \"luggage\" (hành lý) không có nghĩa quà lưu niệm.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "The tour company emailed us a detailed ______ with the name of every hotel and the time of every train.",
+     "options": {
+      "A": "itinerary",
+      "B": "fare",
+      "C": "voyage",
+      "D": "resort"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"itinerary\" là lịch trình chi tiết của chuyến đi, gồm khách sạn và giờ tàu. B sai vì \"fare\" là giá vé; C \"voyage\" là chuyến đi biển; D \"resort\" là khu nghỉ dưỡng — đều không phải bản lịch trình.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Because it was high season, we couldn't find any ______ in the town and had to keep driving to the next one.",
+     "options": {
+      "A": "accommodation",
+      "B": "luggage",
+      "C": "souvenirs",
+      "D": "insurance"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"accommodation\" là chỗ ăn ở, thứ khan hiếm vào mùa cao điểm khiến phải lái xe đi tiếp. B, C, D sai vì hành lý, quà lưu niệm và bảo hiểm không phải lý do buộc phải tìm chỗ ở lại.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "It took me almost a week to get over the ______ after flying from London to Sydney.",
+     "options": {
+      "A": "jet lag",
+      "B": "delay",
+      "C": "boarding pass",
+      "D": "travel agent"
+     },
+     "correct": "A",
+     "explanation": "A đúng: \"jet lag\" là sự mệt mỏi do lệch múi giờ sau chuyến bay dài, đi với \"get over\" (hồi phục). B, C, D sai vì sự hoãn chuyến, thẻ lên máy bay hay đại lý du lịch không phải trạng thái cơ thể phải mất vài ngày mới hết.",
+     "cefr": "B1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 16.58,
+   "rounds": [
+    {
+     "completion_tokens": 4546,
+     "prompt_tokens": 3933,
+     "total_tokens": 8479,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 2293,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3712,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3712,
+     "prompt_cache_miss_tokens": 221
+    }
+   ]
+  },
+  {
+   "run": "T03",
+   "n": 10,
+   "level": "B2",
+   "group": "Ngữ pháp",
+   "topic": "Conditional sentences",
+   "started_utc": "2026-12-25T13:01:49.044855+00:00",
+   "questions": [
+    {
+     "content": "If she ______ harder for her final exams last year, she would be studying medicine at university now.",
+     "options": {
+      "A": "had studied",
+      "B": "studied",
+      "C": "would study",
+      "D": "has studied"
+     },
+     "correct": "A",
+     "explanation": "Câu điều kiện hỗn hợp: mệnh đề if trái với quá khứ dùng had + V3, hệ quả ở hiện tại dùng would + V. 'studied' và 'has studied' sai thì, 'would study' không dùng trong mệnh đề if.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "______ you finish your essay by Friday, you won't be allowed to join the school trip.",
+     "options": {
+      "A": "Unless",
+      "B": "If",
+      "C": "Provided that",
+      "D": "As long as"
+     },
+     "correct": "A",
+     "explanation": "Unless = if not, chỉ điều kiện phủ định, phù hợp với hệ quả 'nếu không hoàn thành thì sẽ không được đi'. If, Provided that, As long as đều mang nghĩa khẳng định nên ngược nghĩa.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "If I ______ you, I would talk to your form teacher about the problem before it gets worse.",
+     "options": {
+      "A": "were",
+      "B": "am",
+      "C": "would be",
+      "D": "had been"
+     },
+     "correct": "A",
+     "explanation": "Cấu trúc đưa lời khuyên 'If I were you' dùng were cho mọi ngôi trong câu điều kiện loại 2. 'am', 'would be' đều không hợp lệ trong mệnh đề if; 'had been' là loại 3 nên sai nghĩa.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Had we left home earlier, we ______ the beginning of the opening ceremony.",
+     "options": {
+      "A": "would have caught",
+      "B": "would catch",
+      "C": "will catch",
+      "D": "had caught"
+     },
+     "correct": "A",
+     "explanation": "Đảo ngữ câu điều kiện loại 3: Had + S + V3, S + would have + V3. Các phương án còn lại dùng sai thì so với mốc quá khứ đã nêu.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Should you ______ any difficulties with the assignment, feel free to email me.",
+     "options": {
+      "A": "have",
+      "B": "had",
+      "C": "will have",
+      "D": "having"
+     },
+     "correct": "A",
+     "explanation": "Đảo ngữ với Should diễn tả điều kiện có thể xảy ra trong tương lai: Should + S + động từ nguyên mẫu. 'had' sai thì, 'will have' không đứng sau should trong cấu trúc này, 'having' sai dạng.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Remember to write down the instructions in case you ______ them later.",
+     "options": {
+      "A": "forget",
+      "B": "forgot",
+      "C": "will forget",
+      "D": "would forget"
+     },
+     "correct": "A",
+     "explanation": "Sau 'in case' chỉ dùng thì hiện tại đơn để nói điều phòng ngừa, không dùng will/would. 'forgot' là quá khứ nên không phù hợp với tình huống tương lai.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "I wish I ______ more attention during the grammar lessons last term.",
+     "options": {
+      "A": "had paid",
+      "B": "paid",
+      "C": "would pay",
+      "D": "pay"
+     },
+     "correct": "A",
+     "explanation": "Ước trái với quá khứ dùng wish + had + V3. 'paid' và 'pay' sai thì so với 'last term'; 'would pay' diễn tả mong muốn thay đổi hành vi người khác trong tương lai, không hợp nghĩa.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "You can use the school library ______ you follow the rules and keep quiet.",
+     "options": {
+      "A": "as long as",
+      "B": "unless",
+      "C": "in case",
+      "D": "otherwise"
+     },
+     "correct": "A",
+     "explanation": "As long as = với điều kiện là, phù hợp nghĩa cho phép. Unless mang nghĩa 'nếu không' nên ngược nghĩa; in case là 'phòng khi'; otherwise là trạng từ, không dùng để nối hai mệnh đề theo cấu trúc này.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "We ______ the whole project on time if our computer hadn't broken down.",
+     "options": {
+      "A": "would have finished",
+      "B": "would finish",
+      "C": "will finish",
+      "D": "finished"
+     },
+     "correct": "A",
+     "explanation": "Mệnh đề if dùng had + V3 (loại 3) nên mệnh đề chính phải là would have + V3. 'would finish' là loại 2, 'will finish' và 'finished' không tạo thành câu điều kiện loại 3.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Even if I ______ to persuade my parents, they wouldn't let me go to the concert on Saturday.",
+     "options": {
+      "A": "tried",
+      "B": "try",
+      "C": "will try",
+      "D": "have tried"
+     },
+     "correct": "A",
+     "explanation": "Even if + quá khứ đơn tạo câu điều kiện loại 2, khớp với 'wouldn't let' ở mệnh đề chính. 'try', 'will try', 'have tried' đều sai thì trong cấu trúc điều kiện loại 2.",
+     "cefr": "B2",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 14.38,
+   "rounds": [
+    {
+     "completion_tokens": 3908,
+     "prompt_tokens": 3931,
+     "total_tokens": 7839,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 1957,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3712,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3712,
+     "prompt_cache_miss_tokens": 219
+    }
+   ]
+  },
+  {
+   "run": "T04",
+   "n": 10,
+   "level": "C1",
+   "group": "Đọc hiểu",
+   "topic": "Academic passages",
+   "started_utc": "2026-12-25T13:01:53.176619+00:00",
+   "questions": [
+    {
+     "content": "Read the passage and answer the question.\n\nAlthough cities occupy only about three percent of the planet's land surface, they account for a disproportionate share of the heat trapped in the lower atmosphere. Dark roofs and asphalt absorb solar radiation throughout the day and release it slowly after dark, so the gap between urban and rural temperatures is often widest long after sunset.\n\nWhich of the following can be inferred from the passage?",
+     "options": {
+      "A": "Cities generate more heat at night than they do during the day.",
+      "B": "Warmth stored during daylight continues to influence urban temperatures well into the night.",
+      "C": "Rural areas trap more heat than cities do.",
+      "D": "The physical size of a city determines how hot it becomes."
+     },
+     "correct": "B",
+     "explanation": "B đúng vì bề mặt tối hấp thụ nhiệt ban ngày rồi nhả chậm về đêm, nên chênh lệch nhiệt độ rõ nhất sau khi mặt trời lặn. A sai vì bài không nói thành phố tạo nhiệt nhiều hơn vào ban đêm; C ngược với nội dung; D không được đề cập — bài chỉ nói về diện tích đất chiếm giữ chứ không nói diện tích quyết định nhiệt độ.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nThe committee's report was widely praised for its candour: rather than glossing over the failures of the previous administration, it stated them plainly and without excuse.\n\nIn the passage, \"candour\" is closest in meaning to",
+     "options": {
+      "A": "caution",
+      "B": "frankness",
+      "C": "elegance",
+      "D": "reluctance"
+     },
+     "correct": "B",
+     "explanation": "B đúng vì \"candour\" là sự thẳng thắn, và phần sau dấu hai chấm (\"stated them plainly and without excuse\") chính là lời giải thích cho từ này. A (thận trọng), C (thanh lịch) và D (miễn cưỡng) đều không khớp với ý \"nói thẳng, không bào chữa\".",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nAdvocates of the new curriculum claim that it fosters creativity. Yet a syllabus that prescribes in minute detail what teachers must say, minute by minute, seems better designed to produce uniformity than originality.\n\nThe author's attitude towards the new curriculum is best described as",
+     "options": {
+      "A": "indifferent",
+      "B": "sceptical",
+      "C": "enthusiastic",
+      "D": "nostalgic"
+     },
+     "correct": "B",
+     "explanation": "B đúng vì từ \"Yet\" mở đầu sự tương phản, và tác giả cho rằng chương trình chi tiết đến từng phút chỉ tạo ra sự đồng nhất chứ không phải sáng tạo — tức là hoài nghi. A sai vì tác giả có ý kiến rõ ràng; C ngược lại với lập luận; D không có chi tiết nào nhắc tới quá khứ hay hoài niệm.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nMany economists once assumed that automation would displace routine work while leaving judgement-based occupations untouched. That assumption now looks increasingly fragile: software is already drafting legal documents and interpreting medical scans.\n\nWhat does \"That assumption\" refer to?",
+     "options": {
+      "A": "The belief that automation would affect only routine jobs.",
+      "B": "The claim that software can draft legal documents.",
+      "C": "The idea that judgement-based work is valuable to society.",
+      "D": "The prediction that economists would eventually change their minds."
+     },
+     "correct": "A",
+     "explanation": "A đúng vì cụm \"That assumption\" trỏ ngược lại câu đứng trước: automation chỉ thay thế việc lặp lại và không đụng tới nghề cần phán đoán. B là chi tiết ở vế sau (ví dụ phá vỡ giả định), C và D không xuất hiện trong bài.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nMuseums are often praised as neutral spaces of memory. In practice, however, every display involves a choice: what to include, what to leave out, and whose account of events is granted the label \"history\". A gallery that never acknowledges these choices is not neutral; it merely makes its selections invisible.\n\nWhich sentence best states the main point of the passage?",
+     "options": {
+      "A": "Museums should stop exhibiting historical documents altogether.",
+      "B": "Claims of neutrality are misleading when curatorial choices go unacknowledged.",
+      "C": "Visitors rarely question what museums choose to show them.",
+      "D": "Museums ought to present every possible account of past events."
+     },
+     "correct": "B",
+     "explanation": "B đúng vì toàn bài lập luận rằng mọi trưng bày đều là lựa chọn, nên tuyên bố \"trung lập\" chỉ là che giấu sự lựa chọn đó. A và D là những đề xuất quá mức mà bài không nêu; C là ý phụ, không phải luận điểm chính.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nThe decline of local newspapers in many regions has been followed by measurable falls in voter turnout and in the number of candidates standing for municipal office. Researchers are careful to note, however, that the two trends may share a common cause rather than one producing the other.\n\nWhich statement is best supported by the passage?",
+     "options": {
+      "A": "The closure of local newspapers caused the fall in voter turnout.",
+      "B": "The loss of local papers and declining civic participation may be connected, but the direction of cause is unproven.",
+      "C": "Voter turnout has fallen for reasons entirely unrelated to local journalism.",
+      "D": "Municipal elections now attract fewer international observers than before."
+     },
+     "correct": "B",
+     "explanation": "B đúng vì \"may share a common cause rather than one producing the other\" cho thấy chỉ có tương quan, chưa xác lập được nhân quả. A khẳng định quá mạnh so với ý của nhà nghiên cứu; C cũng cực đoan khi phủ nhận hoàn toàn mối liên hệ; D không được nhắc tới trong bài.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nThe invention of the mechanical clock did not merely measure time; it reorganised it. Consider the shift from \"when the work is done\" to \"when the shift ends\" as the unit of daily obligation.\n\nWhat is the function of the sentence beginning \"Consider the shift...\" in the passage?",
+     "options": {
+      "A": "It offers a concrete illustration of the claim made in the previous sentence.",
+      "B": "It introduces a counter-argument to the author's main claim.",
+      "C": "It supplies a technical definition of a key term.",
+      "D": "It summarises an argument that is developed later in the text."
+     },
+     "correct": "A",
+     "explanation": "A đúng vì câu này đưa ra một ví dụ cụ thể (chuyển từ \"xong việc\" sang \"hết ca\") để làm rõ luận điểm câu trước: đồng hồ cơ học tổ chức lại thời gian. B sai vì không có sự phản biện; C sai vì không định nghĩa thuật ngữ; D sai vì không tổng kết phần sau.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nPeer review is often described as the gatekeeper of scientific quality, yet its authority is more aspirational than real. Reviewers are unpaid, short of time, and rarely possess the specialist expertise needed to judge genuinely novel methods; the process therefore filters out the obvious errors of the careless rather than certifying the truth of the ambitious.\n\nThe passage suggests that peer review",
+     "options": {
+      "A": "has largely been abandoned by serious journals.",
+      "B": "is more reliable at catching carelessness than at validating ambitious, novel work.",
+      "C": "has become too expensive for publishers to sustain.",
+      "D": "guarantees the correctness of published findings."
+     },
+     "correct": "B",
+     "explanation": "B đúng vì bài nói quá trình này \"filters out the obvious errors of the careless rather than certifying the truth of the ambitious\". A không được nêu; C sai vì reviewers không được trả công chứ bài không nói quá tốn kém; D ngược với \"more aspirational than real\".",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nCurrent estimates suggest that one in five plant species faces extinction risk. Because these figures rest heavily on extrapolation from a small number of well-studied plant families, some botanists argue that the headline number should be read as an illustration of scale rather than as a precise inventory.\n\nWhich of the following, if true, would most weaken the botanists' objection?",
+     "options": {
+      "A": "The well-studied families contain most of the species believed to be at risk.",
+      "B": "The survey of those families was carried out by independent researchers.",
+      "C": "Extinction is a natural process that has occurred throughout Earth's history.",
+      "D": "Some plant species disappeared before scientists had described them."
+     },
+     "correct": "A",
+     "explanation": "A đúng vì nếu phần lớn loài có nguy cơ đã nằm trong các họ được nghiên cứu kỹ thì con số không còn phụ thuộc nhiều vào suy diễn, tức là làm yếu phản đối của các nhà thực vật học. B không liên quan tới vấn đề ngoại suy; C và D nói về đặc điểm của tuyệt chủng, không bàn tới độ tin cậy của con số ước tính.",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    },
+    {
+     "content": "Read the passage and answer the question.\n\nIt is tempting to describe translation as a loss. But the metaphor obscures as much as it reveals: a translated novel is not a diminished original but a second work that could not have existed without the first. Whether it is also a lesser work is a question no general theory can settle.\n\nWhich statement is closest to the author's view?",
+     "options": {
+      "A": "A translation should be judged by how faithfully it reproduces its source text.",
+      "B": "Every translation is inevitably inferior to the original.",
+      "C": "A translation is best understood as a distinct work whose value cannot be decided in advance.",
+      "D": "General theories of translation have so far explained nothing of value."
+     },
+     "correct": "C",
+     "explanation": "C đúng vì tác giả gọi bản dịch là \"a second work\" và nói không lý thuyết tổng quát nào phân định được nó có \"kém hơn\" hay không. A và B trái với việc tác giả bác bỏ ẩn dụ \"sự mất mát\" và để ngỏ câu hỏi về giá trị; D nói quá so với ý \"no general theory can settle\".",
+     "cefr": "C1",
+     "skill": null,
+     "class_skill_id": 1,
+     "index": null,
+     "insert_after": null
+    }
+   ],
+   "seconds": 22.89,
+   "rounds": [
+    {
+     "completion_tokens": 5706,
+     "prompt_tokens": 3930,
+     "total_tokens": 9636,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 2425,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "safety_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 3712,
+      "image_tokens": null,
+      "text_tokens": null
+     },
+     "prompt_cache_hit_tokens": 3712,
+     "prompt_cache_miss_tokens": 218
+    }
+   ]
+  }
+ ]
+}
