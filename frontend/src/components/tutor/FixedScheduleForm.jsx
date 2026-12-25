@@ -25,20 +25,23 @@ function validityLabel(slot) {
 }
 
 /**
- * Biểu mẫu chốt / cập nhật lịch dạy (UC-T09).
+ * Biểu mẫu cập nhật lịch dạy cố định (UC-T09).
  * Mỗi ca gồm: thứ trong tuần, giờ bắt đầu/kết thúc, ngày hiệu lực bắt đầu (bắt buộc)
  * và ngày kết thúc (tùy chọn, trống = không giới hạn). Validate phía client theo kế hoạch
  * mục Phase 3; lỗi nghiệp vụ (trùng ca với lớp khác, ...) do backend trả về qua serverError.
  */
 export default function FixedScheduleForm({
   initialSlots = [],
-  isUpdate = false,
+  minValidFrom = "",
   submitting = false,
   serverError = "",
   onCancel,
   onSubmit,
 }) {
   const today = todayISO();
+  // Ngày sớm nhất được chọn hiệu lực: ngày dạy thử của lớp (ca cố định ban đầu vốn hiệu lực từ
+  // đó) — không phải "hôm nay", để sửa lịch sau này không bị chặn lại ở các ca giữ nguyên.
+  const earliestValidFrom = minValidFrom && minValidFrom < today ? minValidFrom : today;
   const [slots, setSlots] = useState(() =>
     initialSlots.length
       ? initialSlots.map((slot, index) => makeSlot(index, slot))
@@ -67,7 +70,9 @@ export default function FixedScheduleForm({
     if (!slot.startTime || !slot.endTime) return "Vui lòng nhập đủ giờ bắt đầu và giờ kết thúc.";
     if (slot.startTime >= slot.endTime) return "Giờ kết thúc phải sau giờ bắt đầu.";
     if (!slot.validFrom) return "Vui lòng chọn ngày bắt đầu hiệu lực.";
-    if (slot.validFrom < today) return "Ngày bắt đầu hiệu lực không được trong quá khứ.";
+    if (slot.validFrom < earliestValidFrom) {
+      return "Ngày bắt đầu hiệu lực không được trước ngày dạy thử của lớp.";
+    }
     if (slot.validTo && slot.validTo < slot.validFrom) {
       return "Ngày kết thúc hiệu lực phải sau hoặc bằng ngày bắt đầu.";
     }
@@ -178,7 +183,7 @@ export default function FixedScheduleForm({
                   <input
                     id={`schedule-valid-from-${slot.key}`}
                     type="date"
-                    min={today}
+                    min={earliestValidFrom}
                     value={slot.validFrom}
                     onChange={(event) => updateSlot(index, { validFrom: event.target.value })}
                     className={inputClass}
@@ -260,7 +265,7 @@ export default function FixedScheduleForm({
           className="cursor-pointer bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700"
         >
           {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
-          {submitting ? "Đang lưu..." : isUpdate ? "Lưu lịch mới" : "Chốt lịch dạy"}
+          {submitting ? "Đang lưu..." : "Lưu lịch mới"}
         </Button>
       </div>
     </form>

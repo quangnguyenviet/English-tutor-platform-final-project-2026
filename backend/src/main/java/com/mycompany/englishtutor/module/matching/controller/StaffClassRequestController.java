@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
+import com.mycompany.englishtutor.module.matching.api.request.LinkParentRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
@@ -31,6 +32,7 @@ import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetai
 import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
+import com.mycompany.englishtutor.module.matching.api.response.ParentSearchItem;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractItem;
 import com.mycompany.englishtutor.module.messaging.api.ChatDtos.ContractRequest;
@@ -128,6 +130,24 @@ public class StaffClassRequestController {
     public ResponseEntity<ApiResponse<ParentCheckResponse>> checkParent(@Valid @RequestBody ParentCheckRequest request) {
         return ResponseEntity.ok(ApiResponse.<ParentCheckResponse>builder()
                 .result(classRequestService.checkParent(request))
+                .build());
+    }
+
+    @GetMapping("/parents/search")
+    @Operation(summary = "Tìm nhanh phụ huynh theo đầu SĐT, để gắn vào đơn đang sửa", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<List<ParentSearchItem>>> searchParents(@RequestParam String phone) {
+        return ResponseEntity.ok(ApiResponse.<List<ParentSearchItem>>builder()
+                .result(classRequestService.searchParents(phone))
+                .build());
+    }
+
+    @PatchMapping("/{id}/parent")
+    @Operation(summary = "Gắn đơn vào hồ sơ phụ huynh khác (đã có hoặc tạo mới theo SĐT)", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<ClassRequestDetailResponse>> linkParent(
+            @PathVariable Long id, @Valid @RequestBody LinkParentRequest request, HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(ApiResponse.<ClassRequestDetailResponse>builder()
+                .message("Đã đổi phụ huynh liên hệ cho đơn")
+                .result(classRequestService.linkParent(id, request, httpRequest))
                 .build());
     }
 

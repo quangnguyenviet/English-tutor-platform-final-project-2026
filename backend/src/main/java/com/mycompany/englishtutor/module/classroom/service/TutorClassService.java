@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.classroom.api.request.CreateLessonRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.FinalizeScheduleRequest;
+import com.mycompany.englishtutor.module.classroom.api.request.UpdateClassProfileRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpsertTrialSessionRequest;
 import com.mycompany.englishtutor.module.classroom.api.request.UpdateLessonRequest;
 import com.mycompany.englishtutor.module.classroom.api.response.ClassDetailResponse;
@@ -175,16 +176,33 @@ public class TutorClassService {
         }
     }
 
-    // ------------------------------------------------- LỊCH CỐ ĐỊNH (UC-T09)
+    // --------------------------------------- HỒ SƠ LỚP (learning_goal/grade riêng theo lớp)
 
+    /**
+     * Gia sư tự cập nhật mục tiêu học + khối lớp riêng của lớp này — tách khỏi
+     * hồ sơ chung {@code students.learning_goal}/{@code students.grade} vì một
+     * học sinh có thể học nhiều lớp với mục tiêu/khối lớp khác nhau.
+     */
     @Transactional
-    public FinalizeScheduleResponse finalizeSchedule(
-            Long classId, FinalizeScheduleRequest request, HttpServletRequest httpRequest) {
-        if (classroomRepository.countSchedules(classId) > 0) {
-            throw new AppException(ErrorCode.SCHEDULE_ALREADY_EXISTS);
-        }
-        return writeSchedule(classId, request, "FINALIZE_SCHEDULE", httpRequest, false);
+    public void updateClassProfile(
+            Long classId, UpdateClassProfileRequest request, HttpServletRequest httpRequest) {
+        Long tutorId = requireCurrentTutor();
+        requireOwnedClass(classId, tutorId, STATUS_ACTIVE, STATUS_TRIAL);
+
+        String learningGoal = ClassroomQueryRepository.trimToNull(request.getLearningGoal());
+        String grade = ClassroomQueryRepository.trimToNull(request.getGrade());
+        classroomRepository.updateClassProfile(classId, learningGoal, grade);
+
+        auditLogService.log(
+                tutorId,
+                "UPDATE_CLASS_PROFILE",
+                "CLASS",
+                classId,
+                Map.of("learningGoal", String.valueOf(learningGoal), "grade", String.valueOf(grade)),
+                httpRequest);
     }
+
+    // ------------------------------------------------- LỊCH CỐ ĐỊNH (UC-T09)
 
     @Transactional
     public FinalizeScheduleResponse updateSchedule(
@@ -192,30 +210,19 @@ public class TutorClassService {
         if (classroomRepository.countSchedules(classId) == 0) {
             throw new AppException(ErrorCode.SCHEDULE_NOT_FOUND);
         }
-        return writeSchedule(classId, request, "UPDATE_SCHEDULE", httpRequest, true);
-    }
-
-    private FinalizeScheduleResponse writeSchedule(
-            Long classId,
-            FinalizeScheduleRequest request,
-            String action,
-            HttpServletRequest httpRequest,
-            boolean overwrite) {
         Long tutorId = requireCurrentTutor();
         ClassState state = requireOwnedClass(classId, tutorId, STATUS_ACTIVE);
 
-        validateSlots(request.getSchedules());
+        validateSlots(classId, request.getSchedules());
 
-        if (overwrite) {
-            classroomRepository.deleteSchedules(classId);
-        }
+        classroomRepository.deleteSchedules(classId);
         classroomRepository.insertSchedules(classId, request.getSchedules());
         classroomRepository.insertScheduleChangeNotification(state.studentId(), classId,
                 "Lịch học mới", state.className());
 
         auditLogService.log(
                 tutorId,
-                action,
+                "UPDATE_SCHEDULE",
                 "CLASS",
                 classId,
                 Map.of("slotCount", request.getSchedules().size()),
@@ -227,7 +234,17 @@ public class TutorClassService {
                 .build();
     }
 
-    private void validateSlots(List<FinalizeScheduleRequest.ScheduleSlot> slots) {
+    /**
+     * Chặn sửa thời gian: cho phép {@code validFrom} từ ngày dạy thử của lớp trở đi (không phải
+     * từ hôm nay) — ca cố định ban đầu vốn hiệu lực từ ngày dạy thử nên không bị chặn lại khi chỉ
+     * sửa/thêm ca khác mà giữ nguyên ca đó. Mốc "hôm nay" chỉ chặn được backdating cho ca thực sự
+     * mới/sửa trong khoảng [ngày dạy thử, hôm nay) — chấp nhận vì số buổi SessionCounter đếm ra chỉ
+     * là gợi ý, nhân viên hỗ trợ vẫn tự chốt số buổi thật khi xử lý khiếu nại.
+     */
+    private void validateSlots(Long classId, List<FinalizeScheduleRequest.ScheduleSlot> slots) {
+        LocalDate earliestValidFrom =
+                classroomRepository.findTrialSlot(classId).map(TrialSlotRow::trialDate).orElse(LocalDate.now());
+
         List<WeeklyConflictInfo> weeklyConflicts =
                 slots.stream()
                         .flatMap(
@@ -260,7 +277,7 @@ public class TutorClassService {
                         ErrorCode.SCHEDULE_INVALID_TIME,
                         "Ca thứ " + a.getDayOfWeek() + ": giờ kết thúc phải sau giờ bắt đầu");
             }
-            if (a.getValidFrom() != null && a.getValidFrom().isBefore(LocalDate.now())) {
+            if (a.getValidFrom() != null && a.getValidFrom().isBefore(earliestValidFrom)) {
                 throw new AppException(ErrorCode.SCHEDULE_DATE_IN_PAST);
             }
             if (a.getValidTo() != null && a.getValidTo().isBefore(a.getValidFrom())) {

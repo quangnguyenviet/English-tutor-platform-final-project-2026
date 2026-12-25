@@ -114,7 +114,7 @@ class QuizChatResponse(BaseModel):
 
     reply: str
     questions: list = Field(default_factory=list)
-    skill_action: Literal["NONE", "PROPOSE_NEW", "CONFIRM_NEW"] = "NONE"
+    skill_action: Literal["NONE", "PROPOSE_NEW"] = "NONE"
     proposed_skill: Optional[SkillProposal] = None
     delete_indexes: list[int] = Field(
         default_factory=list,

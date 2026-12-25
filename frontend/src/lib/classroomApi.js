@@ -81,6 +81,17 @@ export function apiUpsertTrialSlot(token, classId, payload) {
 }
 
 /**
+ * Cập nhật mục tiêu học + khối lớp riêng của lớp (tách khỏi hồ sơ chung của học sinh).
+ * @param {Object} payload - { learningGoal?: string, grade?: string }
+ */
+export function apiUpdateClassProfile(token, classId, payload) {
+  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/profile`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
  * Gia sư báo cáo kết quả dạy thử (trial_report, V31).
  * @param {Object} payload - { outcome: "SUCCESS" | "FAILED", note?: string }
  *                            (note bắt buộc khi FAILED, tối thiểu 5 ký tự)
@@ -93,18 +104,10 @@ export function apiSubmitTrialReport(token, classId, payload) {
 }
 
 /**
- * Chốt lịch dạy cố định lần đầu cho lớp ACTIVE (UC-T09).
+ * Cập nhật (ghi đè) lịch dạy cố định của lớp ACTIVE (UC-T09).
  * @param {Object} payload - { schedules: [ { dayOfWeek: 1-7, startTime: "HH:mm", endTime: "HH:mm",
  *                                           validFrom: "YYYY-MM-DD", validTo: "YYYY-MM-DD" | null } ] }
  */
-export function apiFinalizeSchedule(token, classId, payload) {
-  return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/finalize-schedule`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-/** Cập nhật (ghi đè) lịch dạy cố định của lớp ACTIVE. Cùng shape payload với apiFinalizeSchedule. */
 export function apiUpdateClassSchedules(token, classId, payload) {
   return request(token, `/api/v1/classes/${encodeURIComponent(classId)}/schedules`, {
     method: "PUT",
@@ -487,7 +490,6 @@ export function mapClassDetail(item) {
     startDateLabel: item?.startDate ? formatSessionDate(item.startDate) : "",
     learningAddress: item?.learningAddress || "",
     classRequirement: item?.classRequirement || "",
-    contractNote: item?.contractNote || "",
     contactLocked: Boolean(item?.contactLocked),
     parentName: item?.parentName || "",
     parentPhone: item?.parentPhone || "",

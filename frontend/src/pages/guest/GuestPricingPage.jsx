@@ -1,6 +1,6 @@
 import FinalCTA from "../../components/landing/final-cta";
 import { Check } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 const plans = [
   {
@@ -28,8 +28,6 @@ const plans = [
 ];
 
 export function GuestPricingPage() {
-  const { openContactModal } = useOutletContext();
-
   return (
     <div className="flex flex-col gap-0 pt-8 pb-16">
       <div className="text-center max-w-3xl mx-auto px-4 mb-16">
@@ -63,22 +61,22 @@ export function GuestPricingPage() {
                 ))}
               </ul>
               
-              <button 
-                onClick={openContactModal}
-                className={`w-full py-3 rounded-xl font-bold transition-colors cursor-pointer ${
-                  plan.popular 
-                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md' 
+              <Link
+                to="/contact"
+                className={`block w-full py-3 text-center rounded-xl font-bold transition-colors cursor-pointer ${
+                  plan.popular
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md'
                     : 'bg-muted text-foreground hover:bg-border'
                 }`}
               >
                 Đăng ký học thử
-              </button>
+              </Link>
             </div>
           ))}
         </div>
       </div>
 
-      <FinalCTA onOpenContactModal={openContactModal} />
+      <FinalCTA />
     </div>
   );
 }

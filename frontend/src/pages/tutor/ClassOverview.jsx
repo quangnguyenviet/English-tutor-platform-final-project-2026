@@ -59,6 +59,7 @@ export default function ClassOverview() {
     openTrialForm,
     openScheduleForm,
     openReportForm,
+    openProfileForm,
   } = useOutletContext();
 
   // Lớp còn học thử thì gia sư đổi được thời gian buổi thử bất cứ lúc nào.
@@ -89,9 +90,21 @@ export default function ClassOverview() {
     <div className="space-y-6">
       {/* Thông tin chung lớp học */}
       <Card className="border-slate-200/80 dark:border-slate-800">
-        <div className="mb-3 flex items-center gap-2">
-          <GraduationCap size={16} className="text-blue-600 dark:text-blue-400" />
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Thông tin lớp học</h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <GraduationCap size={16} className="text-blue-600 dark:text-blue-400" />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">Thông tin lớp học</h2>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="cursor-pointer text-xs font-semibold"
+            onClick={() =>
+              openProfileForm({ learningGoal: detail.learningGoal, grade: detail.grade })
+            }
+          >
+            <Pencil size={12} /> Sửa
+          </Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <InfoItem icon={User} label="Họ tên học sinh" value={detail.studentName} />
@@ -102,19 +115,13 @@ export default function ClassOverview() {
             value={detail.modeLabel}
           />
           <InfoItem icon={Target} label="Mục tiêu học tập" value={detail.learningGoal} />
-          <InfoItem
-            icon={CalendarDays}
-            label="Ngày kích hoạt lớp"
-            value={detail.activeFromLabel}
-          />
-          <InfoItem icon={GraduationCap} label="Trường" value={detail.school} />
           <InfoItem icon={Target} label="Cấp lớp" value={detail.grade} />
           <InfoItem icon={CalendarDays} label="Số buổi mỗi tuần" value={detail.sessionsPerWeek && `${detail.sessionsPerWeek} buổi`} />
           <InfoItem icon={Clock} label="Loại lớp học" value={CLASS_TYPE_LABEL[detail.classType] || detail.classType} />
           <InfoItem icon={CalendarDays} label="Ngày bắt đầu học" value={detail.startDateLabel} />
           {detail.learningAddress && <InfoItem icon={MapPin} label="Địa chỉ học" value={detail.learningAddress} />}
         </div>
-        {[["Yêu cầu đặc biệt về gia sư", detail.classRequirement], ["Ghi chú trong hợp đồng", detail.contractNote]]
+        {[["Yêu cầu đặc biệt về gia sư", detail.classRequirement]]
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="mt-4">

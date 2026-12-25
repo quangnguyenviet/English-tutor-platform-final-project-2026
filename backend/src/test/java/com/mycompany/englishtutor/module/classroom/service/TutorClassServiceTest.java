@@ -101,7 +101,7 @@ class TutorClassServiceTest {
                         .fullName("Trần Gia Sư")
                         .build()));
         httpRequest =
-                new MockHttpServletRequest(HttpMethod.GET.name(), "/api/v1/classes/1/finalize-schedule");
+                new MockHttpServletRequest(HttpMethod.GET.name(), "/api/v1/classes/1/schedules");
     }
 
     @AfterEach
@@ -306,130 +306,6 @@ class TutorClassServiceTest {
                 ErrorCode.TRIAL_SESSION_DATE_IN_PAST);
     }
 
-    // --------------------------------------------------------- FINALIZE (UC-T09)
-
-    @Test
-    void finalizeSchedule_success_shouldInsertSchedulesAndAudit() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        mockNoWeeklyConflict();
-        when(classroomRepository.findSchedules(CLASS_ID)).thenReturn(List.of());
-
-        FinalizeScheduleResponse result =
-                tutorClassService.finalizeSchedule(CLASS_ID, validScheduleRequest(), httpRequest);
-
-        assertEquals(CLASS_ID, result.getClassId());
-        verify(classroomRepository).insertSchedules(eq(CLASS_ID), any());
-        verify(classroomRepository, never()).deleteSchedules(CLASS_ID);
-        verify(auditLogService).log(eq(TUTOR_ID), eq("FINALIZE_SCHEDULE"), eq("CLASS"), eq(CLASS_ID), any(), any());
-    }
-
-    @Test
-    void finalizeSchedule_classNotActive_shouldThrow409() {
-        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
-                ErrorCode.INVALID_CLASS_STATUS);
-    }
-
-    @Test
-    void finalizeSchedule_notOwned_shouldThrow403() {
-        when(classroomRepository.findClassState(CLASS_ID))
-                .thenReturn(Optional.of(new ClassState(99L, STUDENT_ID, "ACTIVE", "ONLINE", "Lớp", "Học sinh")));
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
-                ErrorCode.CLASS_NOT_OWNED);
-    }
-
-    @Test
-    void finalizeSchedule_alreadyHasSchedules_shouldThrow409() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(2);
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
-                ErrorCode.SCHEDULE_ALREADY_EXISTS);
-    }
-
-    @Test
-    void finalizeSchedule_weeklyConflict_shouldThrowWithDetails() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        FinalizeScheduleRequest request = validScheduleRequest();
-        WeeklyConflictInfo conflict = new WeeklyConflictInfo(
-                2L, "IELTS 1 kèm 1", "Lê Hoàng Nam", 3, SLOT_START, LocalTime.of(20, 0),
-                LocalDate.now().plusDays(1), null);
-        when(conflictChecker.findWeeklyConflicts(
-                        eq(TUTOR_ID), eq(3), any(LocalTime.class), any(LocalTime.class),
-                        any(), any(), eq(null)))
-                .thenReturn(List.of(conflict));
-
-        AppException ex = assertThrows(
-                AppException.class, () -> tutorClassService.finalizeSchedule(CLASS_ID, request, httpRequest));
-
-        assertEquals(ErrorCode.SCHEDULE_CONFLICT, ex.getErrorCode());
-        assertTrue(ex.getMessage().contains("IELTS 1 kèm 1"));
-        assertTrue(ex.getMessage().contains("Lê Hoàng Nam"));
-        verify(classroomRepository, never()).insertSchedules(anyLong(), any());
-    }
-
-    @Test
-    void finalizeSchedule_endBeforeStart_shouldThrow400() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().plusDays(3));
-        slot.setStartTime(LocalTime.of(21, 0));
-        slot.setEndTime(LocalTime.of(19, 0));
-        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, request, httpRequest),
-                ErrorCode.SCHEDULE_INVALID_TIME);
-    }
-
-    @Test
-    void finalizeSchedule_validFromInPast_shouldThrow400() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().minusDays(1));
-        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, request, httpRequest),
-                ErrorCode.SCHEDULE_DATE_IN_PAST);
-    }
-
-    @Test
-    void finalizeSchedule_validToBeforeValidFrom_shouldThrow400() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().plusDays(3));
-        slot.setValidTo(LocalDate.now().plusDays(1));
-        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, request, httpRequest),
-                ErrorCode.SCHEDULE_INVALID_RANGE);
-    }
-
-    @Test
-    void finalizeSchedule_overlappingSlotsSameWeekday_shouldThrow400() {
-        mockOwnedActiveClass();
-        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
-        LocalDate from = LocalDate.now().plusDays(3);
-        FinalizeScheduleRequest.ScheduleSlot a = scheduleSlot(3, from);
-        FinalizeScheduleRequest.ScheduleSlot b = scheduleSlot(3, from);
-        b.setStartTime(LocalTime.of(20, 0));
-        b.setEndTime(LocalTime.of(21, 30));
-        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(a, b)).build();
-
-        assertErrorCode(
-                () -> tutorClassService.finalizeSchedule(CLASS_ID, request, httpRequest),
-                ErrorCode.SCHEDULE_DUPLICATE);
-    }
-
     // ---------------------------------------------------------- UPDATE LỊCH (UC-T09)
 
     @Test
@@ -449,6 +325,40 @@ class TutorClassServiceTest {
     }
 
     @Test
+    void updateSchedule_existingSlotValidFromBeforeToday_shouldSucceedIfAfterTrialDate() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        mockNoWeeklyConflict();
+        when(classroomRepository.findSchedules(CLASS_ID)).thenReturn(List.of());
+        LocalDate trialDate = LocalDate.now().minusMonths(2);
+        when(classroomRepository.findTrialSlot(CLASS_ID))
+                .thenReturn(Optional.of(new ClassroomQueryRepository.TrialSlotRow(trialDate, SLOT_START, SLOT_END)));
+        // Ca cũ giữ nguyên: validFrom = ngày dạy thử gốc, đã ở quá khứ so với hôm nay nhưng vẫn hợp lệ.
+        FinalizeScheduleRequest.ScheduleSlot keptSlot = scheduleSlot(3, trialDate);
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(keptSlot)).build();
+
+        FinalizeScheduleResponse result = tutorClassService.updateSchedule(CLASS_ID, request, httpRequest);
+
+        assertEquals(CLASS_ID, result.getClassId());
+        verify(classroomRepository).insertSchedules(eq(CLASS_ID), any());
+    }
+
+    @Test
+    void updateSchedule_validFromBeforeTrialDate_shouldThrow400() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        LocalDate trialDate = LocalDate.now().minusMonths(2);
+        when(classroomRepository.findTrialSlot(CLASS_ID))
+                .thenReturn(Optional.of(new ClassroomQueryRepository.TrialSlotRow(trialDate, SLOT_START, SLOT_END)));
+        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, trialDate.minusDays(1));
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest),
+                ErrorCode.SCHEDULE_DATE_IN_PAST);
+    }
+
+    @Test
     void updateSchedule_noSchedulesYet_shouldThrow404() {
         mockOwnedActiveClass();
         when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(0);
@@ -456,6 +366,104 @@ class TutorClassServiceTest {
         assertErrorCode(
                 () -> tutorClassService.updateSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
                 ErrorCode.SCHEDULE_NOT_FOUND);
+    }
+
+    @Test
+    void updateSchedule_classNotActive_shouldThrow409() {
+        when(classroomRepository.findClassState(CLASS_ID)).thenReturn(Optional.of(TRIAL_STATE));
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
+                ErrorCode.INVALID_CLASS_STATUS);
+    }
+
+    @Test
+    void updateSchedule_notOwned_shouldThrow403() {
+        when(classroomRepository.findClassState(CLASS_ID))
+                .thenReturn(Optional.of(new ClassState(99L, STUDENT_ID, "ACTIVE", "ONLINE", "Lớp", "Học sinh")));
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, validScheduleRequest(), httpRequest),
+                ErrorCode.CLASS_NOT_OWNED);
+    }
+
+    @Test
+    void updateSchedule_weeklyConflict_shouldThrowWithDetails() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        FinalizeScheduleRequest request = validScheduleRequest();
+        WeeklyConflictInfo conflict = new WeeklyConflictInfo(
+                2L, "IELTS 1 kèm 1", "Lê Hoàng Nam", 3, SLOT_START, LocalTime.of(20, 0),
+                LocalDate.now().plusDays(1), null);
+        when(conflictChecker.findWeeklyConflicts(
+                        eq(TUTOR_ID), eq(3), any(LocalTime.class), any(LocalTime.class),
+                        any(), any(), eq(null)))
+                .thenReturn(List.of(conflict));
+
+        AppException ex = assertThrows(
+                AppException.class, () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest));
+
+        assertEquals(ErrorCode.SCHEDULE_CONFLICT, ex.getErrorCode());
+        assertTrue(ex.getMessage().contains("IELTS 1 kèm 1"));
+        assertTrue(ex.getMessage().contains("Lê Hoàng Nam"));
+        verify(classroomRepository, never()).insertSchedules(anyLong(), any());
+    }
+
+    @Test
+    void updateSchedule_endBeforeStart_shouldThrow400() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().plusDays(3));
+        slot.setStartTime(LocalTime.of(21, 0));
+        slot.setEndTime(LocalTime.of(19, 0));
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest),
+                ErrorCode.SCHEDULE_INVALID_TIME);
+    }
+
+    @Test
+    void updateSchedule_validFromInPast_shouldThrow400() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().minusDays(1));
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest),
+                ErrorCode.SCHEDULE_DATE_IN_PAST);
+    }
+
+    @Test
+    void updateSchedule_validToBeforeValidFrom_shouldThrow400() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        FinalizeScheduleRequest.ScheduleSlot slot = scheduleSlot(3, LocalDate.now().plusDays(3));
+        slot.setValidTo(LocalDate.now().plusDays(1));
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(slot)).build();
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest),
+                ErrorCode.SCHEDULE_INVALID_RANGE);
+    }
+
+    @Test
+    void updateSchedule_overlappingSlotsSameWeekday_shouldThrow400() {
+        mockOwnedActiveClass();
+        when(classroomRepository.countSchedules(CLASS_ID)).thenReturn(1);
+        LocalDate from = LocalDate.now().plusDays(3);
+        FinalizeScheduleRequest.ScheduleSlot a = scheduleSlot(3, from);
+        FinalizeScheduleRequest.ScheduleSlot b = scheduleSlot(3, from);
+        b.setStartTime(LocalTime.of(20, 0));
+        b.setEndTime(LocalTime.of(21, 30));
+        FinalizeScheduleRequest request = FinalizeScheduleRequest.builder().schedules(List.of(a, b)).build();
+
+        assertErrorCode(
+                () -> tutorClassService.updateSchedule(CLASS_ID, request, httpRequest),
+                ErrorCode.SCHEDULE_DUPLICATE);
     }
 
     // --------------------------------------------------- BÀI GIẢNG (lessons, V16)

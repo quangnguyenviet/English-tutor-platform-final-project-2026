@@ -6,6 +6,7 @@ import ModalShell from "./ModalShell";
 import {
   apiCreatePayosQr,
   apiGetPaymentTransactions,
+  apiSyncPayosPayment,
 } from "../../lib/paymentApi";
 import {
   formatDateTime,
@@ -142,6 +143,9 @@ export default function PayosQrModal({ payment, onClose, onChanged }) {
     if (!qr?.transactionId) return;
     setRefreshing(true);
     try {
+      // Hỏi PayOS trước: webhook có thể chưa tới (local, mạng chậm). Lỗi thì vẫn đọc DB,
+      // vì webhook có thể đã ghi nhận trước đó.
+      await apiSyncPayosPayment(payment.id).catch(() => {});
       const page = await apiGetPaymentTransactions(payment.id, { page: 0, size: 20 });
       const next = transactionForQr(page, qr);
       if (next) {

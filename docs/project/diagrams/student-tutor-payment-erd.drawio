@@ -1,0 +1,166 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="st-pm-erd-01" name="Student-Tutor-Payment-ERD">
+    <mxGraphModel dx="1519" dy="635" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1050" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="box-student" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EDF4FF;strokeColor=#4C8DF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Student&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Học sinh&lt;/font&gt;" vertex="1">
+          <mxGeometry x="40" y="30" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-tutor" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EDF4FF;strokeColor=#4C8DF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Tutor&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Gia sư&lt;/font&gt;" vertex="1">
+          <mxGeometry x="420" y="30" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-contract" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Contract&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Hợp đồng&lt;/font&gt;" vertex="1">
+          <mxGeometry x="40" y="180" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-class" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Class&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Lớp học&lt;/font&gt;" vertex="1">
+          <mxGeometry x="420" y="180" width="210" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box-classschedule" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;ClassSchedule&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Lịch học cố định&lt;/font&gt;" vertex="1">
+          <mxGeometry x="740" y="100" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-lesson" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;Lesson&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Bài giảng &amp;amp; tài liệu&lt;/font&gt;" vertex="1">
+          <mxGeometry x="740" y="190" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-teachinglog" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;TeachingLog&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Nhật ký dạy học&lt;/font&gt;" vertex="1">
+          <mxGeometry x="740" y="280" width="210" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box-payment" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Payment&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Khoản thanh toán&lt;/font&gt;" vertex="1">
+          <mxGeometry x="40" y="360" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-disbursement" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;Disbursement&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Khoản chi/hoàn tiền&lt;/font&gt;" vertex="1">
+          <mxGeometry x="420" y="360" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-paymenttx" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=14;fontColor=#0F172A;" value="&lt;b&gt;PaymentTransaction&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Giao dịch PayOS&lt;/font&gt;" vertex="1">
+          <mxGeometry x="40" y="540" width="210" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="box-paymenteventlog" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#F3EFFF;strokeColor=#8B5CF6;strokeWidth=2;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;PaymentTransactionEvent&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Lịch sử trạng thái GD&lt;/font&gt;" vertex="1">
+          <mxGeometry x="420" y="540" width="210" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-student-class" edge="1" parent="1" source="box-student" target="box-class" style="endArrow=none;html=1;strokeColor=#94A3B8;strokeWidth=1.5;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-tutor-contract" edge="1" parent="1" source="box-tutor" target="box-contract" style="endArrow=none;html=1;strokeColor=#94A3B8;strokeWidth=1.5;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-diag-student-class-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#64748B;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="256" y="84" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-diag-student-class-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#64748B;" value="&lt;b&gt;n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="388" y="160" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-diag-tutor-contract-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#64748B;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="394" y="84" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-diag-tutor-contract-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#64748B;" value="&lt;b&gt;n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="260" y="160" width="20" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-student-contract" edge="1" parent="1" source="box-student" target="box-contract" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-student-contract-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="150" y="100" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-student-contract-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="148" y="154" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-tutor-class" edge="1" parent="1" source="box-tutor" target="box-class" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-tutor-class-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="530" y="100" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-tutor-class-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="530" y="154" width="20" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-contract-class" edge="1" parent="1" source="box-contract" target="box-class" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-contract-class-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="258" y="202" width="24" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-contract-class-01" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="376" y="202" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-class-classschedule" edge="1" parent="1" source="box-class" target="box-classschedule" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.15;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-classschedule-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="648" y="186" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-classschedule-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="696" y="112" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-class-lesson" edge="1" parent="1" source="box-class" target="box-lesson" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-lesson-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="634" y="212" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-lesson-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="696" y="202" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-class-teachinglog" edge="1" parent="1" source="box-class" target="box-teachinglog" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-teachinglog-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="648" y="232" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-teachinglog-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="696" y="292" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-class-payment" edge="1" parent="1" source="box-class" target="box-payment" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-payment-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="534" y="252" width="24" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-class-payment-01" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="148" y="336" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-payment-disbursement" edge="1" parent="1" source="box-payment" target="box-disbursement" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-payment-disbursement-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="258" y="382" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-payment-disbursement-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="376" y="382" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-payment-paymenttx" edge="1" parent="1" source="box-payment" target="box-paymenttx" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-payment-paymenttx-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="150" y="432" width="24" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-payment-paymenttx-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="148" y="508" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-paymenttx-eventlog" edge="1" parent="1" source="box-paymenttx" target="box-paymenteventlog" style="endArrow=none;html=1;strokeColor=#0F172A;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-paymenttx-eventlog-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;1&lt;/b&gt;" vertex="1">
+          <mxGeometry x="258" y="562" width="20" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl-paymenttx-eventlog-n" parent="1" style="text;html=1;strokeColor=none;fillColor=none;fontSize=13;fontColor=#0F172A;" value="&lt;b&gt;0..n&lt;/b&gt;" vertex="1">
+          <mxGeometry x="376" y="562" width="36" height="22" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

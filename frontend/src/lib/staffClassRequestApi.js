@@ -95,6 +95,24 @@ export async function apiCheckParent(phone, parentName, token) {
   );
 }
 
+/** Tìm nhanh phụ huynh theo đầu SĐT — GET /api/v1/class-requests/parents/search */
+export async function apiSearchParents(phone, token) {
+  return request(
+    `/api/v1/class-requests/parents/search?phone=${encodeURIComponent(phone)}`,
+    { token },
+    "Không thể tìm phụ huynh"
+  );
+}
+
+/** Gắn đơn vào hồ sơ phụ huynh khác (đã có hoặc tạo mới) — PATCH /api/v1/class-requests/{id}/parent */
+export async function apiLinkClassRequestParent(id, payload, token) {
+  return request(
+    `/api/v1/class-requests/${id}/parent`,
+    { method: "PATCH", body: payload, token },
+    "Không thể đổi phụ huynh liên hệ cho đơn"
+  );
+}
+
 /** Tạo mới lớp cần gia sư — POST /api/v1/class-requests */
 export async function apiCreateClassRequest(payload, token) {
   return request(`/api/v1/class-requests`, { method: "POST", body: payload, token }, "Không thể tạo lớp cần gia sư");

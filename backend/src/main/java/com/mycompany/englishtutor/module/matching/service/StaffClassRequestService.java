@@ -17,6 +17,7 @@ import com.mycompany.englishtutor.module.audit.service.AuditLogService;
 import com.mycompany.englishtutor.module.messaging.service.PostingOwnerService;
 import com.mycompany.englishtutor.module.matching.api.request.CancelClassRequest;
 import com.mycompany.englishtutor.module.matching.api.request.CreateClassRequest;
+import com.mycompany.englishtutor.module.matching.api.request.LinkParentRequest;
 import com.mycompany.englishtutor.module.matching.api.request.ParentCheckRequest;
 import com.mycompany.englishtutor.module.matching.api.request.RematchMatchRequest;
 import com.mycompany.englishtutor.module.matching.api.request.UpdateClassRequest;
@@ -25,6 +26,7 @@ import com.mycompany.englishtutor.module.matching.api.response.ClassRequestDetai
 import com.mycompany.englishtutor.module.matching.api.response.InboxSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ClassRequestSummaryResponse;
 import com.mycompany.englishtutor.module.matching.api.response.ParentCheckResponse;
+import com.mycompany.englishtutor.module.matching.api.response.ParentSearchItem;
 import com.mycompany.englishtutor.module.matching.repository.StaffClassRequestQueryRepository;
 import com.mycompany.englishtutor.module.matching.service.MatchingLifecycleSupport.ClassSnapshot;
 import com.mycompany.englishtutor.module.payment.service.PaymentService;
@@ -139,6 +141,29 @@ public class StaffClassRequestService {
                         .build())
                 .orElseGet(() -> ParentCheckResponse.builder()
                         .exists(false).nameMatches(true).childNames(List.of()).build());
+    }
+
+    /** Tìm nhanh phụ huynh theo đầu SĐT, để Nhân viên hỗ trợ chọn gắn vào đơn đang sửa. */
+    @Transactional(readOnly = true)
+    public List<ParentSearchItem> searchParents(String phone) {
+        String prefix = PhoneNumbers.normalize(phone);
+        if (prefix == null || prefix.length() < 3) {
+            return List.of();
+        }
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT id, full_name, phone FROM parents WHERE phone LIKE ? || '%' ORDER BY phone LIMIT 8",
+                prefix);
+        return rows.stream()
+                .map(row -> {
+                    Long parentId = ((Number) row.get("id")).longValue();
+                    return ParentSearchItem.builder()
+                            .id(parentId)
+                            .fullName((String) row.get("full_name"))
+                            .phone((String) row.get("phone"))
+                            .childNames(parentAccountService.childNames(parentId))
+                            .build();
+                })
+                .toList();
     }
 
     // ----------------------------------------------------------------- WRITE
@@ -269,6 +294,44 @@ public class StaffClassRequestService {
         return getClassRequest(id);
     }
 
+    /**
+     * Gắn đơn vào một hồ sơ phụ huynh khác: đã có thì dùng lại (SĐT phải khớp đúng tên hiện có),
+     * chưa có thì tạo hồ sơ mới. Không sửa field của hồ sơ đang gắn trước đó — tránh ảnh hưởng
+     * các đơn/con khác đang dùng chung hồ sơ đó.
+     */
+    @Transactional
+    public ClassRequestDetailResponse linkParent(Long id, LinkParentRequest request, HttpServletRequest httpRequest) {
+        Map<String, Object> row = lockRequest(id);
+        postingOwner.requireOwnsRequest(id);
+        String status = (String) row.get("status");
+        if ("REMATCH".equalsIgnoreCase(status)) {
+            throw new AppException(ErrorCode.CLASS_REQUEST_FIELD_LOCKED);
+        }
+        if (!"WORKING".equalsIgnoreCase(status)) {
+            throw new AppException("NEW".equalsIgnoreCase(status)
+                    ? ErrorCode.CLASS_REQUEST_NOT_WORKING : ErrorCode.CLASS_REQUEST_NOT_EDITABLE);
+        }
+
+        String parentName = request.getParentName().trim();
+        String phone = PhoneNumbers.normalize(request.getPhone());
+        Optional<ParentResolver.Parent> existing = parentResolver.findByPhone(phone);
+        ParentResolver.Parent parent = existing.orElseGet(() -> parentResolver.resolve(parentName, phone));
+        if (!ParentResolver.sameName(parent.fullName(), parentName)) {
+            throw new AppException(ErrorCode.PARENT_PHONE_BELONGS_TO_OTHER);
+        }
+        parentAccountService.ensureParent(parent.fullName(), phone);
+        if (existing.isEmpty() && trimToNull(request.getEmail()) != null) {
+            jdbcTemplate.update("UPDATE parents SET email = ? WHERE id = ?", trimToNull(request.getEmail()), parent.id());
+        }
+
+        jdbcTemplate.update(
+                "UPDATE class_requests SET parent_id = ?, updated_at = NOW() WHERE id = ?", parent.id(), id);
+
+        auditLogService.log(getCurrentUserId(), "LINK_CLASS_REQUEST_PARENT", "CLASS_REQUEST", id,
+                Map.of("parentId", parent.id(), "parentName", parent.fullName()), httpRequest);
+        return getClassRequest(id);
+    }
+
     @Transactional
     public ClassRequestDetailResponse publish(Long id, HttpServletRequest httpRequest) {
         Map<String, Object> row = lockRequest(id);
@@ -285,12 +348,7 @@ public class StaffClassRequestService {
         }
 
         Long currentUserId = getCurrentUserId();
-        Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
-        if (parentId == null) {
-            // Yêu cầu tư vấn: nhân viên hỗ trợ đã gọi xác nhận SĐT, gắn vào hồ sơ sẵn có hoặc tạo tài khoản mới.
-            parentId = parentAccountService.ensureParent(
-                    (String) row.get("contact_name"), (String) row.get("contact_phone"));
-        }
+        Long parentId = ((Number) row.get("parent_id")).longValue();
         jdbcTemplate.update(
                 "UPDATE class_requests SET status = 'OPEN', parent_id = ?, handled_by = ?, updated_at = NOW() WHERE id = ?",
                 parentId, currentUserId, id);
@@ -723,7 +781,7 @@ public class StaffClassRequestService {
                 """
                 SELECT id, parent_id, class_requirement, teaching_mode,
                        price_per_session, fee_percentage, status,
-                       student_grade, contact_name, contact_phone
+                       student_grade
                 FROM class_requests
                 WHERE id = ?
                 FOR UPDATE
@@ -736,11 +794,7 @@ public class StaffClassRequestService {
     }
 
     private static boolean touchesLockedField(UpdateClassRequest request) {
-        return notBlank(request.getParentName())
-                || notBlank(request.getParentEmail())
-                || notBlank(request.getParentAddress())
-                || notBlank(request.getGrade())
-                || notBlank(request.getContactPhone())
+        return notBlank(request.getGrade())
                 || notBlank(request.getGenderRequirement())
                 || notBlank(request.getDurationType())
                 || notBlank(request.getProvince())
@@ -752,29 +806,7 @@ public class StaffClassRequestService {
     /** Học sinh chưa có tài khoản thì lưu tạm trên đơn, đã có thì cập nhật hồ sơ học sinh. */
     private void updateParentAndStudentInfo(Map<String, Object> row, UpdateClassRequest request) {
         Long requestId = ((Number) row.get("id")).longValue();
-        Long parentId = row.get("parent_id") != null ? ((Number) row.get("parent_id")).longValue() : null;
         Long studentId = lifecycle.findLatestClass(requestId).map(ClassSnapshot::studentId).orElse(null);
-
-        if (trimToNull(request.getContactPhone()) != null) {
-            updatePhone(requestId, parentId, request.getContactPhone());
-        }
-        if (parentId == null && trimToNull(request.getParentName()) != null) {
-            jdbcTemplate.update("UPDATE class_requests SET contact_name = ? WHERE id = ?",
-                    trimToNull(request.getParentName()), requestId);
-        }
-        jdbcTemplate.update(
-                """
-                UPDATE parents SET
-                    full_name  = COALESCE(?, full_name),
-                    email      = COALESCE(?, email),
-                    address    = COALESCE(?, address),
-                    updated_at = NOW()
-                WHERE id = ?
-                """,
-                trimToNull(request.getParentName()),
-                trimToNull(request.getParentEmail()),
-                trimToNull(request.getParentAddress()),
-                parentId);
 
         String grade = trimToNull(request.getGrade());
         String goal = trimToNull(request.getLearningGoal());
@@ -841,41 +873,6 @@ public class StaffClassRequestService {
         return userRepository.findByUsername(context.getAuthentication().getName())
                 .map(User::getId)
                 .orElse(null);
-    }
-
-    private void updatePhone(Long requestId, Long parentId, String rawPhone) {
-        String phone = PhoneNumbers.normalize(rawPhone);
-        if (phone == null || !ConsultationService.VN_PHONE.matcher(phone).matches()) {
-            throw new AppException(ErrorCode.CHAT_INVALID_PHONE);
-        }
-        if (parentId == null) {
-            jdbcTemplate.update("UPDATE class_requests SET contact_phone = ? WHERE id = ?", phone, requestId);
-            return;
-        }
-        Integer taken = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM parents WHERE phone = ? AND id <> ?", Integer.class, phone, parentId);
-        if (taken != null && taken > 0) {
-            throw new AppException(ErrorCode.PARENT_PHONE_ALREADY_REGISTERED);
-        }
-        Integer usedByOtherAccount = jdbcTemplate.queryForObject(
-                """
-                SELECT COUNT(*) FROM users
-                WHERE (phone = ? OR username = ?) AND id IS DISTINCT FROM (SELECT user_id FROM parents WHERE id = ?)
-                """,
-                Integer.class, phone, phone, parentId);
-        if (usedByOtherAccount != null && usedByOtherAccount > 0) {
-            throw new AppException(ErrorCode.PHONE_EXISTED);
-        }
-        // Chạy trước khi đổi parents.phone để còn so được tên đăng nhập với số cũ.
-        jdbcTemplate.update(
-                """
-                UPDATE users u SET phone = ?,
-                    username = CASE WHEN u.username = p.phone OR u.username LIKE 'ph\\_%' THEN ? ELSE u.username END,
-                    updated_at = NOW()
-                FROM parents p WHERE p.id = ? AND u.id = p.user_id
-                """,
-                phone, phone, parentId);
-        jdbcTemplate.update("UPDATE parents SET phone = ?, updated_at = NOW() WHERE id = ?", phone, parentId);
     }
 
     private void applyParentAccount(ClassRequestDetailResponse detail) {
