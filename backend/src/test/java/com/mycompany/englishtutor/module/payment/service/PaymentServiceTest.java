@@ -106,36 +106,6 @@ class PaymentServiceTest {
     }
 
     @Test
-    void createForClass_createsUnpaidPayment() {
-        when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.TUTOR)).thenReturn(Optional.empty());
-        when(paymentRepository.saveAndFlush(any(Payment.class))).thenAnswer(inv -> {
-            Payment p = inv.getArgument(0);
-            p.setId(PAYMENT_ID);
-            return p;
-        });
-        loginAs("tutor");
-
-        service.createForClass(CLASS_ID);
-
-        ArgumentCaptor<Payment> captor = ArgumentCaptor.forClass(Payment.class);
-        verify(paymentRepository).saveAndFlush(captor.capture());
-        Payment saved = captor.getValue();
-        assertThat(saved.getStatus()).isEqualTo(PaymentStatus.UNPAID);
-        assertThat(saved.getPayerType()).isEqualTo(PayerType.TUTOR);
-        assertThat(saved.getAmount()).isEqualByComparingTo("560000");
-    }
-
-    @Test
-    void createForClass_isIdempotent() {
-        when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.TUTOR))
-                .thenReturn(Optional.of(payment));
-
-        service.createForClass(CLASS_ID);
-
-        verify(paymentRepository, never()).saveAndFlush(any(Payment.class));
-    }
-
-    @Test
     void createForClassWithFeeInfo_setsUnpaidAndAmount() {
         when(paymentRepository.findFirstByClassIdAndPayerType(CLASS_ID, PayerType.TUTOR))
                 .thenReturn(Optional.empty());

@@ -231,7 +231,7 @@ public class ComplaintQueryRepository {
                                 nullableLong(rs, "class_request_id"),
                                 nullableLong(rs, "tutor_id"),
                                 rs.getLong("student_id"),
-                                (Integer) rs.getObject("sessions_per_week"),
+                                nullableInt(rs, "sessions_per_week"),
                                 rs.getBigDecimal("price_per_session"),
                                 rs.getBigDecimal("fee_percentage"),
                                 rs.getString("student_name"),
@@ -553,6 +553,11 @@ public class ComplaintQueryRepository {
     private static Long nullableLong(ResultSet rs, String column) throws SQLException {
         long value = rs.getLong(column);
         return rs.wasNull() ? null : value;
+    }
+
+    private static Integer nullableInt(ResultSet rs, String column) throws SQLException {
+        Object value = rs.getObject(column);
+        return value == null ? null : ((Number) value).intValue();
     }
 
     /** Ảnh chụp một lớp học cùng khoản học phí phụ huynh và phí nhận lớp gia sư (null khi không có). */

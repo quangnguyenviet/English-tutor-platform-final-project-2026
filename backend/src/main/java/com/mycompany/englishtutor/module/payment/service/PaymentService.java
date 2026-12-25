@@ -53,23 +53,6 @@ public class PaymentService {
     }
 
     @Transactional
-    public PaymentResponse createForClass(Long classId) {
-        Optional<Payment> existing = paymentRepository.findFirstByClassIdAndPayerType(classId, PayerType.TUTOR);
-        if (existing.isPresent()) return getDetail(existing.get().getId(), null);
-        ClassFeeInfo info = paymentQueryRepository.findClassFeeInfo(classId)
-                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_CLASS_NOT_FOUND));
-        if (info.pricePerSession() == null || info.slotsPerWeek() <= 0)
-            throw new AppException(ErrorCode.PAYMENT_CLASS_INCOMPLETE);
-        BigDecimal fee = Optional.ofNullable(paymentQueryRepository.findRequestFeePercentageForClass(classId))
-                .orElse(properties.getDefaultFeePercentage());
-        Payment payment = paymentRepository.saveAndFlush(Payment.builder().classId(classId).payerType(PayerType.TUTOR)
-                .feePercentage(fee).amount(FeeCalculator.calculate(fee, info.slotsPerWeek(), info.pricePerSession()))
-                .status(PaymentStatus.UNPAID).build());
-        auditIfActor("CREATE_PAYMENT", payment.getId(), Map.of("classId", classId, "amount", payment.getAmount()));
-        return getDetail(payment.getId(), null);
-    }
-
-    @Transactional
     public PaymentResponse createForClassWithFeeInfo(Long classId, BigDecimal feePercentage, int sessionsPerWeek,
             BigDecimal pricePerSession) {
         if (pricePerSession == null || sessionsPerWeek <= 0)
