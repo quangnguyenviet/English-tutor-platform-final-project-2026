@@ -83,25 +83,6 @@ public class PaymentQueryRepository {
     }
 
     /**
-     * Tỷ lệ phí gốc của đơn (class_requests.fee_percentage, V10: NOT NULL DEFAULT 40, CHECK 0–50),
-     * giải quyết qua class_request_id của lớp. Trả NULL nếu đơn chưa có giá trị (trường hợp hiếm).
-     */
-    public BigDecimal findRequestFeePercentageForClass(Long classId) {
-        return jdbcTemplate.query(
-                        """
-                        SELECT cr.fee_percentage
-                        FROM classes c
-                        JOIN contracts ctr ON ctr.id = c.contract_id
-                        JOIN chat_rooms room ON room.id = ctr.room_id
-                        JOIN class_applications ca ON ca.id = room.class_application_id
-                        JOIN class_requests cr ON cr.id = ca.class_request_id
-                        WHERE c.id = ?
-                        """,
-                        new Object[] {classId},
-                        rs -> rs.next() ? rs.getBigDecimal(1) : null);
-    }
-
-    /**
      * Khoản công gia sư của lớp Online, tạo ngay khi lớp chính thức: học phí phụ huynh trừ phí nhận lớp (làm tròn
      * nghìn, cùng cách với {@code FeeCalculator}), đến hạn sau tháng đầu. Phụ huynh đã đóng trước khi lớp mở;
      * đơn khiếu nại hủy lớp sẽ sửa số này theo số buổi thực tế.
