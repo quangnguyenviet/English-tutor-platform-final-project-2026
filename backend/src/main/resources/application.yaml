@@ -104,6 +104,8 @@ logging:
 
 s3:
   endpoint: ${S3_ENDPOINT:http://localhost:9000}
+  # Địa chỉ trình duyệt truy cập được; để trống thì dùng endpoint.
+  public-endpoint: ${S3_PUBLIC_ENDPOINT:}
   bucket: ${S3_BUCKET:englishpath}
   access-key: ${S3_ACCESS_KEY:minio_user}
   secret-key: ${S3_SECRET_KEY:minio_password_123}

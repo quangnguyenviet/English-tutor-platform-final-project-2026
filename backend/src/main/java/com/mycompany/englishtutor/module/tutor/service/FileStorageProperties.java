@@ -21,6 +21,15 @@ public class FileStorageProperties {
     private String region;
     private boolean pathStyleAccessEnabled = true;
 
+    /** Địa chỉ MinIO/S3 mà trình duyệt truy cập được; để trống thì dùng {@link #endpoint}. */
+    private String publicEndpoint;
+
     /** Các tiền tố (folder) cho phép đọc công khai, ví dụ: avatars. */
     private List<String> publicReadPrefixes = List.of("avatars");
+
+    /** Địa chỉ dùng để tạo link trả về cho trình duyệt, không có dấu "/" ở cuối. */
+    public String resolvePublicEndpoint() {
+        String url = publicEndpoint == null || publicEndpoint.isBlank() ? endpoint : publicEndpoint.trim();
+        return url.replaceAll("/+$", "");
+    }
 }

@@ -161,7 +161,7 @@ public class MinIOStorageService implements StorageService {
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             log.info("Uploaded file {} to bucket {}", key, properties.getBucket());
 
-            return properties.getEndpoint() + "/" + properties.getBucket() + "/" + key;
+            return properties.resolvePublicEndpoint() + "/" + properties.getBucket() + "/" + key;
         } catch (IOException e) {
             log.error("Error uploading file: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to upload file", e);
@@ -200,8 +200,9 @@ public class MinIOStorageService implements StorageService {
 
         AwsBasicCredentials credentials =
                 AwsBasicCredentials.create(properties.getAccessKey(), properties.getSecretKey());
+        // Link mở trên trình duyệt nên phải ký theo host công khai (đổi host sau khi ký sẽ sai chữ ký).
         try (S3Presigner presigner = S3Presigner.builder()
-                .endpointOverride(java.net.URI.create(properties.getEndpoint()))
+                .endpointOverride(java.net.URI.create(properties.resolvePublicEndpoint()))
                 .credentialsProvider(StaticCredentialsProvider.create(credentials))
                 .region(Region.of(properties.getRegion()))
                 .serviceConfiguration(S3Configuration.builder()
