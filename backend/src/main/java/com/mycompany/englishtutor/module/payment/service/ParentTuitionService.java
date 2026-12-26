@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mycompany.englishtutor.shared.validation.ThousandVndValidator;
 import com.mycompany.englishtutor.module.matching.service.StaffClassRequestService;
 import com.mycompany.englishtutor.module.payment.api.response.TuitionResponse;
 import com.mycompany.englishtutor.module.payment.domain.Payment;
@@ -64,6 +65,9 @@ public class ParentTuitionService {
      */
     @Transactional
     public TuitionResponse request(Long classId, BigDecimal pricePerSession) {
+        // Giá nhân viên nhập tay phải tròn nghìn; giá đã lưu từ trước không bị chặn lại.
+        if (pricePerSession != null && !ThousandVndValidator.isThousand(pricePerSession))
+            throw new AppException(ErrorCode.PRICE_NOT_THOUSAND);
         Map<String, Object> cl = jdbcTemplate.queryForList(
                         """
                         SELECT c.status, c.teaching_mode, c.price_per_session,

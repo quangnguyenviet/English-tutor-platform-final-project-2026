@@ -10,6 +10,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import com.mycompany.englishtutor.shared.validation.ThousandVnd;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -59,6 +61,7 @@ public class CreateClassRequest {
     @NotNull(message = "Mức học phí mỗi buổi không được để trống")
     @DecimalMin(value = "10000", message = "Học phí mỗi buổi phải lớn hơn 10.000 VNĐ")
     @Schema(description = "Mức học phí mỗi buổi (VNĐ)", example = "300000")
+    @ThousandVnd
     BigDecimal pricePerSession;
 
     @Schema(description = "Lịch học mong muốn", example = "2 buổi/tuần, tối Thứ 3 và Thứ 6")

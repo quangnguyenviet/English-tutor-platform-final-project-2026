@@ -41,4 +41,28 @@ class FeeCalculatorTest {
 
         assertThat(amount).isEqualByComparingTo("0");
     }
+
+    @Test
+    void remainder499RoundsDown() {
+        // 25% × 1 ca × 4 tuần = đúng bằng học phí mỗi buổi
+        BigDecimal amount = FeeCalculator.calculate(pct("25"), 1, BigDecimal.valueOf(100_499));
+
+        assertThat(amount).isEqualByComparingTo("100000");
+    }
+
+    @Test
+    void remainder500RoundsUp() {
+        // 25% × 1 ca × 4 tuần = đúng bằng học phí mỗi buổi
+        BigDecimal amount = FeeCalculator.calculate(pct("25"), 1, BigDecimal.valueOf(100_500));
+
+        assertThat(amount).isEqualByComparingTo("101000");
+    }
+
+    @Test
+    void remainder501RoundsUp() {
+        // 25% × 1 ca × 4 tuần = đúng bằng học phí mỗi buổi
+        BigDecimal amount = FeeCalculator.calculate(pct("25"), 1, BigDecimal.valueOf(100_501));
+
+        assertThat(amount).isEqualByComparingTo("101000");
+    }
 }

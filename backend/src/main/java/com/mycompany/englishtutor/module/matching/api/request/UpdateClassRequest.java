@@ -8,6 +8,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import com.mycompany.englishtutor.shared.validation.ThousandVnd;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -58,6 +60,7 @@ public class UpdateClassRequest {
 
     @DecimalMin(value = "10000", message = "Học phí mỗi buổi phải lớn hơn 10.000 VNĐ")
     @Schema(description = "Mức học phí mỗi buổi (VNĐ)", example = "300000")
+    @ThousandVnd
     BigDecimal pricePerSession;
 
     @Min(value = 1, message = "Số buổi mỗi tuần phải lớn hơn 0")

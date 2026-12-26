@@ -187,6 +187,7 @@ public enum ErrorCode {
     FEE_PERCENTAGE_OUT_OF_RANGE(1203, "Tỷ lệ phí nhận lớp nằm ngoài khoảng cho phép", HttpStatus.BAD_REQUEST),
     PAYMENT_ACCESS_DENIED(1204, "Bạn không có quyền với khoản phí này", HttpStatus.FORBIDDEN),
     PAYMENT_CLASS_NOT_FOUND(1205, "Lớp học của khoản phí không tồn tại", HttpStatus.NOT_FOUND),
+    PRICE_NOT_THOUSAND(1206, "Học phí mỗi buổi phải là bội số của 1.000đ", HttpStatus.BAD_REQUEST),
     PAYMENT_PROOF_REQUIRED(1207, "Vui lòng đính kèm ảnh hoặc tệp biên lai", HttpStatus.BAD_REQUEST),
     RECEIVED_AMOUNT_INVALID(1208, "Số tiền thực nhận không hợp lệ", HttpStatus.BAD_REQUEST),
     RESUBMIT_REASON_REQUIRED(1209, "Vui lòng nhập lý do yêu cầu nộp lại", HttpStatus.BAD_REQUEST),

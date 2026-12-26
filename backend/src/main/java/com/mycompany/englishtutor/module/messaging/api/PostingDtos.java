@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import com.mycompany.englishtutor.shared.validation.ThousandVnd;
+
 /** DTO tin đăng "Lớp cần gia sư" của phụ huynh. */
 public final class PostingDtos {
 
@@ -30,7 +32,7 @@ public final class PostingDtos {
             /** 60/90/120 phút; null là "thỏa thuận thêm". */
             @Pattern(regexp = "60|90|120", message = "Thời lượng 1 buổi không hợp lệ")
                     String sessionDurationMinutes,
-            @DecimalMin(value = "10000", message = "Học phí mỗi buổi tối thiểu 10.000 VNĐ") BigDecimal referencePrice,
+            @DecimalMin(value = "10000", message = "Học phí mỗi buổi tối thiểu 10.000 VNĐ") @ThousandVnd BigDecimal referencePrice,
             @NotNull(message = "Vui lòng chọn hình thức học")
                     @Pattern(regexp = "ONLINE|AT_HOME", message = "Hình thức học không hợp lệ") String teachingMode,
             @Size(max = 1000, message = "Mô tả tối đa 1000 ký tự") String note,

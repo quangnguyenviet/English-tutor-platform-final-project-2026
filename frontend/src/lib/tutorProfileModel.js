@@ -6,6 +6,7 @@
  * Dùng cho trang /tutor/profile (xem / sửa / gửi duyệt / hủy duyệt).
  */
 
+import { PRICE_THOUSAND_MESSAGE, isThousandPrice } from "./price.js";
 // ── Trạng thái hồ sơ ────────────────────────────────────────────────────────
 export const PROFILE_STATUS = {
   INCOMPLETE: "INCOMPLETE",
@@ -292,6 +293,7 @@ export function validateRows(form) {
 
   if (rows(form.prices).some((p) => !p.teachingMode)) errors.push("Vui lòng chọn hình thức dạy cho từng dòng học phí.");
   if (rows(form.prices).some((p) => !(Number(p.pricePerSession) > 0))) errors.push("Học phí mỗi buổi phải lớn hơn 0.");
+  if (rows(form.prices).some((p) => !isThousandPrice(p.pricePerSession))) errors.push(PRICE_THOUSAND_MESSAGE);
   if (rows(form.prices).some((p) => Number(p.pricePerSession) > 2_000_000_000)) errors.push("Học phí mỗi buổi quá lớn.");
   if (rows(form.prices).some((p) => tooLong(p.program, 100))) errors.push("Tên chương trình tối đa 100 ký tự.");
   if (rows(form.specialties).some((s) => tooLong(s.specialty, 100))) errors.push("Tên chuyên môn tối đa 100 ký tự.");

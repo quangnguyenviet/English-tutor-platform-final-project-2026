@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BookOpen, Loader2, MapPin, Send, SlidersHorizontal, X } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
+import { PRICE_THOUSAND_MESSAGE, isThousandPrice } from "../../lib/price";
 import ParentAccessModal from "./ParentAccessModal";
 import { useAuth } from "../../context/AuthContext";
 import { provincesAndDistricts } from "../../data/vietnamLocations";
@@ -56,6 +57,7 @@ function formError(form) {
     if (!form.ward.trim()) return "Vui lòng nhập phường / xã.";
     if (!form.address.trim()) return "Học tại nhà cần địa chỉ chi tiết.";
   }
+  if (!isThousandPrice(form.referencePrice)) return PRICE_THOUSAND_MESSAGE;
   return "";
 }
 

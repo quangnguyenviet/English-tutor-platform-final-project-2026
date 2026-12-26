@@ -10,6 +10,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import com.mycompany.englishtutor.shared.validation.ThousandVnd;
+
 /** DTO của API nhắn tin và đề xuất. */
 public final class ChatDtos {
 
@@ -152,7 +154,7 @@ public final class ChatDtos {
             @Size(max = 20) String studentGrade,
             @Size(max = 1000) String studentLearningGoal,
             @NotBlank(message = "Vui lòng chọn loại lớp") String classType,
-            @NotNull(message = "Vui lòng nhập học phí mỗi buổi") BigDecimal pricePerSession,
+            @NotNull(message = "Vui lòng nhập học phí mỗi buổi") @ThousandVnd BigDecimal pricePerSession,
             @NotBlank(message = "Vui lòng chọn ngày bắt đầu học") String startDate,
             @NotEmpty(message = "Vui lòng chọn thứ trong tuần") List<@NotNull @Valid ScheduleSlot> scheduleSlots,
             @NotBlank(message = "Vui lòng chọn hình thức dạy") String classMode,

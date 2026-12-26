@@ -8,6 +8,7 @@ import {
   emptyForm,
   buildUpsertPayload,
   validate,
+  validateRows,
 } from "./tutorProfileModel.js";
 
 // ── getEditMode ─────────────────────────────────────────────────────────────
@@ -331,4 +332,9 @@ test("validate: ACTIVE thiếu phone → lỗi", () => {
   assert.equal(errors.phone, "Số điện thoại là bắt buộc");
 });
   assert.equal(getEditMode(undefined), "locked");
+});
+test("validateRows từ chối học phí lẻ dưới hàng nghìn", () => {
+  const row = (pricePerSession) => ({ prices: [{ teachingMode: "ONLINE", pricePerSession }] });
+  assert.equal(validateRows(row(200500)).length, 1);
+  assert.equal(validateRows(row(215000)).length, 0);
 });

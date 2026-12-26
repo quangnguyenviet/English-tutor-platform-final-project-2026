@@ -104,14 +104,14 @@ class SettlementCalculatorTest {
     }
 
     @Test
-    void amountsAreNotRoundedToThousand() {
+    void percentAmountsAreRoundedToThousand() {
         // 3 buổi/tuần, 12 buổi tháng đầu, 150.000đ: đã đóng 1.800.000đ, đã dạy 1 buổi, phí 25%.
         Input in = new Input(true, ComplaintCaseType.FIRST_MONTH_CANCEL, 1, BigDecimal.valueOf(150_000),
                 BigDecimal.valueOf(25), BigDecimal.valueOf(1_800_000), true);
         Result r = SettlementCalculator.calculate(in);
         assertMoney(1_650_000, r.parentRefund());
-        // Công = 150.000 × (1 − 25%) = 112.500, không làm tròn đến nghìn.
-        assertMoney(112_500, r.tutorPayout());
+        // Phí = 150.000 × 25% = 37.500 -> 38.000; công = 150.000 − 38.000.
+        assertMoney(112_000, r.tutorPayout());
     }
 
     @Test

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PRICE_THOUSAND_MESSAGE, isThousandPrice } from "../../lib/price";
 import { Loader2, UserCheck, X } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import Badge from "../ui/Badge";
@@ -93,6 +94,10 @@ export default function StaffCreateContractModal({
     }
     if (Number(form.pricePerSession) < 10000) {
       setError("Học phí mỗi buổi tối thiểu 10.000 VNĐ.");
+      return;
+    }
+    if (!isThousandPrice(form.pricePerSession)) {
+      setError(PRICE_THOUSAND_MESSAGE);
       return;
     }
     if (form.scheduleSlots.length === 0 || !form.scheduleSlots.every(isSlotValid)) {
@@ -227,7 +232,7 @@ export default function StaffCreateContractModal({
             <label className="block space-y-1.5 text-xs font-semibold text-foreground">
               <span>Học phí / buổi (VNĐ){requiredMark}</span>
               <input
-                type="number" min={10000} step={10000}
+                type="number" min={10000} step={1000}
                 value={form.pricePerSession}
                 onChange={(e) => setField("pricePerSession", e.target.value)}
                 className={inputClass}

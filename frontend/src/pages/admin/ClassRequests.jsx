@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useCallback, useRef } from "react";
+import { PRICE_THOUSAND_MESSAGE, isThousandPrice } from "../../lib/price";
 import {
   ClipboardList,
   Check,
@@ -244,7 +245,7 @@ function QuickSummaryStrip({ fee, feePercentage, sessionsPerWeek, sessionDuratio
     {
       label: "Học phí / buổi", icon: Banknote, tone: "text-emerald-600 dark:text-emerald-400",
       value: price ? fmtVND(price) : "—",
-      input: <input type="number" min={10000} step={10000} value={fee} onChange={(e) => onChange.fee(e.target.value)} className={cardInputClass} />,
+      input: <input type="number" min={10000} step={1000} value={fee} onChange={(e) => onChange.fee(e.target.value)} className={cardInputClass} />,
     },
     {
       label: "Phần trăm phí nhận lớp", icon: Percent, tone: "text-blue-600 dark:text-blue-400",
@@ -585,6 +586,7 @@ export function ClassRequestManagement() {
 
   const validateForm = (mode, next = null) => {
     if (formData.pricePerSession && Number(formData.pricePerSession) < 10000) return "Học phí mỗi buổi phải lớn hơn 10.000₫.";
+    if (!isThousandPrice(formData.pricePerSession)) return PRICE_THOUSAND_MESSAGE;
     if (mode === "rematch") return "";
     if (next === "publish") {
       if (!formData.teachingMode) return "Vui lòng chọn hình thức học trước khi đăng lớp.";
@@ -1657,7 +1659,7 @@ export function ClassRequestManagement() {
           <div>
             <label className={postingLabelClass}>Học phí / buổi</label>
             <div className="relative">
-              <input type="number" min={10000} step={10000} className={postingInputClass + " pr-14"}
+              <input type="number" min={10000} step={1000} className={postingInputClass + " pr-14"}
                 value={formData.pricePerSession} onChange={(e) => setField("pricePerSession", e.target.value)} />
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">VNĐ</span>
             </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PRICE_THOUSAND_MESSAGE, isThousandPrice } from "../../lib/price";
 import { Loader2, X } from "lucide-react";
 import clsx from "clsx";
 import Button from "../ui/Button";
@@ -42,6 +43,7 @@ export default function ContractForm({ roomId, childrenOfParent = [], parentProv
     () =>
       studentValid &&
       Number(form.pricePerSession) >= 10000 &&
+      isThousandPrice(form.pricePerSession) &&
       form.scheduleSlots.length > 0 &&
       form.scheduleSlots.every(isSlotValid) &&
       Boolean(form.startDate) &&
@@ -176,6 +178,9 @@ export default function ContractForm({ roomId, childrenOfParent = [], parentProv
             Học phí mỗi buổi (đ) <span className="text-rose-500">*</span>
             <input className={clsx(inputClass, "font-mono")} inputMode="numeric" placeholder="VD: 300000" value={form.pricePerSession}
               onChange={(e) => setForm({ ...form, pricePerSession: e.target.value.replace(/\D/g, "") })} />
+            {!isThousandPrice(form.pricePerSession) && (
+              <span className="block text-xs text-rose-600 dark:text-rose-400">{PRICE_THOUSAND_MESSAGE}</span>
+            )}
           </label>
         </section>
 

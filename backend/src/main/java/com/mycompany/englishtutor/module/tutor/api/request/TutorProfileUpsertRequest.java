@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
+import com.mycompany.englishtutor.shared.validation.ThousandVnd;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -109,6 +111,7 @@ public class TutorProfileUpsertRequest {
 
         @NotNull(message = "Vui lòng nhập học phí mỗi buổi")
         @jakarta.validation.constraints.Min(value = 1, message = "Học phí mỗi buổi phải lớn hơn 0")
+        @ThousandVnd
         Integer pricePerSession;
 
         @Size(max = 100, message = "Tên chương trình tối đa 100 ký tự")
