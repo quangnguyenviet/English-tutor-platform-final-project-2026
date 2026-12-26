@@ -38,7 +38,7 @@ function PolicySegments({ segments, small = false }) {
 
 /**
  * Thẻ hợp đồng lớp học trong khung chat, trình bày theo phong cách văn bản hợp đồng (các điều khoản đánh số).
- * Dòng "Học sinh" nổi bật vì là điểm xác thực của phụ huynh trước khi bấm Ký hợp đồng.
+ * Dòng "Học sinh" nổi bật vì là điểm xác thực của phụ huynh trước khi bấm Xác nhận.
  */
 function PartyStatus({ label, name, self, confirmed, ended }) {
   return (
@@ -339,7 +339,7 @@ export default function ContractCard({ contract, viewer, token, tutorName, paren
         ) : (
           <div className="mt-4 flex gap-2 border-t border-dashed border-slate-200 pt-3.5 dark:border-slate-700">
             <Button className="flex-1 cursor-pointer" disabled={busy} onClick={() => run(onAccept, contract)}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Ký hợp đồng
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Xác nhận
             </Button>
             <Button variant="outline" className="flex-1 cursor-pointer" disabled={busy} onClick={() => setMode("reject")}>
               <X size={16} /> Từ chối

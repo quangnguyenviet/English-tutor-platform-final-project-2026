@@ -265,7 +265,7 @@ function RoomsTab({ token, session }) {
                           </p>
                           {(room.pendingContracts > 0 || room.acceptedContracts > 0 || room.piiBlockedCount > 0 || room.disabledAt || !room.assignedStaffId) && (
                             <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                              {room.pendingContracts > 0 && <Badge tone="amber">{room.pendingContracts} chờ ký</Badge>}
+                              {room.pendingContracts > 0 && <Badge tone="amber">{room.pendingContracts} chờ xác nhận</Badge>}
                               {room.acceptedContracts > 0 && <Badge tone="emerald">Đã có lớp</Badge>}
                               <FlagBadge count={room.piiBlockedCount} />
                               {room.disabledAt && <Badge tone="slate">Vô hiệu</Badge>}

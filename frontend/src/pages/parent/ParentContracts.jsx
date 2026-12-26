@@ -10,8 +10,8 @@ import { apiAcceptContract, apiGetMyContracts, apiRejectContract } from "../../l
 
 const TABS = [
   { key: "all", label: "Tất cả", match: () => true },
-  { key: "pending", label: "Chờ ký", match: (s) => s === "PENDING" },
-  { key: "accepted", label: "Đã ký", match: (s) => s === "ACCEPTED" },
+  { key: "pending", label: "Chờ xác nhận", match: (s) => s === "PENDING" },
+  { key: "accepted", label: "Đã xác nhận", match: (s) => s === "ACCEPTED" },
   { key: "cancelled", label: "Đã hủy", match: (s) => s === "REJECTED" || s === "CANCELLED" },
   { key: "expired", label: "Hết hiệu lực", match: (s) => s === "EXPIRED" },
 ];

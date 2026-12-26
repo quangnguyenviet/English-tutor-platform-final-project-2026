@@ -40,7 +40,7 @@ function RoomRow({ room, basePath, unreadChatRoomIds, nested }) {
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-slate-500 dark:text-slate-400">{room.classRequestId ? `Lớp ${classCode(room.classRequestId)}` : "Trực tiếp"}</span>
-          {room.pendingContracts > 0 && <Badge tone="amber" size="xs" bordered>Có hợp đồng chờ ký</Badge>}
+          {room.pendingContracts > 0 && <Badge tone="amber" size="xs" bordered>Có hợp đồng chờ xác nhận</Badge>}
           {room.disabled && <Badge tone="rose" size="xs" bordered>Đã bị vô hiệu</Badge>}
           {!room.disabled && !room.writable && <Badge tone="slate" size="xs" bordered>Đã khóa</Badge>}
         </div>

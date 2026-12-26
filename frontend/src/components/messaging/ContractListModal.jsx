@@ -13,7 +13,7 @@ const FILTERS = {
     { value: "EXPIRED", label: CONTRACT_STATUS.EXPIRED.label, statuses: ["EXPIRED"] },
   ],
   PARENT: [
-    { value: "ACCEPTED", label: "Đã ký", statuses: ["ACCEPTED"] },
+    { value: "ACCEPTED", label: "Đã xác nhận", statuses: ["ACCEPTED"] },
     { value: "CANCELLED", label: "Đã hủy", statuses: ["REJECTED", "CANCELLED"] },
     { value: "EXPIRED", label: "Hết hiệu lực", statuses: ["EXPIRED"] },
   ],

@@ -13,8 +13,8 @@ const PAGE_SIZE = 10;
 
 const STATUS_OPTIONS = [
   { value: "", label: "Tất cả trạng thái" },
-  { value: "PENDING", label: "Chờ ký" },
-  { value: "ACCEPTED", label: "Đã ký" },
+  { value: "PENDING", label: "Chờ xác nhận" },
+  { value: "ACCEPTED", label: "Đã xác nhận" },
   { value: "REJECTED", label: "Từ chối" },
   { value: "CANCELLED", label: "Đã rút" },
   { value: "EXPIRED", label: "Hết hiệu lực" },

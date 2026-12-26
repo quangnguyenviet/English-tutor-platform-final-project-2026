@@ -271,8 +271,8 @@ export const CLASS_MODE_LABEL = { ONLINE: "Online", AT_HOME: "Tại nhà" };
 export const DAY_LABEL = { 1: "T2", 2: "T3", 3: "T4", 4: "T5", 5: "T6", 6: "T7", 7: "CN" };
 
 export const CONTRACT_STATUS = {
-  PENDING: { label: "Chờ ký", tone: "amber" },
-  ACCEPTED: { label: "Đã ký", tone: "emerald" },
+  PENDING: { label: "Chờ xác nhận", tone: "amber" },
+  ACCEPTED: { label: "Đã xác nhận", tone: "emerald" },
   REJECTED: { label: "Từ chối", tone: "rose" },
   CANCELLED: { label: "Đã rút", tone: "rose" },
   EXPIRED: { label: "Hết hiệu lực", tone: "rose" },

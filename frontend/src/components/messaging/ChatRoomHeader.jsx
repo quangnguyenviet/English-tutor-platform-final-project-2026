@@ -65,7 +65,7 @@ export default function ChatRoomHeader({ detail, viewer, participants, onCreateC
     : !room.writable
     ? "Đã khóa"
     : room.pendingContracts > 0
-    ? "Có hợp đồng chờ ký"
+    ? "Có hợp đồng chờ xác nhận"
     : counterpartOnline
     ? "Đang online"
     : "Cuộc trò chuyện đang diễn ra";
