@@ -605,11 +605,13 @@ public class StaffClassRequestService {
         if (!tuition.isEmpty()) {
             paymentService.createTutorPayout(classId);
         } else {
-            // Lớp gia sư tự thu học phí: phí nhận lớp phải nộp trong 37 ngày kể từ ngày chính thức.
+            // Lớp gia sư tự thu học phí: phí nhận lớp phải nộp trong 37 ngày kể từ ngày học thử.
             jdbcTemplate.update(
                     """
-                    UPDATE payments SET due_date = CURRENT_DATE + 37
-                    WHERE class_id = ? AND payer_type = 'TUTOR' AND status <> 'PAID' AND due_date IS NULL
+                    UPDATE payments p SET due_date = COALESCE(c.trial_date, CURRENT_DATE) + 37
+                    FROM classes c
+                    WHERE c.id = p.class_id AND p.class_id = ? AND p.payer_type = 'TUTOR'
+                      AND p.status <> 'PAID' AND p.due_date IS NULL
                     """,
                     classId);
         }

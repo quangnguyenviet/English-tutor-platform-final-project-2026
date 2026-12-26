@@ -41,7 +41,7 @@ public class PaymentResponse {
     BigDecimal amount;
     PaymentMethod paymentMethod;
     PaymentStatus status;
-    /** Hạn nộp phí nhận lớp (37 ngày kể từ ngày chính thức), null khi chưa áp dụng. */
+    /** Hạn nộp phí nhận lớp (37 ngày kể từ ngày học thử), null khi chưa áp dụng. */
     java.time.LocalDate dueDate;
     OffsetDateTime paidAt;
     Long paidTransactionId;

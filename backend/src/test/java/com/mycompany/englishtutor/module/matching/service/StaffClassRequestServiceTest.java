@@ -492,6 +492,39 @@ class StaffClassRequestServiceTest {
                 .thenReturn(Optional.of(new Tutor()));
     }
 
+    // ---------------------------------------------------------------- hạn nộp phí nhận lớp
+
+    private void givenDirectTrialClass(java.util.List<String> parentTuition) {
+        when(jdbcTemplate.queryForList(contains("FROM classes c WHERE c.id = ?"), eq(CLASS_ID)))
+                .thenReturn(java.util.List.of(java.util.Map.of("id", CLASS_ID, "tutor_id", TUTOR_ID,
+                        "student_id", STUDENT_ID, "class_name", "Lớp 10", "status", "TRIAL", "contract_id", 7L)));
+        when(jdbcTemplate.queryForMap(contains("FROM contracts c"), eq(7L)))
+                .thenReturn(java.util.Map.of("fee_percentage", "35", "price_per_session", "200000",
+                        "sessions_per_week", 2L));
+        when(jdbcTemplate.queryForList(contains("SELECT status FROM payments"), eq(String.class), eq(CLASS_ID)))
+                .thenReturn(parentTuition);
+    }
+
+    @Test
+    void activate_tutorFeeDueDate_is37DaysAfterTrialDate() {
+        givenDirectTrialClass(java.util.List.of());
+
+        service.completeDirectClass(CLASS_ID, null);
+
+        org.mockito.Mockito.verify(jdbcTemplate).update(
+                contains("SET due_date = COALESCE(c.trial_date, CURRENT_DATE) + 37"), eq(CLASS_ID));
+    }
+
+    @Test
+    void activate_classWithParentTuition_setsNoTutorDueDate() {
+        givenDirectTrialClass(java.util.List.of("PAID"));
+
+        service.completeDirectClass(CLASS_ID, null);
+
+        org.mockito.Mockito.verify(jdbcTemplate, org.mockito.Mockito.never())
+                .update(contains("due_date"), eq(CLASS_ID));
+    }
+
     private void givenDetail() {
         lenient().when(queryRepository.findDetailById(REQUEST_ID))
                 .thenReturn(Optional.of(ClassRequestDetailResponse.builder().id(REQUEST_ID).build()));
